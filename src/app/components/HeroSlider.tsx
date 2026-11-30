@@ -26,10 +26,10 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
 
   if (!items || items.length === 0) {
     return (
-      <section className="hero" style={{ backgroundImage: `url('/assets/Bala-new.jpg')` }}>
-        <div className="hero-content">
-          <h1 className="hero-title">Srimad Valmiki Ramayana</h1>
-          <p className="hero-desc">Embark on the eternal epic narrative of standard values and righteous living.</p>
+      <section className="hero" style={{ backgroundImage: `url('/assets/Bala-new.jpg')`, padding: '0 5%' }}>
+        <div className="hero-content" style={{ padding: '105px 0 25px 0' }}>
+          <h1 className="hero-title" style={{ fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif", fontWeight: 600 }}>Srimad Valmiki Ramayana</h1>
+          <p className="hero-desc" style={{ fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif", fontWeight: 400 }}>Embark on the eternal epic narrative of standard values and righteous living.</p>
         </div>
       </section>
     );
@@ -62,7 +62,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
             <div className="desktop-only" style={{ height: '100%', width: '100%', position: 'relative', overflow: 'hidden' }}>
               <section className="hero" style={{ 
                 position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, height: '100%', minHeight: '100%',
-                display: 'flex', alignItems: 'center'
+                display: 'flex', alignItems: 'center', padding: '0 5%'
               }}>
                 {/* Full-width Cover Image, pushed to the right */}
                 <div style={{
@@ -75,17 +75,12 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                   zIndex: 0
                 }} />
 
-                {/* Massive Netflix-style Solid Gradient Overlay */}
-                {/* 
-                  - Solid #030b17 from 0% to 45% completely ERASES any text built into the left side of the image.
-                  - Fades beautifully from 45% to 75% to reveal the artwork on the right.
-                  - Bottom gradient to blend smoothly into the page below.
-                */}
+                {/* Subtle cinematic gradient: protects text on left while keeping artwork completely visible */}
                 <div style={{
                   position: 'absolute',
                   top: 0, left: 0, right: 0, bottom: 0,
                   background: `
-                    linear-gradient(90deg, #030b17 0%, #030b17 45%, rgba(3,11,23,0.8) 60%, transparent 85%),
+                    linear-gradient(90deg, rgba(3,11,23,0.96) 0%, rgba(3,11,23,0.85) 30%, rgba(3,11,23,0.45) 55%, rgba(3,11,23,0.05) 75%, transparent 100%),
                     linear-gradient(0deg, #030b17 0%, rgba(3,11,23,0) 25%)
                   `,
                   zIndex: 1
@@ -94,43 +89,46 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 <div className="hero-content" style={{
                   position: 'relative',
                   zIndex: 2,
-                  transform: isActive ? 'translateY(0)' : 'translateY(20px)',
+                  transform: isActive ? 'translateY(0)' : 'translateY(16px)',
                   opacity: isActive ? 1 : 0,
-                  transition: 'all 1.0s cubic-bezier(0.25, 1, 0.5, 1)',
-                  transitionDelay: '0.15s',
-                  padding: '150px 4% 40px 4%', 
-                  maxWidth: 'min(100%, 600px)'
+                  transition: 'all 0.8s cubic-bezier(0.25, 1, 0.5, 1)',
+                  transitionDelay: '0.1s',
+                  padding: '95px 0 25px 0', 
+                  maxWidth: 'min(100%, 620px)'
                 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '12px', color: '#c4c4c4', fontSize: '0.85rem', fontWeight: 600, letterSpacing: '0.5px' }}>
-                    <span style={{ color: '#46d369', fontWeight: 800 }}>98% Match</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '12px', color: '#c4c4c4', fontSize: '0.85rem', fontWeight: 400, letterSpacing: '0.5px' }}>
+                    <span style={{ color: '#46d369', fontWeight: 700 }}>98% Match</span>
                     <span>2026</span>
                     <span>{item.contentType || 'Spiritual Series'}</span>
                     <span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '1px 6px', borderRadius: '3px', fontSize: '0.7rem', color: '#e0e0e0' }}>HD</span>
                   </div>
 
                   <h1 className="hero-title" style={{ 
-                    textShadow: '0 4px 20px rgba(0,0,0,0.8)', 
-                    fontSize: 'clamp(1.8rem, 3vw, 2.8rem)', 
-                    fontWeight: 800,
-                    lineHeight: '1.2',
-                    marginBottom: '16px',
+                    textShadow: '0 3px 16px rgba(0,0,0,0.8)', 
+                    fontSize: 'clamp(1.4rem, 2.2vw, 2.05rem)', 
+                    fontWeight: 600,
+                    lineHeight: '1.25',
+                    marginBottom: '14px',
                     color: '#ffffff',
-                    letterSpacing: '-0.5px'
+                    fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+                    letterSpacing: '-0.3px'
                   }}>
                     {item.title ? item.title.replace(/&amp;/g, '&') : ''}
                   </h1>
 
                   <p className="hero-desc" style={{ 
-                    fontSize: '1rem', 
-                    lineHeight: '1.6', 
-                    marginBottom: '30px',
-                    color: 'rgba(255, 255, 255, 0.75)',
+                    fontSize: '0.95rem', 
+                    lineHeight: '1.65', 
+                    marginBottom: '20px',
+                    color: 'rgba(255, 255, 255, 0.88)',
                     textShadow: '0 2px 10px rgba(0,0,0,0.9)',
                     display: '-webkit-box',
                     WebkitLineClamp: 3,
                     WebkitBoxOrient: 'vertical',
                     overflow: 'hidden',
-                    fontWeight: 400
+                    fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+                    fontWeight: 400,
+                    letterSpacing: '0.01em'
                   }}>
                     {displayDesc ? displayDesc.replace(/&amp;/g, '&') : ''}
                   </p>
@@ -139,26 +137,28 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     <Link href={`/watch/${item.id}`} style={{ 
                       padding: '8px 24px', 
                       fontSize: '0.95rem', 
-                      fontWeight: 700,
+                      fontWeight: 600,
                       background: '#ffffff',
                       color: '#000000',
                       borderRadius: '6px',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '8px'
+                      gap: '8px',
+                      letterSpacing: '0.3px'
                     }}>
                       <span style={{ fontSize: '1.2rem' }}>▶</span> Play
                     </Link>
                     <Link href={`/watch/${item.id}`} style={{ 
                       padding: '8px 24px', 
                       fontSize: '0.95rem', 
-                      fontWeight: 700,
+                      fontWeight: 600,
                       background: 'rgba(80, 80, 82, 0.65)',
                       color: '#ffffff',
                       borderRadius: '6px',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '8px'
+                      gap: '8px',
+                      letterSpacing: '0.3px'
                     }}>
                       <span style={{ fontSize: '1.2rem', color: '#ffffff' }}>ℹ</span> More Info
                     </Link>
@@ -219,20 +219,21 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 transition: 'all 1.0s cubic-bezier(0.25, 1, 0.5, 1)',
                 transitionDelay: '0.15s'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '8px', color: '#c4c4c4', fontSize: '0.75rem', fontWeight: 600 }}>
-                  <span style={{ color: '#46d369', fontWeight: 800 }}>98% Match</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '8px', color: '#c4c4c4', fontSize: '0.75rem', fontWeight: 400 }}>
+                  <span style={{ color: '#46d369', fontWeight: 700 }}>98% Match</span>
                   <span>2026</span>
                   <span>{item.contentType || 'Spiritual'}</span>
                   <span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '1px 4px', borderRadius: '3px' }}>HD</span>
                 </div>
 
                 <h1 style={{ 
-                  fontSize: '2.4rem', 
-                  fontWeight: 800,
-                  lineHeight: '1.1',
-                  marginBottom: '20px',
+                  fontSize: 'clamp(1.35rem, 4.5vw, 1.75rem)', 
+                  fontWeight: 600,
+                  lineHeight: '1.2',
+                  marginBottom: '16px',
                   color: '#ffffff',
-                  textShadow: '0 2px 10px rgba(0,0,0,0.8)'
+                  textShadow: '0 2px 10px rgba(0,0,0,0.8)',
+                  letterSpacing: '-0.3px'
                 }}>
                   {item.title ? item.title.replace(/&amp;/g, '&') : ''}
                 </h1>
@@ -242,14 +243,15 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     flex: 1,
                     padding: '12px 0', 
                     fontSize: '1rem', 
-                    fontWeight: 700,
+                    fontWeight: 600,
                     background: '#ffffff',
                     color: '#000000',
                     borderRadius: '4px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '8px'
+                    gap: '8px',
+                    letterSpacing: '0.3px'
                   }}>
                     <span style={{ fontSize: '1.2rem' }}>▶</span> Play
                   </Link>
@@ -257,7 +259,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     flex: 1,
                     padding: '12px 0', 
                     fontSize: '1rem', 
-                    fontWeight: 700,
+                    fontWeight: 600,
                     background: 'rgba(80, 80, 82, 0.8)',
                     color: '#ffffff',
                     borderRadius: '4px',
@@ -279,25 +281,25 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
       {items.length > 1 && (
         <div style={{
           position: 'absolute',
-          bottom: '8%',
-          right: '6%',
+          bottom: '22px',
+          right: '5%',
           zIndex: 20,
           display: 'flex',
-          gap: '10px'
+          gap: '8px'
         }}>
           {items.map((_, i) => (
             <button
               key={i}
               onClick={() => setIndex(i)}
               style={{
-                width: i === index ? '35px' : '12px',
-                height: '12px',
-                borderRadius: '6px',
+                width: i === index ? '28px' : '9px',
+                height: '8px',
+                borderRadius: '4px',
                 background: i === index ? 'var(--primary)' : 'rgba(255,255,255,0.3)',
                 border: 'none',
                 cursor: 'pointer',
                 transition: 'all 0.3s ease',
-                boxShadow: '0 2px 10px rgba(0,0,0,0.5)'
+                boxShadow: '0 2px 8px rgba(0,0,0,0.5)'
               }}
               aria-label={`Go to slide ${i + 1}`}
             />

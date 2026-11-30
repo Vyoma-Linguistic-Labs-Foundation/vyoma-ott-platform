@@ -252,7 +252,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
       minHeight: '100vh', 
       backgroundColor: '#020710', 
       color: '#fff', 
-      fontFamily: "'Outfit', 'Inter', system-ui, -apple-system, sans-serif",
+      fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', 'Inter', system-ui, -apple-system, sans-serif",
       position: 'relative',
       overflowX: 'hidden'
     }}>
@@ -497,7 +497,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             padding: '6px 18px',
             borderRadius: '20px',
             fontSize: '0.75rem',
-            fontWeight: 800,
+            fontWeight: 500,
             textTransform: 'uppercase',
             letterSpacing: '2px',
             display: 'inline-block',
@@ -508,10 +508,10 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
           </span>
           
           <h1 style={{ 
-            fontSize: '3.6rem', 
-            fontWeight: 900, 
+            fontSize: 'clamp(2rem, 3.2vw, 2.75rem)', 
+            fontWeight: 700, 
             marginBottom: '15px', 
-            letterSpacing: '-2px',
+            letterSpacing: '-1px',
             background: 'linear-gradient(135deg, #fff 30%, #94a3b8 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
@@ -519,7 +519,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
           }}>
             Choose Your Learning Path
           </h1>
-          <p style={{ color: '#8f98a9', maxWidth: '680px', margin: '0 auto', lineHeight: '1.6', fontSize: '1.1rem' }}>
+          <p style={{ color: '#8f98a9', maxWidth: '680px', margin: '0 auto', lineHeight: '1.65', fontSize: '1.1rem', fontWeight: 300 }}>
             Unlock unlimited access to Sanskrit E-books, Interactive Quizzes, Podcast streams, HD Video Lectures, and immersive Educational Games.
           </p>
           
@@ -588,7 +588,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                onClick={() => setBillingPeriod('YEARLY')} 
                className={`toggle-btn ${billingPeriod === 'YEARLY' ? 'active' : ''}`}
              >
-               Yearly <span style={{ fontSize: '0.75rem', opacity: 0.9, background: 'rgba(0,0,0,0.15)', padding: '2px 8px', borderRadius: '10px', marginLeft: '5px', fontWeight: 800 }}>Save 15%</span>
+               Yearly <span style={{ fontSize: '0.75rem', opacity: 0.9, background: 'rgba(0,0,0,0.15)', padding: '2px 8px', borderRadius: '10px', marginLeft: '5px', fontWeight: 600 }}>Save 15%</span>
              </button>
           </div>
         </div>
@@ -607,31 +607,31 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             <div className="card-shimmer-overlay"></div>
             
             <div style={{ textAlign: 'left', marginBottom: '25px', zIndex: 2 }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', color: '#8f98a9', letterSpacing: '1.5px' }}>Starter Access</div>
-              <h3 style={{ fontSize: '1.9rem', fontWeight: 900, marginTop: '5px', color: '#fff' }}>Free Path</h3>
+              <div style={{ fontSize: '0.8rem', fontWeight: 500, textTransform: 'uppercase', color: '#8f98a9', letterSpacing: '1.5px' }}>Starter Access</div>
+              <h3 style={{ fontSize: '1.9rem', fontWeight: 700, marginTop: '5px', color: '#fff' }}>Free Path</h3>
             </div>
             
-            <div className="price-text" key={`free-${billingPeriod}`} style={{ animation: 'scalePop 0.4s ease-out', zIndex: 2 }}>
+            <div className="price-text" key={`free-${billingPeriod}`} style={{ animation: 'scalePop 0.4s ease-out', zIndex: 2, fontWeight: 700 }}>
               ₹0 / $0
             </div>
-            <div className="price-sub" style={{ zIndex: 2 }}>Free Lifetime Plan</div>
+            <div className="price-sub" style={{ zIndex: 2, fontWeight: 300 }}>Free Lifetime Plan</div>
 
             <div style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', margin: '0 0 25px 0', zIndex: 2 }}></div>
 
             <div style={{ flex: 1, marginBottom: '35px', zIndex: 2 }}>
-              <div className="feature-item">
+              <div className="feature-item" style={{ fontWeight: 300 }}>
                 <span className="feature-icon">✓</span>
                 <span>Select introductory video lectures</span>
               </div>
-              <div className="feature-item">
+              <div className="feature-item" style={{ fontWeight: 300 }}>
                 <span className="feature-icon">✓</span>
                 <span>Basic Sanskrit vocabulary games</span>
               </div>
-              <div className="feature-item">
+              <div className="feature-item" style={{ fontWeight: 300 }}>
                 <span className="feature-icon">✓</span>
                 <span>Public podcast streams</span>
               </div>
-              <div className="feature-item" style={{ opacity: 0.4 }}>
+              <div className="feature-item" style={{ opacity: 0.4, fontWeight: 300 }}>
                 <span style={{ color: '#ef4444', marginRight: '6px' }}>✗</span>
                 <span>Advanced Grammarian tracks</span>
               </div>
@@ -644,13 +644,14 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               color: '#fff', 
               borderRadius: '12px', 
               textDecoration: 'none', 
-              fontWeight: 700,
+              fontWeight: 600,
               fontSize: '1rem',
               background: 'rgba(255,255,255,0.02)',
               transition: 'all 0.3s ease',
               textAlign: 'center',
               boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
-              zIndex: 2
+              zIndex: 2,
+              letterSpacing: '0.3px'
             }} onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.02)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'; }}>
               Get Started Free
             </Link>
@@ -661,24 +662,24 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             <div className="card-shimmer-overlay"></div>
             
             <div style={{ textAlign: 'left', marginBottom: '25px', zIndex: 2 }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', color: '#f26422', letterSpacing: '1.5px' }}>Intermediate Mastery</div>
-              <h3 style={{ fontSize: '1.9rem', fontWeight: 900, marginTop: '5px', color: '#f26422' }}>Gold Plan</h3>
+              <div style={{ fontSize: '0.8rem', fontWeight: 500, textTransform: 'uppercase', color: '#f26422', letterSpacing: '1.5px' }}>Intermediate Mastery</div>
+              <h3 style={{ fontSize: '1.9rem', fontWeight: 700, marginTop: '5px', color: '#f26422' }}>Gold Plan</h3>
             </div>
             
             <div style={{ zIndex: 2 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                <span style={{ fontSize: '2.8rem', fontWeight: 950, color: '#fff' }}>
+                <span style={{ fontSize: '2.8rem', fontWeight: 700, color: '#fff' }}>
                   ₹{selectedGold ? getINRPrice(selectedGold) : '39'}
                 </span>
-                <span style={{ fontSize: '1.8rem', fontWeight: 800, color: '#60a5fa' }}>
+                <span style={{ fontSize: '1.8rem', fontWeight: 600, color: '#60a5fa' }}>
                   / ${selectedGold ? getUSDPrice(selectedGold) : '3'}
                 </span>
               </div>
               <div style={{ display: 'flex', gap: '8px', marginTop: '6px', flexWrap: 'wrap' }}>
-                <span style={{ background: 'rgba(242,100,34,0.15)', border: '1px solid rgba(242,100,34,0.3)', color: '#ff8c53', fontSize: '0.75rem', fontWeight: 800, padding: '2px 8px', borderRadius: '8px' }}>
+                <span style={{ background: 'rgba(242,100,34,0.15)', border: '1px solid rgba(242,100,34,0.3)', color: '#ff8c53', fontSize: '0.75rem', fontWeight: 500, padding: '2px 8px', borderRadius: '8px' }}>
                   🇮🇳 India: ₹{selectedGold ? getINRPrice(selectedGold) : '39'}
                 </span>
-                <span style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)', color: '#60a5fa', fontSize: '0.75rem', fontWeight: 800, padding: '2px 8px', borderRadius: '8px' }}>
+                <span style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)', color: '#60a5fa', fontSize: '0.75rem', fontWeight: 500, padding: '2px 8px', borderRadius: '8px' }}>
                   🌍 Abroad: ${selectedGold ? getUSDPrice(selectedGold) : '3'}
                 </span>
               </div>
@@ -715,7 +716,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                 width: '100%',
                 padding: '14px',
                 borderRadius: '12px',
-                fontWeight: 900,
+                fontWeight: 600,
                 fontSize: '0.88rem',
                 background: 'rgba(242, 100, 34, 0.15)',
                 border: '1px solid rgba(242, 100, 34, 0.4)',
@@ -734,7 +735,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                     padding: '13px', 
                     border: '1px solid #f26422', 
                     borderRadius: '12px', 
-                    fontWeight: 800,
+                    fontWeight: 600,
                     fontSize: '0.9rem',
                     background: 'linear-gradient(135deg, rgba(242,100,34,0.2) 0%, rgba(242,100,34,0.05) 100%)',
                     color: '#fff',
@@ -755,7 +756,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                     padding: '13px', 
                     border: '1px solid #3b82f6', 
                     borderRadius: '12px', 
-                    fontWeight: 800,
+                    fontWeight: 600,
                     fontSize: '0.9rem',
                     background: 'linear-gradient(135deg, rgba(59,130,246,0.2) 0%, rgba(59,130,246,0.05) 100%)',
                     color: '#60a5fa',
@@ -785,7 +786,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               padding: '6px 24px', 
               borderRadius: '20px', 
               fontSize: '0.75rem', 
-              fontWeight: 900,
+              fontWeight: 600,
               letterSpacing: '1.5px',
               animation: 'floatBadge 4s infinite ease-in-out',
               boxShadow: '0 8px 20px rgba(242,100,34,0.45)',
@@ -795,24 +796,24 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             </div>
             
             <div style={{ textAlign: 'left', marginBottom: '25px', zIndex: 2 }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', color: '#ff8c53', letterSpacing: '1.5px' }}>Unlimited Authority</div>
-              <h3 style={{ fontSize: '1.9rem', fontWeight: 900, marginTop: '5px', color: '#ff8c53' }}>Platinum Plan</h3>
+              <div style={{ fontSize: '0.8rem', fontWeight: 500, textTransform: 'uppercase', color: '#ff8c53', letterSpacing: '1.5px' }}>Unlimited Authority</div>
+              <h3 style={{ fontSize: '1.9rem', fontWeight: 700, marginTop: '5px', color: '#ff8c53' }}>Platinum Plan</h3>
             </div>
             
             <div style={{ zIndex: 2 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                <span style={{ fontSize: '2.8rem', fontWeight: 950, color: '#fff' }}>
+                <span style={{ fontSize: '2.8rem', fontWeight: 700, color: '#fff' }}>
                   ₹{selectedPlatinum ? getINRPrice(selectedPlatinum) : '49'}
                 </span>
-                <span style={{ fontSize: '1.8rem', fontWeight: 800, color: '#60a5fa' }}>
+                <span style={{ fontSize: '1.8rem', fontWeight: 600, color: '#60a5fa' }}>
                   / ${selectedPlatinum ? getUSDPrice(selectedPlatinum) : '5'}
                 </span>
               </div>
               <div style={{ display: 'flex', gap: '8px', marginTop: '6px', flexWrap: 'wrap' }}>
-                <span style={{ background: 'rgba(242,100,34,0.15)', border: '1px solid rgba(242,100,34,0.3)', color: '#ff8c53', fontSize: '0.75rem', fontWeight: 800, padding: '2px 8px', borderRadius: '8px' }}>
+                <span style={{ background: 'rgba(242,100,34,0.15)', border: '1px solid rgba(242,100,34,0.3)', color: '#ff8c53', fontSize: '0.75rem', fontWeight: 500, padding: '2px 8px', borderRadius: '8px' }}>
                   🇮🇳 India: ₹{selectedPlatinum ? getINRPrice(selectedPlatinum) : '49'}
                 </span>
-                <span style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)', color: '#60a5fa', fontSize: '0.75rem', fontWeight: 800, padding: '2px 8px', borderRadius: '8px' }}>
+                <span style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)', color: '#60a5fa', fontSize: '0.75rem', fontWeight: 500, padding: '2px 8px', borderRadius: '8px' }}>
                   🌍 Abroad: ${selectedPlatinum ? getUSDPrice(selectedPlatinum) : '5'}
                 </span>
               </div>
@@ -849,7 +850,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                 width: '100%',
                 padding: '14px',
                 borderRadius: '12px',
-                fontWeight: 900,
+                fontWeight: 600,
                 fontSize: '0.88rem',
                 background: 'rgba(70, 211, 105, 0.15)',
                 border: '1px solid rgba(70, 211, 105, 0.4)',
@@ -868,7 +869,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                     padding: '13px', 
                     border: 'none', 
                     borderRadius: '12px', 
-                    fontWeight: 900,
+                    fontWeight: 600,
                     fontSize: '0.9rem',
                     background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
                     color: '#fff',
@@ -892,7 +893,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                     padding: '13px', 
                     border: '1px solid #3b82f6', 
                     borderRadius: '12px', 
-                    fontWeight: 800,
+                    fontWeight: 600,
                     fontSize: '0.9rem',
                     background: 'linear-gradient(135deg, rgba(59,130,246,0.3) 0%, rgba(59,130,246,0.1) 100%)',
                     color: '#93c5fd',
@@ -923,7 +924,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                 padding: '6px 18px',
                 borderRadius: '20px',
                 fontSize: '0.75rem',
-                fontWeight: 800,
+                fontWeight: 600,
                 textTransform: 'uppercase',
                 letterSpacing: '2px',
                 display: 'inline-block',
@@ -932,7 +933,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               }}>
                 Exclusive Learning Material
               </span>
-              <h2 style={{ fontSize: '2.4rem', fontWeight: 800, letterSpacing: '-1.5px', marginBottom: '10px' }}>
+              <h2 style={{ fontSize: '2.4rem', fontWeight: 600, letterSpacing: '-1.5px', marginBottom: '10px' }}>
                 Paid Products & Bundles
               </h2>
               <p style={{ color: '#8f98a9', maxWidth: '600px', margin: '0 auto', fontSize: '1.05rem', lineHeight: '1.6' }}>
@@ -955,12 +956,12 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                   <div key={course.id} className="sub-card" style={{ padding: '25px', display: 'flex', flexDirection: 'column', height: '100%' }}>
                     <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', borderRadius: '12px', overflow: 'hidden', marginBottom: '20px', border: '1px solid rgba(255,255,255,0.05)' }}>
                       <img src={course.thumbnailUrl || '/assets/Ayodhyakanda.jpg'} alt={course.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      <div style={{ position: 'absolute', top: '10px', left: '10px', background: '#f26422', color: '#fff', fontSize: '0.65rem', fontWeight: 900, padding: '4px 8px', borderRadius: '4px', letterSpacing: '0.5px' }}>
+                      <div style={{ position: 'absolute', top: '10px', left: '10px', background: '#f26422', color: '#fff', fontSize: '0.65rem', fontWeight: 600, padding: '4px 8px', borderRadius: '4px', letterSpacing: '0.5px' }}>
                         PAID PRODUCT
                       </div>
                     </div>
 
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#fff', marginBottom: '8px', wordBreak: 'break-word' }}>{course.title}</h3>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 600, color: '#fff', marginBottom: '8px', wordBreak: 'break-word' }}>{course.title}</h3>
                     <p style={{ color: '#8f98a9', fontSize: '0.9rem', lineHeight: '1.5', flex: 1, marginBottom: '20px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                       {course.description || 'Exclusive deep-dive course module with detailed lectures, chanting books, and completion certificates.'}
                     </p>
@@ -968,7 +969,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '15px' }}>
                       <div>
                         <div style={{ fontSize: '0.75rem', color: '#8f98a9' }}>One-time Buy</div>
-                        <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#fff' }}>{priceStr}</div>
+                        <div style={{ fontSize: '1.4rem', fontWeight: 600, color: '#fff' }}>{priceStr}</div>
                       </div>
                       
                       {isOwned ? (
@@ -994,12 +995,12 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
           textAlign: 'center',
           animation: 'fadeIn 1s ease'
         }}>
-          <h2 style={{ fontSize: '2.4rem', fontWeight: 800, marginBottom: '15px', letterSpacing: '-1px' }}>Feature Comparison</h2>
-          <p style={{ color: '#8f98a9', marginBottom: '45px', fontSize: '1.05rem' }}>Deep dive into details to pick the perfect plan tailored for your learning pace.</p>
+          <h2 style={{ fontSize: '2.4rem', fontWeight: 700, marginBottom: '15px', letterSpacing: '-1px' }}>Feature Comparison</h2>
+          <p style={{ color: '#8f98a9', marginBottom: '45px', fontSize: '1.05rem', fontWeight: 300 }}>Deep dive into details to pick the perfect plan tailored for your learning pace.</p>
           
           <div style={{ 
             background: 'rgba(10, 18, 32, 0.4)', 
-            backdropFilter: 'blur(20px)',
+            backdropFilter: 'blur(20px)', 
             border: '1px solid rgba(255,255,255,0.06)', 
             borderRadius: '20px', 
             overflowX: 'auto',
@@ -1010,46 +1011,46 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                 <tr>
                   <th>Features & Capabilities</th>
                   <th>Free Path</th>
-                  <th style={{ color: '#f26422', fontWeight: 800 }}>Gold Plan</th>
-                  <th style={{ color: '#ff8c53', fontWeight: 800 }}>Platinum Plan</th>
+                  <th style={{ color: '#f26422', fontWeight: 600 }}>Gold Plan</th>
+                  <th style={{ color: '#ff8c53', fontWeight: 600 }}>Platinum Plan</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>Sanskrit Video Lectures</td>
-                  <td>Introductory clips only</td>
-                  <td>Standard Syllabus (Curated)</td>
-                  <td style={{ fontWeight: 'bold', color: '#fff' }}>All videos & masterclass archives</td>
+                  <td style={{ fontWeight: 300 }}>Introductory clips only</td>
+                  <td style={{ fontWeight: 300 }}>Standard Syllabus (Curated)</td>
+                  <td style={{ fontWeight: 500, color: '#fff' }}>All videos & masterclass archives</td>
                 </tr>
                 <tr>
                   <td>E-books & Chanting manuals</td>
-                  <td>✗ None</td>
-                  <td>✓ Over 50+ books</td>
-                  <td style={{ fontWeight: 'bold', color: '#fff' }}>✓ Unlimited catalog access</td>
+                  <td style={{ fontWeight: 300 }}>✗ None</td>
+                  <td style={{ fontWeight: 300 }}>✓ Over 50+ books</td>
+                  <td style={{ fontWeight: 500, color: '#fff' }}>✓ Unlimited catalog access</td>
                 </tr>
                 <tr>
                   <td>Grammar Game Engines</td>
-                  <td>Basic levels</td>
-                  <td>Standard mode</td>
-                  <td style={{ fontWeight: 'bold', color: '#fff' }}>✓ Sandbox Simulator & Arcade modes</td>
+                  <td style={{ fontWeight: 300 }}>Basic levels</td>
+                  <td style={{ fontWeight: 300 }}>Standard mode</td>
+                  <td style={{ fontWeight: 500, color: '#fff' }}>✓ Sandbox Simulator & Arcade modes</td>
                 </tr>
                 <tr>
                   <td>Graded Quizzes & Metrics</td>
-                  <td>✗ None</td>
-                  <td>✓ Standard dashboard metrics</td>
-                  <td style={{ fontWeight: 'bold', color: '#fff' }}>✓ Comprehensive Syllabus Analytics</td>
+                  <td style={{ fontWeight: 300 }}>✗ None</td>
+                  <td style={{ fontWeight: 300 }}>✓ Standard dashboard metrics</td>
+                  <td style={{ fontWeight: 500, color: '#fff' }}>✓ Comprehensive Syllabus Analytics</td>
                 </tr>
                 <tr>
                   <td>Completion Certificates</td>
-                  <td>✗ None</td>
-                  <td>✗ None</td>
-                  <td style={{ fontWeight: 'bold', color: '#22c55e' }}>✓ Verified digital credentials</td>
+                  <td style={{ fontWeight: 300 }}>✗ None</td>
+                  <td style={{ fontWeight: 300 }}>✗ None</td>
+                  <td style={{ fontWeight: 500, color: '#22c55e' }}>✓ Verified digital credentials</td>
                 </tr>
                 <tr>
                   <td>Priority Consultation</td>
-                  <td>✗ None</td>
-                  <td>✗ None</td>
-                  <td style={{ fontWeight: 'bold', color: '#fff' }}>✓ Priority Helpdesk & Tutor Chat</td>
+                  <td style={{ fontWeight: 300 }}>✗ None</td>
+                  <td style={{ fontWeight: 300 }}>✗ None</td>
+                  <td style={{ fontWeight: 500, color: '#fff' }}>✓ Priority Helpdesk & Tutor Chat</td>
                 </tr>
               </tbody>
             </table>
@@ -1076,13 +1077,13 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               animation: 'slideUp 0.4s cubic-bezier(0.165, 0.84, 0.44, 1)' 
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
-                 <h2 style={{ fontSize: '1.6rem', fontWeight: 900, background: 'linear-gradient(135deg, #fff 0%, #a5b4fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Confirm Your Upgrade</h2>
+                 <h2 style={{ fontSize: '1.6rem', fontWeight: 600, background: 'linear-gradient(135deg, #fff 0%, #a5b4fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Confirm Your Upgrade</h2>
                  <button onClick={() => setIsCalculating(false)} style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: '#aaa', cursor: 'pointer', fontSize: '1.2rem', padding: '6px 12px', borderRadius: '50%' }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.05)'}>✕</button>
               </div>
 
               <div style={{ background: 'rgba(242,100,34,0.05)', padding: '18px', borderRadius: '16px', marginBottom: '25px', border: '1px solid rgba(242,100,34,0.15)' }}>
-                 <div style={{ fontSize: '0.75rem', color: '#ff8c53', fontWeight: 800, letterSpacing: '1.5px' }}>PRORATED ACCOUNT ALIGNMENT</div>
-                 <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginTop: '8px', fontSize: '1.25rem', fontWeight: 800 }}>
+                 <div style={{ fontSize: '0.75rem', color: '#ff8c53', fontWeight: 600, letterSpacing: '1.5px' }}>PRORATED ACCOUNT ALIGNMENT</div>
+                 <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginTop: '8px', fontSize: '1.25rem', fontWeight: 600 }}>
                     <span style={{ color: '#8f98a9' }}>{currentTier}</span> 
                     <span style={{ color: '#444' }}>→</span> 
                     <span style={{ color: '#f26422' }}>{targetPlan.name} ({targetPlan.interval})</span>
@@ -1111,7 +1112,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h4 style={{ fontSize: '0.75rem', color: '#8f98a9', letterSpacing: '1.5px', textTransform: 'uppercase', margin: 0 }}>Adjustment Ledger</h4>
                     {calc.isUpgrade && (
-                      <span style={{ fontSize: '0.72rem', background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)', padding: '2px 8px', borderRadius: '6px', fontWeight: 800 }}>
+                      <span style={{ fontSize: '0.72rem', background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)', padding: '2px 8px', borderRadius: '6px', fontWeight: 600 }}>
                         UPGRADE DIFFERENCE ONLY
                       </span>
                     )}
@@ -1128,7 +1129,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                          borderRadius: '8px',
                          border: 'none',
                          fontSize: '0.78rem',
-                         fontWeight: 800,
+                         fontWeight: 600,
                          cursor: 'pointer',
                          background: pricingMode === 'PRORATED' ? '#f26422' : 'transparent',
                          color: '#fff',
@@ -1146,7 +1147,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                          borderRadius: '8px',
                          border: 'none',
                          fontSize: '0.78rem',
-                         fontWeight: 800,
+                         fontWeight: 600,
                          cursor: 'pointer',
                          background: pricingMode === 'FLAT' ? '#f26422' : 'transparent',
                          color: '#fff',
@@ -1199,7 +1200,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                          {calc.isUpgrade ? 'One-time upgrade payment' : 'Immediate first cycle'}
                        </div>
                     </div>
-                    <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#fff', letterSpacing: '-1px' }}>
+                    <div style={{ fontSize: '2.2rem', fontWeight: 600, color: '#fff', letterSpacing: '-1px' }}>
                       {currency}{calc.effectiveDue}
                     </div>
                  </div>
@@ -1228,7 +1229,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                    />
                  </div>
               ) : (
-                 <button onClick={handleAuthorize} disabled={isInitializing} style={{ width: '100%', marginTop: '25px', padding: '16px', background: isInitializing ? '#374151' : 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 900, fontSize: '1.05rem', cursor: isInitializing ? 'wait' : 'pointer', boxShadow: '0 8px 25px rgba(242,100,34,0.2)', transition: 'all 0.3s' }}>
+                 <button onClick={handleAuthorize} disabled={isInitializing} style={{ width: '100%', marginTop: '25px', padding: '16px', background: isInitializing ? '#374151' : 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 600, fontSize: '1.05rem', cursor: isInitializing ? 'wait' : 'pointer', boxShadow: '0 8px 25px rgba(242,100,34,0.2)', transition: 'all 0.3s' }}>
                    {isInitializing 
                      ? 'INITIATING SECURE SESSION...' 
                      : calc.isUpgrade 

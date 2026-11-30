@@ -1,4 +1,48 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+/* ==========================================================================
+   Shobhika - Classical Sanskrit, Devanagari & Vedic Typography
+   Developed by Science and Heritage Initiative (SandHI), IIT Bombay
+   Supports Vedic accents, conjuncts, and classical Sanskrit aesthetics
+   ========================================================================== */
+@font-face {
+  font-family: 'Shobhika';
+  src: url('/fonts/Shobhika-Regular.otf') format('opentype');
+  font-weight: 300 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+A8E0-A8FF, U+200C-200D;
+}
+
+@font-face {
+  font-family: 'Shobhika';
+  src: url('/fonts/Shobhika-Bold.otf') format('opentype');
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+A8E0-A8FF, U+200C-200D;
+}
+
+@font-face {
+  font-family: 'Shobhika-Full';
+  src: url('/fonts/Shobhika-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Shobhika-Full';
+  src: url('/fonts/Shobhika-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Authentic Sanskrit & Devanagari Typography */
+.sanskrit, .devanagari, [lang="sa"], .shobhika, .sanskrit-title, .sanskrit-sub {
+  font-family: 'Shobhika', 'Shobhika-Full', 'Noto Serif Devanagari', 'Sanskrit Text', serif !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.02em;
+}
 
 :root {
   --background: #030b17; /* Premium JioHotstar Ultra Midnight Blue */
@@ -9,6 +53,8 @@
   --card-bg: #0f1624;
   --text-muted: #8f98a9;
   --border-premium: 1px solid rgba(255,255,255,0.08);
+  --font-sanskrit: 'Shobhika', 'Shobhika-Full', 'Noto Serif Devanagari', 'Sanskrit Text', serif;
+  --font-futura: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Outfit', 'Futura', sans-serif;
 }
 
 html, body {
@@ -17,11 +63,177 @@ html, body {
   background: radial-gradient(circle at 50% 0%, #0d1a30 0%, #030b17 75%);
   background-attachment: fixed;
   color: var(--foreground);
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Outfit', 'Futura', 'Shobhika', sans-serif;
+  font-weight: 400; /* Regular Book weight for clean readability */
+  line-height: 1.6;
   margin: 0;
   padding: 0;
   scroll-behavior: smooth;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==========================================================================
+   Futura Geometric Typography Hierarchy & Standardized Scale
+   - Display/Hero: clamp(2rem, 3.4vw, 3rem) - 700 Bold
+   - H1: clamp(1.75rem, 2.5vw, 2.35rem) - 700 Bold
+   - H2: clamp(1.35rem, 1.8vw, 1.75rem) - 700 Bold
+   - H3: clamp(1.1rem, 1.3vw, 1.3rem) - 600 SemiBold
+   - H4: clamp(0.95rem, 1.1vw, 1.1rem) - 600 SemiBold
+   - Lead/Intro: 1.05rem - 300 Light
+   - Body: 0.9375rem (15px) - 300 Light
+   - Caption/Meta: 0.75rem - 400 Regular / 500 Medium
+   - Micro/Badges: 0.65rem - 600 SemiBold (uppercase)
+   ========================================================================== */
+
+h1, .h1 {
+  font-family: 'Jost', 'Futura', 'Futura PT', 'Outfit', sans-serif;
+  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+}
+
+h2, .h2 {
+  font-family: 'Jost', 'Futura', 'Futura PT', 'Outfit', sans-serif;
+  font-size: clamp(1.35rem, 1.8vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 1.25;
+}
+
+h3, .h3 {
+  font-family: 'Jost', 'Futura', 'Futura PT', 'Outfit', sans-serif;
+  font-size: clamp(1.1rem, 1.3vw, 1.3rem);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+}
+
+h4, .h4 {
+  font-family: 'Jost', 'Futura', 'Futura PT', 'Outfit', sans-serif;
+  font-size: clamp(0.95rem, 1.1vw, 1.1rem);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+}
+
+h5, h6 {
+  font-family: 'Jost', 'Futura', 'Futura PT', 'Outfit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+/* Light/Regular weights where required: descriptions, paragraphs, synopses, metadata */
+p, .hero-desc, .watch-description, .course-desc, .description, .synopsis, .lesson-desc, .body-light {
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Outfit', 'Futura', 'Shobhika', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 400 !important;
+  letter-spacing: 0.01em;
+  line-height: 1.65;
+}
+
+/* Standardized Typography Scale Utility Classes */
+.text-display {
+  font-size: clamp(2rem, 3.4vw, 3rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.03em !important;
+}
+
+.text-h1 {
+  font-size: clamp(1.75rem, 2.5vw, 2.35rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.text-h2 {
+  font-size: clamp(1.35rem, 1.8vw, 1.75rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.018em !important;
+}
+
+.text-h3 {
+  font-size: clamp(1.1rem, 1.3vw, 1.3rem) !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.012em !important;
+}
+
+.text-lead {
+  font-size: 1.05rem !important;
+  font-weight: 300 !important;
+  line-height: 1.65 !important;
+  letter-spacing: 0.01em !important;
+}
+
+.text-body {
+  font-size: 0.9375rem !important;
+  font-weight: 300 !important;
+  line-height: 1.6 !important;
+}
+
+.text-meta {
+  font-size: 0.75rem !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.03em !important;
+}
+
+.text-badge {
+  font-size: 0.65rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+}
+
+/* Dedicated Futura Weight Utility Classes */
+.futura-light {
+  font-family: var(--font-futura) !important;
+  font-weight: 300 !important;
+  letter-spacing: 0.015em !important;
+}
+
+.futura-regular {
+  font-family: var(--font-futura) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+}
+
+.futura-medium {
+  font-family: var(--font-futura) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em !important;
+}
+
+.futura-semibold {
+  font-family: var(--font-futura) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.005em !important;
+}
+
+.futura-bold {
+  font-family: var(--font-futura) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+}
+
+/* Dedicated Sanskrit Shloka & Word Typography */
+.sanskrit-text,
+.sanskrit-word,
+.shloka-text,
+.devanagari,
+.sanskrit-verse,
+.subhashita-text,
+[lang="sa"],
+[data-script="devanagari"] {
+  font-family: var(--font-sanskrit) !important;
+  letter-spacing: 0.02em;
 }
 
 * {
@@ -31,6 +243,46 @@ html, body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+
+/* ==========================================================================
+   Footer Section - Clean, Legible Typography (Little Bold as requested by user)
+   ========================================================================== */
+footer, .footer-section, .footer-container {
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-weight: 400 !important;
+}
+
+footer p,
+footer span,
+footer div {
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-weight: 400 !important;
+}
+
+footer a,
+footer button,
+.footer-link {
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 0.88rem !important;
+  font-weight: 400 !important;
+  color: #cbd5e1 !important;
+  transition: color 0.2s ease;
+  letter-spacing: 0.01em !important;
+}
+
+footer a:hover,
+footer button:hover {
+  color: #ffffff !important;
+}
+
+footer h3 {
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.5px !important;
+  color: #ffffff !important;
 }
 
 /* Elevate WOW factor with glass and glow themes */
@@ -44,7 +296,7 @@ a {
   justify-content: flex-end;
   align-items: center;
   padding: 0 clamp(12px, 3vw, 4%);
-  gap: clamp(8px, 1.4vw, 22px);
+  gap: clamp(8px, 1.2vw, 14px);
   z-index: 1001;
   border-bottom: 1px solid rgba(255,255,255,0.05);
   box-shadow: 0 4px 20px rgba(0,0,0,0.5);
@@ -56,38 +308,51 @@ a {
 .top-utility-bar::-webkit-scrollbar {
   display: none;
 }
-.top-utility-bar a {
-  color: #a0aec0;
-  font-size: clamp(0.68rem, 0.75vw, 0.75rem);
-  font-weight: 800;
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px clamp(7px, 0.85vw, 12px);
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.03);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  white-space: nowrap;
-  flex-shrink: 0;
+.top-utility-bar a,
+.top-utility-bar button,
+.top-utility-bar-item {
+  color: #cbd5e1 !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 28px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  line-height: 1 !important;
 }
-.top-utility-bar a:hover {
-  color: #fff;
-  transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(255,255,255,0.02);
+.top-utility-bar a:hover,
+.top-utility-bar button:hover,
+.top-utility-bar-item:hover {
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4) !important;
 }
-.top-utility-bar a .icon-wrapper {
+.top-utility-bar a .icon-wrapper,
+.top-utility-bar button .icon-wrapper {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.top-utility-bar a:hover .icon-wrapper {
-  transform: scale(1.2) rotate(8deg);
+.top-utility-bar a:hover .icon-wrapper,
+.top-utility-bar button:hover .icon-wrapper {
+  transform: scale(1.15) rotate(6deg);
 }
 
 .navbar {
@@ -123,8 +388,8 @@ a {
 
 .nav-links a {
   position: relative;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   color: rgba(255,255,255,0.85); /* Slightly muted for premium high-contrast states */
   transition: color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
   letter-spacing: -0.1px;
@@ -162,7 +427,7 @@ a {
 .login-btn {
   padding: 6px 16px;
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 500;
   color: #fff;
   text-decoration: none;
   border-radius: 20px;
@@ -203,7 +468,7 @@ a {
 .premium-glow-btn {
   padding: 8px 20px;
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 600;
   border-radius: 24px;
   background: linear-gradient(135deg, #0071BE 0%, #0095ff 100%);
   color: #fff !important;
@@ -468,51 +733,47 @@ a {
   transform: scale(1.05);
 }
 
-/* Improved Hero Styling for WOW Factor */
+/* Hero Banner Height Calibration - Compact, Accurate Fit */
 .hero-slider-wrapper {
-  height: calc(85vh + 60px);
-  min-height: 700px;
+  height: clamp(460px, 58vh, 530px);
+  min-height: 460px;
+  max-height: 530px;
 }
 
 .hero {
   position: relative;
   height: 100%;
-  min-height: 700px;
+  min-height: 100%;
   background-size: cover;
-  background-position: center top; /* Critical fix for better face/art visibility */
+  background-position: center top; /* Pin to top so heads are never cropped */
   background-repeat: no-repeat;
   display: flex;
   align-items: center;
-  padding: 140px 6% 60px 6%;
+  padding: 0;
 }
 
 .hero::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  /* Heavy cinematic vignette anchoring to pure black left where text sits, preventing background collisions */
-  background: linear-gradient(90deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.9) 35%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0.1) 100%),
-              linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 70%, var(--background) 100%);
+  display: none;
 }
 
 .hero-content {
   position: relative;
   z-index: 10;
-  max-width: 650px; /* Tightened container ensuring text doesn't bleed into right-hand subject art */
-  padding: 140px 0 40px 0;
+  max-width: 620px;
+  padding: 0;
   margin-left: 0;
   display: flex;
   flex-direction: column;
 }
 
 .hero-title {
-  font-size: 3.8rem; /* Re-balanced scale */
-  font-weight: 800;
-  line-height: 1.1;
-  color: #ffffff !important; /* Force pure, brilliant white */
-  letter-spacing: -1px;
-  margin-bottom: 20px;
-  text-shadow: 0 4px 20px rgba(0,0,0,0.8), 0 0 30px rgba(0,0,0,0.5);
+  font-size: clamp(1.5rem, 2.3vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: #ffffff !important;
+  letter-spacing: -0.3px;
+  margin-bottom: 14px;
+  text-shadow: 0 3px 16px rgba(0,0,0,0.8);
 }
 
 
@@ -558,7 +819,7 @@ a {
   gap: 20px;
   align-items: center;
   margin-bottom: 25px;
-  font-weight: 800; /* Heavier */
+  font-weight: 400; /* Balanced metadata */
   color: #ffffff !important;
   text-shadow: 0px 4px 8px rgba(0,0,0,0.9), 0px 0px 20px rgba(0,0,0,1); /* Thick dark backing */
   letter-spacing: 0.5px;
@@ -572,7 +833,7 @@ a {
 
 .hero-match { 
   color: #00ff55 !important; /* High contrast Emerald */
-  font-weight: 900;
+  font-weight: 700;
   text-shadow: 0 0 15px rgba(0,255,85,0.6); 
 }
 
@@ -583,24 +844,25 @@ a {
   padding: 4px 10px; 
   border-radius: 4px; 
   font-size: 14px; 
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .hero-desc {
-  font-size: 1.25rem; /* Optimized readability size */
-  line-height: 1.7;
-  margin-bottom: 40px;
-  color: #ffffff !important; /* Brilliantly bright solid white */
-  font-weight: 600; 
+  font-size: 0.98rem;
+  line-height: 1.65;
+  margin-bottom: 28px;
+  color: rgba(255, 255, 255, 0.88) !important;
+  font-weight: 400 !important;
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
   max-width: 550px;
-  text-shadow: 0 2px 12px rgba(0,0,0,0.9); /* Safe cinematic background contrast */
-  letter-spacing: 0.2px;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.9);
+  letter-spacing: 0.01em;
 }
 
 .btn {
   padding: 12px 30px;
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 600;
   border-radius: 30px;
   border: none;
   cursor: pointer;
@@ -608,7 +870,7 @@ a {
   align-items: center;
   gap: 10px;
   transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
-  font-family: inherit;
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
   letter-spacing: 0.5px;
 }
 
@@ -691,11 +953,11 @@ a {
 
 /* Rows Section - Completely solved overlapping collision */
 .row-container {
-  padding: 40px 5% 80px 5%; /* Added distinct padding for visual rest */
-  margin-top: -30px; /* Drastically reduced to only a subtle cinematic overlap */
+  padding: 24px 5% 40px 5%; /* Tight, balanced padding for visual rest */
+  margin-top: -15px; /* Subtle cinematic overlap into hero slider */
   position: relative;
   z-index: 20;
-  background: linear-gradient(to bottom, transparent 0%, var(--background) 50px);
+  background: linear-gradient(to bottom, transparent 0%, var(--background) 40px);
 }
 
 .row {
@@ -703,9 +965,10 @@ a {
 }
 
 .row-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin-bottom: 15px;
+  font-size: clamp(1.15rem, 1.4vw, 1.35rem);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  margin-bottom: 12px;
   color: #fff;
 }
 
@@ -827,8 +1090,8 @@ a {
 
 .channel-card .channel-title {
   font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 1.5px;
+  font-weight: 500;
+  letter-spacing: 1px;
   color: #a8b3cf;
   text-transform: uppercase;
   z-index: 2;
@@ -976,13 +1239,19 @@ a {
 }
 
 .poster-title {
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 0.88rem;
+  font-weight: 400 !important;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  color: #f1f5f9;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.9);
   margin-bottom: 5px;
 }
 
 .poster-meta {
   font-size: 0.8rem;
+  font-weight: 300;
   color: #bbb;
   display: flex;
   gap: 10px;
@@ -993,13 +1262,12 @@ a {
   position: absolute;
   top: 8px;
   left: 0;
-  background: #E50914; /* Netflix Red */
   background: var(--primary);
   color: white;
   padding: 3px 8px;
   font-size: 0.65rem;
-  font-weight: 900;
-  letter-spacing: 1px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
   border-radius: 0 4px 4px 0;
   z-index: 10;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
@@ -1012,7 +1280,7 @@ a {
   padding: 2px 6px;
   border-radius: 3px;
   font-size: 0.7rem;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 /* Admin Dashboard Styles */
@@ -1051,8 +1319,8 @@ a {
   background: linear-gradient(135deg, var(--primary) 0%, #ff8c53 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  font-weight: 900;
-  letter-spacing: 2px !important;
+  font-weight: 700;
+  letter-spacing: 1.5px !important;
   text-shadow: 0 0 30px rgba(242,100,34,0.2);
 }
 
@@ -1147,7 +1415,7 @@ a {
 .sidebar-category-label {
   font-size: 0.7rem !important;
   color: #4b5a75 !important;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.5px;
   padding: 20px 18px 8px !important;
   text-transform: uppercase;
@@ -1197,7 +1465,7 @@ a {
   padding: 16px 20px !important;
   color: var(--text-muted) !important;
   font-size: 0.75rem !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
   text-transform: uppercase !important;
   letter-spacing: 1.5px !important;
   border-bottom: 1px solid rgba(255,255,255,0.06);
@@ -1271,7 +1539,7 @@ a {
   border-radius: 10px;
   color: #fff;
   font-size: 0.95rem;
-  font-family: inherit;
+  font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -1515,7 +1783,7 @@ a {
 
 .admin-title {
   font-size: 2.4rem;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: -0.5px;
   background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
   -webkit-background-clip: text;
@@ -1552,12 +1820,12 @@ a {
   text-transform: uppercase;
   letter-spacing: 1.5px;
   margin-bottom: 10px;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .stat-value {
   font-size: 2.6rem;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--primary);
   text-shadow: 0 0 30px rgba(242,100,34,0.25);
 }
@@ -1605,7 +1873,7 @@ a {
 
 .login-box h2 {
   font-size: 1.8rem !important;
-  font-weight: 900 !important;
+  font-weight: 700 !important;
   background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1644,12 +1912,15 @@ a {
 @media (max-width: 1400px) {
   .top-utility-bar {
     padding: 0 2%;
-    gap: 12px;
+    gap: 10px;
   }
-  .top-utility-bar a {
-    font-size: 0.7rem;
-    padding: 3px 8px;
-    letter-spacing: 0.03em;
+  .top-utility-bar a,
+  .top-utility-bar button,
+  .top-utility-bar-item {
+    font-size: 0.72rem !important;
+    padding: 0 10px !important;
+    height: 26px !important;
+    letter-spacing: 0.03em !important;
   }
   .nav-left-group {
     gap: 16px !important;
@@ -1677,11 +1948,14 @@ a {
     gap: 8px;
     justify-content: flex-end;
   }
-  .top-utility-bar a {
-    font-size: 0.67rem;
-    padding: 2.5px 7px;
-    gap: 4px;
-    letter-spacing: 0.02em;
+  .top-utility-bar a,
+  .top-utility-bar button,
+  .top-utility-bar-item {
+    font-size: 0.68rem !important;
+    padding: 0 8px !important;
+    height: 25px !important;
+    gap: 4px !important;
+    letter-spacing: 0.02em !important;
   }
   .nav-links {
     gap: 10px !important;
@@ -1703,9 +1977,12 @@ a {
     padding: 0 12px;
     gap: 6px;
   }
-  .top-utility-bar a {
-    font-size: 0.65rem;
-    padding: 2px 7px;
+  .top-utility-bar a,
+  .top-utility-bar button,
+  .top-utility-bar-item {
+    font-size: 0.66rem !important;
+    padding: 0 7px !important;
+    height: 24px !important;
   }
   .hero-title {
     font-size: 3rem;
@@ -1925,7 +2202,7 @@ a {
 
 .mobile-nav-link {
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
   display: flex;
   justify-content: space-between;
@@ -1982,12 +2259,12 @@ a {
 }
 
 .watch-title {
-  font-size: 3.2rem;
-  font-weight: 900;
-  margin: 0 0 5px 0;
-  letter-spacing: -1.5px;
+  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
+  font-weight: 700;
+  margin: 0 0 8px 0;
+  letter-spacing: -0.8px;
   color: #fff;
-  line-height: 1.1;
+  line-height: 1.2;
   word-wrap: break-word;
   overflow-wrap: break-word;
   word-break: break-word;

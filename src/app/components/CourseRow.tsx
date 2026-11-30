@@ -109,14 +109,14 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
   return (
     <div id={resolvedSectionId} className="row" style={{ position: 'relative', overflow: 'visible', scrollMarginTop: '110px' }}>
       <div className="course-row-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px', paddingRight: '20px' }}>
-        <h2 className="row-title" style={{ fontSize: '1.5rem', fontWeight: '700', color: '#fff', zIndex: 1, margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <h2 className="row-title" style={{ fontSize: 'clamp(1.15rem, 1.4vw, 1.35rem)', fontWeight: 600, color: '#fff', zIndex: 1, margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
           {icon && <span style={{ color: 'var(--primary)' }}>{icon}</span>}
           {title ? title.replace(/&amp;/g, '&') : ''}
         </h2>
         <Link 
           href={finalViewAllLink} 
           onClick={recordPosition}
-          style={{ color: 'var(--primary)', fontSize: '0.9rem', fontWeight: 'bold', textDecoration: 'none' }}
+          style={{ color: 'var(--primary)', fontSize: '0.85rem', fontWeight: 500, textDecoration: 'none' }}
         >
           View All →
         </Link>
@@ -210,7 +210,7 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
                       padding: '2px 7px',
                       borderRadius: '4px',
                       fontSize: '0.62rem',
-                      fontWeight: 900,
+                      fontWeight: 600,
                       letterSpacing: '0.4px',
                       zIndex: 10,
                       boxShadow: '0 2px 8px rgba(0,0,0,0.6)',
@@ -240,10 +240,10 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
                     <div className="action-pill circle-btn">+</div>
                     <div className="action-pill circle-btn">👍</div>
                   </div>
-                  <div className="poster-title">{course.title ? course.title.replace(/&amp;/g, '&') : ''}</div>
+                  <div className="poster-title" style={{ fontSize: '0.88rem', fontWeight: 400, letterSpacing: '0.01em', lineHeight: '1.35', color: '#f1f5f9', fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>{course.title ? course.title.replace(/&amp;/g, '&') : ''}</div>
                   {course.subTitle && <div style={{ fontSize: '0.7rem', opacity: 0.8, marginBottom: '5px', color: 'var(--primary)' }}>{course.subTitle ? course.subTitle.replace(/&amp;/g, '&') : ''}</div>}
                   <div className="poster-meta">
-                    <span style={{color: '#46d369', fontWeight: 'bold'}}>{course.match}</span>
+                    <span style={{color: '#46d369', fontWeight: 600}}>{course.match}</span>
                     {course.durationLeftStr ? (
                        <span className="poster-tag" style={{ background: '#f26422' }}>{course.durationLeftStr}</span>
                     ) : (
@@ -277,7 +277,7 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
                              background: bg,
                              color: (isPlatinum || isGold || isFree) ? '#000' : '#fff',
                              border: border,
-                             fontWeight: 800
+                             fontWeight: 600
                            }}>
                              {icon}{label}
                            </span>

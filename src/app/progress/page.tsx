@@ -154,7 +154,7 @@ export default async function ProgressTrackerPage() {
   const completedTracks = activeSyllabi.filter(item => item.percent === 100);
 
   return (
-    <main style={{ minHeight: '100vh', background: '#030b17', color: '#fff', fontFamily: 'Outfit, system-ui, sans-serif' }}>
+    <main style={{ minHeight: '100vh', background: '#030b17', color: '#fff', fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', system-ui, sans-serif" }}>
       <NavBar />
 
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '160px 20px 60px 20px' }}>
@@ -162,14 +162,14 @@ export default async function ProgressTrackerPage() {
         {/* HEADER SECTION */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '30px' }}>
           <div>
-            <h1 style={{ fontSize: '2.8rem', fontWeight: 800, margin: 0, background: 'linear-gradient(to right, #ffffff, #8f98a9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
+            <h1 style={{ fontSize: '2.8rem', fontWeight: 700, margin: 0, background: 'linear-gradient(to right, #ffffff, #8f98a9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
               Academic Progress Tracker
             </h1>
-            <p style={{ color: '#8f98a9', margin: '8px 0 0 0', fontSize: '1.1rem' }}>
+            <p style={{ color: '#8f98a9', margin: '8px 0 0 0', fontSize: '1.1rem', fontWeight: 300 }}>
               Track your educational journey, review completed courses, and unlock scholarly badges.
             </p>
           </div>
-          <Link href="/profile" style={{ background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', padding: '12px 24px', borderRadius: '30px', fontWeight: 700, textDecoration: 'none', transition: 'all 0.3s ease', fontSize: '0.9rem' }}>
+          <Link href="/profile" style={{ background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', padding: '12px 24px', borderRadius: '30px', fontWeight: 500, textDecoration: 'none', transition: 'all 0.3s ease', fontSize: '0.9rem' }}>
             👤 View Profile Settings
           </Link>
         </div>
@@ -217,10 +217,10 @@ export default async function ProgressTrackerPage() {
           marginBottom: '45px',
           boxShadow: '0 10px 30px rgba(0,0,0,0.2)'
         }}>
-          <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#fff', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <h2 style={{ fontSize: '1.6rem', fontWeight: 700, color: '#fff', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span>🗺️</span> Interactive Learning Path Roadmap
           </h2>
-          <p style={{ color: '#8f98a9', margin: '0 0 30px 0', fontSize: '0.9rem' }}>
+          <p style={{ color: '#8f98a9', margin: '0 0 30px 0', fontSize: '0.9rem', fontWeight: 300 }}>
             Visualize your progress across the syllabus hierarchy. Complete courses to unlock advanced units.
           </p>
 
@@ -260,11 +260,11 @@ export default async function ProgressTrackerPage() {
                 
                 {/* Node Meta */}
                 <div style={{ marginTop: '12px' }}>
-                  <div style={{ fontWeight: 800, fontSize: '0.85rem', color: '#fff', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', height: '34px', lineHeight: '17px', maxWidth: '140px' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.85rem', color: '#fff', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', height: '34px', lineHeight: '17px', maxWidth: '140px' }}>
                     {node.title}
                   </div>
                   {node.status !== 'locked' ? (
-                    <span style={{ fontSize: '0.75rem', fontWeight: 900, color: node.status === 'completed' ? '#46d369' : '#ffd700' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: node.status === 'completed' ? '#46d369' : '#ffd700' }}>
                       {node.status === 'completed' ? 'Graduated' : `${node.percent}% Done`}
                     </span>
                   ) : (
@@ -288,7 +288,7 @@ export default async function ProgressTrackerPage() {
             
             {/* ACTIVE COURSES */}
             <div style={{ marginBottom: '45px' }}>
-              <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#fff', marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <h2 style={{ fontSize: '1.6rem', fontWeight: 600, color: '#fff', marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span style={{ color: '#f26422' }}><Zap size={24} /></span> Active Curriculum Queue
               </h2>
 
@@ -350,7 +350,7 @@ export default async function ProgressTrackerPage() {
 
             {/* COMPLETED COURSES */}
             <div>
-              <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#fff', marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <h2 style={{ fontSize: '1.6rem', fontWeight: 600, color: '#fff', marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span style={{ color: '#46d369' }}>🏆</span> Completed & Graduated Courses
               </h2>
 
@@ -378,7 +378,7 @@ export default async function ProgressTrackerPage() {
                           <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: '#fff' }}>
                             {item.course.title}
                           </h3>
-                          <div style={{ background: 'rgba(70,211,105,0.1)', color: '#46d369', border: '1px solid rgba(70,211,105,0.2)', padding: '5px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 800, display: 'inline-block', marginTop: '10px' }}>
+                          <div style={{ background: 'rgba(70,211,105,0.1)', color: '#46d369', border: '1px solid rgba(70,211,105,0.2)', padding: '5px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600, display: 'inline-block', marginTop: '10px' }}>
                              🎓 Certificate Available
                           </div>
                         </div>
@@ -409,7 +409,7 @@ export default async function ProgressTrackerPage() {
           {/* RIGHT COLUMN: GAMIFIED SCHOLAR BADGES */}
           <div>
             <div style={sidebarPanelStyle}>
-              <h3 style={{ fontSize: '1.3rem', fontWeight: 800, margin: '0 0 20px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '15px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <h3 style={{ fontSize: '1.3rem', fontWeight: 600, margin: '0 0 20px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '15px', display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span>🛡️</span> Scholar Badges & Ranks
               </h3>
               
@@ -427,9 +427,9 @@ export default async function ProgressTrackerPage() {
                     </div>
                     
                     <div>
-                      <div style={{ fontWeight: 800, fontSize: '0.95rem', color: badge.unlocked ? '#fff' : '#8f98a9', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.95rem', color: badge.unlocked ? '#fff' : '#8f98a9', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         {badge.name}
-                        {badge.unlocked && <span style={{ color: badge.color, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 900 }}>Active</span>}
+                        {badge.unlocked && <span style={{ color: badge.color, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>Active</span>}
                       </div>
                       <div style={{ color: '#8f98a9', fontSize: '0.75rem', marginTop: '3px' }}>
                         {badge.desc}
@@ -463,7 +463,7 @@ const metricCardStyle: React.CSSProperties = {
 
 const metricValueStyle: React.CSSProperties = {
   fontSize: '1.8rem',
-  fontWeight: 900,
+  fontWeight: 500,
   color: '#fff',
   lineHeight: '1'
 };
@@ -471,7 +471,7 @@ const metricValueStyle: React.CSSProperties = {
 const metricLabelStyle: React.CSSProperties = {
   fontSize: '0.75rem',
   color: '#8f98a9',
-  fontWeight: 700,
+  fontWeight: 500,
   textTransform: 'uppercase',
   letterSpacing: '1px',
   marginTop: '5px'
@@ -495,7 +495,7 @@ const badgeFloatStyle: React.CSSProperties = {
   background: 'var(--primary, #f26422)',
   color: '#fff',
   fontSize: '0.7rem',
-  fontWeight: 900,
+  fontWeight: 500,
   padding: '3px 8px',
   borderRadius: '4px',
   boxShadow: '0 2px 8px rgba(0,0,0,0.4)'
@@ -506,7 +506,7 @@ const resumeButtonStyle: React.CSSProperties = {
   color: '#fff',
   padding: '6px 16px',
   borderRadius: '30px',
-  fontWeight: 800,
+  fontWeight: 600,
   fontSize: '0.8rem',
   textDecoration: 'none',
   display: 'inline-block',
@@ -520,7 +520,7 @@ const actionButtonStyle: React.CSSProperties = {
   color: '#fff',
   padding: '12px 30px',
   borderRadius: '30px',
-  fontWeight: 800,
+  fontWeight: 600,
   fontSize: '0.9rem',
   textDecoration: 'none',
   display: 'inline-block',
