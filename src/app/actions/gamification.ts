@@ -165,7 +165,7 @@ export async function awardUserXp(xpAmount: number, reason?: string) {
   }
 }
 
-const REQUIRED_XP_PER_VOUCHER = 500;
+const REQUIRED_XP_PER_VOUCHER = 300;
 
 export async function redeemXpForGiftVoucher(xpAmount?: number) {
   try {

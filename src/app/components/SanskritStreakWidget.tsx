@@ -19,6 +19,8 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
   const [showModal, setShowModal] = useState(false);
   const [showFindMyPlan, setShowFindMyPlan] = useState(false);
   const [redeemedCode, setRedeemedCode] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [redeemError, setRedeemError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -33,14 +35,22 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
 
   const handleRedeem = async () => {
     setLoading(true);
-    const res = await redeemXpForGiftVoucher(300);
-    setLoading(false);
-    if (res.success && res.code) {
-      setRedeemedCode(res.code);
-      // Refresh XP stats immediately
-      getUserGamificationStats().then(data => {
-        if (data) setStats(data);
-      });
+    setRedeemError(null);
+    try {
+      const res = await redeemXpForGiftVoucher(300);
+      if (res.success && res.code) {
+        setRedeemedCode(res.code);
+        // Refresh XP stats immediately
+        getUserGamificationStats().then(data => {
+          if (data) setStats(data);
+        });
+      } else {
+        setRedeemError(res.error || "Redemption failed.");
+      }
+    } catch (e: any) {
+      setRedeemError(e.message || "Redemption failed.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -220,29 +230,56 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
                 Exchange 300 XP to claim an exclusive subscription gift code!
               </p>
 
+              {redeemError && (
+                <div style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#f87171', padding: '8px 12px', borderRadius: '8px', fontSize: '0.75rem', marginBottom: '10px' }}>
+                  {redeemError}
+                </div>
+              )}
+
               {redeemedCode ? (
-                <div style={{ background: '#0f172a', border: '1px dashed #22c55e', padding: '12px', borderRadius: '10px' }}>
-                  <div style={{ fontSize: '0.75rem', color: '#4ade80', fontWeight: 700 }}>VOUCHER CODE GENERATED:</div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#fff', letterSpacing: '1px', margin: '4px 0' }}>{redeemedCode}</div>
-                  <button
-                    onClick={() => {
-                      setShowModal(false);
-                      setShowFindMyPlan(true);
-                    }}
-                    style={{
-                      background: 'linear-gradient(135deg, #22c55e, #16a34a)',
-                      color: '#fff',
-                      border: 'none',
-                      padding: '8px 16px',
-                      borderRadius: '8px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      fontSize: '0.8rem',
-                      marginTop: '6px'
-                    }}
-                  >
-                    Apply Code in FindMyPlan 🔑
-                  </button>
+                <div style={{ background: '#0f172a', border: '1px dashed #22c55e', padding: '14px', borderRadius: '12px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#4ade80', fontWeight: 700 }}>30-DAY PLATINUM VOUCHER CODE:</div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#fff', letterSpacing: '1.5px', margin: '6px 0', fontFamily: 'monospace' }}>{redeemedCode}</div>
+                  
+                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(redeemedCode);
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 2500);
+                      }}
+                      style={{
+                        background: copied ? '#22c55e' : 'rgba(255,255,255,0.1)',
+                        color: '#fff',
+                        border: '1px solid rgba(255,255,255,0.2)',
+                        padding: '7px 14px',
+                        borderRadius: '8px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        fontSize: '0.8rem'
+                      }}
+                    >
+                      {copied ? '✓ Copied!' : 'Copy Code'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowModal(false);
+                        setShowFindMyPlan(true);
+                      }}
+                      style={{
+                        background: 'linear-gradient(135deg, #22c55e, #16a34a)',
+                        color: '#fff',
+                        border: 'none',
+                        padding: '7px 14px',
+                        borderRadius: '8px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        fontSize: '0.8rem'
+                      }}
+                    >
+                      Apply Code in FindMyPlan 🔑
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <button
