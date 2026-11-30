@@ -27,7 +27,7 @@ check() {
 }
 bound="ContextKeyName=iam:PermissionsBoundary,ContextKeyValues=$BOUNDARY,ContextKeyType=string"
 nobound="ContextKeyName=iam:PermissionsBoundary,ContextKeyValues=arn:aws:iam::aws:policy/AdministratorAccess,ContextKeyType=string"
-ott_tag="ContextKeyName=secretsmanager:ResourceTag/project,ContextKeyValues=ott,ContextKeyType=string"
+ott_tag="ContextKeyName=aws:ResourceTag/project,ContextKeyValues=ott,ContextKeyType=string"
 ott_req="ContextKeyName=aws:RequestTag/project,ContextKeyValues=ott,ContextKeyType=string"
 
 echo "== CloudFormation execution role: escalation attempts (must be denied)"

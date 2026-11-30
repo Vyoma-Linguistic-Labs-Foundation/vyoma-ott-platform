@@ -68,7 +68,7 @@ Resources:
             Action: secretsmanager:GetSecretValue
             Resource: '*'
             Condition:
-              StringEquals: { secretsmanager:ResourceTag/project: ott }
+              StringEquals: { aws:ResourceTag/project: ott }
           - Effect: Allow
             Action: kms:Decrypt
             Resource: '*'
@@ -124,7 +124,7 @@ Resources:
                 Action: secretsmanager:*
                 Resource: '*'
                 Condition:
-                  StringEquals: { secretsmanager:ResourceTag/project: ott }
+                  StringEquals: { aws:ResourceTag/project: ott }
               # TagResource is only allowed above on secrets that already have project=ott, so a
               # template cannot adopt another secret by tagging it
               - Sid: NoSecretSharing
