@@ -37,7 +37,8 @@ CloudFormation → Create stack → With new resources → `ott-app.yaml`, stack
 Takes ~15 minutes (the database is the slow part). Then **confirm the SNS subscription email**.
 
 For prod with an existing database, set `DatabaseUrlSecretArn` to a Secrets Manager secret whose
-value is the full `DATABASE_URL`. For HTTPS, set `CertificateArn` **and** `AppBaseUrl` (the
+value is the full `DATABASE_URL`, tagged `project` = `ott` (all secrets this stack creates carry
+that tag; the deploy pipeline's roles can only read tagged secrets). For HTTPS, set `CertificateArn` **and** `AppBaseUrl` (the
 certificate's domain, with a DNS record pointing at the stack output `LoadBalancerDns`); the stack
 refuses a certificate without `AppBaseUrl`.
 
