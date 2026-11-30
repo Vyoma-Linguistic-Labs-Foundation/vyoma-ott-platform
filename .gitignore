@@ -58,3 +58,12 @@ migrate-data.js
 test-ssl.js
 *.xml
 OLD_wordpress.sql
+
+# Python
+__pycache__/
+
+# media migration outputs (generated data)
+infra/migration/*.txt
+bunny-inventory.tsv
+bunny-copy-*.log
+s3-copy-*.log
