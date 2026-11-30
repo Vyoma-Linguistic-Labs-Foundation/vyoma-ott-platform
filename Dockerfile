@@ -25,6 +25,14 @@ COPY . .
 # Generate Prisma client
 RUN npx prisma generate
 
+# NEXT_PUBLIC_* values are compiled into the app by `next build` (also in server code), so they
+# must be build arguments; setting them on the running container has no effect.
+#   docker build --build-arg NEXT_PUBLIC_BASE_URL=https://ott.example.org ...
+ARG NEXT_PUBLIC_BASE_URL=""
+ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY=""
+ENV NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL \
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY=$NEXT_PUBLIC_VAPID_PUBLIC_KEY
+
 # Disable telemetry during build
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
