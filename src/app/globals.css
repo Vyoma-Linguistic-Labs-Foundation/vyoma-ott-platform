@@ -936,7 +936,7 @@ footer h3 {
 
 /* Rows Section - Completely solved overlapping collision */
 .row-container {
-  padding: 24px 5% 80px 5%; /* Tight, balanced padding for visual rest */
+  padding: 24px 5% 40px 5%; /* Tight, balanced padding for visual rest */
   margin-top: -15px; /* Subtle cinematic overlap into hero slider */
   position: relative;
   z-index: 20;

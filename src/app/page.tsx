@@ -542,9 +542,9 @@ export default async function HomePage() {
         <SubhashitaWidget />
 
         <SponsorSlider dbSponsors={sponsors as any} hideDummy={hideDummy} />
-
-        <Footer />
       </section>
+
+      <Footer />
     </main>
   );
 }
