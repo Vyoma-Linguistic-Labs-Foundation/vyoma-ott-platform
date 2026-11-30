@@ -40,8 +40,13 @@ The HTML report path is printed at the end (`target/gatling/browse-<timestamp>/i
 
 ## While it runs
 
-Watch the CloudWatch dashboard (`vyoma-ott-dev`): req/s should reach ~200, failure rate stay ~0%,
-auto scaling should add tasks (target 50 req/s per task, so ~4 tasks at 200 TPS).
+Watch the CloudWatch dashboard (`vyoma-ott-dev`): req/s should reach ~200, failure rate stay ~0%.
+
+**Size the service first.** A 1 vCPU task reaches 100% CPU at roughly 40-50 req/s of this mix
+(server-rendered pages; measured 2026-11-30, the database stayed at ~10% CPU). Auto scaling needs
+several minutes to react, which is too slow for a 2-minute ramp from 2 tasks. For a 200 TPS run,
+update the app stack first with `MinTasks=8`, `MaxTasks=12`, `RequestsPerTaskPerMinute=1500`
+(~25 req/s per task), and set `MinTasks` back to 2 afterwards (8 tasks cost ~$0.40/hour).
 
 ## Where to run it from
 

@@ -38,8 +38,10 @@ Parameters:
     Default: 10
   RequestsPerTaskPerMinute:
     Type: Number
-    Default: 3000
-    Description: Auto scaling target for ALB requests per task per minute (3000 = 50 req/s per task).
+    Default: 1500
+    Description: >-
+      Auto scaling target for ALB requests per task per minute (1500 = 25 req/s per task). Load test
+      2026-11-30: a 1 vCPU task reaches 100% CPU at roughly 40-50 req/s of page traffic.
   DbConnectionLimit:
     Type: Number
     Default: 5
@@ -354,10 +356,12 @@ Resources:
       Protocol: HTTP
       Port: 3000
       HealthCheckPath: /api/health
+      # Tolerant of a busy task: a CPU-saturated Node process answers slowly, and replacing it
+      # moves its load onto the others (seen in the 200 TPS test). Unhealthy after 5 x 15 s.
       HealthCheckIntervalSeconds: 15
-      HealthCheckTimeoutSeconds: 5
+      HealthCheckTimeoutSeconds: 10
       HealthyThresholdCount: 2
-      UnhealthyThresholdCount: 3
+      UnhealthyThresholdCount: 5
       Matcher: { HttpCode: '200' }
       TargetGroupAttributes:
         - { Key: deregistration_delay.timeout_seconds, Value: '30' }
