@@ -19,7 +19,7 @@ No AWS keys are stored in GitHub. Stack `vyoma-ott-cicd` (`ott-cicd.yaml`) creat
 | Identity | Can do |
 |---|---|
 | GitHub OIDC provider | lets GitHub Actions jobs sign in to AWS |
-| `vyoma-ott-github-deploy` | assumed only by jobs in the GitHub environments `dev`/`prod` of this repository; pushes to `vyoma-ott-*` ECR repositories, creates/executes change sets on `vyoma-ott-*-app` stacks, passes the role below to CloudFormation |
+| `vyoma-ott-github-deploy` | assumed only by jobs in the GitHub environments `dev`/`prod` of this repository (matched by the repo's immutable OIDC subject, which includes the org and repo IDs: `GitHubOwnerId`/`GitHubRepoId`); pushes to `vyoma-ott-*` ECR repositories, creates/executes change sets on `vyoma-ott-*-app` stacks, passes the role below to CloudFormation |
 | `vyoma-ott-cfn-deploy` | what CloudFormation uses to change the app stack. It can manage the app's AWS services, but for IAM only the `vyoma-ott-*-ecs-execution` roles, and only while they carry the boundary below |
 | `vyoma-ott-app-role-boundary` | permissions boundary for those roles: pull `vyoma-ott-*` images, write `/ecs/vyoma-ott-*` logs, read secrets tagged `project=ott`. No IAM rights |
 
