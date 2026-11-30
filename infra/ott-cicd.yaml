@@ -1,0 +1,271 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Vyoma OTT deployment pipeline access - lets GitHub Actions (OIDC, no stored AWS keys) push images to
+  ECR and update the vyoma-ott-<env>-app CloudFormation stacks. Create once per account.
+  Stack name: vyoma-ott-cicd (us-east-1).
+
+# Privilege model
+# - GitHub assumes vyoma-ott-github-deploy (only from the GitHub environments dev/prod of this repo).
+#   It can push to ECR and create/execute change sets on vyoma-ott-*-app stacks, passing
+#   vyoma-ott-cfn-deploy - nothing else.
+# - CloudFormation acts as vyoma-ott-cfn-deploy. Because a workflow controls the template, this role
+#   must not be able to escalate: its IAM write access covers only the app's execution roles
+#   (role/vyoma-ott-*-ecs-execution), every role it creates or changes must carry the permissions
+#   boundary below (which has no IAM rights), and the two pipeline roles and the boundary policy are
+#   explicitly protected.
+# - Secrets: roles under the boundary can only read secrets tagged project=ott, and CloudFormation
+#   can only create or touch secrets carrying that tag, so the pipeline cannot reach other secrets.
+
+Parameters:
+  GitHubOwner:
+    Type: String
+    Default: Vyoma-Linguistic-Labs-Foundation
+  GitHubRepo:
+    Type: String
+    Default: vyoma-ott-platform
+  ExistingOidcProviderArn:
+    Type: String
+    Default: ''
+    Description: >-
+      Leave empty to create the GitHub OIDC provider. If the account already has one
+      (IAM > Identity providers > token.actions.githubusercontent.com), paste its ARN here.
+
+Conditions:
+  CreateOidcProvider: !Equals [!Ref ExistingOidcProviderArn, '']
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateOidcProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      ThumbprintList:
+        - 6938fd4d98bab03faadb97b34396831e3780aea1
+        - 1c58a3a8518e8759bf075b76b750d4f2df264fcd
+
+  # Ceiling for every role the pipeline creates or changes (the ECS execution role): pull app
+  # images, write app logs, read the app's secrets (tag project=ott). No IAM, so a modified template
+  # cannot turn such a role into an admin or point it at other data.
+  AppRoleBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: vyoma-ott-app-role-boundary
+      Description: Permissions boundary for roles created by the vyoma-ott deploy pipeline
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: ecr:GetAuthorizationToken
+            Resource: '*'
+          - Effect: Allow
+            Action: [ecr:BatchCheckLayerAvailability, ecr:GetDownloadUrlForLayer, ecr:BatchGetImage]
+            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/vyoma-ott-*
+          - Effect: Allow
+            Action: [logs:CreateLogStream, logs:PutLogEvents]
+            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/vyoma-ott-*
+          - Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource: '*'
+            Condition:
+              StringEquals: { aws:ResourceTag/project: ott }
+          - Effect: Allow
+            Action: kms:Decrypt
+            Resource: '*'
+            Condition:
+              StringEquals: { kms:ViaService: !Sub 'secretsmanager.${AWS::Region}.amazonaws.com' }
+
+  # Role CloudFormation itself uses to change the app stack's resources. GitHub only gets to pass
+  # this role, so the GitHub role stays small.
+  CfnExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: vyoma-ott-cfn-deploy
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudformation.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: manage-ott-app-stack
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: AppStackServices
+                Effect: Allow
+                Action:
+                  - ec2:*
+                  - elasticloadbalancing:*
+                  - ecs:*
+                  - ecr:*
+                  - rds:*
+                  - logs:*
+                  - cloudwatch:*
+                  - sns:*
+                  - application-autoscaling:*
+                  - kms:DescribeKey
+                  - secretsmanager:GetRandomPassword
+                Resource: '*'
+              - Sid: KmsGrantsForAwsServicesOnly
+                Effect: Allow
+                Action: kms:CreateGrant
+                Resource: '*'
+                Condition:
+                  Bool: { kms:GrantIsForAWSResource: 'true' }
+              - Sid: CreateOttSecrets
+                Effect: Allow
+                Action: secretsmanager:CreateSecret
+                Resource: '*'
+                Condition:
+                  StringEquals: { aws:RequestTag/project: ott }
+              - Sid: ManageOttSecrets
+                Effect: Allow
+                Action: secretsmanager:*
+                Resource: '*'
+                Condition:
+                  StringEquals: { aws:ResourceTag/project: ott }
+              # TagResource is only allowed above on secrets that already have project=ott, so a
+              # template cannot adopt another secret by tagging it
+              - Sid: NoSecretSharing
+                Effect: Deny
+                Action: secretsmanager:PutResourcePolicy
+                Resource: '*'
+              - Sid: KeepOttTag
+                Effect: Deny
+                Action: secretsmanager:UntagResource
+                Resource: '*'
+                Condition:
+                  ForAnyValue:StringEquals: { aws:TagKeys: project }
+              - Sid: ServiceLinkedRoles
+                Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    iam:AWSServiceName:
+                      - ecs.amazonaws.com
+                      - elasticloadbalancing.amazonaws.com
+                      - rds.amazonaws.com
+                      - ecs.application-autoscaling.amazonaws.com
+              - Sid: ReadExecutionRoles
+                Effect: Allow
+                Action:
+                  - iam:GetRole
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListRoleTags
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/vyoma-ott-*-ecs-execution
+              # Writes that change what the role can do: only while the role carries the boundary
+              - Sid: WriteExecutionRolesWithinBoundary
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:PutRolePermissionsBoundary
+                  - iam:PutRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/vyoma-ott-*-ecs-execution
+                Condition:
+                  StringEquals: { iam:PermissionsBoundary: !Ref AppRoleBoundary }
+              - Sid: ManageExecutionRoles
+                Effect: Allow
+                Action:
+                  - iam:DeleteRole
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:TagRole
+                  - iam:UntagRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/vyoma-ott-*-ecs-execution
+              - Sid: PassAppRolesToEcs
+                Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/vyoma-ott-*-ecs-execution
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/vyoma-ott-*-ecs-task
+                Condition:
+                  StringEquals: { iam:PassedToService: ecs-tasks.amazonaws.com }
+              - Sid: NeverRemoveBoundaries
+                Effect: Deny
+                Action: iam:DeleteRolePermissionsBoundary
+                Resource: '*'
+              - Sid: ProtectPipelineIdentities
+                Effect: Deny
+                Action: iam:*
+                Resource:
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/vyoma-ott-github-deploy
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/vyoma-ott-cfn-deploy
+                  - !Ref AppRoleBoundary
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+
+  # Role assumed by the GitHub Actions workflow. Only jobs running in the GitHub environments
+  # "dev" or "prod" of this repository can assume it (set branch rules / reviewers on those).
+  GitHubDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: vyoma-ott-github-deploy
+      MaxSessionDuration: 7200
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If [CreateOidcProvider, !Ref GitHubOidcProvider, !Ref ExistingOidcProviderArn]
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub:
+                  - !Sub repo:${GitHubOwner}/${GitHubRepo}:environment:dev
+                  - !Sub repo:${GitHubOwner}/${GitHubRepo}:environment:prod
+      Policies:
+        - PolicyName: deploy-ott-app
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                  - ecr:DescribeImages
+                # app stacks name their repository vyoma-ott-<env>-app-repository-<suffix>
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/vyoma-ott-*
+              - Effect: Allow
+                Action:
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                Resource: !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/vyoma-ott-*-app/*
+              - Effect: Allow
+                Action:
+                  - cloudformation:GetTemplateSummary
+                  - cloudformation:ValidateTemplate
+                Resource: '*'
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt CfnExecutionRole.Arn
+                Condition:
+                  StringEquals: { iam:PassedToService: cloudformation.amazonaws.com }
+
+Outputs:
+  GitHubDeployRoleArn:
+    Value: !GetAtt GitHubDeployRole.Arn
+  CfnExecutionRoleArn:
+    Value: !GetAtt CfnExecutionRole.Arn
+  AppRoleBoundaryArn:
+    Description: Passed by the workflow as the app stack's PermissionsBoundaryArn
+    Value: !Ref AppRoleBoundary
