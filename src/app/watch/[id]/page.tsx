@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import dynamic from 'next/dynamic';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { incrementView } from '@/app/actions/analytics';
+import { recordDailyMaterialAccess } from '@/app/actions/gamification';
 import DownloadButton from '@/app/components/DownloadButton';
 import CourseEngagement from '@/app/components/CourseEngagement';
 import ReviewSystem from '@/app/components/ReviewSystem';
@@ -92,6 +93,11 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
 
   // Increment ML tracking passively
   incrementView(courseId).catch(e => {});
+
+  // Daily Study XP: Logged-in user studying any material earns 1 XP per day
+  if (user) {
+    recordDailyMaterialAccess(courseId, 'COURSE_VIEW').catch(() => {});
+  }
 
   // Check custom engagement telemetry & Fetch REAL course
   const [initialCourse, isBookmarked, isLiked, likesCount, scriptSwitcherSetting, aiPronunciationSetting] = await Promise.all([

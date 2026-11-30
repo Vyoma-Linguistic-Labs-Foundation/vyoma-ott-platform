@@ -450,7 +450,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
 
               {giftStatus.type === 'success' && (
                 <div style={{ marginTop: '12px', color: '#46d369', fontSize: '0.9rem', fontWeight: 900, background: 'rgba(70, 211, 105, 0.1)', border: '1px solid rgba(70, 211, 105, 0.3)', padding: '10px 14px', borderRadius: '8px' }}>
-                  🎉 Voucher Activated! Unlocked {giftStatus.meta?.months} Months {giftStatus.meta?.plan} Access! Reloading...
+                  🎉 Voucher Activated! Unlocked {giftStatus.meta?.durationLabel || (giftStatus.meta?.months ? `${giftStatus.meta?.months} Months` : '15 Days')} {giftStatus.meta?.plan} Access! Reloading...
                 </div>
               )}
             </form>

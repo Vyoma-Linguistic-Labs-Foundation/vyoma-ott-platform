@@ -197,7 +197,9 @@ export async function redeemVoucherCode(rawCode: string) {
     // 3. Calculate access start, interval & expiration extension (Bug #29 fix)
     const now = new Date();
     const intervalStr = voucher.months >= 12 ? 'YEARLY' : 'MONTHLY';
-    const daysToAdd = voucher.months * 30;
+    const is15DayVoucher = voucher.code.startsWith('VYOMA-XP-') || voucher.sponsoredBy?.includes('15 Days') || voucher.months === 0;
+    const daysToAdd = is15DayVoucher ? 15 : (voucher.months * 30);
+    const durationLabel = is15DayVoucher ? '15 Days' : `${voucher.months} Months`;
 
     let baseTime = now.getTime();
     if (userInDb.planExpiresAt && new Date(userInDb.planExpiresAt).getTime() > now.getTime()) {
@@ -245,6 +247,8 @@ export async function redeemVoucherCode(rawCode: string) {
       success: true, 
       plan: voucher.plan, 
       months: voucher.months,
+      days: daysToAdd,
+      durationLabel,
       sponsoredBy: voucher.sponsoredBy 
     };
 

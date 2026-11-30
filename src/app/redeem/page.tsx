@@ -134,7 +134,7 @@ function RedeemContent() {
                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', padding: '20px', borderRadius: '16px', margin: '30px 0' }}>
                   <div style={{ color: '#888', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '1.5px' }}>UNLOCKED STATUS</div>
                   <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fff', marginTop: '5px' }}>
-                     {redeemedMeta?.months} Months {redeemedMeta?.plan} Access
+                     {redeemedMeta?.durationLabel || (redeemedMeta?.months ? `${redeemedMeta?.months} Months` : '15 Days')} {redeemedMeta?.plan} Access
                   </div>
                   {redeemedMeta?.sponsoredBy && (
                      <div style={{ color: '#46d369', fontSize: '0.85rem', fontWeight: 700, marginTop: '8px', fontStyle: 'italic' }}>

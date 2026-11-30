@@ -11,10 +11,11 @@ interface SanskritStreakWidgetProps {
 
 export default function SanskritStreakWidget({ isEnabled = true }: SanskritStreakWidgetProps) {
   const [stats, setStats] = useState({
-    streakDays: 1,
-    xpPoints: 100,
+    streakDays: 0,
+    xpPoints: 0,
     scholarRank: "Sanskrit Seeker",
-    badgeIcon: "🌱"
+    badgeIcon: "🌱",
+    hasStudiedToday: false
   });
   const [showModal, setShowModal] = useState(false);
   const [showFindMyPlan, setShowFindMyPlan] = useState(false);
@@ -26,7 +27,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
   useEffect(() => {
     if (isEnabled) {
       getUserGamificationStats().then(data => {
-        if (data) setStats(data);
+        if (data) setStats(data as any);
       });
     }
   }, [isEnabled]);
@@ -37,12 +38,12 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
     setLoading(true);
     setRedeemError(null);
     try {
-      const res = await redeemXpForGiftVoucher(300);
+      const res = await redeemXpForGiftVoucher(500);
       if (res.success && res.code) {
         setRedeemedCode(res.code);
         // Refresh XP stats immediately
         getUserGamificationStats().then(data => {
-          if (data) setStats(data);
+          if (data) setStats(data as any);
         });
       } else {
         setRedeemError(res.error || "Redemption failed.");
@@ -90,6 +91,19 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
         <span style={{ color: 'rgba(255,255,255,0.3)' }}>|</span>
         <span style={{ color: '#fff' }}>{stats.xpPoints} XP</span>
         <span style={{ fontSize: '0.9rem' }}>{stats.badgeIcon}</span>
+        {stats.hasStudiedToday && (
+          <span style={{
+            fontSize: '0.68rem',
+            background: 'rgba(34, 197, 94, 0.2)',
+            border: '1px solid #22c55e',
+            color: '#4ade80',
+            padding: '2px 7px',
+            borderRadius: '12px',
+            fontWeight: 800
+          }}>
+            ✓ 1 XP Earned
+          </span>
+        )}
       </div>
 
       {/* GAMIFICATION & REWARDS MODAL */}
@@ -142,7 +156,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
             </button>
 
             {/* HEADER */}
-            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '2.5rem', marginBottom: '6px' }}>{stats.badgeIcon}</div>
               <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#fff' }}>
                 Daily Sanskrit Scholar Dashboard
@@ -152,19 +166,44 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
               </p>
             </div>
 
+            {/* DAILY STUDY RULE & STATUS NOTIFICATION */}
+            <div style={{
+              background: stats.hasStudiedToday ? 'rgba(34, 197, 94, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+              border: `1px solid ${stats.hasStudiedToday ? 'rgba(34, 197, 94, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
+              borderRadius: '14px',
+              padding: '12px 16px',
+              marginBottom: '18px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px'
+            }}>
+              <div style={{ fontSize: '1.5rem', flexShrink: 0 }}>{stats.hasStudiedToday ? '✅' : '📖'}</div>
+              <div style={{ fontSize: '0.8rem', lineHeight: '1.4' }}>
+                {stats.hasStudiedToday ? (
+                  <span style={{ color: '#4ade80' }}>
+                    <strong>Today&apos;s 1 XP Earned!</strong> You accessed study material today. Your daily streak is safe.
+                  </span>
+                ) : (
+                  <span style={{ color: '#fcd34d' }}>
+                    <strong>Daily Study Rule:</strong> Log in and open any course, video, or e-book to earn <strong>1 XP today</strong> and maintain your streak without fail!
+                  </span>
+                )}
+              </div>
+            </div>
+
             {/* STREAK CALENDAR ROW */}
             <div style={{
               background: 'rgba(255,255,255,0.03)',
               border: '1px solid rgba(255,255,255,0.08)',
               borderRadius: '16px',
               padding: '16px',
-              marginBottom: '20px'
+              marginBottom: '18px'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                 <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Flame size={16} /> 🔥 {stats.streakDays}-Day Active Recitation Streak
+                  <Flame size={16} /> 🔥 {stats.streakDays}-Day Active Study Streak
                 </span>
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Goal: 7 Days</span>
+                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Goal: 500 Days (500 XP)</span>
               </div>
               
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
@@ -201,17 +240,20 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
               border: '1px solid rgba(255,255,255,0.08)',
               borderRadius: '16px',
               padding: '16px',
-              marginBottom: '20px'
+              marginBottom: '18px'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: '8px' }}>
                 <span style={{ color: '#fff' }}>Total Scholar XP</span>
                 <span style={{ color: '#38bdf8' }}>{stats.xpPoints} / 500 XP</span>
               </div>
               <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden' }}>
-                <div style={{ width: `${(stats.xpPoints / 500) * 100}%`, height: '100%', background: 'linear-gradient(90deg, #38bdf8, #818cf8)', borderRadius: '4px' }} />
+                <div style={{ width: `${Math.min(100, (stats.xpPoints / 500) * 100)}%`, height: '100%', background: 'linear-gradient(90deg, #38bdf8, #818cf8)', borderRadius: '4px' }} />
               </div>
               <p style={{ margin: '8px 0 0', fontSize: '0.75rem', color: '#94a3b8' }}>
-                Earn 150 more XP to unlock the <strong>Veda Vyasa Scholar</strong> title & premium discounts!
+                {stats.xpPoints >= 500
+                  ? '🎉 500 XP Milestone reached! Claim your 15 days of free Platinum access below.'
+                  : `Earn ${500 - stats.xpPoints} more XP (${500 - stats.xpPoints} daily material accesses) to unlock 15 Days of FREE Platinum Access!`
+                }
               </p>
             </div>
 
@@ -224,10 +266,10 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
               textAlign: 'center'
             }}>
               <h4 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                <Gift color="#f26422" size={18} /> Redeem XP for Gift Voucher Code
+                <Gift color="#f26422" size={18} /> Redeem 500 XP for 15-Day Free Platinum
               </h4>
               <p style={{ margin: '0 0 14px', fontSize: '0.8rem', color: '#cbd5e1' }}>
-                Exchange 300 XP to claim an exclusive subscription gift code!
+                Accumulate 500 XP through daily study to claim 15 days of Platinum subscription completely free!
               </p>
 
               {redeemError && (
@@ -238,7 +280,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
 
               {redeemedCode ? (
                 <div style={{ background: '#0f172a', border: '1px dashed #22c55e', padding: '14px', borderRadius: '12px' }}>
-                  <div style={{ fontSize: '0.75rem', color: '#4ade80', fontWeight: 700 }}>30-DAY PLATINUM VOUCHER CODE:</div>
+                  <div style={{ fontSize: '0.75rem', color: '#4ade80', fontWeight: 700 }}>15-DAY PLATINUM VOUCHER CODE:</div>
                   <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#fff', letterSpacing: '1.5px', margin: '6px 0', fontFamily: 'monospace' }}>{redeemedCode}</div>
                   
                   <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '8px', flexWrap: 'wrap' }}>
@@ -284,20 +326,20 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
               ) : (
                 <button
                   onClick={handleRedeem}
-                  disabled={loading || stats.xpPoints < 300}
+                  disabled={loading || stats.xpPoints < 500}
                   style={{
-                    background: stats.xpPoints >= 300 ? 'linear-gradient(135deg, #f26422, #d55318)' : '#334155',
+                    background: stats.xpPoints >= 500 ? 'linear-gradient(135deg, #f26422, #d55318)' : '#334155',
                     color: '#fff',
                     border: 'none',
                     padding: '10px 20px',
                     borderRadius: '10px',
                     fontWeight: 800,
-                    cursor: stats.xpPoints >= 300 ? 'pointer' : 'not-allowed',
+                    cursor: stats.xpPoints >= 500 ? 'pointer' : 'not-allowed',
                     fontSize: '0.85rem',
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  {loading ? 'Generating Code...' : 'Redeem 300 XP Now'}
+                  {loading ? 'Generating Code...' : stats.xpPoints < 500 ? `Need 500 XP to Unlock (${500 - stats.xpPoints} XP to go)` : 'Redeem 500 XP for 15-Day Platinum Access'}
                 </button>
               )}
             </div>

@@ -13,6 +13,10 @@ export async function POST(request: Request) {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ ok: false });
 
+    // Track daily study activity to award 1 XP per day
+    const { recordDailyMaterialAccess } = await import('@/app/actions/gamification');
+    recordDailyMaterialAccess(episodeId, 'EPISODE_WATCH').catch(() => {});
+
     // Fetch episode duration for server-side watch time validation (Bug #7 fix)
     const episode = await prisma.episode.findUnique({
       where: { id: episodeId },

@@ -4,6 +4,9 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import crypto from 'crypto';
 
+// Use Indian Standard Time (Asia/Kolkata) as base timezone for daily streak calculations to prevent UTC day-shift bugs
+const getISTDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
 export async function getUserGamificationStats() {
   try {
     const user = await getCurrentUser();
@@ -11,11 +14,12 @@ export async function getUserGamificationStats() {
     // Default guest stats if not logged in
     if (!user) {
       return {
-        streakDays: 1,
-        xpPoints: 100,
+        streakDays: 0,
+        xpPoints: 0,
         scholarRank: "Sanskrit Seeker",
         badgeIcon: "🌱",
-        lastActiveDate: new Date().toISOString()
+        hasStudiedToday: false,
+        lastActiveDate: null
       };
     }
 
@@ -26,65 +30,42 @@ export async function getUserGamificationStats() {
 
     if (!userRecord) {
       return {
-        streakDays: 1,
-        xpPoints: 100,
+        streakDays: 0,
+        xpPoints: 0,
         scholarRank: "Sanskrit Seeker",
         badgeIcon: "🌱",
-        lastActiveDate: new Date().toISOString()
+        hasStudiedToday: false,
+        lastActiveDate: null
       };
     }
 
     const now = new Date();
-    // Use Indian Standard Time (Asia/Kolkata) as base timezone for streak calculations to prevent UTC day-shift bugs
-    const getISTDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     const todayStr = getISTDate(now);
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const yesterdayStr = getISTDate(yesterday);
 
-    let streakDays = userRecord.streakDays ?? 1;
-    let xpPoints = userRecord.xpPoints ?? 100;
+    let streakDays = userRecord.streakDays ?? 0;
+    const xpPoints = userRecord.xpPoints ?? 0;
     const lastActive = userRecord.lastActiveDate;
 
-    let updateNeeded = false;
-    let updatedStreakDays = streakDays;
-    let updatedXpPoints = xpPoints;
+    let hasStudiedToday = false;
 
-    if (!lastActive) {
-      // First active visit recorded
-      updatedStreakDays = 1;
-      updatedXpPoints += 20; // Initial welcome bonus
-      updateNeeded = true;
-    } else {
+    if (lastActive) {
       const lastActiveStr = getISTDate(new Date(lastActive));
-      if (lastActiveStr !== todayStr) {
-        const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-        const yesterdayStr = getISTDate(yesterday);
-
-        if (lastActiveStr === yesterdayStr) {
-          // Consecutive active day!
-          updatedStreakDays += 1;
-          updatedXpPoints += 10; // Daily visit streak bonus
-        } else {
-          // Missed one or more days -> reset streak
-          updatedStreakDays = 1;
+      if (lastActiveStr === todayStr) {
+        hasStudiedToday = true;
+      } else if (lastActiveStr !== yesterdayStr) {
+        // Missed one or more days without studying -> reset streak counter
+        if (streakDays > 0) {
+          streakDays = 0;
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { streakDays: 0 }
+          }).catch(() => {});
         }
-        updateNeeded = true;
       }
-    }
-
-    if (updateNeeded) {
-      try {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            streakDays: updatedStreakDays,
-            xpPoints: updatedXpPoints,
-            lastActiveDate: now
-          }
-        });
-        streakDays = updatedStreakDays;
-        xpPoints = updatedXpPoints;
-      } catch (err) {
-        console.error("Failed to persist user streak updates:", err);
-      }
+    } else {
+      streakDays = 0;
     }
 
     return {
@@ -92,80 +73,125 @@ export async function getUserGamificationStats() {
       xpPoints,
       scholarRank: getScholarRank(xpPoints),
       badgeIcon: getBadgeIcon(xpPoints),
-      lastActiveDate: now.toISOString()
+      hasStudiedToday,
+      lastActiveDate: lastActive ? lastActive.toISOString() : null
     };
   } catch (e) {
     console.error("Error fetching user gamification stats:", e);
     return {
-      streakDays: 1,
-      xpPoints: 100,
+      streakDays: 0,
+      xpPoints: 0,
       scholarRank: "Sanskrit Seeker",
       badgeIcon: "🌱",
-      lastActiveDate: new Date().toISOString()
+      hasStudiedToday: false,
+      lastActiveDate: null
     };
   }
 }
 
 /**
- * Validated XP grant with single-call cap and daily accumulation cap to prevent inflation
+ * Daily Study Material Access Action:
+ * Users must log in daily and access any study material to earn strictly 1 XP per day.
+ * Consecutive daily access increments streak. Missing a day resets streak.
+ */
+export async function recordDailyMaterialAccess(materialId?: string, materialType?: string) {
+  try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return { success: false, reason: "NOT_LOGGED_IN", message: "Log in to track study streak & earn XP." };
+    }
+
+    const now = new Date();
+    const todayStr = getISTDate(now);
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const yesterdayStr = getISTDate(yesterday);
+
+    const userRecord = await prisma.user.findUnique({
+      where: { id: user.id }
+    });
+
+    if (!userRecord) {
+      return { success: false, reason: "USER_NOT_FOUND" };
+    }
+
+    const lastActive = userRecord.lastActiveDate;
+    const lastActiveStr = lastActive ? getISTDate(new Date(lastActive)) : null;
+
+    // Strict 1 XP per day: if already earned today, do not award more XP
+    if (lastActiveStr === todayStr) {
+      return {
+        success: true,
+        alreadyClaimedToday: true,
+        xpPoints: userRecord.xpPoints ?? 0,
+        streakDays: userRecord.streakDays ?? 1,
+        message: "Today's 1 XP already earned! Come back tomorrow to continue your streak."
+      };
+    }
+
+    // Check if consecutive day
+    let newStreak = 1;
+    if (lastActiveStr === yesterdayStr) {
+      newStreak = (userRecord.streakDays ?? 0) + 1;
+    }
+
+    // Atomically award 1 XP and update streak
+    const updatedUser = await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        xpPoints: { increment: 1 },
+        streakDays: newStreak,
+        lastActiveDate: now
+      }
+    });
+
+    // Log telemetry event
+    await prisma.telemetryEvent.create({
+      data: {
+        eventType: 'DAILY_STUDY_XP',
+        userId: user.id,
+        sourceId: materialId || 'MATERIAL_STUDY',
+        metadata: JSON.stringify({
+          amount: 1,
+          materialId,
+          materialType: materialType || 'LESSON',
+          date: todayStr,
+          streakDays: newStreak,
+          timestamp: now.toISOString()
+        })
+      }
+    }).catch(() => {});
+
+    return {
+      success: true,
+      alreadyClaimedToday: false,
+      awardedXp: 1,
+      xpPoints: updatedUser.xpPoints,
+      streakDays: updatedUser.streakDays,
+      message: `🎉 +1 Scholar XP Earned! Day ${newStreak} streak active.`
+    };
+  } catch (err: any) {
+    console.error("Error recording daily material access:", err);
+    return { success: false, error: err.message };
+  }
+}
+
+/**
+ * Validated XP grant (capped to strict daily limits)
  */
 export async function awardUserXp(xpAmount: number, reason?: string) {
   try {
     const user = await getCurrentUser();
     if (!user) return { success: false, error: "User not logged in." };
 
-    // Enforce reasonable single-call limit (max 50 XP per invocation)
-    const sanitizedAmount = Math.max(1, Math.min(Math.floor(xpAmount), 50));
-
-    // Cap daily awarded XP to 250 XP
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const todayXpEvents = await prisma.telemetryEvent.findMany({
-      where: {
-        userId: user.id,
-        eventType: 'XP_AWARDED',
-        createdAt: { gte: startOfDay }
-      }
-    });
-
-    const totalToday = todayXpEvents.reduce((acc, ev) => {
-      try {
-        const parsed = JSON.parse(ev.metadata || '{}');
-        return acc + (parsed.amount || 0);
-      } catch {
-        return acc;
-      }
-    }, 0);
-
-    if (totalToday >= 250) {
-      return { success: false, error: "Daily XP earning limit reached. Return tomorrow for more!" };
-    }
-
-    const actualToGrant = Math.min(sanitizedAmount, 250 - totalToday);
-
-    const updatedUser = await prisma.user.update({
-      where: { id: user.id },
-      data: { xpPoints: { increment: actualToGrant } }
-    });
-
-    await prisma.telemetryEvent.create({
-      data: {
-        eventType: 'XP_AWARDED',
-        userId: user.id,
-        sourceId: reason || 'PRACTICE_HUB',
-        metadata: JSON.stringify({ amount: actualToGrant, reason })
-      }
-    }).catch(() => {});
-
-    return { success: true, newXp: updatedUser.xpPoints };
+    // Strict daily study XP rule: 1 XP per day
+    return await recordDailyMaterialAccess(reason || 'PRACTICE_HUB', 'PRACTICE');
   } catch (err: any) {
     console.error("Error awarding XP:", err);
     return { success: false, error: err.message };
   }
 }
 
-const REQUIRED_XP_PER_VOUCHER = 300;
+const REQUIRED_XP_PER_VOUCHER = 500;
 
 export async function redeemXpForGiftVoucher(xpAmount?: number) {
   try {
@@ -174,7 +200,7 @@ export async function redeemXpForGiftVoucher(xpAmount?: number) {
       return { success: false, error: "Please log in to redeem XP points." };
     }
 
-    // Fixed server-side redemption cost
+    // Fixed server-side redemption cost: 500 XP for 15-day Platinum voucher
     const cost = REQUIRED_XP_PER_VOUCHER;
 
     const userRecord = await prisma.user.findUnique({
@@ -185,11 +211,11 @@ export async function redeemXpForGiftVoucher(xpAmount?: number) {
       return { success: false, error: "User profile not found." };
     }
 
-    const currentXp = userRecord.xpPoints ?? 100;
+    const currentXp = userRecord.xpPoints ?? 0;
     if (currentXp < cost) {
       return {
         success: false,
-        error: `Insufficient XP points. You have ${currentXp} XP, but ${cost} XP is required for a 1-month Platinum voucher.`
+        error: `Insufficient XP points. You have ${currentXp} XP, but ${cost} XP is required for a 15-day Platinum voucher.`
       };
     }
 
@@ -206,12 +232,13 @@ export async function redeemXpForGiftVoucher(xpAmount?: number) {
       return { success: false, error: "Insufficient XP balance or concurrent redemption detected." };
     }
 
+    // months: 0 indicates special 15-day duration
     await prisma.subscriptionVoucher.create({
       data: {
         code: randomCode,
         plan: "PLATINUM",
-        months: 1,
-        sponsoredBy: `Daily Sanskrit Gamification XP Reward`,
+        months: 0,
+        sponsoredBy: `Daily Sanskrit Gamification XP Reward (15 Days Free Platinum)`,
         isUsed: false
       }
     });
@@ -219,7 +246,7 @@ export async function redeemXpForGiftVoucher(xpAmount?: number) {
     return {
       success: true,
       code: randomCode,
-      message: `Successfully redeemed ${cost} XP! Your gift voucher code is: ${randomCode}`
+      message: `Successfully redeemed ${cost} XP! Your 15-Day Free Platinum voucher code is: ${randomCode}`
     };
   } catch (e: any) {
     console.error("Redeem XP error:", e);
@@ -228,15 +255,15 @@ export async function redeemXpForGiftVoucher(xpAmount?: number) {
 }
 
 function getScholarRank(xp: number): string {
-  if (xp >= 1000) return "Veda Vyasa Scholar";
-  if (xp >= 500) return "Sanskrit Virtuoso";
-  if (xp >= 250) return "Kavya Rasika";
+  if (xp >= 500) return "Veda Vyasa Scholar";
+  if (xp >= 250) return "Sanskrit Virtuoso";
+  if (xp >= 100) return "Kavya Rasika";
   return "Sanskrit Seeker";
 }
 
 function getBadgeIcon(xp: number): string {
-  if (xp >= 1000) return "👑";
-  if (xp >= 500) return "🥇";
-  if (xp >= 250) return "🔥";
+  if (xp >= 500) return "👑";
+  if (xp >= 250) return "🥇";
+  if (xp >= 100) return "🔥";
   return "🌱";
 }
