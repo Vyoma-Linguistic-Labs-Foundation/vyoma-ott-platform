@@ -23,6 +23,18 @@ Parameters:
   GitHubRepo:
     Type: String
     Default: vyoma-ott-platform
+  GitHubOwnerId:
+    Type: String
+    Default: '286686065'
+    Description: >-
+      Numeric ID of the GitHub organization. The repository uses GitHub's immutable OIDC subject
+      (repo:<owner>@<owner id>/<repo>@<repo id>:...), which stays valid if names change and cannot
+      be claimed by a re-created org/repo with the same name.
+      Check: gh api repos/<owner>/<repo>/actions/oidc/customization/sub
+  GitHubRepoId:
+    Type: String
+    Default: '1271217018'
+    Description: Numeric ID of the GitHub repository (see GitHubOwnerId).
   ExistingOidcProviderArn:
     Type: String
     Default: ''
@@ -219,8 +231,8 @@ Resources:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
                 token.actions.githubusercontent.com:sub:
-                  - !Sub repo:${GitHubOwner}/${GitHubRepo}:environment:dev
-                  - !Sub repo:${GitHubOwner}/${GitHubRepo}:environment:prod
+                  - !Sub repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:environment:dev
+                  - !Sub repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:environment:prod
       Policies:
         - PolicyName: deploy-ott-app
           PolicyDocument:
