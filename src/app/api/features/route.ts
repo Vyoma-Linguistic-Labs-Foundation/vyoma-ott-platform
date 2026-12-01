@@ -21,7 +21,8 @@ export async function GET() {
       roadmapEnabled
     }, {
       headers: {
-        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'
+        // max-age: the browser reuses it across page views (NavBar fetches it on every page)
+        'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300'
       }
     });
   } catch (e) {

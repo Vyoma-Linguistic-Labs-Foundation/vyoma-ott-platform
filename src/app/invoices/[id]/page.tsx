@@ -4,6 +4,10 @@ import Link from 'next/link';
 import PrintInvoiceButton from '@/components/PrintInvoiceButton';
 import { getCurrentUser } from '@/lib/auth';
 
+// Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
+// page reads the database, which is not available at build time. Opt in to caching deliberately.
+export const dynamic = 'force-dynamic';
+
 export default async function PublicInvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const currentUser = await getCurrentUser();
   if (!currentUser) {

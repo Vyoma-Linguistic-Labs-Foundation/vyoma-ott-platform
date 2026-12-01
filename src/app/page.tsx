@@ -2,14 +2,14 @@ import Link from 'next/link';
 import CourseRow from './components/CourseRow';
 import NavBar from './components/NavBar';
 import SearchBar from './components/SearchBar';
-import HeroSlider from './components/HeroSlider';
+import PersonalizedHero from './components/PersonalizedHero';
+import PersonalRows from './components/PersonalRows';
+import SearchBoostedList from './components/SearchBoostedList';
 import { getFeaturedSlider, getTrendingNow } from './actions/analytics';
-import { getContinueWatching, getUserWatchlist } from './actions/ott';
-import { getAIRecommendedCourses } from '@/lib/recommendation-engine';
 import prisma from '@/lib/prisma';
+import { isProductionBuild } from '@/lib/build-phase';
 import { getSystemSettingsMap } from '@/lib/settings';
 import SponsorSlider from './components/SponsorSlider';
-import { cookies } from 'next/headers';
 import SubhashitaWidget from './components/SubhashitaWidget';
 import FeatureShowcase from './components/FeatureShowcase';
 import Footer from './components/Footer';
@@ -111,9 +111,12 @@ async function seedSafeSections() {
   } catch(e) { console.error("Seeding fallback failed:", e); }
 }
 
+// The home page is the same for every visitor and cached for 60 s (regenerated in the background).
+// Per-visitor parts load in the browser: PersonalRows (continue watching, my list, search and AI
+// rows) and the last-search ordering in PersonalizedHero / SearchBoostedList.
+export const revalidate = 60;
+
 export default async function HomePage() {
-  const cookieStore = await cookies();
-  const lastSearchQuery = cookieStore.get('last_search_query')?.value || '';
   let dbErrorStr: string | null = null;
 
   const now = Date.now();
@@ -123,9 +126,6 @@ export default async function HomePage() {
     allCourses,
     dynamicSectionsRaw,
     dynamicChannels,
-    continueWatching,
-    userWatchlist,
-    aiRecommended,
     sponsors,
     footerMenusData,
     settingsMap
@@ -157,9 +157,6 @@ export default async function HomePage() {
     })(),
     getSafeHomepageSections(),
     getSafeHomepageChannels(),
-    getContinueWatching(),
-    getUserWatchlist(),
-    getAIRecommendedCourses(),
     (async () => { 
       if (cachedSponsors && cachedSponsors.expiresAt > now) {
         return cachedSponsors.data;
@@ -237,63 +234,11 @@ export default async function HomePage() {
   let footerMenus = footerMenusData;
   let hotstarChannelsEnabled = settingsMap.get('FEATURE_HOTSTAR_CHANNELS') !== 'false';
 
-  // Personalized Hero Slider: Boost courses matching the last search query
-  let personalizedFeatured = [...featuredCourses];
-  if (lastSearchQuery) {
-    const queryLower = lastSearchQuery.toLowerCase();
-    personalizedFeatured.sort((a, b) => {
-      const aMatch = a.title.toLowerCase().includes(queryLower) || (a.category && a.category.toLowerCase().includes(queryLower));
-      const bMatch = b.title.toLowerCase().includes(queryLower) || (b.category && b.category.toLowerCase().includes(queryLower));
-      if (aMatch && !bMatch) return -1;
-      if (!aMatch && bMatch) return 1;
-      return 0;
-    });
-  }
-
-  // Dynamic Channel Shelf Sorting based on search query
-  let personalizedChannels = [...dynamicChannels];
-  if (lastSearchQuery) {
-    const queryLower = lastSearchQuery.toLowerCase();
-    personalizedChannels.sort((a, b) => {
-      const aMatch = a.name.toLowerCase().includes(queryLower) || a.url.toLowerCase().includes(queryLower);
-      const bMatch = b.name.toLowerCase().includes(queryLower) || b.url.toLowerCase().includes(queryLower);
-      if (aMatch && !bMatch) return -1;
-      if (!aMatch && bMatch) return 1;
-      return 0;
-    });
-  }
-
-  // Fetch search matches for the dedicated row
-  let searchMatchedCourses: any[] = [];
-  if (lastSearchQuery) {
-    const queryWithAmp = lastSearchQuery.replace(/&/g, '&amp;');
-    try {
-      searchMatchedCourses = await prisma.course.findMany({
-        where: {
-          OR: [
-            { title: { contains: lastSearchQuery } },
-            { title: { contains: queryWithAmp } },
-            { category: { contains: lastSearchQuery } },
-            { category: { contains: queryWithAmp } },
-            { description: { contains: lastSearchQuery } },
-            { description: { contains: queryWithAmp } }
-          ]
-        },
-        take: 8,
-        select: {
-          id: true,
-          title: true,
-          thumbnailUrl: true,
-          accessLevel: true,
-          createdAt: true,
-          showRibbon: true,
-          imageAlt: true,
-          trailerUrl: true
-        }
-      });
-    } catch (e: any) {
-      dbErrorStr = e.message;
-    }
+  // The page is cached: if the core queries failed at runtime, fail this regeneration so Next keeps
+  // serving the last good copy instead of caching a half-empty page. (During `next build` there is
+  // no database; the placeholder is regenerated before the container takes traffic.)
+  if (dbErrorStr && !isProductionBuild()) {
+    throw new Error(`Home page data unavailable: ${dbErrorStr}`);
   }
 
   if (dynamicSections.length === 0) {
@@ -305,7 +250,7 @@ export default async function HomePage() {
     <main>
       <NavBar />
       <HomeScrollRestoration />
-      <HeroSlider items={personalizedFeatured} />
+      <PersonalizedHero items={featuredCourses} />
 
 
       <section className="row-container">
@@ -313,7 +258,8 @@ export default async function HomePage() {
         {/* SLICK DYNAMIC HOTSTAR STUDIO/GENRE CHANNEL SHELF */}
         {hotstarChannelsEnabled && (
           <div className="channels-shelf">
-            {personalizedChannels.map((chan: any) => (
+            <SearchBoostedList texts={dynamicChannels.map((chan: any) => `${chan.name} ${chan.url}`)}>
+            {dynamicChannels.map((chan: any) => (
               <Link href={chan.url} key={chan.id} className="channel-card">
                 <span className="emoji">
                   {chan.icon?.startsWith('http') || chan.icon?.startsWith('/') ? (
@@ -335,98 +281,12 @@ export default async function HomePage() {
                 <span className="channel-title">{chan.name}</span>
               </Link>
             ))}
+            </SearchBoostedList>
           </div>
         )}
 
-        {/* DYNAMIC ENGAGEMENT SHELF 1: CONTINUE WATCHING */}
-        {continueWatching.length > 0 && (
-          <div style={{ marginBottom: '25px' }}>
-            <CourseRow 
-              icon={<PlayCircle size={24} />}
-              title="Continue Watching"
-              viewAllHref="/progress"
-              courses={continueWatching.map((c: any) => ({
-                id: c.id, 
-                title: c.title, 
-                image: c.thumbnailUrl || 'https://placehold.co/300x160', 
-                match: 'Resuming', 
-                episodeId: c.activeEpisodeId,
-                subTitle: c.activeEpisodeTitle,
-                progressPercent: c.progressPercent,
-                durationLeftStr: c.durationLeftStr,
-                tag: c.accessLevel,
-                imageAlt: c.imageAlt,
-                trailerUrl: c.trailerUrl
-              }))}
-            />
-          </div>
-        )}
-
-        {/* DYNAMIC ENGAGEMENT SHELF 2: MY LIST */}
-        {userWatchlist.length > 0 && (
-          <div style={{ marginBottom: '25px' }}>
-            <CourseRow 
-              icon={<PlusCircle size={24} />}
-              title="My List / Favorites"
-              viewAllHref="/watchlist"
-              courses={userWatchlist.map((c: any) => ({
-                id: c.id, 
-                title: c.title, 
-                image: c.thumbnailUrl || 'https://placehold.co/300x160', 
-                match: '99% Match', 
-                tag: c.accessLevel,
-                createdAt: c.createdAt,
-                showRibbon: c.showRibbon,
-                imageAlt: c.imageAlt,
-                trailerUrl: c.trailerUrl
-              }))}
-            />
-          </div>
-        )}
-
-        {/* DYNAMIC SEARCH-INTENT ROW */}
-        {lastSearchQuery && searchMatchedCourses.length > 0 && (
-          <div style={{ marginBottom: '25px' }}>
-            <CourseRow 
-              icon={<SearchIcon size={24} />}
-              title={`Because you searched for "${lastSearchQuery}"`}
-              viewAllHref={`/explore?search=${encodeURIComponent(lastSearchQuery)}`}
-              courses={searchMatchedCourses.map((c: any) => ({
-                id: c.id, 
-                title: c.title, 
-                image: c.thumbnailUrl || 'https://placehold.co/300x160', 
-                match: '98% Match', 
-                tag: c.accessLevel,
-                createdAt: c.createdAt,
-                showRibbon: c.showRibbon,
-                imageAlt: c.imageAlt,
-                trailerUrl: c.trailerUrl
-              }))}
-            />
-          </div>
-        )}
-
-        {/* ✨ INTELLIGENT AI PERSONALIZED ROW */}
-        {aiRecommended.length > 0 && (
-          <div style={{ marginBottom: '25px' }}>
-            <CourseRow 
-              icon={<Sparkles size={24} />}
-              title="Inspired by your Interests"
-              viewAllHref="/interests"
-              courses={aiRecommended.map((c: any) => ({
-                id: c.id, 
-                title: c.title, 
-                image: c.thumbnailUrl || 'https://placehold.co/300x160', 
-                match: 'AI Recommended', 
-                tag: c.accessLevel,
-                createdAt: c.createdAt,
-                showRibbon: c.showRibbon,
-                imageAlt: c.imageAlt,
-                trailerUrl: c.trailerUrl
-              }))}
-            />
-          </div>
-        )}
+        {/* Per-visitor rows (continue watching, my list, search, AI) - loaded in the browser */}
+        <PersonalRows />
 
         {trendingCourses.length > 0 && (
           <div style={{ marginBottom: '25px' }}>

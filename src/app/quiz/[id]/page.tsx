@@ -3,6 +3,10 @@ import { redirect } from 'next/navigation';
 import QuizEngine from '@/app/components/QuizEngine';
 import NavBar from '@/app/components/NavBar';
 
+// Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
+// page reads the database, which is not available at build time. Opt in to caching deliberately.
+export const dynamic = 'force-dynamic';
+
 export default async function QuizPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   let courseId = params.id;

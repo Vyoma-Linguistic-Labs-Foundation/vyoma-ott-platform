@@ -5,6 +5,10 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { Zap, BookOpen, Target, Clock, Gem, Award, GraduationCap } from 'lucide-react';
 
+// Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
+// page reads the database, which is not available at build time. Opt in to caching deliberately.
+export const dynamic = 'force-dynamic';
+
 export default async function ProgressTrackerPage() {
   // 1. Secure Context Validation
   const user = await getCurrentUser();

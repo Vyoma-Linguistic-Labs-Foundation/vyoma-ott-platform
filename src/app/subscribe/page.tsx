@@ -2,6 +2,10 @@ import prisma from '@/lib/prisma';
 import SubscribeClientPage from './SubscribeClientPage';
 import { headers } from 'next/headers';
 
+// Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
+// page reads the database, which is not available at build time. Opt in to caching deliberately.
+export const dynamic = 'force-dynamic';
+
 export default async function SubscribePage() {
   const headersList = await headers();
   const currency = headersList.get('x-user-currency') || 'INR';

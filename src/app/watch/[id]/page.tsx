@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
-import dynamic from 'next/dynamic';
+import nextDynamic from 'next/dynamic';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { incrementView } from '@/app/actions/analytics';
 import { recordDailyMaterialAccess } from '@/app/actions/gamification';
@@ -15,15 +15,15 @@ import TrailerPlayer from '@/app/components/TrailerPlayer';
 import { isInteractiveGame } from '@/lib/mediaTypes';
 
 // 🚀 LAZY LOAD HEAVY CLIENT COMPONENTS TO SPEED UP INITIAL PAGE LOAD
-const CinematicPlayer = dynamic(() => import('@/app/components/CinematicPlayer'), { 
+const CinematicPlayer = nextDynamic(() => import('@/app/components/CinematicPlayer'), { 
   loading: () => <div style={{ height: '600px', width: '100%', background: '#0a0a0a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading Cinema Engine...</div>
 });
 
-const AdaptivePlayer = dynamic(() => import('@/app/components/AdaptivePlayer'), { 
+const AdaptivePlayer = nextDynamic(() => import('@/app/components/AdaptivePlayer'), { 
   loading: () => <div style={{ height: '400px', width: '100%', background: '#0a0a0a' }}>Loading Video Engine...</div>
 });
 
-const WatchNotesManager = dynamic(() => import('@/app/components/WatchNotesManager'));
+const WatchNotesManager = nextDynamic(() => import('@/app/components/WatchNotesManager'));
 import WatchlistButton from '@/app/components/WatchlistButton';
 import LikeDislikeSystem from '@/app/components/LikeDislikeSystem';
 import SanskritScriptSwitcher from '@/app/components/SanskritScriptSwitcher';
@@ -34,6 +34,10 @@ import VideoChaptersList from '@/app/components/VideoChaptersList';
 import { extractChaptersFromText, parseTimestamp, formatTimestamp } from '@/lib/timestamps';
 import { getWatchlistStatus, getCourseLikeStatus, getCourseLikesCount } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
+
+// Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
+// page reads the database, which is not available at build time. Opt in to caching deliberately.
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const params = await props.params;

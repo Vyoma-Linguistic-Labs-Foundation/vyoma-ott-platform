@@ -4,6 +4,10 @@ import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
 
+// Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
+// page reads the database, which is not available at build time. Opt in to caching deliberately.
+export const dynamic = 'force-dynamic';
+
 export default async function GenrePage({ params }: { params: Promise<{ slug: string }> }) {
   const unwrappedParams = await params;
   const rawSlug = unwrappedParams?.slug || '';

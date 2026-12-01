@@ -22,6 +22,10 @@ import {
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
 
+// Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
+// page reads the database, which is not available at build time. Opt in to caching deliberately.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Privacy Policy | Vyoma Linguistic Labs Foundation',
   description: 'Official Privacy Policy of Vyoma Linguistic Labs Foundation governing data protection, privacy rights, DPDP Act 2023 compliance, and service usage.',

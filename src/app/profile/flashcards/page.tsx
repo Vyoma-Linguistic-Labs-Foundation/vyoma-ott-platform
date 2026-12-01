@@ -6,6 +6,10 @@ import { getAllFlashcards } from '@/app/actions/learning-ott';
 import Link from 'next/link';
 import FlashcardDeckClient from './FlashcardDeckClient';
 
+// Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
+// page reads the database, which is not available at build time. Opt in to caching deliberately.
+export const dynamic = 'force-dynamic';
+
 export default async function FlashcardsPage() {
   const user = await getCurrentUser();
   if (!user) {

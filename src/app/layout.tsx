@@ -1,22 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import React from 'react';
-import dynamic from 'next/dynamic';
 
 import Script from 'next/script';
 import prisma from "@/lib/prisma";
 import { getSystemSettingsMap } from "@/lib/settings";
 import OneSignalRegistry from "./components/OneSignalRegistry";
-import { headers } from "next/headers";
-import { getCurrentUser } from "@/lib/auth";
-import { redirect } from "next/navigation";
 import { GlobalPlayerProvider } from "./components/GlobalPlayerProvider";
-import ContactWidget from "./components/ContactWidget";
-import CustomEmbedChatbot from "./components/CustomEmbedChatbot";
+import SiteWidgets from "./components/SiteWidgets";
 import CookieConsent from "./components/CookieConsent";
-
-// 🚀 LAZY LOAD AI CHAT WIDGET: This prevents the heavy chatbot logic from blocking the initial page paint globally!
-const AiChatWidget = dynamic(() => import('./components/AiChatWidget'));
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || 'https://www.vyoma-ott.com'),
@@ -49,21 +41,20 @@ export const metadata: Metadata = {
   },
 };
 
+// Upper bound for pages that end up static (home, explore, client-rendered pages): they are
+// regenerated at least every 60 s, so admin theme/settings changes apply without a redeploy.
+// Pages marked force-dynamic are unaffected.
+export const revalidate = 60;
+
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const headersList = await headers();
-  const pathname = headersList.get('x-pathname') || "";
-
-  if (pathname !== "/change-password" && !pathname.startsWith("/_next") && !pathname.startsWith("/api") && !pathname.startsWith("/admin")) {
-    const user = await getCurrentUser();
-    if (user && user.forcePasswordChange) {
-      redirect("/change-password");
-    }
-  }
-  
+  // No request-time APIs (headers/cookies/session) here: this layout wraps every page, and using
+  // them would make every page render per request and disable page caching. The forced
+  // password-change redirect lives in NavBar (via /api/auth/status) and the admin-only widget
+  // hiding in SiteWidgets (client side).
   let oneSignalAppId = "";
   let chatbotEnabled = true;
   let chatbotMode = "BUILTIN";
@@ -189,19 +180,12 @@ export default async function RootLayout({
       <body>
         <GlobalPlayerProvider>
           {children}
-          {!pathname.startsWith('/admin') && chatbotEnabled && (
-            chatbotMode === 'CUSTOM_EMBED' ? (
-              <CustomEmbedChatbot htmlCode={chatbotCustomEmbedCode} />
-            ) : (
-              <AiChatWidget contactSettings={contactSettings} aiEnabled={true} />
-            )
-          )}
-          {!pathname.startsWith('/admin') && (
-            (!chatbotEnabled && contactSettings.widgetEnabled) ||
-            (chatbotEnabled && chatbotMode === 'CUSTOM_EMBED' && contactSettings.widgetEnabled)
-          ) && (
-            <ContactWidget settings={contactSettings} />
-          )}
+          <SiteWidgets
+            chatbotEnabled={chatbotEnabled}
+            chatbotMode={chatbotMode}
+            chatbotCustomEmbedCode={chatbotCustomEmbedCode}
+            contactSettings={contactSettings}
+          />
           {oneSignalAppId && <OneSignalRegistry appId={oneSignalAppId} />}
           <Script id="register-sw" strategy="lazyOnload">
             {`

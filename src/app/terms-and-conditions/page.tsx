@@ -21,6 +21,10 @@ import {
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
 
+// Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
+// page reads the database, which is not available at build time. Opt in to caching deliberately.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Terms and Conditions | Vyoma Linguistic Labs Foundation',
   description: 'Official Terms & Conditions governing the use of Vyoma Linguistic Labs Foundation learning platforms, subscription tiers, and OTT digital content.',

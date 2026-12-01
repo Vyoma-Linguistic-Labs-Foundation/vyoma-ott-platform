@@ -2,7 +2,9 @@ import prisma from '@/lib/prisma';
 import NavBar from '@/app/components/NavBar';
 import { notFound } from 'next/navigation';
 
-export const revalidate = 3600;
+// Was `revalidate = 3600`, which never applied (the root layout made every page dynamic).
+// Kept per request for now: prerendering it needs the database at build time.
+export const dynamic = 'force-dynamic';
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
