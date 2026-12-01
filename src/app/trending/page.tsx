@@ -1,0 +1,182 @@
+import Link from 'next/link';
+import prisma from '@/lib/prisma';
+import { isProductionBuild } from '@/lib/build-phase';
+import NavBar from '@/app/components/NavBar';
+import Footer from '@/app/components/Footer';
+import BackToHomeButton from '@/app/components/BackToHomeButton';
+import { Flame, Eye } from 'lucide-react';
+
+export const revalidate = 60;
+
+async function loadTrendingCourses() {
+  const viewedCount = await prisma.course.count({
+    where: { views: { gt: 0 } }
+  });
+
+  return prisma.course.findMany({
+    where: viewedCount >= 4 ? { views: { gt: 0 } } : undefined,
+    orderBy: [
+      { views: 'desc' },
+      { createdAt: 'desc' }
+    ],
+    take: 24,
+    include: {
+      episodes: { select: { id: true } }
+    }
+  });
+}
+
+export default async function TrendingPage() {
+  let courses: Awaited<ReturnType<typeof loadTrendingCourses>> = [];
+  try {
+    courses = await loadTrendingCourses();
+  } catch (e) {
+    if (!isProductionBuild()) throw e;
+  }
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#030b17', color: '#fff', fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', 'Inter', system-ui, sans-serif" }}>
+      <NavBar />
+
+      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '160px 24px 80px 24px' }}>
+        {/* HEADER BLOCK */}
+        <div style={{ marginBottom: '40px' }}>
+          <BackToHomeButton label="← BACK TO HOME" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px' }}>
+            <span style={{
+              width: '44px',
+              height: '44px',
+              borderRadius: '14px',
+              background: 'rgba(242, 100, 34, 0.15)',
+              border: '1px solid rgba(242, 100, 34, 0.35)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--primary, #f26422)'
+            }}>
+              <Flame size={24} />
+            </span>
+            <h1 style={{ fontSize: '2.5rem', fontWeight: 700, margin: 0, color: '#fff', letterSpacing: '-0.5px' }}>
+              Trending Now
+            </h1>
+          </div>
+          <p style={{ color: '#94a3b8', fontSize: '1.05rem', maxWidth: '680px', lineHeight: '1.6', margin: 0, fontWeight: 300 }}>
+            Discover the most-watched Sanskrit courses, chants, e-books, and spiritual series learners are streaming right now across Vyoma.
+          </p>
+          <div style={{ height: '3px', background: 'linear-gradient(90deg, #f26422 0%, rgba(242,100,34,0) 100%)', width: '120px', marginTop: '20px', borderRadius: '2px' }} />
+        </div>
+
+        {/* TRENDING COURSES GRID */}
+        {courses.length === 0 ? (
+          <div style={{ padding: '80px 20px', background: 'rgba(15, 23, 42, 0.4)', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '20px', textAlign: 'center' }}>
+            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🔥</div>
+            <h3 style={{ fontSize: '1.2rem', color: '#cbd5e1', marginBottom: '8px', fontWeight: 600 }}>No trending titles recorded yet.</h3>
+            <p style={{ color: '#64748b', fontSize: '0.9rem', margin: 0, fontWeight: 300 }}>Popular courses will appear here automatically as learners watch.</p>
+          </div>
+        ) : (
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+            gap: '24px'
+          }}>
+            {courses.map((course, index) => {
+              const rank = index + 1;
+              const isTop3 = rank <= 3;
+
+              return (
+                <Link href={`/watch/${course.id}`} key={course.id} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                  <div style={{
+                    background: 'rgba(15, 23, 42, 0.6)',
+                    border: isTop3 ? '1px solid rgba(242, 100, 34, 0.35)' : '1px solid rgba(255, 255, 255, 0.08)',
+                    borderRadius: '16px',
+                    overflow: 'hidden',
+                    transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                    boxShadow: isTop3 ? '0 12px 28px -5px rgba(242, 100, 34, 0.15)' : '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column'
+                  }}>
+                    {/* BANNER THUMBNAIL */}
+                    <div style={{ position: 'relative', paddingTop: '56.25%', background: '#090d16' }}>
+                      <img
+                        src={course.thumbnailUrl || '/assets/Ayodhyakanda.jpg'}
+                        alt={course.imageAlt || course.title}
+                        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+
+                      {/* RANK BADGE */}
+                      <div style={{
+                        position: 'absolute',
+                        top: '10px',
+                        left: '10px',
+                        background: isTop3 ? 'linear-gradient(135deg, #f26422, #ea580c)' : 'rgba(2, 6, 14, 0.85)',
+                        backdropFilter: 'blur(6px)',
+                        border: isTop3 ? '1px solid rgba(255,255,255,0.25)' : '1px solid rgba(255,255,255,0.15)',
+                        padding: '4px 10px',
+                        borderRadius: '8px',
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                        color: '#fff',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        boxShadow: isTop3 ? '0 4px 12px rgba(242, 100, 34, 0.45)' : 'none'
+                      }}>
+                        <Flame size={12} /> #{rank} Trending
+                      </div>
+
+                      {/* TIER BADGE */}
+                      <div style={{
+                        position: 'absolute',
+                        top: '10px',
+                        right: '10px',
+                        background: 'rgba(2, 6, 14, 0.85)',
+                        backdropFilter: 'blur(6px)',
+                        border: '1px solid rgba(255,255,255,0.15)',
+                        padding: '4px 10px',
+                        borderRadius: '8px',
+                        fontSize: '0.65rem',
+                        fontWeight: 700,
+                        color: course.contentType === 'GAME' ? '#c084fc' : '#fbbf24'
+                      }}>
+                        {course.contentType === 'GAME' ? '🎮 GAME' : `🛡️ ${course.accessLevel?.replace('_', ' ')}`}
+                      </div>
+                    </div>
+
+                    {/* BODY CONTENT */}
+                    <div style={{ padding: '20px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
+                          <span style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {course.category || 'Uncategorized'}
+                          </span>
+                          {course.views > 0 && (
+                            <span style={{ fontSize: '0.7rem', color: '#94a3b8', display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                              <Eye size={12} /> {course.views.toLocaleString()}
+                            </span>
+                          )}
+                        </div>
+                        <h3 style={{ fontSize: '1.05rem', fontWeight: 600, margin: '0 0 10px 0', color: '#fff', lineHeight: '1.4', height: '44px', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                          {course.title}
+                        </h3>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', fontSize: '0.78rem', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px' }}>
+                        <span style={{ fontWeight: 300 }}>{course.episodes?.length || 0} {course.contentType === 'GAME' ? 'Activities' : 'Units'}</span>
+                        <span style={{ color: course.contentType === 'GAME' ? '#c084fc' : 'var(--primary, #f26422)', fontWeight: 600 }}>
+                          {course.contentType === 'GAME' ? 'PLAY NOW 🎮' : 'WATCH NOW →'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </main>
+
+      <Footer />
+    </div>
+  );
+}

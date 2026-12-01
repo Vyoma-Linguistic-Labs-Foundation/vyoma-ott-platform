@@ -71,7 +71,7 @@ function resolveViewAllHref(title: string, customHref?: string): string {
 
   // 11. Trending Now
   if (t.includes('trending')) {
-    return '/explore?sort=Most+Viewed';
+    return '/trending';
   }
 
   // Default to genre or explore

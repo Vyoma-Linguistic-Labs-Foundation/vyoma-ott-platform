@@ -293,7 +293,7 @@ export default async function HomePage() {
             <CourseRow 
               icon={<Flame size={24} />}
               title="Trending Now"
-              viewAllHref="/explore?sort=Most+Viewed"
+              viewAllHref="/trending"
               courses={trendingCourses.map(c => ({
                 id: c.id, title: c.title, image: c.thumbnailUrl || 'https://placehold.co/300x160', match: `${Math.min(100, 95 + c.views)}% Match`, tag: c.accessLevel, createdAt: c.createdAt, showRibbon: c.showRibbon, imageAlt: c.imageAlt, trailerUrl: c.trailerUrl
               }))}
