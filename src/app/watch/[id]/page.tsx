@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
-import nextDynamic from 'next/dynamic';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { incrementView } from '@/app/actions/analytics';
 import { recordDailyMaterialAccess } from '@/app/actions/gamification';
@@ -14,16 +13,9 @@ import EpisodeListExpander from '@/app/components/EpisodeListExpander';
 import TrailerPlayer from '@/app/components/TrailerPlayer';
 import { isInteractiveGame } from '@/lib/mediaTypes';
 
-// 🚀 LAZY LOAD HEAVY CLIENT COMPONENTS TO SPEED UP INITIAL PAGE LOAD
-const CinematicPlayer = nextDynamic(() => import('@/app/components/CinematicPlayer'), { 
-  loading: () => <div style={{ height: '600px', width: '100%', background: '#0a0a0a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading Cinema Engine...</div>
-});
-
-const AdaptivePlayer = nextDynamic(() => import('@/app/components/AdaptivePlayer'), { 
-  loading: () => <div style={{ height: '400px', width: '100%', background: '#0a0a0a' }}>Loading Video Engine...</div>
-});
-
-const WatchNotesManager = nextDynamic(() => import('@/app/components/WatchNotesManager'));
+// Player and notes panel are loaded and rendered in the browser only (see ClientOnlyPlayers):
+// rendering them on the server for every request was about half of this page's server CPU.
+import { CinematicPlayer, WatchNotesManager } from '@/app/components/ClientOnlyPlayers';
 import WatchlistButton from '@/app/components/WatchlistButton';
 import LikeDislikeSystem from '@/app/components/LikeDislikeSystem';
 import SanskritScriptSwitcher from '@/app/components/SanskritScriptSwitcher';
