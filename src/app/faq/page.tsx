@@ -2,6 +2,10 @@ import NavBar from '../components/NavBar';
 import FAQClient from './FAQClient';
 import Link from 'next/link';
 
+// Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
+// page reads the database, which is not available at build time. Opt in to caching deliberately.
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'FAQ & User Guide | Vyoma OTT',
   description: 'Learn how to use the new Vyoma OTT 2.0 platform, access your courses, and more.',

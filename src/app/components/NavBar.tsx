@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { User, PlaySquare, FileText, Star, HelpCircle, Gift, TrendingUp, ShieldCheck } from 'lucide-react';
 import SearchBar from './SearchBar';
 import ExploreEye from './ExploreEye';
@@ -15,6 +15,7 @@ import { logoutUser } from '@/app/actions/auth';
 
 export default function NavBar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { stopEpisode } = useGlobalPlayer();
   // Profile page has its own logout button, so the NavBar does not repeat it there
   const showNavLogout = pathname !== '/profile';
@@ -42,6 +43,11 @@ export default function NavBar() {
       .then(data => {
         setIsLoggedIn(data.isLoggedIn);
         setUserPlanData(data);
+        // Accounts flagged by an admin must set a new password before using the site
+        // (previously enforced in the root layout, which made every page uncacheable)
+        if (data?.user?.forcePasswordChange && window.location.pathname !== '/change-password') {
+          router.replace('/change-password');
+        }
       })
       .catch(e => console.error("Failed to fetch auth status."));
 

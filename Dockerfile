@@ -48,6 +48,8 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+# Pages regenerated before the container reports healthy (see src/lib/warmup.ts)
+ENV WARMUP_PATHS="/,/explore"
 
 # Create unprivileged system user for container security
 RUN addgroup --system --gid 1001 nodejs

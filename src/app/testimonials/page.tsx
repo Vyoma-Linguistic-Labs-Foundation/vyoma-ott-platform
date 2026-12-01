@@ -2,7 +2,9 @@ import prisma from '@/lib/prisma';
 import NavBar from '@/app/components/NavBar';
 import Link from 'next/link';
 
-export const revalidate = 3600; // Cache for 1 hour
+// Was `revalidate = 3600`, which never applied (the root layout made every page dynamic).
+// Kept per request for now: prerendering it needs the database at build time.
+export const dynamic = 'force-dynamic';
 
 export default async function TestimonialsPage() {
   const testimonials = await prisma.testimonial.findMany({

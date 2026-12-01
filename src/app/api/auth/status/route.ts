@@ -39,7 +39,8 @@ export async function GET() {
         planStartedAt: user.planStartedAt ? new Date(user.planStartedAt).toISOString() : null,
         planExpiresAt: expiresAt,
         daysRemaining: daysRemaining,
-        coins: user.coins || 0
+        coins: user.coins || 0,
+        forcePasswordChange: Boolean(user.forcePasswordChange)
       }
     });
   } catch (e) {
