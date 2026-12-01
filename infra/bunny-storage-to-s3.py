@@ -11,13 +11,16 @@ Environment (set in the shell, never commit these):
   BUNNY_STORAGE_HOST   regional endpoint shown on the same page, default storage.bunnycdn.com
 
 Usage (large zones: run small-file folders with many workers, Videos/ with few):
-  python3 bunny-storage-to-s3.py --list-only                         # inventory -> bunny-inventory.tsv
+  python3 bunny-storage-to-s3.py --list-only                         # inventory -> bunny-inventory-<zone>.tsv
   python3 bunny-storage-to-s3.py vyoma-ott-dev-media-source --prefix Audio/
   python3 bunny-storage-to-s3.py vyoma-ott-prod-media-source         # everything
+  # a second zone into the same bucket, under its own folder (no key collisions):
+  python3 bunny-storage-to-s3.py vyoma-ott-prod-media-source --dest-prefix vyomalabs-lms/
 
 Object key = the path inside the storage zone (e.g. "Videos/A B/x.mp4"), so it matches the CDN
 path https://digitalsanskrit.b-cdn.net/Videos/A%20B/x.mp4. Files already in S3 with the same size
-are skipped, so re-running after an interruption resumes where it stopped.
+are skipped, so re-running after an interruption resumes where it stopped. With --dest-prefix the
+object key is <dest-prefix><path in zone>.
 """
 import argparse
 import collections
@@ -173,7 +176,9 @@ class CountingReader:
         return chunk
 
 
-def copy_one(s3, bucket: str, key: str, size: int, transfer: TransferConfig, chunk: int):
+def copy_one(s3, bucket: str, key: str, size: int, transfer: TransferConfig, chunk: int, dest_prefix: str = ""):
+    """Copy zone path `key` to S3 object `dest_prefix + key`."""
+    dest_key = dest_prefix + key
     ctype = mimetypes.guess_type(key)[0] or "application/octet-stream"
     last_error = None
     for attempt in range(5):
@@ -184,12 +189,12 @@ def copy_one(s3, bucket: str, key: str, size: int, transfer: TransferConfig, chu
                 body = resp.read()
                 if len(body) != size:
                     raise IOError(f"size mismatch: source {size}, read {len(body)}")
-                s3.put_object(Bucket=bucket, Key=key, Body=body, ContentType=ctype)
+                s3.put_object(Bucket=bucket, Key=dest_key, Body=body, ContentType=ctype)
             else:
                 reader = CountingReader(resp)
-                s3.upload_fileobj(reader, bucket, key, ExtraArgs={"ContentType": ctype}, Config=transfer)
+                s3.upload_fileobj(reader, bucket, dest_key, ExtraArgs={"ContentType": ctype}, Config=transfer)
                 if reader.count != size:
-                    s3.delete_object(Bucket=bucket, Key=key)
+                    s3.delete_object(Bucket=bucket, Key=dest_key)
                     raise IOError(f"size mismatch: source {size}, read {reader.count}")
             return None
         except BunnyError as exc:
@@ -210,7 +215,9 @@ def main():
     ap = argparse.ArgumentParser(description="Copy a Bunny Storage zone into S3")
     ap.add_argument("bucket", nargs="?", help="destination S3 bucket")
     ap.add_argument("--prefix", default="", help="only copy keys under this folder, e.g. Audio/")
-    ap.add_argument("--list-only", action="store_true", help="write bunny-inventory.tsv and exit")
+    ap.add_argument("--dest-prefix", default="",
+                    help="put objects under this folder in the bucket, e.g. vyomalabs-lms/ (default: none)")
+    ap.add_argument("--list-only", action="store_true", help="write bunny-inventory-<zone>.tsv and exit")
     ap.add_argument("--workers", type=int, default=32, help="parallel transfers (default 32)")
     ap.add_argument("--chunk-mb", type=int, default=16,
                     help="multipart part size in MB (default 16); memory per large file ~3x this")
@@ -222,6 +229,8 @@ def main():
         sys.exit("Give a destination bucket, or use --list-only.")
     if args.prefix and not args.prefix.endswith("/"):
         args.prefix += "/"
+    if args.dest_prefix and not args.dest_prefix.endswith("/"):
+        args.dest_prefix += "/"
 
     print(f"Listing Bunny zone '{ZONE}' {args.prefix or '(all)'} ...", flush=True)
     try:
@@ -231,10 +240,11 @@ def main():
         sys.exit(f"Bunny Storage listing failed: HTTP {exc.status}{hint}")
     files.sort()
     total = sum(s for _, s in files)
-    with open("bunny-inventory.tsv", "w") as inv:
+    inventory_name = f"bunny-inventory-{ZONE}.tsv"
+    with open(inventory_name, "w") as inv:
         for key, size in files:
             inv.write(f"{size}\t{key}\n")
-    print(f"Found {len(files)} files, {total / 1e9:.2f} GB (written to bunny-inventory.tsv)", flush=True)
+    print(f"Found {len(files)} files, {total / 1e9:.2f} GB (written to {inventory_name})", flush=True)
     if args.list_only:
         return
 
@@ -246,9 +256,9 @@ def main():
     transfer = TransferConfig(multipart_threshold=chunk, multipart_chunksize=chunk,
                               max_concurrency=2, use_threads=True)
 
-    print(f"Checking what is already in s3://{args.bucket}/{args.prefix} ...", flush=True)
-    have = existing_sizes(s3, args.bucket, args.prefix)
-    todo = [(k, s) for k, s in files if have.get(k) != s]
+    print(f"Checking what is already in s3://{args.bucket}/{args.dest_prefix}{args.prefix} ...", flush=True)
+    have = existing_sizes(s3, args.bucket, args.dest_prefix + args.prefix)
+    todo = [(k, s) for k, s in files if have.get(args.dest_prefix + k) != s]
     todo_bytes = sum(s for _, s in todo)
     print(f"{len(files) - len(todo)} already copied; {len(todo)} to copy ({todo_bytes / 1e9:.2f} GB)", flush=True)
 
@@ -259,7 +269,8 @@ def main():
     started = last_report = time.time()
 
     with open(log_name, "w") as log, ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futures = {pool.submit(copy_one, s3, args.bucket, k, s, transfer, chunk): (k, s) for k, s in todo}
+        futures = {pool.submit(copy_one, s3, args.bucket, k, s, transfer, chunk, args.dest_prefix): (k, s)
+                   for k, s in todo}
         for fut in as_completed(futures):
             key, size = futures[fut]
             error = fut.result()

@@ -42,19 +42,34 @@ read -s -p "Bunny storage zone password: " BUNNY_STORAGE_KEY; echo; export BUNNY
 with the same size are skipped, so re-run the same command after an interruption or failures.
 
 ```bash
-python3 bunny-storage-to-s3.py --list-only                      # inventory -> bunny-inventory.tsv
+python3 bunny-storage-to-s3.py --list-only                      # inventory -> bunny-inventory-<zone>.tsv
 python3 bunny-storage-to-s3.py vyoma-ott-prod-media-source --prefix Videos/ --workers 8   # large files: few workers (CloudShell RAM)
 python3 bunny-storage-to-s3.py vyoma-ott-prod-media-source --prefix Flipbooks/ --workers 32
 python3 bunny-storage-to-s3.py vyoma-ott-prod-media-source      # everything else
+```
+
+**Other Bunny zones** (e.g. the Storyline games on `vyomalabs-lms.b-cdn.net`, which belong to a
+separate Bunny account) go into the same bucket under their own folder, so keys cannot collide:
+
+```bash
+export BUNNY_STORAGE_ZONE=<zone name> BUNNY_STORAGE_HOST=<region host of that zone>
+read -s -p "Bunny storage zone password: " BUNNY_STORAGE_KEY; echo; export BUNNY_STORAGE_KEY
+python3 bunny-storage-to-s3.py --list-only
+python3 bunny-storage-to-s3.py vyoma-ott-prod-media-source --dest-prefix vyomalabs-lms/
 ```
 
 **3. List the files the app uses** (`migration/needed-keys.py`, run locally against the database):
 
 ```bash
 cd infra/migration
-python3 needed-keys.py bunny-inventory.tsv -o ott-files-needed-keys.txt \
+python3 needed-keys.py bunny-inventory-ott-files.tsv -o ott-files-needed-keys.txt \
   --psql "docker exec -i vyoma-ott-postgres psql -U vyoma -d vyoma_ott"
+# a zone copied with --dest-prefix: same host and prefix
+python3 needed-keys.py bunny-inventory-<zone>.tsv --host vyomalabs-lms.b-cdn.net \
+  --key-prefix vyomalabs-lms/ -o lms-needed-keys.txt --psql "..."
 ```
+
+Referenced `.html` files and URLs ending in `/` pull in their whole folder (flipbooks, games).
 
 It also reports referenced files missing from Bunny and other Bunny hosts that need their own
 migration. The output is generated data and is git-ignored.
@@ -70,7 +85,25 @@ Content-Type is preserved (also for multipart copies of large videos), so media 
 browser instead of downloading.
 
 **5. Check through CloudFront** before switching URLs: `curl -I https://<CloudFrontDomain>/<key>`
-returns 200 with the right `content-type` (dev; prod needs a signed cookie).
+returns 200 with the right `content-type` (dev; prod needs a signed cookie). The site's origin must
+be in the storage stack's `AppOrigins` (CORS), or the browser blocks HLS/audio requests.
+
+**6. Point the database at CloudFront** (`migration/rewrite-media-urls.py`): replaces the Bunny
+hosts in every text column (episode URLs, `<iframe>` HTML, thumbnails, settings). Dry run first;
+`--apply` writes everything in one transaction. Back up / snapshot the database before applying.
+
+```bash
+CF=https://<CloudFrontDomain>
+python3 rewrite-media-urls.py --map digitalsanskrit.b-cdn.net=$CF \
+  --map vyomalabs-lms.b-cdn.net=$CF/vyomalabs-lms --psql 'psql "$DATABASE_URL"'          # dry run
+python3 rewrite-media-urls.py ... --apply
+```
+
+Paths stay the same (S3 keys = Bunny storage paths); repeated slashes after the host
+(`b-cdn.net//Audio/...`, which Bunny tolerates) are collapsed, since on S3 they would be a different key.
+
+**Production:** the prod distribution requires signed cookies (paid content). Switch the prod
+database only once the app issues CloudFront signed cookies to entitled users.
 
 ## Testing the scripts without AWS
 
