@@ -1,0 +1,63 @@
+# Checks on every pull request to master. Make "Type check", "Docker build" and
+# "Infrastructure templates" required status checks in the branch protection rule.
+# (ESLint is not run yet: the repo's config cannot parse TypeScript - fix that first, then add it.)
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci   # prisma generate does not connect
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20      # same major as the Dockerfile
+          cache: npm
+      - run: npm ci             # fails if package-lock.json is out of sync with package.json
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the production image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=web-dev
+          cache-to: type=gha,scope=ci,mode=max
+
+  infra:
+    name: Infrastructure templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet cfn-lint
+      - run: cfn-lint infra/*.yaml
+      - name: Shell scripts parse
+        run: for f in infra/*.sh; do bash -n "$f"; done

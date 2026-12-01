@@ -8,7 +8,12 @@ their values) → wait for the ECS rollout (the circuit breaker rolls back a bad
 | Trigger | Deploys to |
 |---|---|
 | push to `master` (app changes; docs, load test and other stacks' files are ignored) | dev |
-| Actions → Deploy → Run workflow | dev or prod (your choice) |
+| release tag `v*` (GitHub Releases) | prod, after approval in the `prod` environment |
+| Actions → Deploy → Run workflow, *Use workflow from* = branch/tag | dev (`master`, `hotfix/*`, `v*`) or prod (`v*` only) |
+
+A `plan` job refuses anything else (e.g. prod from a branch). The ref is never a free-text input,
+so the GitHub environment rules always apply to what is actually deployed. Team workflow, releases,
+hotfixes and rollback: `CONTRIBUTING.md`. PR checks: `.github/workflows/ci.yml`.
 
 The app stack (`vyoma-ott-<env>-app`) must already exist; create it by hand first (`README.md`).
 
@@ -42,9 +47,9 @@ secrets it creates; for prod's existing database, tag the `DATABASE_URL` secret 
    `ExistingOidcProviderArn`; otherwise leave it empty.
 2. **Check**: in CloudShell, upload and run `bash cicd-policy-check.sh`; it must end with
    `All checks passed.`
-3. **GitHub** (repo Settings → Environments, needs repo admin): create environments `dev` and
-   `prod`. Restrict both to the `master` branch (Deployment branches); on `prod` add required
-   reviewers. Optional environment variables:
+3. **GitHub** (repo Settings → Environments, needs repo admin):
+   - `dev`: deployment branches and tags → `master`, `hotfix/*`, tags `v*`
+   - `prod`: deployment tags → `v*` only, plus required reviewers Optional environment variables:
    - `APP_BASE_URL`: public site URL compiled into the app (links, sitemap, emails). Default: the
      stack's `AppUrl` output (the load balancer URL until a domain is set).
    - `VAPID_PUBLIC_KEY`: web push public key (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`).
