@@ -503,16 +503,17 @@ export default function GiftClientPage({
               display: 'inline-flex', 
               alignItems: 'center', 
               gap: '6px', 
-              background: 'rgba(255,215,0,0.1)', 
-              border: '1px solid rgba(255,215,0,0.3)', 
-              color: '#ffd700', 
+              background: activeThemeObj.accentBg, 
+              border: `1px solid ${activeThemeObj.primary}50`, 
+              color: activeThemeObj.primary, 
               padding: '4px 12px', 
               borderRadius: '20px', 
               fontSize: '0.72rem', 
               fontWeight: 600, 
               letterSpacing: '1px',
               textTransform: 'uppercase',
-              marginBottom: '10px'
+              marginBottom: '10px',
+              transition: 'all 0.3s ease'
             }}>
               <span>🎁</span> Sacred Gifting Studio
             </div>
@@ -535,7 +536,7 @@ export default function GiftClientPage({
             <span style={{ background: 'rgba(70,211,105,0.08)', border: '1px solid rgba(70,211,105,0.25)', padding: '5px 12px', borderRadius: '20px', color: '#46d369', fontSize: '0.74rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
               <span>✨</span> 1-Click Unboxing
             </span>
-            <span style={{ background: 'rgba(255,215,0,0.08)', border: '1px solid rgba(255,215,0,0.25)', padding: '5px 12px', borderRadius: '20px', color: '#ffd700', fontSize: '0.74rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
+            <span style={{ background: activeThemeObj.accentBg, border: `1px solid ${activeThemeObj.primary}40`, padding: '5px 12px', borderRadius: '20px', color: activeThemeObj.primary, fontSize: '0.74rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap', transition: 'all 0.3s ease' }}>
               <span>📜</span> Certified Membership
             </span>
             <span style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', padding: '5px 12px', borderRadius: '20px', color: '#cbd5e1', fontSize: '0.74rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
@@ -633,16 +634,18 @@ export default function GiftClientPage({
                     
                     {/* SENDER IDENTITY (VERIFIED BUYER) */}
                     <div style={{
-                      background: 'linear-gradient(135deg, rgba(255,215,0,0.06) 0%, rgba(255,170,0,0.02) 100%)',
-                      border: '1px solid rgba(255,215,0,0.22)',
+                      background: `linear-gradient(135deg, ${activeThemeObj.primary}14 0%, ${activeThemeObj.secondary}05 100%)`,
+                      border: `1.5px solid ${activeThemeObj.primary}45`,
                       borderRadius: '16px',
                       padding: '16px 20px',
-                      marginBottom: '22px'
+                      marginBottom: '22px',
+                      boxShadow: `0 6px 22px ${activeThemeObj.glow}`,
+                      transition: 'all 0.35s ease'
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '1.1rem' }}>🪔</span>
-                          <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#ffd700' }}>
+                          <span style={{ fontSize: '1.1rem' }}>{activeThemeObj.icon}</span>
+                          <span style={{ fontSize: '0.84rem', fontWeight: 800, color: activeThemeObj.primary, transition: 'color 0.3s ease' }}>
                             Gifter (You) • Verified Account
                           </span>
                           <span style={{ 
@@ -677,7 +680,7 @@ export default function GiftClientPage({
                           style={{
                             ...inputStyle,
                             background: 'rgba(5, 10, 20, 0.85)',
-                            borderColor: senderName.trim() ? '#ffd700' : '#ef4444'
+                            borderColor: senderName.trim() ? activeThemeObj.primary : '#ef4444'
                           }}
                         />
                         <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '5px' }}>
@@ -1171,7 +1174,7 @@ export default function GiftClientPage({
                   <div style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', padding: '18px 22px', marginBottom: '22px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.85rem', color: '#8f98a9' }}>
                       <span>Gifter (From)</span>
-                      <span style={{ color: '#ffd700', fontWeight: 700 }}>{senderName} {currentUser?.email ? `(${currentUser.email})` : ''}</span>
+                      <span style={{ color: activeThemeObj.primary, fontWeight: 700 }}>{senderName} {currentUser?.email ? `(${currentUser.email})` : ''}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.85rem', color: '#8f98a9' }}>
                       <span>Recipient (To)</span>
@@ -1384,7 +1387,7 @@ export default function GiftClientPage({
               <div style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.25)', borderRadius: '12px', padding: '14px 18px', color: '#93c5fd', fontSize: '0.88rem', marginBottom: '26px', textAlign: 'left', display: 'flex', gap: '12px', alignItems: 'center' }}>
                 <span style={{ fontSize: '1.4rem' }}>📧</span>
                 <div>
-                  <strong>Automated E-Card Sent:</strong> Delivered to <strong style={{ color: '#fff' }}>{email}</strong> from <strong style={{ color: '#ffd700' }}>{senderName}</strong> with 1-click unboxing ceremony. Order logged under your account ({currentUser?.email ? <strong style={{ color: '#fff' }}>{currentUser.email}</strong> : 'Verified Gifter'}).
+                  <strong>Automated E-Card Sent:</strong> Delivered to <strong style={{ color: '#fff' }}>{email}</strong> from <strong style={{ color: activeThemeObj.primary }}>{senderName}</strong> with 1-click unboxing ceremony. Order logged under your account ({currentUser?.email ? <strong style={{ color: '#fff' }}>{currentUser.email}</strong> : 'Verified Gifter'}).
                 </div>
               </div>
 
