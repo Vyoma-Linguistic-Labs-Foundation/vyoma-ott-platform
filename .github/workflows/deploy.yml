@@ -1,8 +1,16 @@
 # Build the Docker image, push it to ECR and roll it out to ECS by updating the
-# vyoma-ott-<env>-app CloudFormation stack (template from this commit + new ImageTag).
+# vyoma-ott-<env>-app CloudFormation stack (template from the same commit + new ImageTag).
 #
-#   push to master        -> dev
-#   Actions > Deploy > Run workflow (choose dev or prod)
+#   push to master                    -> dev   (automatic)
+#   push a release tag v* (Release)   -> prod  (waits for approval in the GitHub "prod" environment)
+#   Actions > Deploy > Run workflow   -> dev or prod, from the branch/tag picked in "Use workflow from":
+#       dev:  master, or a hotfix/* branch to test a hotfix before releasing it
+#       prod: a v* tag only (e.g. roll back to an earlier release)
+#
+# The GitHub environments enforce who/what may deploy (see CONTRIBUTING.md):
+#   dev  - deployment branches: master, hotfix/*
+#   prod - deployment tags: v*, required reviewers
+# The ref is never a free-text input: environment rules apply to the ref the run uses.
 #
 # AWS access is via OIDC (no stored keys): role vyoma-ott-github-deploy from infra/ott-cicd.yaml.
 # The app stack must already exist (create it by hand first, see infra/README.md).
@@ -15,6 +23,8 @@ name: Deploy
 on:
   push:
     branches: [master]
+    tags: ['v*']
+    # path filters apply to branch pushes only; a release tag always deploys
     paths-ignore:
       - '**.md'
       - 'loadtest/**'
@@ -22,10 +32,11 @@ on:
       - 'infra/ott-storage.yaml'
       - 'infra/ott-cicd.yaml'
       - 'infra/cicd-policy-check.sh'
+      - '.github/workflows/ci.yml'
   workflow_dispatch:
     inputs:
       env:
-        description: Environment
+        description: Environment (deploys the branch/tag chosen in "Use workflow from")
         type: choice
         options: [dev, prod]
         default: dev
@@ -39,15 +50,48 @@ env:
   AWS_ACCOUNT_ID: '073942724844'
 
 jobs:
+  # Decide the target environment from the event and refuse combinations that are not allowed.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      env: ${{ steps.target.outputs.env }}
+    steps:
+      - id: target
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_TYPE: ${{ github.ref_type }}
+          INPUT_ENV: ${{ inputs.env }}
+        run: |
+          case "$EVENT" in
+            push)
+              if [ "$REF_TYPE" = tag ]; then ENV=prod; else ENV=dev; fi ;;
+            workflow_dispatch)
+              ENV=$INPUT_ENV ;;
+            *)
+              echo "::error::Unsupported event $EVENT"; exit 1 ;;
+          esac
+          if [ "$ENV" = prod ] && [[ "$REF" != refs/tags/v* ]]; then
+            echo "::error::Prod deploys only from a release tag (v*). Create a release, or pick the tag in 'Use workflow from'."
+            exit 1
+          fi
+          if [ "$ENV" = dev ] && [[ "$REF" != refs/heads/master && "$REF" != refs/heads/hotfix/* && "$REF" != refs/tags/v* ]]; then
+            echo "::error::Dev deploys master, hotfix/* branches or release tags, not $REF."
+            exit 1
+          fi
+          echo "env=$ENV" >> "$GITHUB_OUTPUT"
+          echo "Deploying \`${{ github.ref_name }}\` to **$ENV**" >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment: ${{ inputs.env || 'dev' }}
+    environment: ${{ needs.plan.outputs.env }}
     concurrency:
-      group: deploy-${{ inputs.env || 'dev' }}
+      group: deploy-${{ needs.plan.outputs.env }}
       cancel-in-progress: false
     env:
-      DEPLOY_ENV: ${{ inputs.env || 'dev' }}
+      DEPLOY_ENV: ${{ needs.plan.outputs.env }}
     steps:
       - uses: actions/checkout@v4
 
@@ -61,6 +105,8 @@ jobs:
       - name: Read the app stack
         env:
           APP_BASE_URL: ${{ vars.APP_BASE_URL }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           STACK=vyoma-ott-$DEPLOY_ENV-app
           out() {
@@ -70,7 +116,9 @@ jobs:
           aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text \
             || { echo "::error::Stack $STACK not found - create it first (infra/README.md)"; exit 1; }
           REPO=$(out EcrRepositoryUri)
-          TAG="$(git rev-parse --short=8 HEAD)-${{ github.run_number }}"
+          # Image tag: release name for releases (v2026.12.05-41), commit for branches (1a2b3c4d-41)
+          if [ "$REF_TYPE" = tag ]; then NAME=$REF_NAME; else NAME=$(git rev-parse --short=8 HEAD); fi
+          TAG="$NAME-${{ github.run_number }}"
           {
             echo "STACK=$STACK"
             echo "TAG=$TAG"
@@ -117,7 +165,7 @@ jobs:
           for i in $(seq 1 10); do
             if curl -fsS --max-time 10 "$URL/api/health?deep=1"; then
               echo; echo "Deployed $TAG to $DEPLOY_ENV: $URL"
-              echo "Deployed \`$TAG\` to **$DEPLOY_ENV**: $URL" >> "$GITHUB_STEP_SUMMARY"
+              echo "Deployed \`$TAG\` (${{ github.ref_name }}) to **$DEPLOY_ENV**: $URL" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             sleep 10
