@@ -1,8 +1,7 @@
 "use client";
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 
 interface BackToHomeButtonProps {
   label?: string;
@@ -11,7 +10,25 @@ interface BackToHomeButtonProps {
   style?: React.CSSProperties;
 }
 
-export default function BackToHomeButton({
+function getButtonStyle(style?: React.CSSProperties): React.CSSProperties {
+  return {
+    color: 'var(--primary, #f26422)',
+    textDecoration: 'none',
+    fontSize: '0.85rem',
+    fontWeight: 800,
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    marginBottom: '20px',
+    cursor: 'pointer',
+    background: 'none',
+    border: 'none',
+    padding: 0,
+    ...style
+  };
+}
+
+function BackToHomeButtonInner({
   label = "← Back to Home",
   defaultHref = "/",
   style
@@ -39,29 +56,22 @@ export default function BackToHomeButton({
 
   const targetUrl = from ? `/#${from}` : defaultHref;
 
-  const defaultStyle: React.CSSProperties = {
-    color: 'var(--primary, #f26422)',
-    textDecoration: 'none',
-    fontSize: '0.85rem',
-    fontWeight: 800,
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    marginBottom: '20px',
-    cursor: 'pointer',
-    background: 'none',
-    border: 'none',
-    padding: 0,
-    ...style
-  };
-
   return (
     <a 
       href={targetUrl}
       onClick={handleClick}
-      style={defaultStyle}
+      style={getButtonStyle(style)}
     >
       {label}
     </a>
+  );
+}
+
+export default function BackToHomeButton(props: BackToHomeButtonProps) {
+  const { label = "← Back to Home", defaultHref = "/", style } = props;
+  return (
+    <Suspense fallback={<a href={defaultHref} style={getButtonStyle(style)}>{label}</a>}>
+      <BackToHomeButtonInner {...props} />
+    </Suspense>
   );
 }
