@@ -409,40 +409,36 @@ export default function GiftClientPage({
           position: relative;
           z-index: 1;
         }
-        .theme-card-btn {
+        .gift-select {
+          width: 100%;
+          appearance: none;
+          -webkit-appearance: none;
+          background: #090e17;
+          border: 1px solid #1e293b;
+          color: #f8fafc;
+          padding: 12px 42px 12px 16px;
           border-radius: 12px;
-          padding: 10px 12px;
-          font-weight: 800;
-          font-size: 0.8rem;
+          font-size: 0.9rem;
+          font-weight: 600;
+          font-family: inherit;
+          outline: none;
           cursor: pointer;
-          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+          transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .gift-select:hover, .gift-select:focus {
+          border-color: ${activeThemeObj.primary};
+          box-shadow: 0 0 0 3px ${activeThemeObj.accentBg};
+          background: #0d1422;
+        }
+        .gift-select option {
+          background: #0b1324;
+          color: #f8fafc;
+          padding: 10px;
+        }
+        .gift-select-wrap {
+          position: relative;
           display: flex;
           align-items: center;
-          gap: 8px;
-          border: 1px solid #1e293b;
-          background: #0d131f;
-          text-align: left;
-          white-space: nowrap;
-        }
-        .theme-card-btn:hover {
-          transform: translateY(-1px);
-        }
-        .chip-button {
-          padding: 5px 11px;
-          border-radius: 20px;
-          font-weight: 700;
-          font-size: 0.74rem;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          border: 1px solid #1e293b;
-          background: #0d131f;
-          white-space: nowrap;
-        }
-        .chip-button:hover {
-          border-color: rgba(255,255,255,0.25);
         }
         .step-pill {
           display: inline-flex;
@@ -690,303 +686,287 @@ export default function GiftClientPage({
                       </div>
                     </div>
 
-                    {/* 1. CARD THEME SELECTOR */}
-                    <div style={{ marginBottom: '22px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                        <label style={{ ...labelStyle, marginBottom: 0 }}>🎨 1. Select Card Theme & Aesthetic</label>
-                        <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Presets or Custom Color</span>
-                      </div>
-                      
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
-                        {CARD_THEMES.map(th => {
-                          const isSelected = cardTheme === th.key;
-                          return (
-                            <button
-                              key={th.key}
-                              type="button"
-                              onClick={() => setCardTheme(th.key as any)}
-                              className="theme-card-btn"
-                              style={{
-                                background: isSelected ? th.accentBg : '#090e17',
-                                borderColor: isSelected ? th.primary : '#1e293b',
-                                color: isSelected ? th.primary : '#94a3b8',
-                                boxShadow: isSelected ? `0 4px 18px ${th.glow}` : 'none'
-                              }}
-                            >
-                              <span style={{ 
-                                width: '16px', 
-                                height: '16px', 
-                                borderRadius: '50%', 
-                                background: th.primary, 
-                                display: 'inline-block',
-                                flexShrink: 0,
-                                boxShadow: `0 0 10px ${th.primary}`
-                              }} />
-                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {th.name.split(' ')[1]}
-                              </span>
-                            </button>
-                          );
-                        })}
-
-                        {/* CUSTOM COLOR PALETTE BUTTON */}
-                        <button
-                          type="button"
-                          onClick={() => setCardTheme('CUSTOM')}
-                          className="theme-card-btn"
-                          style={{
-                            background: cardTheme === 'CUSTOM' ? `${customColor}25` : '#090e17',
-                            borderColor: cardTheme === 'CUSTOM' ? customColor : '#1e293b',
-                            color: cardTheme === 'CUSTOM' ? customColor : '#94a3b8',
-                            boxShadow: cardTheme === 'CUSTOM' ? `0 4px 18px ${customColor}40` : 'none'
-                          }}
-                        >
-                          <span style={{ 
-                            width: '16px', 
-                            height: '16px', 
-                            borderRadius: '50%', 
-                            background: customColor, 
-                            display: 'inline-block',
-                            flexShrink: 0,
-                            boxShadow: `0 0 10px ${customColor}`
-                          }} />
-                          <span>Custom Color</span>
-                        </button>
-                      </div>
-
-                      {/* EXPANDABLE COLOR PICKER & SWATCHES */}
-                      {cardTheme === 'CUSTOM' && (
-                        <div style={{
-                          marginTop: '12px',
-                          background: 'rgba(255,255,255,0.03)',
-                          border: '1px solid rgba(255,255,255,0.08)',
-                          borderRadius: '14px',
-                          padding: '12px 16px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '16px',
-                          flexWrap: 'wrap'
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 700 }}>Choose Color:</label>
-                            <input 
-                              type="color" 
-                              value={customColor} 
-                              onChange={e => setCustomColor(e.target.value)} 
-                              style={{
-                                width: '38px',
-                                height: '32px',
-                                padding: 0,
-                                border: 'none',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                background: 'transparent'
-                              }} 
-                            />
-                            <span style={{ fontFamily: 'monospace', fontSize: '0.78rem', color: customColor }}>{customColor.toUpperCase()}</span>
-                          </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Swatches:</span>
-                            {[
-                              { color: '#f26422', name: 'Saffron' },
-                              { color: '#ffd700', name: 'Gold' },
-                              { color: '#06b6d4', name: 'Teal' },
-                              { color: '#3b82f6', name: 'Sapphire' },
-                              { color: '#a855f7', name: 'Amethyst' },
-                              { color: '#f43f5e', name: 'Ruby' },
-                              { color: '#10b981', name: 'Emerald' }
-                            ].map(sw => (
-                              <button
-                                key={sw.color}
-                                type="button"
-                                onClick={() => setCustomColor(sw.color)}
-                                style={{
-                                  width: '24px',
-                                  height: '24px',
-                                  borderRadius: '50%',
-                                  background: sw.color,
-                                  border: customColor.toLowerCase() === sw.color.toLowerCase() ? '2px solid #fff' : '1px solid rgba(255,255,255,0.2)',
-                                  cursor: 'pointer',
-                                  padding: 0,
-                                  transition: 'transform 0.15s',
-                                  transform: customColor.toLowerCase() === sw.color.toLowerCase() ? 'scale(1.25)' : 'scale(1)'
-                                }}
-                                title={sw.name}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 2. OCCASION SELECTOR */}
-                    <div style={{ marginBottom: '22px' }}>
-                      <label style={labelStyle}>✨ 2. Select Occasion / Purpose</label>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                        {OCCASIONS.map(occ => {
-                          const isSelected = occasion === occ.key;
-                          return (
-                            <button
-                              key={occ.key}
-                              type="button"
-                              onClick={() => setOccasion(occ.key)}
-                              className="chip-button"
-                              style={{
-                                background: isSelected ? activeThemeObj.accentBg : '#090e17',
-                                borderColor: isSelected ? activeThemeObj.primary : '#1e293b',
-                                color: isSelected ? activeThemeObj.primary : '#94a3b8',
-                                boxShadow: isSelected ? `0 2px 10px ${activeThemeObj.glow}` : 'none'
-                              }}
-                            >
-                              {occ.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {occasion === 'Others' && (
-                        <div style={{ marginTop: '12px' }}>
-                          <label style={labelStyle}>Specify Custom Occasion / Event Name</label>
-                          <input 
-                            required 
-                            type="text" 
-                            value={customOccasionInput} 
-                            onChange={e => setCustomOccasionInput(e.target.value)} 
-                            placeholder="e.g. Upanayanam, Shashti Poorthi, Griha Pravesham, Arangetram..." 
-                            style={inputStyle} 
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 3. RELATIONSHIP SELECTOR */}
-                    <div style={{ marginBottom: '22px' }}>
-                      <label style={labelStyle}>👥 3. Honoring Relationship</label>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                        {RELATIONS.map(r => {
-                          const isSelected = rel === r.key;
-                          return (
-                            <button
-                              key={r.key}
-                              type="button"
-                              onClick={() => setRel(r.key)}
-                              className="chip-button"
-                              style={{
-                                background: isSelected ? 'rgba(242,100,34,0.15)' : '#090e17',
-                                borderColor: isSelected ? '#f26422' : '#1e293b',
-                                color: isSelected ? '#f26422' : '#94a3b8'
-                              }}
-                            >
-                              {r.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {rel === 'Others' && (
-                        <div style={{ marginTop: '12px' }}>
-                          <label style={labelStyle}>Specify Custom Relationship</label>
-                          <input 
-                            required 
-                            type="text" 
-                            value={customRelInput} 
-                            onChange={e => setCustomRelInput(e.target.value)} 
-                            placeholder="e.g. Mentor, Cousin, Colleague, Grandparent..." 
-                            style={inputStyle} 
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 4. AUSPICIOUS BLESSING QUOTE */}
-                    <div style={{ marginBottom: '24px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <label style={{ ...labelStyle, marginBottom: 0 }}>🪔 4. Auspicious Blessing Quote / Message</label>
-                        <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Sacred Shlokas or custom prayer</span>
-                      </div>
-
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-                        {SHLOKA_PRESETS.map((sh, idx) => {
-                          const isSelected = msg === sh.text;
-                          return (
-                            <button
-                              key={idx}
-                              type="button"
-                              onClick={() => setMsg(sh.text)}
-                              style={{
-                                background: isSelected ? activeThemeObj.primary : 'rgba(255,255,255,0.04)',
-                                border: isSelected ? `1px solid ${activeThemeObj.primary}` : '1px solid rgba(255,255,255,0.08)',
-                                color: isSelected ? '#000' : '#cbd5e1',
-                                padding: '6px 12px',
-                                borderRadius: '12px',
-                                fontSize: '0.76rem',
-                                cursor: 'pointer',
-                                fontWeight: isSelected ? 800 : 600,
-                                transition: 'all 0.2s',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px'
-                              }}
-                              title={sh.text}
-                            >
-                              <span>🪔</span> {sh.label}
-                            </button>
-                          );
-                        })}
-
-                        {/* WRITE YOUR OWN QUOTE BUTTON */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const isPreset = SHLOKA_PRESETS.some(sh => sh.text === msg);
-                            if (isPreset) setMsg('');
-                            const inputEl = document.getElementById('gift-custom-blessing-input');
-                            if (inputEl) inputEl.focus();
-                          }}
-                          style={{
-                            background: (!SHLOKA_PRESETS.some(sh => sh.text === msg)) ? 'rgba(255,215,0,0.15)' : 'rgba(255,255,255,0.04)',
-                            border: (!SHLOKA_PRESETS.some(sh => sh.text === msg)) ? '1px solid #ffd700' : '1px dashed rgba(255,255,255,0.2)',
-                            color: (!SHLOKA_PRESETS.some(sh => sh.text === msg)) ? '#ffd700' : '#cbd5e1',
-                            padding: '6px 12px',
-                            borderRadius: '12px',
-                            fontSize: '0.76rem',
-                            cursor: 'pointer',
-                            fontWeight: 800,
-                            transition: 'all 0.2s',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px'
-                          }}
-                        >
-                          <span>✍️</span> Write Custom Blessing
-                        </button>
-                      </div>
-
+                    {/* 1 & 2: CARD THEME & OCCASION DROPDOWNS */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px', marginBottom: '18px' }}>
+                      {/* 1. CARD THEME SELECTOR DROPDOWN */}
                       <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                          <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
-                            {!SHLOKA_PRESETS.some(sh => sh.text === msg) 
-                              ? '✍️ Your Custom Blessing (Rendered on card):' 
-                              : 'Selected Blessing Text (Editable):'}
-                          </span>
-                          <span style={{ fontSize: '0.7rem', color: '#64748b' }}>{msg.length} / 300</span>
+                        <label htmlFor="gift-theme-select" style={labelStyle}>🎨 1. Select Card Theme &amp; Aesthetic</label>
+                        <div className="gift-select-wrap">
+                          <span style={{
+                            position: 'absolute',
+                            left: '14px',
+                            width: '14px',
+                            height: '14px',
+                            borderRadius: '50%',
+                            background: activeThemeObj.primary,
+                            boxShadow: `0 0 10px ${activeThemeObj.primary}`,
+                            pointerEvents: 'none',
+                            zIndex: 1
+                          }} />
+                          <select
+                            id="gift-theme-select"
+                            value={cardTheme}
+                            onChange={e => setCardTheme(e.target.value as any)}
+                            className="gift-select"
+                            style={{ paddingLeft: '38px', borderColor: activeThemeObj.primary }}
+                          >
+                            {CARD_THEMES.map(th => (
+                              <option key={th.key} value={th.key}>
+                                {th.name}
+                              </option>
+                            ))}
+                            <option value="CUSTOM">🎨 Custom Color Palette</option>
+                          </select>
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ position: 'absolute', right: '14px', pointerEvents: 'none', color: activeThemeObj.primary }}
+                          >
+                            <polyline points="6 9 12 15 18 9" />
+                          </svg>
                         </div>
-                        <textarea 
-                          id="gift-custom-blessing-input"
-                          value={msg} 
-                          onChange={e => setMsg(e.target.value.slice(0, 300))} 
-                          rows={2} 
-                          placeholder="Type your personal Sanskrit blessing or heartfelt note for the recipient..." 
-                          style={{ 
-                            ...inputStyle, 
-                            fontFamily: 'inherit', 
-                            resize: 'none',
-                            lineHeight: '1.6',
-                            borderColor: (!SHLOKA_PRESETS.some(sh => sh.text === msg) && msg.length > 0) ? activeThemeObj.primary : '#1e293b'
-                          }}
+                      </div>
+
+                      {/* 2. OCCASION SELECTOR DROPDOWN */}
+                      <div>
+                        <label htmlFor="gift-occasion-select" style={labelStyle}>✨ 2. Select Occasion / Purpose</label>
+                        <div className="gift-select-wrap">
+                          <select
+                            id="gift-occasion-select"
+                            value={occasion}
+                            onChange={e => setOccasion(e.target.value)}
+                            className="gift-select"
+                          >
+                            {OCCASIONS.map(occ => (
+                              <option key={occ.key} value={occ.key}>
+                                {occ.label}
+                              </option>
+                            ))}
+                          </select>
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ position: 'absolute', right: '14px', pointerEvents: 'none', color: activeThemeObj.primary }}
+                          >
+                            <polyline points="6 9 12 15 18 9" />
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* EXPANDABLE CUSTOM COLOR PICKER & SWATCHES */}
+                    {cardTheme === 'CUSTOM' && (
+                      <div style={{
+                        marginBottom: '18px',
+                        background: 'rgba(255,255,255,0.03)',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                        borderRadius: '14px',
+                        padding: '12px 16px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '16px',
+                        flexWrap: 'wrap'
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <label style={{ fontSize: '0.78rem', color: '#cbd5e1', fontWeight: 700 }}>Choose Color:</label>
+                          <input 
+                            type="color" 
+                            value={customColor} 
+                            onChange={e => setCustomColor(e.target.value)} 
+                            style={{
+                              width: '38px',
+                              height: '32px',
+                              padding: 0,
+                              border: 'none',
+                              borderRadius: '8px',
+                              cursor: 'pointer',
+                              background: 'transparent'
+                            }} 
+                          />
+                          <span style={{ fontFamily: 'monospace', fontSize: '0.78rem', color: customColor }}>{customColor.toUpperCase()}</span>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Swatches:</span>
+                          {[
+                            { color: '#f26422', name: 'Saffron' },
+                            { color: '#ffd700', name: 'Gold' },
+                            { color: '#06b6d4', name: 'Teal' },
+                            { color: '#3b82f6', name: 'Sapphire' },
+                            { color: '#a855f7', name: 'Amethyst' },
+                            { color: '#f43f5e', name: 'Ruby' },
+                            { color: '#10b981', name: 'Emerald' }
+                          ].map(sw => (
+                            <button
+                              key={sw.color}
+                              type="button"
+                              onClick={() => setCustomColor(sw.color)}
+                              style={{
+                                width: '24px',
+                                height: '24px',
+                                borderRadius: '50%',
+                                background: sw.color,
+                                border: customColor.toLowerCase() === sw.color.toLowerCase() ? '2px solid #fff' : '1px solid rgba(255,255,255,0.2)',
+                                cursor: 'pointer',
+                                padding: 0,
+                                transition: 'transform 0.15s',
+                                transform: customColor.toLowerCase() === sw.color.toLowerCase() ? 'scale(1.25)' : 'scale(1)'
+                              }}
+                              title={sw.name}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* CUSTOM OCCASION INPUT */}
+                    {occasion === 'Others' && (
+                      <div style={{ marginBottom: '18px' }}>
+                        <label style={labelStyle}>Specify Custom Occasion / Event Name *</label>
+                        <input 
+                          required 
+                          type="text" 
+                          value={customOccasionInput} 
+                          onChange={e => setCustomOccasionInput(e.target.value)} 
+                          placeholder="e.g. Upanayanam, Shashti Poorthi, Griha Pravesham, Arangetram..." 
+                          style={inputStyle} 
                         />
                       </div>
+                    )}
+
+                    {/* 3 & 4: RELATIONSHIP & AUSPICIOUS BLESSING DROPDOWNS */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px', marginBottom: '18px' }}>
+                      {/* 3. RELATIONSHIP SELECTOR DROPDOWN */}
+                      <div>
+                        <label htmlFor="gift-relation-select" style={labelStyle}>👥 3. Honoring Relationship</label>
+                        <div className="gift-select-wrap">
+                          <select
+                            id="gift-relation-select"
+                            value={rel}
+                            onChange={e => setRel(e.target.value)}
+                            className="gift-select"
+                          >
+                            {RELATIONS.map(r => (
+                              <option key={r.key} value={r.key}>
+                                {r.label}
+                              </option>
+                            ))}
+                          </select>
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ position: 'absolute', right: '14px', pointerEvents: 'none', color: activeThemeObj.primary }}
+                          >
+                            <polyline points="6 9 12 15 18 9" />
+                          </svg>
+                        </div>
+                      </div>
+
+                      {/* 4. AUSPICIOUS BLESSING QUOTE DROPDOWN */}
+                      <div>
+                        <label htmlFor="gift-blessing-select" style={labelStyle}>🪔 4. Auspicious Blessing Quote</label>
+                        <div className="gift-select-wrap">
+                          <select
+                            id="gift-blessing-select"
+                            value={(() => {
+                              const idx = SHLOKA_PRESETS.findIndex(sh => sh.text === msg);
+                              return idx >= 0 ? String(idx) : 'CUSTOM';
+                            })()}
+                            onChange={e => {
+                              const val = e.target.value;
+                              if (val === 'CUSTOM') {
+                                if (SHLOKA_PRESETS.some(sh => sh.text === msg)) setMsg('');
+                                setTimeout(() => {
+                                  document.getElementById('gift-custom-blessing-input')?.focus();
+                                }, 50);
+                              } else {
+                                const preset = SHLOKA_PRESETS[Number(val)];
+                                if (preset) setMsg(preset.text);
+                              }
+                            }}
+                            className="gift-select"
+                          >
+                            {SHLOKA_PRESETS.map((sh, idx) => (
+                              <option key={idx} value={String(idx)}>
+                                🪔 {sh.label}
+                              </option>
+                            ))}
+                            <option value="CUSTOM">✍️ Write Custom Blessing / Message</option>
+                          </select>
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ position: 'absolute', right: '14px', pointerEvents: 'none', color: activeThemeObj.primary }}
+                          >
+                            <polyline points="6 9 12 15 18 9" />
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* CUSTOM RELATIONSHIP INPUT */}
+                    {rel === 'Others' && (
+                      <div style={{ marginBottom: '18px' }}>
+                        <label style={labelStyle}>Specify Custom Relationship *</label>
+                        <input 
+                          required 
+                          type="text" 
+                          value={customRelInput} 
+                          onChange={e => setCustomRelInput(e.target.value)} 
+                          placeholder="e.g. Mentor, Cousin, Colleague, Grandparent..." 
+                          style={inputStyle} 
+                        />
+                      </div>
+                    )}
+
+                    {/* BLESSING MESSAGE TEXTAREA */}
+                    <div style={{ marginBottom: '22px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
+                          {!SHLOKA_PRESETS.some(sh => sh.text === msg) 
+                            ? '✍️ Your Custom Blessing (Rendered on card):' 
+                            : 'Selected Blessing Text (Editable):'}
+                        </span>
+                        <span style={{ fontSize: '0.7rem', color: '#64748b' }}>{msg.length} / 300</span>
+                      </div>
+                      <textarea 
+                        id="gift-custom-blessing-input"
+                        value={msg} 
+                        onChange={e => setMsg(e.target.value.slice(0, 300))} 
+                        rows={2} 
+                        placeholder="Type your personal Sanskrit blessing or heartfelt note for the recipient..." 
+                        style={{ 
+                          ...inputStyle, 
+                          fontFamily: 'inherit', 
+                          resize: 'none',
+                          lineHeight: '1.6',
+                          borderColor: (!SHLOKA_PRESETS.some(sh => sh.text === msg) && msg.length > 0) ? activeThemeObj.primary : '#1e293b'
+                        }}
+                      />
                     </div>
 
                     {/* 5. HIGHLIGHTED RECIPIENT DELIVERY DETAILS */}
