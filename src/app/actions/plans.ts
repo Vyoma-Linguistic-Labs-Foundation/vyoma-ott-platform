@@ -197,6 +197,14 @@ export async function activateSubscription(
     // Fire email confirmation with exact amount
     sendPurchaseSuccess(user.email, `${newPlan} (${interval})`, amount).catch(e => {});
 
+    // 💬 WhatsApp order confirmation, only for a real payment. Activations without a payment id
+    // (e.g. mandate-only flows) are covered by the Razorpay subscription.charged webhook instead.
+    // Keyed on the payment id, so the webhook never sends a second message for the same payment.
+    if (verification?.razorpay_payment_id) {
+      const { queueOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
+      queueOrderConfirmation(user, planLabel(newPlan, interval), verification.razorpay_payment_id);
+    }
+
     revalidatePath(`/profile`);
     revalidatePath(`/`);
     return { success: true };

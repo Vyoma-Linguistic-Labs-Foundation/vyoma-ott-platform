@@ -97,6 +97,12 @@ export async function POST(req: Request) {
       const chargeAmount = amountCharged ? (typeof amountCharged === 'number' ? amountCharged / 100 : 4900) : (user.plan === 'PLATINUM' ? 8900 : 4900);
       sendPurchaseSuccess(user.email, `${user.plan || 'PREMIUM'} (Auto-Renewed)`, chargeAmount).catch(e => {});
 
+      // 💬 WhatsApp order confirmation for the charge. Not awaited: the webhook must finish (and write
+      // its idempotency record) without waiting on WhatsApp, so Razorpay never retries because of it.
+      const chargedPaymentId = event.payload?.payment?.entity?.id || `${razorpaySubscriptionId}_${event.created_at || Date.now()}`;
+      const { queueOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
+      queueOrderConfirmation(user, planLabel(user.plan || 'PREMIUM', user.planInterval), chargedPaymentId);
+
       // Log AUTO_RENEWAL telemetry event
       await prisma.telemetryEvent.create({
         data: {
