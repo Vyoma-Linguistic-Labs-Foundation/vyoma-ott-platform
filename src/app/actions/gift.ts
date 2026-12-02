@@ -124,6 +124,15 @@ export async function purchaseGiftVoucher(params: GiftParams) {
       theme
     ).catch(e => console.error("Gift email dispatch failed:", e));
 
+    // 💬 WhatsApp order confirmation to the buyer (payment verified above; never throws)
+    const { sendOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
+    const giftDuration = params.months > 0 ? `${params.months} month${params.months === 1 ? '' : 's'}` : '15 days';
+    await sendOrderConfirmation(
+      buyer,
+      `Gift: ${params.quantity} x ${planLabel(params.planName)} (${giftDuration})`,
+      pay.razorpay_payment_id
+    );
+
     // 4. Simulated Bulk Email Confirmation Trigger
     console.log(`
       -----------------------------------------------------

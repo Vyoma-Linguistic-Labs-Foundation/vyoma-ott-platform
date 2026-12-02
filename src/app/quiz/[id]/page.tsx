@@ -99,20 +99,6 @@ export default async function QuizPage(props: { params: Promise<{ id: string }> 
             code: certCode
           }
         });
-
-        // 💬 WhatsApp Certificate Automation Dispatch
-        const { sendWhatsAppMessage, getWhatsAppSettings } = await import('@/lib/whatsapp');
-        const userObj = await prisma.user.findUnique({ where: { id: sessionUser.id } });
-        if (userObj?.phone) {
-          const settings = await getWhatsAppSettings();
-          if (settings.enabled && settings.templates.certificate) {
-             sendWhatsAppMessage(userObj.phone, settings.templates.certificate, 'en_US', [
-               { type: "text", text: userObj.name || 'Scholar' },
-               { type: "text", text: course!.title },
-               { type: "text", text: `vyoma-ott.com/certificate/${certCode}` }
-             ]).catch(console.error);
-          }
-        }
       } else {
         certCode = existingCert.code;
       }

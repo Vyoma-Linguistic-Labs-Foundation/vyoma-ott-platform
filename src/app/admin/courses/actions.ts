@@ -60,31 +60,6 @@ export async function createCourse(formData: FormData) {
     });
   }
 
-  // 💬 WhatsApp Bulk Automation Dispatch (Background Task)
-  (async () => {
-    try {
-      const { sendWhatsAppMessage, getWhatsAppSettings } = await import('@/lib/whatsapp');
-      const settings = await getWhatsAppSettings();
-      if (settings.enabled && settings.templates.newCourse) {
-         const users = await prisma.user.findMany({
-           where: { phone: { not: null } }
-         });
-         
-         // Dispatch non-blocking
-         for (const u of users) {
-           if (u.phone) {
-             sendWhatsAppMessage(u.phone, settings.templates.newCourse, 'en_US', [
-               { type: "text", text: u.name || 'Student' },
-               { type: "text", text: course.title }
-             ]).catch(console.error);
-           }
-         }
-      }
-    } catch (e) {
-      console.error('[WhatsApp Bulk Failed]', e);
-    }
-  })();
-
   revalidatePath('/admin/courses');
   return { success: true, courseId: course.id };
 }

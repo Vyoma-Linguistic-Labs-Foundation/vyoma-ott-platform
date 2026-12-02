@@ -69,17 +69,9 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
       data: { coins: { increment: 50 } }
     });
 
-    // 💬 WhatsApp Checkout Automation Dispatch
-    const { sendWhatsAppMessage, getWhatsAppSettings } = await import('@/lib/whatsapp');
-    if (user!.phone) {
-      const settings = await getWhatsAppSettings();
-      if (settings.enabled && settings.templates.subscription) {
-         sendWhatsAppMessage(user!.phone, settings.templates.subscription, 'en_US', [
-           { type: "text", text: user!.name || 'Valued Student' },
-           { type: "text", text: course!.title }
-         ]).catch(console.error);
-      }
-    }
+    // 💬 WhatsApp order confirmation (payment already verified above; never throws)
+    const { sendOrderConfirmation } = await import('@/lib/whatsapp');
+    await sendOrderConfirmation(user!, course!.title, paymentId);
 
     revalidatePath(`/watch/${courseId}`);
     redirect(`/watch/${courseId}`);

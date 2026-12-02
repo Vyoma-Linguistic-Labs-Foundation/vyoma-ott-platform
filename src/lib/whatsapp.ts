@@ -1,104 +1,285 @@
 import prisma from '@/lib/prisma';
+import { validatePhone } from '@/lib/phoneValidation';
 
-export async function getWhatsAppSettings() {
-  const settings = await prisma.systemSetting.findMany({
-    where: {
-      key: {
-        in: [
-          'WHATSAPP_ENABLED',
-          'WHATSAPP_PHONE_ID',
-          'WHATSAPP_ACCESS_TOKEN',
-          'WHATSAPP_TEMPLATE_NEW_COURSE',
-          'WHATSAPP_TEMPLATE_CERTIFICATE',
-          'WHATSAPP_TEMPLATE_SUBSCRIPTION',
-          'WHATSAPP_TEMPLATE_PROGRESS',
-          'WHATSAPP_TEMPLATE_RESUME',
-          'WHATSAPP_TEMPLATE_REFERRAL',
-          'WHATSAPP_TEMPLATE_DISCOUNT'
-        ]
-      }
-    }
-  });
+/**
+ * WhatsApp Cloud API (Meta) integration.
+ *
+ * Scope: only two transactional ("utility") messages are sent:
+ *   1. Order confirmation  - after a verified payment (course, subscription, auto-renewal, gift)
+ *   2. Renewal reminder    - a few days before a plan without auto-renew expires (daily cron)
+ *
+ * Every send attempt is logged as a TelemetryEvent (eventType WHATSAPP_MESSAGE) so admins can see
+ * what went out and why something failed. The same log is used to avoid sending the same message twice.
+ *
+ * Sending never throws: a WhatsApp failure must never break a payment or a cron run.
+ */
 
-  const config = settings.reduce((acc, curr) => {
-    acc[curr.key] = curr.value;
-    return acc;
-  }, {} as Record<string, string>);
+const DEFAULT_API_VERSION = 'v25.0';
+const DEFAULT_LANGUAGE = 'en';
+const REQUEST_TIMEOUT_MS = 8000;
 
-  return {
-    enabled: config['WHATSAPP_ENABLED'] === 'true',
-    phoneId: config['WHATSAPP_PHONE_ID'] || '',
-    accessToken: config['WHATSAPP_ACCESS_TOKEN'] || '',
-    templates: {
-      newCourse: config['WHATSAPP_TEMPLATE_NEW_COURSE'] || '',
-      certificate: config['WHATSAPP_TEMPLATE_CERTIFICATE'] || '',
-      subscription: config['WHATSAPP_TEMPLATE_SUBSCRIPTION'] || '',
-      progress: config['WHATSAPP_TEMPLATE_PROGRESS'] || '',
-      resume: config['WHATSAPP_TEMPLATE_RESUME'] || '',
-      referral: config['WHATSAPP_TEMPLATE_REFERRAL'] || '',
-      discount: config['WHATSAPP_TEMPLATE_DISCOUNT'] || ''
-    }
+export const WHATSAPP_LOG_EVENT = 'WHATSAPP_MESSAGE';
+
+export const WHATSAPP_SETTING_KEYS = {
+  enabled: 'WHATSAPP_ENABLED',
+  phoneId: 'WHATSAPP_PHONE_ID',
+  accessToken: 'WHATSAPP_ACCESS_TOKEN',
+  language: 'WHATSAPP_TEMPLATE_LANGUAGE',
+  orderConfirmation: 'WHATSAPP_TEMPLATE_ORDER_CONFIRMATION',
+  renewalReminder: 'WHATSAPP_TEMPLATE_RENEWAL_REMINDER',
+} as const;
+
+export type WhatsAppMessageKind = 'ORDER_CONFIRMATION' | 'RENEWAL_REMINDER' | 'TEST';
+
+export interface WhatsAppSettings {
+  enabled: boolean;
+  phoneId: string;
+  accessToken: string;
+  /** Where the access token comes from: server env var (preferred), admin settings, or not set. */
+  accessTokenSource: 'env' | 'database' | 'none';
+  apiVersion: string;
+  language: string;
+  templates: {
+    orderConfirmation: string;
+    renewalReminder: string;
   };
 }
 
-export async function sendWhatsAppMessage(to: string, templateName: string, languageCode: string = 'en_US', parameters: any[] = []) {
-  const settings = await getWhatsAppSettings();
-  
-  if (!settings.enabled) {
-    console.log('[WhatsApp] Integration disabled. Skipping message to:', to);
-    return false;
-  }
-  
-  if (!settings.phoneId || !settings.accessToken) {
-    console.error('[WhatsApp] Missing credentials');
-    return false;
-  }
+/**
+ * Loads settings from the SystemSetting table. WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_ID env vars,
+ * when set, take priority over the database values (keeps the token out of the database).
+ */
+export async function getWhatsAppSettings(): Promise<WhatsAppSettings> {
+  const rows = await prisma.systemSetting.findMany({
+    where: { key: { in: Object.values(WHATSAPP_SETTING_KEYS) } },
+  });
+  const db = new Map<string, string>(rows.map((r: { key: string; value: string }) => [r.key, r.value]));
 
-  if (!templateName) {
-    console.error('[WhatsApp] Missing template name');
-    return false;
-  }
+  const envToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim() || '';
+  const dbToken = db.get(WHATSAPP_SETTING_KEYS.accessToken)?.trim() || '';
 
-  // Format the phone number (remove +, spaces, dashes)
-  const cleanPhone = to.replace(/[\+\s\-]/g, '');
+  return {
+    enabled: db.get(WHATSAPP_SETTING_KEYS.enabled) === 'true',
+    phoneId: process.env.WHATSAPP_PHONE_ID?.trim() || db.get(WHATSAPP_SETTING_KEYS.phoneId)?.trim() || '',
+    accessToken: envToken || dbToken,
+    accessTokenSource: envToken ? 'env' : dbToken ? 'database' : 'none',
+    apiVersion: process.env.WHATSAPP_API_VERSION?.trim() || DEFAULT_API_VERSION,
+    language: db.get(WHATSAPP_SETTING_KEYS.language)?.trim() || DEFAULT_LANGUAGE,
+    templates: {
+      orderConfirmation: db.get(WHATSAPP_SETTING_KEYS.orderConfirmation)?.trim() || '',
+      renewalReminder: db.get(WHATSAPP_SETTING_KEYS.renewalReminder)?.trim() || '',
+    },
+  };
+}
 
+/**
+ * Converts a stored profile phone number into the format the Cloud API expects:
+ * country code + number, digits only (e.g. 919876543210). Returns null if the number is unusable.
+ *
+ * Profile numbers may be saved without a country code (e.g. 9876543210 or 09876543210); those are
+ * treated as Indian numbers, matching the rules in phoneValidation.ts.
+ */
+export function toWhatsAppNumber(raw: string | null | undefined): string | null {
+  const check = validatePhone(raw);
+  if (!check.isValid || !check.normalized) return null;
+
+  const normalized = check.normalized;
+  if (normalized.startsWith('+')) return normalized.slice(1);
+
+  const digits = normalized;
+  if (digits.length === 10) return '91' + digits;
+  if (digits.length === 11 && digits.startsWith('0')) return '91' + digits.slice(1);
+  if (digits.length === 12 && digits.startsWith('91')) return digits;
+  // Any other number without '+' is ambiguous (unknown country code): do not guess.
+  return null;
+}
+
+function maskNumber(n: string): string {
+  return n.length > 4 ? `${'*'.repeat(n.length - 4)}${n.slice(-4)}` : n;
+}
+
+interface SendTemplateOptions {
+  kind: WhatsAppMessageKind;
+  /** Raw phone number as stored on the user. */
+  to: string | null | undefined;
+  /** Approved template name. */
+  template: string;
+  /** Values for the template body placeholders {{1}}, {{2}}, ... in order. */
+  bodyParams: string[];
+  userId?: string | null;
+  /**
+   * Unique key for this message (e.g. ORDER_CONFIRMATION:pay_123). If a message with this key was
+   * already sent successfully, it is not sent again.
+   */
+  dedupKey?: string;
+  /** Pre-loaded settings (avoids re-reading them for every message in a batch). */
+  settings?: WhatsAppSettings;
+}
+
+export interface SendResult {
+  sent: boolean;
+  skipped?: string;
+  error?: string;
+}
+
+async function logAttempt(opts: SendTemplateOptions, data: Record<string, unknown>) {
+  await prisma.telemetryEvent
+    .create({
+      data: {
+        eventType: WHATSAPP_LOG_EVENT,
+        sourceId: opts.dedupKey || `${opts.kind}:${Date.now()}`,
+        userId: opts.userId || null,
+        metadata: JSON.stringify({
+          kind: opts.kind,
+          template: opts.template,
+          timestamp: new Date().toISOString(),
+          ...data,
+        }),
+      },
+    })
+    .catch((e: unknown) => console.error('[WhatsApp] Failed to write message log:', e));
+}
+
+async function alreadySent(dedupKey: string): Promise<boolean> {
+  const previous = await prisma.telemetryEvent.findFirst({
+    where: {
+      eventType: WHATSAPP_LOG_EVENT,
+      sourceId: dedupKey,
+      metadata: { contains: '"status":"SENT"' },
+    },
+    select: { id: true },
+  });
+  return !!previous;
+}
+
+/** Sends one approved template message. Never throws. */
+export async function sendWhatsAppTemplate(opts: SendTemplateOptions): Promise<SendResult> {
   try {
-    const response = await fetch(`https://graph.facebook.com/v18.0/${settings.phoneId}/messages`, {
+    const settings = opts.settings ?? (await getWhatsAppSettings());
+
+    if (!settings.enabled) return { sent: false, skipped: 'disabled' };
+    if (!opts.template) return { sent: false, skipped: 'template not configured' };
+    if (!settings.phoneId || !settings.accessToken) {
+      console.error('[WhatsApp] Phone Number ID or access token missing; message not sent.');
+      return { sent: false, skipped: 'credentials missing' };
+    }
+
+    const to = toWhatsAppNumber(opts.to);
+    if (!to) return { sent: false, skipped: 'no valid phone number' };
+
+    if (opts.dedupKey && (await alreadySent(opts.dedupKey))) {
+      return { sent: false, skipped: 'already sent' };
+    }
+
+    const body = {
+      messaging_product: 'whatsapp',
+      to,
+      type: 'template',
+      template: {
+        name: opts.template,
+        language: { code: settings.language },
+        ...(opts.bodyParams.length > 0 && {
+          components: [
+            {
+              type: 'body',
+              parameters: opts.bodyParams.map(text => ({ type: 'text', text: text || '-' })),
+            },
+          ],
+        }),
+      },
+    };
+
+    const response = await fetch(`https://graph.facebook.com/${settings.apiVersion}/${settings.phoneId}/messages`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${settings.accessToken}`,
-        'Content-Type': 'application/json'
+        Authorization: `Bearer ${settings.accessToken}`,
+        'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to: cleanPhone,
-        type: "template",
-        template: {
-          name: templateName,
-          language: {
-            code: languageCode
-          },
-          components: parameters.length > 0 ? [
-            {
-              type: "body",
-              parameters: parameters
-            }
-          ] : []
-        }
-      })
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
-    const data = await response.json();
-    
+    const data: any = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-      console.error('[WhatsApp API Error]', data);
-      return false;
+      const error = data?.error?.message || `HTTP ${response.status}`;
+      console.error(`[WhatsApp] ${opts.kind} to ${maskNumber(to)} failed:`, error);
+      await logAttempt(opts, { status: 'FAILED', to: maskNumber(to), error, errorCode: data?.error?.code ?? null });
+      return { sent: false, error };
     }
-    
-    console.log(`[WhatsApp] Successfully sent ${templateName} to ${cleanPhone}`);
-    return true;
-  } catch (error) {
-    console.error('[WhatsApp] Fetch Error:', error);
-    return false;
+
+    await logAttempt(opts, { status: 'SENT', to: maskNumber(to), messageId: data?.messages?.[0]?.id ?? null });
+    return { sent: true };
+  } catch (e: any) {
+    const error = e?.name === 'TimeoutError' ? 'Request to WhatsApp timed out' : e?.message || String(e);
+    console.error(`[WhatsApp] ${opts.kind} error:`, error);
+    await logAttempt(opts, { status: 'FAILED', error });
+    return { sent: false, error };
   }
+}
+
+interface MessageUser {
+  id: string;
+  name?: string | null;
+  phone?: string | null;
+}
+
+/**
+ * Order confirmation. Template body placeholders:
+ *   {{1}} customer name, {{2}} what was bought (course title / plan name / gift)
+ *
+ * @param orderRef  Razorpay payment / order / subscription id; used so the same order never gets two messages.
+ */
+export async function sendOrderConfirmation(user: MessageUser, itemName: string, orderRef: string): Promise<SendResult> {
+  if (!user.phone) return { sent: false, skipped: 'no phone number' };
+  const settings = await getWhatsAppSettings();
+  return sendWhatsAppTemplate({
+    kind: 'ORDER_CONFIRMATION',
+    to: user.phone,
+    template: settings.templates.orderConfirmation,
+    bodyParams: [user.name?.trim() || 'Learner', itemName],
+    userId: user.id,
+    dedupKey: `ORDER_CONFIRMATION:${orderRef}`,
+    settings,
+  });
+}
+
+/** Formats an expiry date for the renewal message, e.g. "5 Dec 2026" (India time). */
+export function formatExpiryDate(date: Date): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  }).format(date);
+}
+
+/**
+ * Renewal reminder. Template body placeholders:
+ *   {{1}} customer name, {{2}} plan expiry date
+ *
+ * Sent at most once per user per expiry date.
+ */
+export async function sendRenewalReminder(
+  user: MessageUser,
+  expiresAt: Date,
+  settings?: WhatsAppSettings
+): Promise<SendResult> {
+  if (!user.phone) return { sent: false, skipped: 'no phone number' };
+  const s = settings ?? (await getWhatsAppSettings());
+  return sendWhatsAppTemplate({
+    kind: 'RENEWAL_REMINDER',
+    to: user.phone,
+    template: s.templates.renewalReminder,
+    bodyParams: [user.name?.trim() || 'Learner', formatExpiryDate(expiresAt)],
+    userId: user.id,
+    dedupKey: `RENEWAL_REMINDER:${user.id}:${expiresAt.toISOString().slice(0, 10)}`,
+    settings: s,
+  });
+}
+
+/** Human-readable plan name for messages, e.g. planLabel('GOLD', 'YEARLY') -> "Gold Yearly plan". */
+export function planLabel(plan: string, interval?: string | null): string {
+  const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  return [title(plan), interval ? title(interval) : null, 'plan'].filter(Boolean).join(' ');
 }
