@@ -2,6 +2,7 @@
 
 import React, { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 
 interface BackToHomeButtonProps {
   label?: string;
@@ -10,27 +11,14 @@ interface BackToHomeButtonProps {
   style?: React.CSSProperties;
 }
 
-function getButtonStyle(style?: React.CSSProperties): React.CSSProperties {
-  return {
-    color: 'var(--primary, #f26422)',
-    textDecoration: 'none',
-    fontSize: '0.85rem',
-    fontWeight: 800,
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    marginBottom: '20px',
-    cursor: 'pointer',
-    background: 'none',
-    border: 'none',
-    padding: 0,
-    ...style
-  };
+function cleanLabel(label: string): string {
+  return label.replace(/^[←\s]+/, '').trim() || 'Back to Home';
 }
 
 function BackToHomeButtonInner({
-  label = "← Back to Home",
+  label = "Back to Home",
   defaultHref = "/",
+  className = "",
   style
 }: BackToHomeButtonProps) {
   const router = useRouter();
@@ -55,22 +43,33 @@ function BackToHomeButtonInner({
   };
 
   const targetUrl = from ? `/#${from}` : defaultHref;
+  const displayLabel = cleanLabel(label);
 
   return (
     <a 
       href={targetUrl}
       onClick={handleClick}
-      style={getButtonStyle(style)}
+      className={`vyoma-back-btn ${className}`.trim()}
+      style={style}
     >
-      {label}
+      <ArrowLeft size={15} className="vyoma-back-btn-icon" />
+      <span>{displayLabel}</span>
     </a>
   );
 }
 
 export default function BackToHomeButton(props: BackToHomeButtonProps) {
-  const { label = "← Back to Home", defaultHref = "/", style } = props;
+  const { label = "Back to Home", defaultHref = "/", className = "", style } = props;
+  const displayLabel = cleanLabel(label);
   return (
-    <Suspense fallback={<a href={defaultHref} style={getButtonStyle(style)}>{label}</a>}>
+    <Suspense
+      fallback={
+        <a href={defaultHref} className={`vyoma-back-btn ${className}`.trim()} style={style}>
+          <ArrowLeft size={15} className="vyoma-back-btn-icon" />
+          <span>{displayLabel}</span>
+        </a>
+      }
+    >
       <BackToHomeButtonInner {...props} />
     </Suspense>
   );

@@ -2793,3 +2793,43 @@ img, video, iframe {
   border-color: rgba(242, 100, 34, 0.5) !important;
   transform: translateX(2px);
 }
+
+/* Back to Home Pill Button */
+.vyoma-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 9999px;
+  background: rgba(242, 100, 34, 0.1);
+  border: 1px solid rgba(242, 100, 34, 0.35);
+  color: #f8fafc;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  margin-bottom: 20px;
+}
+.vyoma-back-btn:hover {
+  background: rgba(242, 100, 34, 0.22);
+  border-color: var(--primary, #f26422);
+  color: #ffffff;
+  transform: translateX(-3px);
+  box-shadow: 0 6px 20px rgba(242, 100, 34, 0.28);
+}
+.vyoma-back-btn:active {
+  transform: scale(0.97);
+}
+.vyoma-back-btn-icon {
+  color: var(--primary, #f26422);
+  transition: transform 0.25s ease;
+  flex-shrink: 0;
+}
+.vyoma-back-btn:hover .vyoma-back-btn-icon {
+  transform: translateX(-2px);
+}
