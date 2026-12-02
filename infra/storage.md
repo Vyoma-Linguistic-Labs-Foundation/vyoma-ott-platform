@@ -102,8 +102,38 @@ python3 rewrite-media-urls.py ... --apply
 Paths stay the same (S3 keys = Bunny storage paths); repeated slashes after the host
 (`b-cdn.net//Audio/...`, which Bunny tolerates) are collapsed, since on S3 they would be a different key.
 
-**Production:** the prod distribution requires signed cookies (paid content). Switch the prod
-database only once the app issues CloudFront signed cookies to entitled users.
+## Production: signed media
+
+The prod distribution rejects anything outside `public/*` and `u/*` without a CloudFront signature.
+The app signs only media the visitor may play (same access check as the watch page,
+`src/lib/access.ts`):
+
+- **Single files** (mp4/mp3): the watch page returns a signed URL (`src/lib/cloudfront-signing.ts`),
+  valid 6-7 hours. Locked episodes get no URL at all.
+- **Flipbooks and Storyline games** (an HTML page loading hundreds of files by relative path): the
+  player opens `/media/<episodeId>/<path>`, which checks access, sets CloudFront signed cookies
+  limited to that package's folder and redirects to it. Browsers only send those cookies to a
+  subdomain of the site, so prod media needs its own domain next to the site, e.g. site
+  `digitalsanskrit.com`, media `media.digitalsanskrit.com`, cookie domain `.digitalsanskrit.com`.
+
+Setup, in order:
+
+1. **Certificate:** ACM (us-east-1) → request a public certificate for `media.<domain>`, DNS
+   validation; add the CNAME it shows at the DNS provider and wait for *Issued*.
+2. **Storage stack** `vyoma-ott-prod-storage` → Update: `MediaDomain` = `media.<domain>`,
+   `MediaCertificateArn` = that certificate, `AppOrigins` = the site URL(s) (`https://<domain>`).
+3. **DNS:** CNAME `media.<domain>` → the stack's `CloudFrontDomain` output.
+4. **App stack** (prod): `MediaCdnUrl` = the storage stack's `MediaBaseUrl` output,
+   `CloudFrontKeyPairId` = the public key ID in the key group (CloudFront → Key management →
+   Public keys), `MediaCookieDomain` = `.<domain>`. Then paste the private key PEM into the secret
+   from the `MediaSigningKeySecretArn` output (Secrets Manager → Retrieve → Edit → Plaintext) and
+   redeploy. Until the secret holds a real key, the app does not sign and prod media returns 403.
+5. **Database:** fill prod `media-delivery`, then run `rewrite-media-urls.py` with
+   `--map digitalsanskrit.b-cdn.net=https://media.<domain>`.
+
+Check: a signed episode URL from the watch page returns 200/206; the same URL without its query
+string returns 403 `MissingKey`; opening a flipbook as a user without access returns 403.
+Images that should load without signing (thumbnails, promos) belong under `public/`.
 
 ## Testing the scripts without AWS
 

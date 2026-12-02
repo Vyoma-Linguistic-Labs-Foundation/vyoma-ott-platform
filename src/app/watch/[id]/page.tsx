@@ -34,6 +34,8 @@ import VideoChaptersList from '@/app/components/VideoChaptersList';
 import { extractChaptersFromText, parseTimestamp, formatTimestamp } from '@/lib/timestamps';
 import { getWatchlistStatus, getCourseLikeStatus, getCourseLikesCount } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
+import { hasAccess } from '@/lib/access';
+import { playableMediaUrl } from '@/lib/cloudfront-signing';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -295,40 +297,8 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     }
   }
 
-  // AUTHENTIC ACCESS LEVEL AUDITING (Supports dual course/episode granularity, explicit intervals, and ABROAD tier)
-  function checkAccess(required: string | null | undefined): boolean {
-    if (!required || required === 'FREE') return true;
-    
-    const tier = user?.plan || 'FREE';
-    const interval = user?.planInterval || 'YEARLY';
-
-    // ABROAD / International members hold full PLATINUM-equivalent access
-    if (tier === 'ABROAD') return true;
-
-    // Gold Base Verification (Matches Gold or Platinum users)
-    if (required === 'GOLD' || required === 'GOLD_MONTHLY') {
-      return tier === 'GOLD' || tier === 'PLATINUM';
-    }
-    if (required === 'GOLD_YEARLY') {
-      if (tier === 'PLATINUM') return true; // Platinum overrides Gold Year
-      return tier === 'GOLD' && interval === 'YEARLY';
-    }
-
-    // Platinum Base Verification (Matches Platinum users only)
-    if (required === 'PLATINUM' || required === 'PLATINUM_MONTHLY') {
-      return tier === 'PLATINUM';
-    }
-    if (required === 'PLATINUM_YEARLY') {
-      return tier === 'PLATINUM' && interval === 'YEARLY';
-    }
-
-    // Individual Course Checkout Verification
-    if (required === 'PAID') {
-      return user?.purchases?.some(p => p.courseId === course?.id) || false;
-    }
-    
-    return false;
-  }
+  // AUTHENTIC ACCESS LEVEL AUDITING (shared with the /media gate: src/lib/access.ts)
+  const checkAccess = (required: string | null | undefined) => hasAccess(user, required, course?.id);
 
   // DUAL COMPONENT LEVEL GATING
   const isCourseLocked = !checkAccess(course.accessLevel);
@@ -352,6 +322,9 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
 
   // Final playback determination (Bug #52 fix: do not play unrelated fallback video if unconfigured)
   const playUrl = activeEpisode?.videoUrl || activeEpisode?.audioUrl || "";
+  // What the browser loads: signed CloudFront URL / cookie gate for our CDN (prod), else unchanged.
+  // Only built when the episode is unlocked, so locked media never gets a signature.
+  const playerUrl = !isLocked && activeEpisode ? playableMediaUrl(activeEpisode.id, playUrl) : '';
   const displayTitle = activeEpisode ? `${course.title} - ${activeEpisode.title}` : course.title;
   const isGameContent = isInteractiveGame(playUrl, course.contentType, course.category);
 
@@ -521,7 +494,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
               ) : (
                /* ULTRA PREMIUM CINEMATIC PLAYER WITH AMBILIGHT AND OVERLAYS */
                <CinematicPlayer 
-                 url={playUrl} 
+                 url={playerUrl} 
                  poster={activeEpisode?.thumbnailUrl || course.thumbnailUrl || undefined} 
                  episodeId={activeEpisode?.id}
                  courseId={course.id}
@@ -733,7 +706,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                        !isLocked && user && (
                          <div style={{ marginLeft: 'auto' }}>
                            <DownloadButton 
-                              videoUrl={playUrl} 
+                              videoUrl={playerUrl} 
                               courseTitle={course.title}
                               episodeTitle={activeEpisode?.title}
                               courseId={course.id}
@@ -754,8 +727,8 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     return {
                       ...ep,
                       // Never leak direct CDN video or audio URLs to unauthorized visitors
-                      videoUrl: locked ? '' : ep.videoUrl,
-                      audioUrl: locked ? '' : ep.audioUrl,
+                      videoUrl: locked ? '' : playableMediaUrl(ep.id, ep.videoUrl),
+                      audioUrl: locked ? '' : playableMediaUrl(ep.id, ep.audioUrl),
                       isActive: activeEpisode?.id === ep.id,
                       isLocked: locked,
                       durationStr: ep.duration ? `${Math.floor(ep.duration / 60)}m ${ep.duration % 60}s` : ''

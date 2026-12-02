@@ -57,6 +57,11 @@ so redeploy (or force a new deployment of the ECS service) after editing.
 `NEXT_PUBLIC_*` values are compiled into the app at build time and are **build arguments**, not
 stack settings (step 3).
 
+**Media CDN:** set `MediaCdnUrl` to the storage stack's `MediaBaseUrl` output (dev too: it lets
+offline downloads use the CDN). Prod also needs `CloudFrontKeyPairId` and `MediaCookieDomain`, and
+the CloudFront private key in the `MediaSigningKeySecretArn` secret; see
+[storage.md → Production: signed media](storage.md#production-signed-media).
+
 ## 3. Build and push the image
 
 ```bash

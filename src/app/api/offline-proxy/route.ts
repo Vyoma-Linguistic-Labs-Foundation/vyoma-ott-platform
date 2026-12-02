@@ -41,6 +41,10 @@ export async function GET(request: NextRequest) {
     'd3a8qbwm8iliew.cloudfront.net',
     request.nextUrl.hostname
   ];
+  // Our own CloudFront media CDN (MEDIA_CDN_URL); prod URLs arrive already signed by the watch page
+  if (process.env.MEDIA_CDN_URL) {
+    try { allowedHostnames.push(new URL(process.env.MEDIA_CDN_URL).hostname); } catch {}
+  }
 
   if (!allowedHostnames.includes(parsedUrl.hostname)) {
     console.warn(`[SSRF Prevention] Refused offline proxy request to untrusted host: ${parsedUrl.hostname}`);

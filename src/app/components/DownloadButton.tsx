@@ -8,7 +8,7 @@ import {
   getRemainingDays,
   OfflineItemMeta
 } from '@/lib/offlineStorage';
-import { isNonDownloadableMedia } from '@/lib/mediaTypes';
+import { isNonDownloadableMedia, withoutSignature } from '@/lib/mediaTypes';
 import OfflineClearModal, { singleClearMessage } from '@/app/components/OfflineClearModal';
 
 interface DownloadButtonProps {
@@ -42,7 +42,7 @@ export default function DownloadButton({
 
     // Check if cached and valid
     getOfflineDownloads().then((downloads) => {
-      const match = downloads.find((d) => d.url === videoUrl);
+      const match = downloads.find((d) => withoutSignature(d.url) === withoutSignature(videoUrl));
       if (match) {
         setStatus('CACHED');
         setRemainingDays(getRemainingDays(match.expiresAt));
