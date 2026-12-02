@@ -70,22 +70,34 @@ def main():
           and table_name <> '_prisma_migrations'
         order by 1, 2""").splitlines() if line]
 
+    # One query counts every column/host pair and fetches an example value: one round trip
+    # instead of one psql per column (~250 columns took ~15 minutes through a remote/docker psql).
+    def matches(table, column, host):
+        return f"from public.{ident(table)} where {ident(column)} ilike {literal('%' + host + '%')}"
+
+    probes = [
+        f"select {literal(t)}, {literal(c)}, {i}, count(*), "
+        f"(select regexp_replace(left({ident(c)}, 400), '[\\t\\r\\n]+', ' ', 'g') {matches(t, c, h)} limit 1) "
+        f"{matches(t, c, h)}"
+        for t, c in columns for i, (h, _, _) in enumerate(mappings)
+    ]
+    rows = [line.split("\t") for line in psql(args.psql, None, stdin="\nunion all\n".join(probes) + ";\n").splitlines() if line]
+
     updates, total = [], 0
-    for table, column in columns:
-        for host, base, pattern in mappings:
-            where = f"{ident(column)} ilike {literal('%' + host + '%')}"
-            n = int(psql(args.psql, f"select count(*) from public.{ident(table)} where {where}").strip() or 0)
-            if not n:
-                continue
-            total += n
-            sample = psql(args.psql, f"select left({ident(column)}, 400) from public.{ident(table)} where {where} limit 1").strip()
-            match = re.search(pattern + r"[^\s\"'<>]*", sample, re.I)
-            before = match.group(0) if match else sample[:160]
-            after = re.sub(pattern, base + "/", before, flags=re.I)
-            print(f"  {table}.{column}: {n} row(s) with {host}\n      {before[:150]}\n   -> {after[:150]}")
-            updates.append(
-                f"update public.{ident(table)} set {ident(column)} = "
-                f"regexp_replace({ident(column)}, {literal(pattern)}, {literal(base + '/')}, 'gi') where {where};")
+    for table, column, i, n, sample in rows:
+        n = int(n)
+        if not n:
+            continue
+        host, base, pattern = mappings[int(i)]
+        total += n
+        match = re.search(pattern + r"[^\s\"'<>]*", sample, re.I)
+        before = match.group(0) if match else sample[:160]
+        after = re.sub(pattern, base + "/", before, flags=re.I)
+        print(f"  {table}.{column}: {n} row(s) with {host}\n      {before[:150]}\n   -> {after[:150]}")
+        updates.append(
+            f"update public.{ident(table)} set {ident(column)} = "
+            f"regexp_replace({ident(column)}, {literal(pattern)}, {literal(base + '/')}, 'gi') "
+            f"where {ident(column)} ilike {literal('%' + host + '%')};")
 
     if not updates:
         print("Nothing to change.")
@@ -95,10 +107,12 @@ def main():
         print("Dry run only - nothing written. Re-run with --apply.")
         return
 
-    psql(args.psql, None, stdin="begin;\n" + "\n".join(updates) + "\ncommit;\n")
-    left = sum(int(psql(args.psql, f"select count(*) from public.{ident(t)} where {ident(c)} ilike {literal('%' + h + '%')}").strip() or 0)
-               for t, c in columns for h, _, _ in mappings)
-    print(f"Applied. Values still containing the old hosts: {left}")
+    # Changes and the follow-up count run in one psql session; the changes are one transaction,
+    # so an interruption leaves either everything or nothing written.
+    remaining = "select (" + " + ".join(
+        f"(select count(*) {matches(t, c, h)})" for t, c in columns for h, _, _ in mappings) + ");"
+    out = psql(args.psql, None, stdin="begin;\n" + "\n".join(updates) + "\ncommit;\n" + remaining + "\n")
+    print(f"Applied. Values still containing the old hosts: {out.strip().splitlines()[-1]}")
 
 
 if __name__ == "__main__":
