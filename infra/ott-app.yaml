@@ -80,6 +80,27 @@ Parameters:
     Description: >-
       ACM certificate ARN (us-east-1) for HTTPS. Empty = HTTP only on the load balancer. Requires
       AppBaseUrl (the certificate's domain, pointed at the load balancer).
+  MediaCdnUrl:
+    Type: String
+    Default: ''
+    Description: >-
+      Media CDN base URL stored in the database (the storage stack's CloudFront, e.g.
+      https://media.example.org or https://dxxxx.cloudfront.net). Enables offline downloads from it.
+  CloudFrontKeyPairId:
+    Type: String
+    Default: ''
+    Description: >-
+      Public key ID (CloudFront -> Key management -> Public keys) in the distribution's trusted key
+      group. When set, the app signs media URLs/cookies and this stack creates a secret (output
+      MediaSigningKeySecretArn): paste the matching private key (PEM) into it, then redeploy.
+      Required for prod (signed distribution); leave empty for dev.
+  MediaCookieDomain:
+    Type: String
+    Default: ''
+    Description: >-
+      Cookie domain shared by the site and the media CDN (e.g. .digitalsanskrit.com when the site is
+      digitalsanskrit.com and media is media.digitalsanskrit.com). Needed for flipbooks and games
+      on a signed CDN.
   PermissionsBoundaryArn:
     Type: String
     Default: ''
@@ -117,6 +138,7 @@ Conditions:
   HasCert: !Not [!Equals [!Ref CertificateArn, '']]
   HasBaseUrl: !Not [!Equals [!Ref AppBaseUrl, '']]
   HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, '']]
+  HasMediaSigning: !Not [!Equals [!Ref CloudFrontKeyPairId, '']]
 
 Resources:
   # ---------------------------------------------------------------------------------------
@@ -252,6 +274,18 @@ Resources:
         {"RAZORPAY_KEY_ID": "", "RAZORPAY_KEY_SECRET": "", "RAZORPAY_WEBHOOK_SECRET": "",
         "GEMINI_API_KEY": "", "SMTP_HOST": "", "SMTP_PORT": "", "SMTP_USER": "", "SMTP_PASS": "",
         "GMAIL_USER": "", "GMAIL_PASS": "", "VAPID_PRIVATE_KEY": "", "VAPID_SUBJECT": ""}
+      Tags:
+        - { Key: project, Value: ott }
+        - { Key: env, Value: !Ref Env }
+
+  # CloudFront signing key for paid media (prod). Created with a placeholder: paste the private key
+  # PEM in Secrets Manager; the app signs nothing until the value is a real key.
+  MediaSigningKey:
+    Type: AWS::SecretsManager::Secret
+    Condition: HasMediaSigning
+    Properties:
+      Description: !Sub Vyoma OTT ${Env} CloudFront signing private key (PEM) for key ${CloudFrontKeyPairId}
+      SecretString: paste-the-private-key-pem-here
       Tags:
         - { Key: project, Value: ott }
         - { Key: env, Value: !Ref Env }
@@ -450,6 +484,7 @@ Resources:
                   - !Ref AdminMasterKey
                   - !Ref AppConfigSecret
                   - !If [CreateDb, !Ref DbPasswordSecret, !Ref DatabaseUrlSecretArn]
+                  - !If [HasMediaSigning, !Ref MediaSigningKey, !Ref AWS::NoValue]
 
   TaskDefinition:
     Type: AWS::ECS::TaskDefinition
@@ -478,6 +513,9 @@ Resources:
             - !If [CreateDb, { Name: DB_HOST, Value: !GetAtt Database.Endpoint.Address }, !Ref AWS::NoValue]
             - !If [CreateDb, { Name: DB_PORT, Value: !GetAtt Database.Endpoint.Port }, !Ref AWS::NoValue]
             - !If [CreateDb, { Name: DB_NAME, Value: vyoma_ott }, !Ref AWS::NoValue]
+            - { Name: MEDIA_CDN_URL, Value: !Ref MediaCdnUrl }
+            - { Name: MEDIA_COOKIE_DOMAIN, Value: !Ref MediaCookieDomain }
+            - { Name: CLOUDFRONT_KEY_PAIR_ID, Value: !Ref CloudFrontKeyPairId }
           Secrets:
             - { Name: AUTH_SECRET, ValueFrom: !Ref AuthSecret }
             - { Name: CRON_SECRET, ValueFrom: !Ref CronSecret }
@@ -497,6 +535,7 @@ Resources:
             - !If [CreateDb, { Name: DB_USERNAME, ValueFrom: !Sub '${DbPasswordSecret}:username::' }, !Ref AWS::NoValue]
             - !If [CreateDb, { Name: DB_PASSWORD, ValueFrom: !Sub '${DbPasswordSecret}:password::' }, !Ref AWS::NoValue]
             - !If [CreateDb, !Ref AWS::NoValue, { Name: DATABASE_URL, ValueFrom: !Ref DatabaseUrlSecretArn }]
+            - !If [HasMediaSigning, { Name: CLOUDFRONT_PRIVATE_KEY, ValueFrom: !Ref MediaSigningKey }, !Ref AWS::NoValue]
           LogConfiguration:
             LogDriver: awslogs
             Options:
@@ -868,5 +907,9 @@ Outputs:
   AppConfigSecretArn:
     Description: Fill in the third-party keys here (Secrets Manager), then redeploy
     Value: !Ref AppConfigSecret
+  MediaSigningKeySecretArn:
+    Condition: HasMediaSigning
+    Description: Paste the CloudFront signing private key (PEM) here (Secrets Manager), then redeploy
+    Value: !Ref MediaSigningKey
   ExecutionRoleName:
     Value: !Ref ExecutionRole

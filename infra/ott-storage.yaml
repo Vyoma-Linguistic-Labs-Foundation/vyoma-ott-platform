@@ -27,7 +27,26 @@ Parameters:
       CloudFront key group ID used to verify signed cookies/URLs. When set, everything except
       /public/* and /u/* requires a signature. Required for prod.
 
+  MediaDomain:
+    Type: String
+    Default: ''
+    Description: >-
+      Optional custom domain for the CDN (e.g. media.digitalsanskrit.com), a subdomain of the site so
+      the app's signed cookies reach it (flipbooks/games). Needs MediaCertificateArn and a DNS CNAME
+      to the CloudFront domain.
+  MediaCertificateArn:
+    Type: String
+    Default: ''
+    Description: ACM certificate ARN in us-east-1 covering MediaDomain (DNS-validated).
+    AllowedPattern: '^(arn:aws[a-zA-Z-]*:acm:us-east-1:\d{12}:certificate/.+)?$'
+    ConstraintDescription: an ACM certificate ARN in us-east-1 (CloudFront only uses us-east-1 certificates), or empty
+
 Rules:
+  MediaDomainNeedsCertificate:
+    RuleCondition: !Not [!Equals [!Ref MediaDomain, '']]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref MediaCertificateArn, '']]
+        AssertDescription: MediaDomain needs MediaCertificateArn (ACM, us-east-1).
   ProdRequiresSignedContent:
     RuleCondition: !Equals [!Ref Env, prod]
     Assertions:
@@ -37,6 +56,7 @@ Rules:
 Conditions:
   IsProd: !Equals [!Ref Env, prod]
   HasKeyGroup: !Not [!Equals [!Ref TrustedKeyGroupId, '']]
+  HasMediaDomain: !Not [!Equals [!Ref MediaDomain, '']]
 
 Resources:
   # ---------------------------------------------------------------------------------------
@@ -245,6 +265,11 @@ Resources:
 
   Distribution:
     Type: AWS::CloudFront::Distribution
+    Metadata:
+      cfn-lint:
+        config:
+          # MediaCertificateArn is only used when MediaDomain is set, and the rule above requires it then
+          ignore_checks: [W1030]
     Properties:
       DistributionConfig:
         Comment: !Sub Vyoma OTT media (${Env})
@@ -252,6 +277,11 @@ Resources:
         HttpVersion: http2and3
         IPV6Enabled: true
         PriceClass: PriceClass_200 # includes India; PriceClass_100 is North America/Europe only
+        Aliases: !If [HasMediaDomain, [!Ref MediaDomain], !Ref AWS::NoValue]
+        ViewerCertificate: !If
+          - HasMediaDomain
+          - { AcmCertificateArn: !Ref MediaCertificateArn, SslSupportMethod: sni-only, MinimumProtocolVersion: TLSv1.2_2021 }
+          - !Ref AWS::NoValue
         Origins:
           - Id: media-delivery
             DomainName: !GetAtt MediaDeliveryBucket.RegionalDomainName
@@ -439,6 +469,9 @@ Outputs:
   BackupsBucketName: { Value: !Ref BackupsBucket }
   CloudFrontDistributionId: { Value: !Ref Distribution }
   CloudFrontDomain: { Value: !GetAtt Distribution.DomainName }
+  MediaBaseUrl:
+    Description: Base URL for media links in the database and the app stack's MediaCdnUrl
+    Value: !If [HasMediaDomain, !Sub 'https://${MediaDomain}', !Sub 'https://${Distribution.DomainName}']
   AppPolicyArn: { Value: !Ref AppPolicy }
   BackupWriterPolicyArn: { Value: !Ref BackupWriterPolicy }
   EcsTaskRoleArn:

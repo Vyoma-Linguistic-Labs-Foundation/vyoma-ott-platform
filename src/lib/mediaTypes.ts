@@ -37,3 +37,9 @@ export function isNonDownloadableMedia(url?: string | null): boolean {
     lower.includes('vimeo.com')
   );
 }
+
+/** The URL without CloudFront signing parameters (they change every hour for the same file). */
+export function withoutSignature(url?: string | null): string {
+  if (!url) return '';
+  return url.replace(/([?&])(Expires|Signature|Key-Pair-Id|Policy)=[^&]*/g, '$1').replace(/[?&]+$/, '').replace(/\?&+/, '?');
+}
