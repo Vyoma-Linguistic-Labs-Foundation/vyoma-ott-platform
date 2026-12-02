@@ -1,19 +1,35 @@
+import type { Metadata } from 'next';
 import NavBar from '../components/NavBar';
 import FAQClient from './FAQClient';
 import Link from 'next/link';
+import { FAQ_ITEMS } from '@/lib/faq-data';
+import { buildBreadcrumbSchema, buildFaqSchema, serializeJsonLd } from '@/lib/seo-schema';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'FAQ & User Guide | Vyoma OTT',
   description: 'Learn how to use the new Vyoma OTT 2.0 platform, access your courses, and more.',
+  alternates: {
+    canonical: '/faq',
+  },
 };
 
 export default function FAQPage() {
+  const faqSchema = buildFaqSchema(FAQ_ITEMS);
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'FAQ & User Guide', path: '/faq' },
+  ]);
+
   return (
     <main style={{ minHeight: '100vh', background: 'var(--background)' }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd([faqSchema, breadcrumbSchema]) }}
+      />
       <NavBar />
       <div style={{ padding: '160px 5% 50px', maxWidth: '1000px', margin: '0 auto', color: 'white' }}>
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import { isProductionBuild } from '@/lib/build-phase';
@@ -5,8 +6,22 @@ import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
 import { Flame, Eye } from 'lucide-react';
+import { buildBreadcrumbSchema, buildCollectionListSchema, serializeJsonLd } from '@/lib/seo-schema';
 
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: 'Trending Now',
+  description: 'Discover the most-watched Sanskrit courses, chants, e-books, and spiritual series learners are streaming right now on Vyoma Sanskrit OTT.',
+  alternates: {
+    canonical: '/trending',
+  },
+  openGraph: {
+    title: 'Trending Now | Vyoma Sanskrit OTT',
+    description: 'Most-watched Sanskrit courses, chants, e-books, and spiritual series on Vyoma Sanskrit OTT.',
+    url: '/trending',
+  },
+};
 
 async function loadTrendingCourses() {
   const viewedCount = await prisma.course.count({
@@ -34,8 +49,23 @@ export default async function TrendingPage() {
     if (!isProductionBuild()) throw e;
   }
 
+  const collectionJsonLd = buildCollectionListSchema({
+    name: 'Trending Now on Vyoma Sanskrit OTT',
+    description: 'Most-watched Sanskrit courses, chants, e-books, and spiritual series on Vyoma Sanskrit OTT.',
+    path: '/trending',
+    items: courses.map(c => ({ id: c.id, title: c.title })),
+  });
+  const breadcrumbJsonLd = buildBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Trending Now', path: '/trending' },
+  ]);
+
   return (
     <div style={{ minHeight: '100vh', background: '#030b17', color: '#fff', fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', 'Inter', system-ui, sans-serif" }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd([collectionJsonLd, breadcrumbJsonLd]) }}
+      />
       <NavBar />
 
       <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '160px 24px 80px 24px' }}>

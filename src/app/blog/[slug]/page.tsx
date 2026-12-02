@@ -1,10 +1,52 @@
+import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import NavBar from '@/app/components/NavBar';
 import { notFound } from 'next/navigation';
+import { buildBlogPostSchema, buildBreadcrumbSchema, serializeJsonLd, stripHtml } from '@/lib/seo-schema';
 
 // Was `revalidate = 3600`, which never applied (the root layout made every page dynamic).
 // Kept per request for now: prerendering it needs the database at build time.
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const blog = await prisma.blogPost.findUnique({ where: { slug } }).catch(() => null);
+
+  if (!blog || !blog.published) {
+    return {
+      title: 'Article | Vyoma Sanskrit OTT',
+      description: 'Read articles on Sanskrit, Indian Knowledge Systems, and Vedic studies.',
+    };
+  }
+
+  const description = stripHtml(blog.content).slice(0, 160) || blog.title;
+  const image = blog.thumbnailUrl || '/assets/Balakanda.jpg';
+  const canonicalUrl = `/blog/${blog.slug}`;
+
+  return {
+    title: blog.title,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      title: blog.title,
+      description,
+      url: canonicalUrl,
+      type: 'article',
+      publishedTime: blog.createdAt.toISOString(),
+      modifiedTime: blog.updatedAt.toISOString(),
+      authors: blog.author ? [blog.author] : ['Vyoma Editorial Team'],
+      images: [{ url: image, alt: blog.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: blog.title,
+      description,
+      images: [image],
+    },
+  };
+}
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -16,8 +58,19 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     notFound();
   }
 
+  const blogJsonLd = buildBlogPostSchema(blog);
+  const breadcrumbJsonLd = buildBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Blog', path: '/blog' },
+    { name: blog.title, path: `/blog/${blog.slug}` },
+  ]);
+
   return (
     <main style={{ minHeight: '100vh', background: 'var(--background)' }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd([blogJsonLd, breadcrumbJsonLd]) }}
+      />
       <NavBar />
       
       {blog.thumbnailUrl && (

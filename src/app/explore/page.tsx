@@ -1,13 +1,28 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import prisma from '@/lib/prisma';
 import { isProductionBuild } from '@/lib/build-phase';
 import NavBar from '../components/NavBar';
 import ExploreClient from './ExploreClient';
+import { buildCollectionListSchema, serializeJsonLd } from '@/lib/seo-schema';
 
 // Same for every visitor: cached and regenerated in the background every 60 s. (Was 1 hour, but
 // the root layout made every page dynamic, so it never applied - 60 s keeps admin edits visible
 // about as quickly as before.)
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: 'Explore Sanskrit Courses & Resources',
+  description: 'Browse all Vyoma Sanskrit OTT courses, video masterclasses, e-books, audiobooks, podcasts, and interactive Sanskrit games.',
+  alternates: {
+    canonical: '/explore',
+  },
+  openGraph: {
+    title: 'Explore Hub | Vyoma Sanskrit OTT',
+    description: 'Discover 100+ Sanskrit learning courses, e-books, audiobooks, podcasts, and interactive activities.',
+    url: '/explore',
+  },
+};
 
 async function loadCourses() {
   return prisma.course.findMany({
@@ -37,8 +52,19 @@ export default async function ExplorePage() {
     if (!isProductionBuild()) throw e;
   }
 
+  const exploreSchema = buildCollectionListSchema({
+    name: 'Vyoma Sanskrit OTT Catalog',
+    description: 'Complete library of structured Sanskrit courses, e-books, audiobooks, podcasts, and games.',
+    path: '/explore',
+    items: allCourses.map(c => ({ id: c.id, title: c.title })),
+  });
+
   return (
     <main style={{ minHeight: '100vh', background: 'var(--background)' }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(exploreSchema) }}
+      />
       <NavBar />
       {/* ExploreClient reads ?search= etc. (useSearchParams), which is only known in the browser
           for a cached page, so it renders client-side inside this boundary. */}

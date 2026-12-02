@@ -9,22 +9,26 @@ import OneSignalRegistry from "./components/OneSignalRegistry";
 import { GlobalPlayerProvider } from "./components/GlobalPlayerProvider";
 import SiteWidgets from "./components/SiteWidgets";
 import CookieConsent from "./components/CookieConsent";
+import { buildOrganizationSchema, buildWebSiteSchema, getBaseUrl, serializeJsonLd } from "@/lib/seo-schema";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || 'https://www.vyoma-ott.com'),
+  metadataBase: new URL(getBaseUrl()),
   title: {
     default: "Vyoma Sanskrit OTT",
     template: "%s | Vyoma Sanskrit OTT"
   },
-  description: "World's Leading Sanskrit Learning Platform. Discover 100+ structured courses, interactive quizzes, and authentic Shastric knowledge.",
+  description: "World's Leading Sanskrit Learning Platform. Discover 100+ structured courses, interactive quizzes, e-books, audiobooks, and authentic Shastric knowledge.",
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
     title: 'Vyoma Sanskrit OTT',
-    description: 'Learn Sanskrit online with structured courses and authentic Shastric knowledge.',
+    description: 'Learn Sanskrit online with structured courses, interactive grammar tools, and authentic Shastric knowledge.',
     url: '/',
     siteName: 'Vyoma Sanskrit OTT',
     images: [
       {
-        url: '/og-image.jpg', // Placeholder for default OG image
+        url: '/assets/Balakanda.jpg',
         width: 1200,
         height: 630,
         alt: 'Vyoma Sanskrit OTT Platform',
@@ -37,7 +41,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Vyoma Sanskrit OTT',
     description: 'World\'s Leading Sanskrit Learning Platform.',
-    images: ['/og-image.jpg'],
+    images: ['/assets/Balakanda.jpg'],
   },
 };
 
@@ -178,6 +182,12 @@ export default async function RootLayout({
         `}} />
       </head>
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd([buildOrganizationSchema(), buildWebSiteSchema()]),
+          }}
+        />
         <GlobalPlayerProvider>
           {children}
           <SiteWidgets

@@ -1,57 +1,80 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
+import { buildBreadcrumbSchema, buildCollectionListSchema, serializeJsonLd } from '@/lib/seo-schema';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
 export const dynamic = 'force-dynamic';
 
+const genreCanonicalTitles: Record<string, string> = {
+  'world-of-chants': 'World of Chants',
+  'bhakti-bhava-lahari': 'Bhakti Bhava Lahari',
+  'language-learning': 'Language Learning',
+  'grammar-simplified': 'Grammar Simplified',
+  'stories-subhashitas': 'Stories & Subhashitas',
+  'literature': 'Literature',
+  'evergreen-epics-puranas': 'Evergreen Epics & Puranas',
+  'evergreen-epics-&-puranas': 'Evergreen Epics & Puranas',
+  'roots-of-dharma': 'Roots of Dharma',
+  'iks': 'IKS (Indian Knowledge Systems)',
+  'games-activities': 'Games & Activities',
+  'kids': 'Sanskrit Kids Academy',
+  'gita': 'Bhagavad Gita',
+  'vedanta': 'Vedanta',
+  'vedanta-vedanta': 'Vedanta',
+  'shaastra-studies': 'Shaastra Studies',
+  'shastra-studies': 'Shaastra Studies',
+  'audiobook': 'Audiobooks',
+  'audio-book': 'Audiobooks',
+  'podcast': 'Podcasts',
+  'video': 'Videos',
+  'e-book': 'E-books',
+  'e-books': 'E-books',
+  'games': 'Games & Activities',
+  'game': 'Games & Activities',
+  'game-based-learning': 'Game-based Learning',
+  'gblgame-based-learning': 'Game-based Learning',
+  'learning-program': 'Learning Programs'
+};
+
+function resolveCategoryName(rawSlug: string): string {
+  const slug = decodeURIComponent(rawSlug || '');
+  const slugLower = slug.toLowerCase();
+  return genreCanonicalTitles[slugLower] || (
+    slug
+      ? slug.replace(/-/g, ' ').replace(/&amp;/g, '&').replace(/\b\w/g, l => l.toUpperCase())
+      : 'Category'
+  );
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const unwrapped = await params;
+  const categoryName = resolveCategoryName(unwrapped?.slug || '');
+  const canonicalPath = `/genre/${encodeURIComponent(decodeURIComponent(unwrapped?.slug || ''))}`;
+  const description = `Explore ${categoryName} Sanskrit courses, lectures, e-books, and curated spiritual learning on Vyoma Sanskrit OTT.`;
+
+  return {
+    title: categoryName,
+    description,
+    alternates: { canonical: canonicalPath },
+    openGraph: {
+      title: `${categoryName} | Vyoma Sanskrit OTT`,
+      description,
+      url: canonicalPath,
+    },
+  };
+}
+
 export default async function GenrePage({ params }: { params: Promise<{ slug: string }> }) {
   const unwrappedParams = await params;
   const rawSlug = unwrappedParams?.slug || '';
   const slug = decodeURIComponent(rawSlug);
-  const slugLower = slug.toLowerCase();
   const slugUpper = slug.toUpperCase();
-
-  // Canonical display titles for known WordPress genres and media routes
-  const genreCanonicalTitles: Record<string, string> = {
-    'world-of-chants': 'World of Chants',
-    'bhakti-bhava-lahari': 'Bhakti Bhava Lahari',
-    'language-learning': 'Language Learning',
-    'grammar-simplified': 'Grammar Simplified',
-    'stories-subhashitas': 'Stories & Subhashitas',
-    'literature': 'Literature',
-    'evergreen-epics-puranas': 'Evergreen Epics & Puranas',
-    'evergreen-epics-&-puranas': 'Evergreen Epics & Puranas',
-    'roots-of-dharma': 'Roots of Dharma',
-    'iks': 'IKS (Indian Knowledge Systems)',
-    'games-activities': 'Games & Activities',
-    'kids': 'Sanskrit Kids Academy',
-    'gita': 'Bhagavad Gita',
-    'vedanta': 'Vedanta',
-    'vedanta-vedanta': 'Vedanta',
-    'shaastra-studies': 'Shaastra Studies',
-    'shastra-studies': 'Shaastra Studies',
-    'audiobook': 'Audiobooks',
-    'audio-book': 'Audiobooks',
-    'podcast': 'Podcasts',
-    'video': 'Videos',
-    'e-book': 'E-books',
-    'e-books': 'E-books',
-    'games': 'Games & Activities',
-    'game': 'Games & Activities',
-    'game-based-learning': 'Game-based Learning',
-    'gblgame-based-learning': 'Game-based Learning',
-    'learning-program': 'Learning Programs'
-  };
-
-  const categoryName = genreCanonicalTitles[slugLower] || (
-    slug 
-      ? slug.replace(/-/g, ' ').replace(/&amp;/g, '&').replace(/\b\w/g, l => l.toUpperCase())
-      : 'Category'
-  );
+  const categoryName = resolveCategoryName(rawSlug);
 
   const slugSingular = slug.replace(/s$/, '').toUpperCase();
   const contentTypesToSearch = [slugUpper, slugSingular];
@@ -145,8 +168,24 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
     }
   });
 
+  const genrePath = `/genre/${encodeURIComponent(slug)}`;
+  const collectionJsonLd = buildCollectionListSchema({
+    name: categoryName,
+    description: `Explore ${categoryName} courses and resources on Vyoma Sanskrit OTT.`,
+    path: genrePath,
+    items: courses.map(c => ({ id: c.id, title: c.title })),
+  });
+  const breadcrumbJsonLd = buildBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: categoryName, path: genrePath },
+  ]);
+
   return (
     <div style={{ minHeight: '100vh', background: '#030b17', color: '#fff', fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', 'Inter', system-ui, sans-serif" }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd([collectionJsonLd, breadcrumbJsonLd]) }}
+      />
       <NavBar />
 
       <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '160px 24px 80px 24px' }}>

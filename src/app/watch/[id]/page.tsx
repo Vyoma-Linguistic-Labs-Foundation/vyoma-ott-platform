@@ -28,6 +28,7 @@ import { getWatchlistStatus, getCourseLikeStatus, getCourseLikesCount } from '@/
 import { getCurrentUser } from '@/lib/auth';
 import { hasAccess } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
+import { buildBreadcrumbSchema, buildCourseSchema, serializeJsonLd, stripHtml } from '@/lib/seo-schema';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -57,23 +58,41 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   }
 
   const title = (course as any).metaTitle || `${course.title} | Vyoma OTT`;
-  const description = (course as any).metaDescription || course.description || 'Stream premium educational content on Vyoma OTT.';
-  const keywords = (course as any).seoKeywords ? (course as any).seoKeywords.split(',').map((k: string) => k.trim()) : undefined;
+  const description =
+    stripHtml((course as any).metaDescription) ||
+    stripHtml(course.description) ||
+    'Stream premium Sanskrit educational content on Vyoma OTT.';
+  const keywords = (course as any).seoKeywords
+    ? (course as any).seoKeywords.split(',').map((k: string) => k.trim()).filter(Boolean)
+    : undefined;
+  const canonicalUrl = `/watch/${course.id}`;
+  const ogImage = course.thumbnailUrl || '/assets/Balakanda.jpg';
 
   return {
     title,
     description,
     keywords,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
       title,
       description,
+      url: canonicalUrl,
+      type: 'video.other',
       images: [
         {
-          url: course.thumbnailUrl || '/assets/Balakanda.jpg',
+          url: ogImage,
           alt: (course as any).imageAlt || course.title || 'Course banner'
         }
       ]
-    }
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 
@@ -365,6 +384,32 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   });
   extractedChapters.sort((a, b) => a.timestamp - b.timestamp);
 
+  const courseJsonLd = buildCourseSchema({
+    id: course.id,
+    title: course.title,
+    description: course.description,
+    metaDescription: (course as any).metaDescription,
+    thumbnailUrl: course.thumbnailUrl,
+    category: course.category,
+    contentType: course.contentType,
+    accessLevel: course.accessLevel,
+    price: course.price,
+    priceUSD: (course as any).priceUSD,
+    seoKeywords: (course as any).seoKeywords,
+    createdAt: course.createdAt,
+    updatedAt: course.updatedAt,
+    episodes: course.episodes,
+    reviews: course.reviews,
+  });
+
+  const breadcrumbJsonLd = buildBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    ...(course.category
+      ? [{ name: course.category, path: `/explore?search=${encodeURIComponent(course.category)}` }]
+      : []),
+    { name: course.title, path: `/watch/${course.id}` },
+  ]);
+
   return (
     <div style={{ 
       background: '#030b17', 
@@ -374,6 +419,10 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
       position: 'relative',
       overflowX: 'hidden'
     }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd([courseJsonLd, breadcrumbJsonLd]) }}
+      />
       {/* IMMERSIVE BACKGROUND BLUR EFFECT */}
       <div style={{
         position: 'absolute',
