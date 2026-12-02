@@ -201,8 +201,8 @@ export async function activateSubscription(
     // (e.g. mandate-only flows) are covered by the Razorpay subscription.charged webhook instead.
     // Keyed on the payment id, so the webhook never sends a second message for the same payment.
     if (verification?.razorpay_payment_id) {
-      const { sendOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
-      await sendOrderConfirmation(user, planLabel(newPlan, interval), verification.razorpay_payment_id);
+      const { queueOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
+      queueOrderConfirmation(user, planLabel(newPlan, interval), verification.razorpay_payment_id);
     }
 
     revalidatePath(`/profile`);

@@ -69,9 +69,9 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
       data: { coins: { increment: 50 } }
     });
 
-    // 💬 WhatsApp order confirmation (payment already verified above; never throws)
-    const { sendOrderConfirmation } = await import('@/lib/whatsapp');
-    await sendOrderConfirmation(user!, course!.title, paymentId);
+    // 💬 WhatsApp order confirmation (payment already verified above). Not awaited, so it never delays the redirect.
+    const { queueOrderConfirmation } = await import('@/lib/whatsapp');
+    queueOrderConfirmation(user!, course!.title, paymentId);
 
     revalidatePath(`/watch/${courseId}`);
     redirect(`/watch/${courseId}`);

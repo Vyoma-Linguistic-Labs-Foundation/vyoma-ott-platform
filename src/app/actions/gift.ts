@@ -124,10 +124,10 @@ export async function purchaseGiftVoucher(params: GiftParams) {
       theme
     ).catch(e => console.error("Gift email dispatch failed:", e));
 
-    // 💬 WhatsApp order confirmation to the buyer (payment verified above; never throws)
-    const { sendOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
+    // 💬 WhatsApp order confirmation to the buyer (payment verified above). Not awaited.
+    const { queueOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
     const giftDuration = params.months > 0 ? `${params.months} month${params.months === 1 ? '' : 's'}` : '15 days';
-    await sendOrderConfirmation(
+    queueOrderConfirmation(
       buyer,
       `Gift: ${params.quantity} x ${planLabel(params.planName)} (${giftDuration})`,
       pay.razorpay_payment_id

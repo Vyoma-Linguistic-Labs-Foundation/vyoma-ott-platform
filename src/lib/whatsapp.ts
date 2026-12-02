@@ -231,17 +231,32 @@ interface MessageUser {
  * @param orderRef  Razorpay payment / order / subscription id; used so the same order never gets two messages.
  */
 export async function sendOrderConfirmation(user: MessageUser, itemName: string, orderRef: string): Promise<SendResult> {
-  if (!user.phone) return { sent: false, skipped: 'no phone number' };
-  const settings = await getWhatsAppSettings();
-  return sendWhatsAppTemplate({
-    kind: 'ORDER_CONFIRMATION',
-    to: user.phone,
-    template: settings.templates.orderConfirmation,
-    bodyParams: [user.name?.trim() || 'Learner', itemName],
-    userId: user.id,
-    dedupKey: `ORDER_CONFIRMATION:${orderRef}`,
-    settings,
-  });
+  try {
+    if (!user.phone) return { sent: false, skipped: 'no phone number' };
+    const settings = await getWhatsAppSettings();
+    return await sendWhatsAppTemplate({
+      kind: 'ORDER_CONFIRMATION',
+      to: user.phone,
+      template: settings.templates.orderConfirmation,
+      bodyParams: [user.name?.trim() || 'Learner', itemName],
+      userId: user.id,
+      dedupKey: `ORDER_CONFIRMATION:${orderRef}`,
+      settings,
+    });
+  } catch (e: any) {
+    console.error('[WhatsApp] Order confirmation error:', e?.message || e);
+    return { sent: false, error: e?.message || String(e) };
+  }
+}
+
+/**
+ * Fire-and-forget order confirmation for payment flows: returns immediately so a slow or failing
+ * WhatsApp call never delays or breaks the payment request (e.g. Razorpay webhook retries).
+ */
+export function queueOrderConfirmation(user: MessageUser, itemName: string, orderRef: string): void {
+  sendOrderConfirmation(user, itemName, orderRef).catch((e: unknown) =>
+    console.error('[WhatsApp] Order confirmation error:', e)
+  );
 }
 
 /** Formats an expiry date for the renewal message, e.g. "5 Dec 2026" (India time). */
@@ -265,17 +280,22 @@ export async function sendRenewalReminder(
   expiresAt: Date,
   settings?: WhatsAppSettings
 ): Promise<SendResult> {
-  if (!user.phone) return { sent: false, skipped: 'no phone number' };
-  const s = settings ?? (await getWhatsAppSettings());
-  return sendWhatsAppTemplate({
-    kind: 'RENEWAL_REMINDER',
-    to: user.phone,
-    template: s.templates.renewalReminder,
-    bodyParams: [user.name?.trim() || 'Learner', formatExpiryDate(expiresAt)],
-    userId: user.id,
-    dedupKey: `RENEWAL_REMINDER:${user.id}:${expiresAt.toISOString().slice(0, 10)}`,
-    settings: s,
-  });
+  try {
+    if (!user.phone) return { sent: false, skipped: 'no phone number' };
+    const s = settings ?? (await getWhatsAppSettings());
+    return await sendWhatsAppTemplate({
+      kind: 'RENEWAL_REMINDER',
+      to: user.phone,
+      template: s.templates.renewalReminder,
+      bodyParams: [user.name?.trim() || 'Learner', formatExpiryDate(expiresAt)],
+      userId: user.id,
+      dedupKey: `RENEWAL_REMINDER:${user.id}:${expiresAt.toISOString().slice(0, 10)}`,
+      settings: s,
+    });
+  } catch (e: any) {
+    console.error('[WhatsApp] Renewal reminder error:', e?.message || e);
+    return { sent: false, error: e?.message || String(e) };
+  }
 }
 
 /** Human-readable plan name for messages, e.g. planLabel('GOLD', 'YEARLY') -> "Gold Yearly plan". */
