@@ -28,8 +28,11 @@ export async function GET() {
       }
     }
 
+    // The API key stays on the server: the page only learns whether one is saved.
     return NextResponse.json({
       ...settings,
+      apiKey: '',
+      apiKeySet: Boolean(settings.apiKey),
       connected,
       statusMessage
     });
@@ -50,7 +53,8 @@ export async function POST(req: Request) {
     const updates = [
       { key: 'MEILISEARCH_ENABLED', value: body.enabled ? 'true' : 'false' },
       { key: 'MEILISEARCH_HOST', value: body.host || '' },
-      { key: 'MEILISEARCH_API_KEY', value: body.apiKey || '' }
+      // Blank key field = keep the saved one
+      ...(body.apiKey ? [{ key: 'MEILISEARCH_API_KEY', value: body.apiKey }] : [])
     ];
 
     // Atomically update setting configuration keys

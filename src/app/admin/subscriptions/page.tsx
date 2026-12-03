@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { razorpayKeysFromEnvironment } from '@/lib/razorpay';
 
 async function getSafeSetting(key: string): Promise<string> {
   try {
@@ -25,9 +26,13 @@ async function upsertSafeSetting(key: string, value: string) {
 
 export default async function SubscriptionManagementPage() {
   // 1. Resiliently load settings directly from storage engine bypass
-  const currentKey = await getSafeSetting('RAZORPAY_KEY_ID');
-  const currentSecret = await getSafeSetting('RAZORPAY_KEY_SECRET');
-  const currentWebhookSecret = await getSafeSetting('RAZORPAY_WEBHOOK_SECRET');
+  // Keys set on the server (AWS Secrets Manager) win over the values saved here; see lib/razorpay.ts.
+  // Secrets stay on the server: the form only learns whether one is saved.
+  const keysFromServer = razorpayKeysFromEnvironment();
+  const webhookFromServer = Boolean(process.env.RAZORPAY_WEBHOOK_SECRET?.trim());
+  const currentKey = keysFromServer ? process.env.RAZORPAY_KEY_ID!.trim() : await getSafeSetting('RAZORPAY_KEY_ID');
+  const currentSecret = keysFromServer ? process.env.RAZORPAY_KEY_SECRET!.trim() : await getSafeSetting('RAZORPAY_KEY_SECRET');
+  const webhookSecretSet = webhookFromServer || Boolean(await getSafeSetting('RAZORPAY_WEBHOOK_SECRET'));
 
   // 2. Test Connection immediately if credentials present
   let connectionStatus: 'ACTIVE' | 'INACTIVE' | 'PENDING' = 'PENDING';
@@ -75,9 +80,10 @@ export default async function SubscriptionManagementPage() {
     const secret = formData.get('keySecret') as string;
     const webhookSecret = formData.get('webhookSecret') as string;
 
-    await upsertSafeSetting('RAZORPAY_KEY_ID', key);
-    await upsertSafeSetting('RAZORPAY_KEY_SECRET', secret);
-    await upsertSafeSetting('RAZORPAY_WEBHOOK_SECRET', webhookSecret);
+    // Blank secret fields = keep the saved values
+    if (key) await upsertSafeSetting('RAZORPAY_KEY_ID', key);
+    if (secret) await upsertSafeSetting('RAZORPAY_KEY_SECRET', secret);
+    if (webhookSecret) await upsertSafeSetting('RAZORPAY_WEBHOOK_SECRET', webhookSecret);
 
     revalidatePath('/admin/subscriptions');
   }
@@ -158,6 +164,13 @@ export default async function SubscriptionManagementPage() {
           {statusMsg}
         </p>
 
+        {keysFromServer && (
+          <p style={{ fontSize: '0.85rem', color: '#46d369', background: 'rgba(70,211,105,0.08)', border: '1px solid rgba(70,211,105,0.3)', borderRadius: '6px', padding: '12px', marginBottom: '20px' }}>
+            Payment keys are set on the server (AWS Secrets Manager) and are used instead of the fields below.
+            Active Key ID: <code>{currentKey}</code>{webhookFromServer ? ', webhook secret also set on the server.' : '.'}
+          </p>
+        )}
+
         <form action={updateKeys} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '15px', alignItems: 'flex-end' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.75rem', color: '#aaa', textTransform: 'uppercase', marginBottom: '5px' }}>Key ID</label>
@@ -174,8 +187,8 @@ export default async function SubscriptionManagementPage() {
             <input 
               type="password" 
               name="keySecret" 
-              defaultValue={currentSecret}
-              placeholder="••••••••••••••••"
+              autoComplete="new-password"
+              placeholder={currentSecret ? 'Saved. Leave blank to keep it' : 'Not set'}
               style={{ width: '100%', padding: '12px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontFamily: 'monospace' }}
             />
           </div>
@@ -184,8 +197,8 @@ export default async function SubscriptionManagementPage() {
             <input 
               type="password" 
               name="webhookSecret" 
-              defaultValue={currentWebhookSecret}
-              placeholder="Webhook Validation Secret"
+              autoComplete="new-password"
+              placeholder={webhookSecretSet ? 'Saved. Leave blank to keep it' : 'Webhook Validation Secret (not set)'}
               style={{ width: '100%', padding: '12px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontFamily: 'monospace' }}
             />
           </div>

@@ -12,7 +12,8 @@ async function getSetting(key: string) {
 
 export default async function CampaignsPage() {
   const appId = await getSetting('ONESIGNAL_APP_ID');
-  const apiKey = await getSetting('ONESIGNAL_API_KEY');
+  // The saved REST API key never goes to the browser; the form only shows whether one is set.
+  const apiKeySet = Boolean(await getSetting('ONESIGNAL_API_KEY'));
   const totalUsersCount = await prisma.user.count();
 
   // Server Action: Loop over users and dispatch email blast
@@ -52,11 +53,14 @@ export default async function CampaignsPage() {
       update: { value: aid, updatedAt: now },
       create: { key: 'ONESIGNAL_APP_ID', value: aid, updatedAt: now }
     });
-    await prisma.systemSetting.upsert({
-      where: { key: 'ONESIGNAL_API_KEY' },
-      update: { value: akey, updatedAt: now },
-      create: { key: 'ONESIGNAL_API_KEY', value: akey, updatedAt: now }
-    });
+    // Blank key field = keep the saved one
+    if (akey) {
+      await prisma.systemSetting.upsert({
+        where: { key: 'ONESIGNAL_API_KEY' },
+        update: { value: akey, updatedAt: now },
+        create: { key: 'ONESIGNAL_API_KEY', value: akey, updatedAt: now }
+      });
+    }
     
     revalidatePath('/admin/campaigns');
   }
@@ -118,7 +122,7 @@ export default async function CampaignsPage() {
              </div>
              <div>
                <label style={{ fontSize: '0.7rem', color: '#aaa', display: 'block', marginBottom: '5px' }}>REST API Key (Sensitive)</label>
-               <input type="password" name="apiKey" defaultValue={apiKey} placeholder="••••••••••••" style={{ width: '100%', background: '#111', border: '1px solid #333', color: '#fff', padding: '10px', borderRadius: '6px' }} />
+               <input type="password" name="apiKey" autoComplete="new-password" placeholder={apiKeySet ? 'Saved. Leave blank to keep it' : 'Not set'} style={{ width: '100%', background: '#111', border: '1px solid #333', color: '#fff', padding: '10px', borderRadius: '6px' }} />
              </div>
              <button type="submit" style={{ background: '#444', color: '#fff', padding: '10px', borderRadius: '6px', cursor: 'pointer', border: 'none', fontWeight: 'bold', fontSize: '0.8rem' }}>
                Save Keys
@@ -147,7 +151,7 @@ export default async function CampaignsPage() {
               </div>
 
               <div style={{ marginTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '20px' }}>
-                 {(!appId || !apiKey) ? (
+                 {(!appId || !apiKeySet) ? (
                    <div style={{ color: '#f26422', fontSize: '0.85rem', background: 'rgba(242,100,34,0.1)', padding: '12px', borderRadius: '6px', textAlign: 'center', border: '1px solid rgba(242,100,34,0.2)' }}>
                      ⚠️ Deployment locked. Resolve OneSignal Conduits configuration to unfreeze ignition triggers.
                    </div>

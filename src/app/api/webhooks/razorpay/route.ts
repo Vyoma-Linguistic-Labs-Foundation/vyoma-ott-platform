@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendPurchaseSuccess, sendCancelNotification } from '@/lib/mail';
+import { getRazorpayWebhookSecret } from '@/lib/razorpay';
 
 export async function POST(req: Request) {
   try {
@@ -12,8 +13,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing signature' }, { status: 400 });
     }
 
-    const secretSetting = await prisma.systemSetting.findUnique({ where: { key: 'RAZORPAY_WEBHOOK_SECRET' } });
-    const secret = secretSetting?.value || process.env.RAZORPAY_WEBHOOK_SECRET;
+    const secret = await getRazorpayWebhookSecret();
 
     if (!secret) {
       console.error('[Razorpay Webhook] Critical Error: Webhook Secret not configured.');
