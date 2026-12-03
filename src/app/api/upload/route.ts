@@ -1,14 +1,36 @@
 import { NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
-import { getCurrentUser } from '@/lib/auth';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import crypto from 'crypto';
+import { getSessionIdentity } from '@/lib/auth';
+
+const EXT_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+
+let cachedS3Client: S3Client | null = null;
+function getS3Client(): S3Client {
+  if (!cachedS3Client) {
+    cachedS3Client = new S3Client({
+      region: process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1',
+    });
+  }
+  return cachedS3Client;
+}
 
 export async function POST(request: Request) {
   try {
     // Authenticate user before allowing any upload
-    const user = await getCurrentUser();
+    const user = await getSessionIdentity();
     if (!user) {
-      return NextResponse.json({ success: false, error: 'Unauthorized: Authentication required to upload files.' }, { status: 401 });
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized: Authentication required to upload files.' },
+        { status: 401 }
+      );
     }
 
     const formData = await request.formData();
@@ -20,54 +42,82 @@ export async function POST(request: Request) {
 
     // Enforce 5MB max file size
     if (file.size > 5 * 1024 * 1024) {
-      return NextResponse.json({ success: false, error: 'File size exceeds maximum allowed limit (5MB).' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: 'File size exceeds maximum allowed limit (5MB).' },
+        { status: 400 }
+      );
     }
 
-    // Whitelist image MIME types
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     const mimeType = file.type || 'image/jpeg';
-    if (!allowedTypes.includes(mimeType)) {
-      return NextResponse.json({ success: false, error: 'Invalid file format. Only JPEG, PNG, WEBP, and GIF images are allowed.' }, { status: 400 });
+    const safeExt = EXT_BY_MIME[mimeType];
+    if (!safeExt) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid file format. Only JPEG, PNG, WEBP, and GIF images are allowed.' },
+        { status: 400 }
+      );
     }
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // 1. Check server environment: If running in Serverless / Vercel, convert to Data URL
-    const isServerless = !!process.env.VERCEL || process.env.NODE_ENV === 'production';
+    // 1. AWS S3 + CloudFront delivery (configured in infra/ott-storage.yaml as vyoma-ott-<env>-user-uploads / u/*)
+    const s3Bucket =
+      process.env.S3_UPLOAD_BUCKET ||
+      process.env.USER_UPLOADS_BUCKET ||
+      (process.env.APP_ENV ? `vyoma-ott-${process.env.APP_ENV}-user-uploads` : '');
+    const mediaCdnUrl = (process.env.MEDIA_CDN_URL || '').replace(/\/+$/, '');
+    const hasAwsRuntime = Boolean(
+      process.env.AWS_EXECUTION_ENV ||
+      process.env.AWS_CONTAINER_CREDENTIALS_RELATIVE_URI ||
+      process.env.AWS_ACCESS_KEY_ID ||
+      process.env.S3_UPLOAD_BUCKET
+    );
 
-    if (isServerless) {
-      const mimeType = file.type || 'image/jpeg';
-      const base64 = buffer.toString('base64');
-      const dataUrl = `data:${mimeType};base64,${base64}`;
-      return NextResponse.json({ success: true, url: dataUrl });
+    if (s3Bucket && hasAwsRuntime) {
+      try {
+        const key = `u/avatars/${user.id}/${Date.now()}_${crypto.randomBytes(6).toString('hex')}.${safeExt}`;
+        await getS3Client().send(
+          new PutObjectCommand({
+            Bucket: s3Bucket,
+            Key: key,
+            Body: buffer,
+            ContentType: mimeType,
+            CacheControl: 'public, max-age=31536000, immutable',
+          })
+        );
+
+        const publicUrl = mediaCdnUrl
+          ? `${mediaCdnUrl}/${key}`
+          : `https://${s3Bucket}.s3.amazonaws.com/${key}`;
+        return NextResponse.json({ success: true, url: publicUrl, storage: 's3' });
+      } catch (s3Error) {
+        console.error('S3 Upload failed, falling back:', s3Error);
+      }
     }
 
-    // 2. Local Node/Dev Environment: Save file to public/uploads/
+    // 2. Vercel read-only fallback: inline Data URL when no S3 bucket is active
+    if (process.env.VERCEL) {
+      const base64 = buffer.toString('base64');
+      return NextResponse.json({ success: true, url: `data:${mimeType};base64,${base64}`, storage: 'inline' });
+    }
+
+    // 3. Local Node/Dev Environment: Save file to public/uploads/
     try {
       const uploadDir = join(process.cwd(), 'public', 'uploads');
       await mkdir(uploadDir, { recursive: true });
 
-      const fileExt = file.name.split('.').pop() || 'jpg';
-      const fileName = `avatar_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+      const fileName = `avatar_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${safeExt}`;
       const filePath = join(uploadDir, fileName);
 
       await writeFile(filePath, buffer);
-      const publicUrl = `/uploads/${fileName}`;
-
-      return NextResponse.json({ success: true, url: publicUrl });
-    } catch (fsError) {
-      // Fallback to Data URL if filesystem write fails
-      const mimeType = file.type || 'image/jpeg';
+      return NextResponse.json({ success: true, url: `/uploads/${fileName}`, storage: 'local' });
+    } catch {
       const base64 = buffer.toString('base64');
-      const dataUrl = `data:${mimeType};base64,${base64}`;
-      return NextResponse.json({ success: true, url: dataUrl });
+      return NextResponse.json({ success: true, url: `data:${mimeType};base64,${base64}`, storage: 'inline' });
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Upload Error:', error);
-    return NextResponse.json(
-      { success: false, error: error.message || 'File upload failed' },
-      { status: 500 }
-    );
+    const message = error instanceof Error ? error.message : 'File upload failed';
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

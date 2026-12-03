@@ -16,6 +16,7 @@ model User {
   plan      String   @default("FREE") // FREE, GOLD, PLATINUM
   password  String?
   forcePasswordChange Boolean @default(false)
+  sessionVersion      Int     @default(1)
   // Subscription metadata
   razorpayCustomerId      String?
   razorpaySubscriptionId  String?
@@ -515,4 +516,12 @@ model PushSubscription {
   createdAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(1)
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }

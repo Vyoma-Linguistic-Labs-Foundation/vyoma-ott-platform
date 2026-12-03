@@ -8,38 +8,11 @@ import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mail';
 import { setSessionUser, getCurrentUser, clearSession } from '@/lib/auth';
 import { validateSpamVectors } from '@/lib/spam-guard';
 import { hashPassword, verifyPassword } from '@/lib/hash';
+import { checkDistributedRateLimit, clearDistributedRateLimit } from '@/lib/rate-limit';
 import crypto from 'crypto';
 
-// In-memory brute-force rate limiter: email -> { count: number, firstAttempt: number }
-const loginAttempts = new Map<string, { count: number; firstAttempt: number }>();
-
-function checkRateLimit(key: string): boolean {
-  const now = Date.now();
-  const windowMs = 15 * 60 * 1000; // 15 minutes
-  const maxAttempts = 7;
-  
-  const record = loginAttempts.get(key);
-  if (!record) {
-    loginAttempts.set(key, { count: 1, firstAttempt: now });
-    return true;
-  }
-  
-  if (now - record.firstAttempt > windowMs) {
-    loginAttempts.set(key, { count: 1, firstAttempt: now });
-    return true;
-  }
-  
-  if (record.count >= maxAttempts) {
-    return false;
-  }
-  
-  record.count += 1;
-  return true;
-}
-
-function clearRateLimit(key: string) {
-  loginAttempts.delete(key);
-}
+const LOGIN_RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const LOGIN_MAX_ATTEMPTS = 7;
 
 export async function logoutUser() {
   await clearSession();
@@ -206,7 +179,12 @@ export async function loginUser(formData: FormData) {
       return { error: 'Password-based login is currently disabled. Please sign in using Google.' };
     }
 
-    if (!checkRateLimit(normalizedEmail)) {
+    const loginAllowed = await checkDistributedRateLimit(
+      `login:${normalizedEmail}`,
+      LOGIN_MAX_ATTEMPTS,
+      LOGIN_RATE_WINDOW_MS
+    );
+    if (!loginAllowed) {
       return { error: 'Too many failed login attempts. Please wait 15 minutes before trying again.' };
     }
 
@@ -245,8 +223,8 @@ export async function loginUser(formData: FormData) {
       }
     }
 
-    // Successful login: clear failed attempts
-    clearRateLimit(normalizedEmail);
+    // Successful login: clear failed attempts across cluster
+    await clearDistributedRateLimit(`login:${normalizedEmail}`);
 
     // Transparently upgrade legacy passwords to modern salted scrypt
     if (password && (!user.password || !user.password.startsWith('s2$'))) {
@@ -285,13 +263,18 @@ export async function changePassword(formData: FormData) {
   }
 
   try {
-    await prisma.user.update({
+    const updated = await prisma.user.update({
       where: { email: user.email },
       data: {
         password: hashPassword(password),
-        forcePasswordChange: false
-      }
+        forcePasswordChange: false,
+        sessionVersion: { increment: 1 }
+      },
+      select: { email: true, sessionVersion: true }
     });
+
+    // Re-issue cookie with new version for current browser while revoking all other sessions
+    await setSessionUser(updated.email, false, updated.sessionVersion);
 
     return { success: true };
   } catch (e) {
@@ -518,7 +501,8 @@ export async function resetPasswordWithToken(formData: FormData) {
         password: hashPassword(password),
         resetToken: null,
         resetTokenExpires: null,
-        forcePasswordChange: false
+        forcePasswordChange: false,
+        sessionVersion: { increment: 1 }
       }
     });
 

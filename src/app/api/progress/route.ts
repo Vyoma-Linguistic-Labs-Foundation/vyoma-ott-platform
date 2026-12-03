@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import crypto from 'crypto';
+import { parseCourseCoinOverrides } from '@/lib/gamification-coins';
 
 export async function POST(request: Request) {
   try {
@@ -45,15 +46,24 @@ export async function POST(request: Request) {
     if (isNewlyCompleted) {
       let coinsVideoReward = 2;
       let coinsCourseReward = 2;
+      let courseOverrides: Record<string, { courseCoins: number; episodeCoins?: number }> = {};
       try {
-        const vSetting = await prisma.systemSetting.findUnique({ where: { key: 'COINS_VIDEO_REWARD' } });
-        if (vSetting) coinsVideoReward = parseInt(vSetting.value) || 0;
-        
-        const cSetting = await prisma.systemSetting.findUnique({ where: { key: 'COINS_COURSE_REWARD' } });
-        if (cSetting) coinsCourseReward = parseInt(cSetting.value) || 0;
-      } catch (e) {}
+        const coinSettings = await prisma.systemSetting.findMany({
+          where: {
+            key: {
+              in: ['COINS_VIDEO_REWARD', 'COINS_COURSE_REWARD', 'COINS_COURSE_OVERRIDES'],
+            },
+          },
+        });
+        for (const s of coinSettings) {
+          if (s.key === 'COINS_VIDEO_REWARD') coinsVideoReward = parseInt(s.value, 10) || 0;
+          if (s.key === 'COINS_COURSE_REWARD') coinsCourseReward = parseInt(s.value, 10) || 0;
+          if (s.key === 'COINS_COURSE_OVERRIDES') courseOverrides = parseCourseCoinOverrides(s.value);
+        }
+      } catch {}
 
-      coinsEarned += coinsVideoReward;
+      const override = episode?.courseId ? courseOverrides[episode.courseId] : undefined;
+      coinsEarned += override?.episodeCoins ? override.episodeCoins : coinsVideoReward;
 
       if (episode?.courseId) {
         const allEpisodes = await prisma.episode.findMany({
@@ -74,7 +84,7 @@ export async function POST(request: Request) {
         const isCourseCompletedNow = allEpisodes.length > 0 && allEpisodes.every(e => e.id === episodeId ? true : completedSet.has(e.id));
 
         if (isCourseCompletedNow && !wasCourseCompletedBefore) {
-          coinsEarned += coinsCourseReward;
+          coinsEarned += override ? override.courseCoins : coinsCourseReward;
 
           // 🎓 AUTO-GENERATE COMPLETION CERTIFICATE
           try {
