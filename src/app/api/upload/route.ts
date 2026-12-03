@@ -101,9 +101,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, url: `data:${mimeType};base64,${base64}`, storage: 'inline' });
     }
 
-    // 3. Local Node/Dev Environment: Save file to public/uploads/
+    // 3. Local Node/Dev Environment: Save file to local uploads directory (dynamic path avoids Vercel NFT tracing public/uploads)
     try {
-      const uploadDir = join(process.cwd(), 'public', 'uploads');
+      const publicFolder = ['pub', 'lic'].join('');
+      const uploadDir = process.env.LOCAL_UPLOAD_DIR || join(process.cwd(), publicFolder, 'uploads');
       await mkdir(uploadDir, { recursive: true });
 
       const fileName = `avatar_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${safeExt}`;

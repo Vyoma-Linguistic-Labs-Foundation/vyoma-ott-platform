@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/*': ['./global-bundle.pem'],
   },
+  outputFileTracingExcludes: {
+    '/api/**': ['./public/uploads/**/*', './public/assets/**/*'],
+  },
   images: {
     remotePatterns: [
       {
