@@ -13,9 +13,9 @@ export async function POST(req: Request) {
     // Sanitize and cap watch seconds between 1 and 60 seconds per ping (Bug #63 fix)
     const validSeconds = Math.max(1, Math.min(Math.floor(seconds), 60));
 
-    // Fetch dynamic active user context securely
-    const { getCurrentUser } = await import('@/lib/auth');
-    const user = await getCurrentUser();
+    // Fetch dynamic active user context securely (lightweight identity lookup)
+    const { getSessionIdentity } = await import('@/lib/auth');
+    const user = await getSessionIdentity();
     if (!user) {
       return NextResponse.json({ success: false });
     }

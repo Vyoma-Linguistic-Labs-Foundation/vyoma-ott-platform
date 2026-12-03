@@ -1,84 +1,10 @@
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
+import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
 
 export default async function OrdersAdminPage() {
-  // Fetch standard course purchases
-  const standardPurchases = await prisma.purchase.findMany({
-    orderBy: { createdAt: 'desc' },
-    include: {
-      user: true,
-      course: true
-    }
-  });
-
-  // Fetch bundle purchases
-  const bundlePurchases = await prisma.bundlePurchase.findMany({
-    orderBy: { createdAt: 'desc' },
-    include: {
-      user: true,
-      bundle: true
-    }
-  });
-
-  // Fetch subscription & order events from telemetry
-  const subscriptionEvents = await prisma.telemetryEvent.findMany({
-    where: { eventType: { in: ['PLAN_UPGRADE', 'AUTO_RENEWAL'] } },
-    orderBy: { createdAt: 'desc' }
-  });
-
-  // Map users for subscription events
-  const subUserIds = [...new Set(subscriptionEvents.map(e => e.userId).filter(Boolean))] as string[];
-  const subUsers = await prisma.user.findMany({
-    where: { id: { in: subUserIds } }
-  });
-  const subUserMap = new Map(subUsers.map(u => [u.id, u]));
-
-  // Normalize into a unified ledger format for the finance team
-  const rawLedger = [
-    ...standardPurchases.map(p => ({
-      ...p,
-      type: 'COURSE',
-      productName: p.course?.title || 'Unknown Course',
-      // Ensure safe fallback if missing
-      hsnCode: (p as any).hsnCode || '998439',
-      placeOfSupply: (p as any).placeOfSupply || p.user?.state || 'Unknown',
-      billingAddress: (p as any).billingAddress || p.user?.address || 'Unknown',
-      razorpayOrderId: p.razorpayOrderId || null,
-      razorpayPaymentId: p.razorpayPaymentId || null
-    })),
-    ...bundlePurchases.map(p => ({
-      ...p,
-      type: 'BUNDLE',
-      productName: p.bundle?.title || 'Unknown Bundle',
-      hsnCode: '998439', // Standard digital goods fallback
-      placeOfSupply: p.user?.state || 'Unknown',
-      billingAddress: p.user?.address || 'Unknown',
-      razorpayOrderId: (p as any).razorpayOrderId || null,
-      razorpayPaymentId: (p as any).razorpayPaymentId || null
-    })),
-    ...subscriptionEvents.map(e => {
-      let meta: any = {};
-      try { meta = JSON.parse(e.metadata || '{}'); } catch {}
-      const user = e.userId ? subUserMap.get(e.userId) : null;
-      return {
-        id: `sub-${e.id}`,
-        type: 'SUBSCRIPTION',
-        productName: meta.productName || `Vyoma ${meta.plan || user?.plan || 'Membership'} Plan`,
-        amount: meta.amount || (meta.plan === 'PLATINUM' ? (meta.interval === 'YEARLY' ? 499 : 49) : 399),
-        createdAt: e.createdAt,
-        user: user || { name: 'Subscriber', email: 'N/A' },
-        hsnCode: meta.hsnCode || '998439',
-        placeOfSupply: meta.placeOfSupply || user?.state || 'Karnataka (29)',
-        billingAddress: meta.billingAddress || user?.address || 'Registered Subscriber',
-        razorpayOrderId: meta.orderId || `WP-${e.sourceId}`,
-        razorpayPaymentId: meta.orderId || 'WP-COMPLETED'
-      };
-    })
-  ];
-
-  // Sort unified ledger descending by creation time
-  const orders = rawLedger.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const orders = await getUnifiedFinancialOrders();
 
   // Server Action to update metadata directly by Finance Team
   async function updateOrderMetadata(formData: FormData) {
@@ -91,7 +17,7 @@ export default async function OrdersAdminPage() {
     if (type === 'COURSE') {
       await prisma.purchase.update({
         where: { id: orderId },
-        data: { hsnCode, placeOfSupply } as any
+        data: { hsnCode, placeOfSupply } as any,
       });
     } else if (type === 'SUBSCRIPTION') {
       const cleanId = orderId.replace('sub-', '');
@@ -103,7 +29,7 @@ export default async function OrdersAdminPage() {
           meta.placeOfSupply = placeOfSupply;
           await prisma.telemetryEvent.update({
             where: { id: cleanId },
-            data: { metadata: JSON.stringify(meta) }
+            data: { metadata: JSON.stringify(meta) },
           });
         } catch {}
       }
@@ -131,22 +57,68 @@ export default async function OrdersAdminPage() {
 
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '30px' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          marginBottom: '24px',
+          flexWrap: 'wrap',
+          gap: '16px',
+        }}
+      >
         <div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 900 }}>Financial Orders & Ledger</h1>
-          <p style={{ color: '#888' }}>WooCommerce-style ledger for the Finance team to track, export, and modify transaction metadata.</p>
+          <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}>Financial Orders & Ledger</h1>
+          <p style={{ color: '#888', marginTop: '6px' }}>
+            WooCommerce-style ledger for the Finance team to track, export, and modify transaction metadata.
+            <span
+              style={{
+                marginLeft: '10px',
+                padding: '2px 8px',
+                borderRadius: '999px',
+                background: 'rgba(242,100,34,0.12)',
+                color: '#f26422',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+              }}
+            >
+              Showing All {orders.length} Orders
+            </span>
+          </p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
-
-           <button style={{ background: '#fff', color: '#000', padding: '10px 20px', borderRadius: '8px', fontWeight: 'bold', border: 'none', cursor: 'pointer' }}>
-             📥 Export CSV Report
-           </button>
+          <a
+            href="/api/admin/orders/export"
+            download
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: '#fff',
+              color: '#000',
+              padding: '10px 20px',
+              borderRadius: '8px',
+              fontWeight: 'bold',
+              textDecoration: 'none',
+            }}
+          >
+            📥 Export CSV Report
+          </a>
         </div>
       </div>
 
-      <div style={{ background: 'var(--card-bg, #111)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-          <thead>
+      <div
+        style={{
+          background: 'var(--card-bg, #111)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderRadius: '12px',
+          maxHeight: '72vh',
+          overflowX: 'auto',
+          overflowY: 'auto',
+        }}
+      >
+        <table style={{ width: '100%', minWidth: '1020px', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <thead style={{ position: 'sticky', top: 0, zIndex: 5, background: '#1a1a1a' }}>
             <tr style={{ background: '#1a1a1a', color: '#888', fontSize: '0.75rem', textTransform: 'uppercase' }}>
               <th style={{ padding: '15px' }}>Order Ref / Date</th>
               <th style={{ padding: '15px' }}>Customer Entity</th>
@@ -159,11 +131,15 @@ export default async function OrdersAdminPage() {
           </thead>
           <tbody>
             {orders.length === 0 && (
-              <tr><td colSpan={7} style={{ padding: '30px', textAlign: 'center', color: '#555' }}>No orders captured in the ledger yet. Orders will appear automatically when users purchase on the website.</td></tr>
+              <tr>
+                <td colSpan={7} style={{ padding: '30px', textAlign: 'center', color: '#555' }}>
+                  No orders captured in the ledger yet. Orders will appear automatically when users purchase on the website.
+                </td>
+              </tr>
             )}
-            {orders.map((order: any) => (
+            {orders.map((order) => (
               <tr key={`${order.type}-${order.id}`} style={{ borderBottom: '1px solid #1a1a1a' }}>
-                <td style={{ padding: '15px' }}>
+                <td style={{ padding: '15px', whiteSpace: 'nowrap' }}>
                   <div style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>#{order.id.slice(0, 8).toUpperCase()}</div>
                   <div style={{ color: '#666', fontSize: '0.75rem' }}>{new Date(order.createdAt).toLocaleDateString()}</div>
                 </td>
@@ -173,9 +149,21 @@ export default async function OrdersAdminPage() {
                 </td>
                 <td style={{ padding: '15px' }}>
                   <div style={{ fontWeight: 'bold', color: 'var(--primary, #f26422)', fontSize: '0.85rem' }}>{order.productName}</div>
-                  <div style={{ fontSize: '0.7rem', display: 'inline-block', background: '#222', padding: '2px 6px', borderRadius: '4px', color: '#aaa', marginTop: '4px' }}>{order.type}</div>
+                  <div
+                    style={{
+                      fontSize: '0.7rem',
+                      display: 'inline-block',
+                      background: '#222',
+                      padding: '2px 6px',
+                      borderRadius: '4px',
+                      color: '#aaa',
+                      marginTop: '4px',
+                    }}
+                  >
+                    {order.type}
+                  </div>
                 </td>
-                <td style={{ padding: '15px', fontWeight: 'bold', color: '#46d369' }}>
+                <td style={{ padding: '15px', fontWeight: 'bold', color: '#46d369', whiteSpace: 'nowrap' }}>
                   ₹{order.amount || '0'}
                 </td>
                 <td style={{ padding: '15px' }}>
@@ -191,27 +179,93 @@ export default async function OrdersAdminPage() {
                     <input type="hidden" name="orderId" value={order.id} />
                     <input type="hidden" name="type" value={order.type} />
                     <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-                       <span style={{ fontSize: '0.7rem', color: '#888', width: '35px' }}>HSN:</span>
-                       <input type="text" name="hsnCode" defaultValue={order.hsnCode} style={{ background: '#000', border: '1px solid #333', color: '#ccc', fontSize: '0.75rem', padding: '4px', borderRadius: '4px', width: '100%' }} />
+                      <span style={{ fontSize: '0.7rem', color: '#888', width: '35px' }}>HSN:</span>
+                      <input
+                        type="text"
+                        name="hsnCode"
+                        defaultValue={order.hsnCode}
+                        style={{
+                          background: '#000',
+                          border: '1px solid #333',
+                          color: '#ccc',
+                          fontSize: '0.75rem',
+                          padding: '4px',
+                          borderRadius: '4px',
+                          width: '100%',
+                        }}
+                      />
                     </div>
                     <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-                       <span style={{ fontSize: '0.7rem', color: '#888', width: '35px' }}>PoS:</span>
-                       <input type="text" name="placeOfSupply" defaultValue={order.placeOfSupply} style={{ background: '#000', border: '1px solid #333', color: '#ccc', fontSize: '0.75rem', padding: '4px', borderRadius: '4px', width: '100%' }} />
+                      <span style={{ fontSize: '0.7rem', color: '#888', width: '35px' }}>PoS:</span>
+                      <input
+                        type="text"
+                        name="placeOfSupply"
+                        defaultValue={order.placeOfSupply}
+                        style={{
+                          background: '#000',
+                          border: '1px solid #333',
+                          color: '#ccc',
+                          fontSize: '0.75rem',
+                          padding: '4px',
+                          borderRadius: '4px',
+                          width: '100%',
+                        }}
+                      />
                     </div>
-                    {order.type === 'COURSE' && (
-                       <button type="submit" style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: '#fff', fontSize: '0.7rem', padding: '4px', cursor: 'pointer', borderRadius: '4px', marginTop: '2px' }}>Update Meta</button>
+                    {(order.type === 'COURSE' || order.type === 'SUBSCRIPTION') && (
+                      <button
+                        type="submit"
+                        style={{
+                          background: 'rgba(255,255,255,0.05)',
+                          border: 'none',
+                          color: '#fff',
+                          fontSize: '0.7rem',
+                          padding: '4px',
+                          cursor: 'pointer',
+                          borderRadius: '4px',
+                          marginTop: '2px',
+                        }}
+                      >
+                        Update Meta
+                      </button>
                     )}
                   </form>
                 </td>
-                <td style={{ padding: '15px' }}>
+                <td style={{ padding: '15px', whiteSpace: 'nowrap' }}>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <Link href={`/admin/invoices/${order.id}`} style={{ display: 'inline-block', background: 'rgba(70, 211, 105, 0.1)', border: '1px solid rgba(70, 211, 105, 0.2)', color: '#46d369', fontSize: '0.75rem', padding: '6px 12px', borderRadius: '6px', fontWeight: 'bold', textDecoration: 'none', textAlign: 'center' }}>
+                    <Link
+                      href={`/admin/invoices/${order.id}`}
+                      style={{
+                        display: 'inline-block',
+                        background: 'rgba(70, 211, 105, 0.1)',
+                        border: '1px solid rgba(70, 211, 105, 0.2)',
+                        color: '#46d369',
+                        fontSize: '0.75rem',
+                        padding: '6px 12px',
+                        borderRadius: '6px',
+                        fontWeight: 'bold',
+                        textDecoration: 'none',
+                        textAlign: 'center',
+                      }}
+                    >
                       📄 View Invoice
                     </Link>
                     <form action={deleteOrder} style={{ margin: 0 }}>
                       <input type="hidden" name="orderId" value={order.id} />
                       <input type="hidden" name="type" value={order.type} />
-                      <button type="submit" style={{ background: 'rgba(255, 0, 0, 0.08)', border: '1px solid rgba(255, 0, 0, 0.15)', color: '#ff4444', fontSize: '0.75rem', padding: '6px 12px', cursor: 'pointer', borderRadius: '6px', fontWeight: 'bold' }}>
+                      <button
+                        type="submit"
+                        style={{
+                          background: 'rgba(255, 0, 0, 0.08)',
+                          border: '1px solid rgba(255, 0, 0, 0.15)',
+                          color: '#ff4444',
+                          fontSize: '0.75rem',
+                          padding: '6px 12px',
+                          cursor: 'pointer',
+                          borderRadius: '6px',
+                          fontWeight: 'bold',
+                        }}
+                      >
                         🗑️ Void Order
                       </button>
                     </form>

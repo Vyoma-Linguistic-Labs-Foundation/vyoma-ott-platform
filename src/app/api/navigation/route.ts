@@ -15,17 +15,19 @@ export async function GET(request: Request) {
     // Fetch primary menus with their nested children, sorted by priority (cached 60 s per type)
     const cacheKey = isFooter ? 'footer' : 'header';
     const cached = menuCache.get(cacheKey);
-    let items: any[];
     if (cached && cached.expiresAt > Date.now()) {
-      items = [...cached.items];
-    } else {
-      items = await prisma.navigationMenu.findMany({
-        where: { parentId: null, isFooter },
-        include: { children: { orderBy: { order: 'asc' } } },
-        orderBy: { order: 'asc' }
+      return NextResponse.json(cached.items, {
+        headers: {
+          'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300'
+        }
       });
-      menuCache.set(cacheKey, { items: [...items], expiresAt: Date.now() + MENU_TTL_MS });
     }
+
+    const items: any[] = await prisma.navigationMenu.findMany({
+      where: { parentId: null, isFooter },
+      include: { children: { orderBy: { order: 'asc' } } },
+      orderBy: { order: 'asc' }
+    });
 
     if (!isFooter) {
       try {
@@ -51,7 +53,6 @@ export async function GET(request: Request) {
             });
           }
 
-
           if (children.length > 0) {
             items.push({
               id: 'sans-hub-menu',
@@ -69,6 +70,8 @@ export async function GET(request: Request) {
         console.error("Failed to inject Sanskrit Hub into navigation menu:", err);
       }
     }
+
+    menuCache.set(cacheKey, { items, expiresAt: Date.now() + MENU_TTL_MS });
     
     return NextResponse.json(items, {
       headers: {

@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
+import { getSessionIdentity } from '@/lib/auth';
 import AdminSidebar from './components/AdminSidebar';
 import '../globals.css';
 
@@ -22,8 +22,8 @@ export default async function AdminLayout({
     return <>{children}</>;
   }
 
-  // 3. Execute Secure Session Audit & DB Identity Validation
-  const user = await getCurrentUser();
+  // 3. Execute lightweight Session Audit & DB Identity Validation (skips certificate/purchase joins)
+  const user = await getSessionIdentity();
 
   // 4. Block all non-elevated or unauthenticated access vectors instantly
   const ACCEPTED_ROLES = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'FINANCE'];

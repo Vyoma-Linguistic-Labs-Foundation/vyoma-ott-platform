@@ -3,34 +3,56 @@ import prisma from '@/lib/prisma';
 import crypto from 'crypto';
 import { cache } from 'react';
 
-const AUTH_SECRET = process.env.AUTH_SECRET || process.env.SESSION_SECRET || 'vyoma_secure_auth_session_hmac_2026_key';
+let ephemeralDevSecret: string | null = null;
 
-export function signEmail(email: string, timestamp: number): string {
-  const data = `${email.toLowerCase().trim()}:${timestamp}`;
-  return crypto.createHmac('sha256', AUTH_SECRET).update(data).digest('hex');
+function getAuthSecret(): string {
+  const secret = process.env.AUTH_SECRET || process.env.SESSION_SECRET;
+  if (secret) return secret;
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUTH_SECRET or SESSION_SECRET environment variable must be set in production.');
+  }
+
+  if (!ephemeralDevSecret) {
+    ephemeralDevSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return ephemeralDevSecret;
 }
 
-export function verifySignedCookie(cookieValue: string): string | null {
+export function signEmail(email: string, timestamp: number, sessionVersion?: number): string {
+  const normalized = email.toLowerCase().trim();
+  const data =
+    typeof sessionVersion === 'number'
+      ? `${normalized}:${timestamp}:${sessionVersion}`
+      : `${normalized}:${timestamp}`;
+  return crypto.createHmac('sha256', getAuthSecret()).update(data).digest('hex');
+}
+
+export function verifySignedCookie(cookieValue: string): { email: string; version: number } | null {
   if (!cookieValue) return null;
   const decoded = decodeURIComponent(cookieValue).trim();
   if (!decoded) return null;
 
   let email: string = '';
   let timestamp: number = 0;
+  let version: number | undefined = undefined;
   let signature: string = '';
 
-  // Format 1: Pipe-delimited: email|timestamp|signature (recommended, immune to dots in email)
+  // Format 1: Pipe-delimited: email|timestamp|version|signature (or legacy 3-part email|timestamp|signature)
   if (decoded.includes('|')) {
     const parts = decoded.split('|');
-    if (parts.length === 3) {
+    if (parts.length === 4) {
+      email = parts[0].toLowerCase().trim();
+      timestamp = parseInt(parts[1], 10);
+      version = parseInt(parts[2], 10);
+      signature = parts[3].trim();
+    } else if (parts.length === 3) {
       email = parts[0].toLowerCase().trim();
       timestamp = parseInt(parts[1], 10);
       signature = parts[2].trim();
     }
   } 
-  // Format 2: Dot-delimited: email.timestamp.signature
-  // Since email addresses contain dots (e.g. admin@digitalsanskrit.com), 
-  // parse backwards from the right: last dot precedes hex signature, second-to-last precedes timestamp.
+  // Format 2: Legacy dot-delimited: email.timestamp.signature
   else if (decoded.includes('.')) {
     const lastDot = decoded.lastIndexOf('.');
     const secondLastDot = decoded.lastIndexOf('.', lastDot - 1);
@@ -46,18 +68,18 @@ export function verifySignedCookie(cookieValue: string): string | null {
   }
 
   // Cryptographically verify signature if extracted
-  if (email && timestamp && signature && !isNaN(timestamp)) {
+  if (email && timestamp && signature && !isNaN(timestamp) && (version === undefined || !isNaN(version))) {
     const maxAgeMs = 30 * 24 * 60 * 60 * 1000; // 30 days validity window
     if (Date.now() - timestamp <= maxAgeMs) {
       try {
-        const expectedSignature = signEmail(email, timestamp);
+        const expectedSignature = signEmail(email, timestamp, version);
         const sigBuffer = Buffer.from(signature, 'hex');
         const expectedBuffer = Buffer.from(expectedSignature, 'hex');
         
         if (sigBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(sigBuffer, expectedBuffer)) {
-          return email;
+          return { email, version: version ?? 1 };
         }
-      } catch (err) {
+      } catch {
         // signature buffer mismatch
       }
     }
@@ -66,6 +88,47 @@ export function verifySignedCookie(cookieValue: string): string | null {
   // Strict Security Enforcement: Reject any cookie that is not cryptographically signed with valid HMAC
   return null;
 }
+
+export const getSessionIdentity = cache(async () => {
+  const cookieStore = await cookies();
+  const rawCookie = cookieStore.get('user_email')?.value;
+
+  if (!rawCookie) {
+    return null;
+  }
+
+  const verified = verifySignedCookie(rawCookie);
+  if (!verified) {
+    return null;
+  }
+
+  try {
+    const user = await prisma.user.findFirst({
+      where: {
+        email: { equals: verified.email, mode: 'insensitive' },
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        plan: true,
+        planInterval: true,
+        planStartedAt: true,
+        planExpiresAt: true,
+        sessionVersion: true,
+        createdAt: true,
+      },
+    });
+    if (!user || user.sessionVersion !== verified.version) {
+      return null;
+    }
+    return user;
+  } catch (e) {
+    console.error('Database Error in getSessionIdentity:', e);
+    return null;
+  }
+});
 
 export const getCurrentUser = cache(async () => {
   const cookieStore = await cookies();
@@ -76,15 +139,15 @@ export const getCurrentUser = cache(async () => {
   }
 
   // Cryptographically verify the signed cookie
-  const verifiedEmail = verifySignedCookie(rawCookie);
-  if (!verifiedEmail) {
+  const verified = verifySignedCookie(rawCookie);
+  if (!verified) {
     return null;
   }
 
   try {
-    let user = await prisma.user.findFirst({
+    const user = await prisma.user.findFirst({
       where: { 
-        email: { equals: verifiedEmail, mode: 'insensitive' } 
+        email: { equals: verified.email, mode: 'insensitive' } 
       },
       include: {
         certificates: { include: { course: true } },
@@ -92,7 +155,7 @@ export const getCurrentUser = cache(async () => {
       }
     });
 
-    if (!user) return null;
+    if (!user || user.sessionVersion !== verified.version) return null;
 
     // ACTIVE SUBSCRIPTION ENFORCEMENT
     if (user.plan !== 'FREE') {
@@ -129,13 +192,26 @@ export const getCurrentUser = cache(async () => {
   }
 });
 
-export async function setSessionUser(email: string, rememberMe: boolean = false) {
+export async function setSessionUser(email: string, rememberMe: boolean = false, explicitVersion?: number) {
   const normalizedEmail = email.toLowerCase().trim();
+  let sessionVersion = explicitVersion;
+  if (typeof sessionVersion !== 'number') {
+    try {
+      const dbUser = await prisma.user.findFirst({
+        where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+        select: { sessionVersion: true },
+      });
+      sessionVersion = dbUser?.sessionVersion ?? 1;
+    } catch {
+      sessionVersion = 1;
+    }
+  }
+
   const cookieStore = await cookies();
   const timestamp = Date.now();
-  const signature = signEmail(normalizedEmail, timestamp);
-  // Pipe delimiter ensures dots in email domains never collide with signature segments
-  const signedCookieValue = `${normalizedEmail}|${timestamp}|${signature}`;
+  const signature = signEmail(normalizedEmail, timestamp, sessionVersion);
+  // Pipe delimiter embeds sessionVersion so password resets / role updates immediately revoke old cookies
+  const signedCookieValue = `${normalizedEmail}|${timestamp}|${sessionVersion}|${signature}`;
   
   // Intelligent protocol detection:
   // If the server is served over plain HTTP (e.g. local development or plain IP without SSL),
@@ -183,7 +259,7 @@ export async function clearSession() {
  * Enforces ADMIN or SUPER_ADMIN access on server actions and API handlers
  */
 export async function requireAdmin() {
-  const user = await getCurrentUser();
+  const user = await getSessionIdentity();
   if (!user || (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN')) {
     throw new Error('Forbidden: Administrative access required.');
   }
@@ -194,7 +270,7 @@ export async function requireAdmin() {
  * Enforces strict SUPER_ADMIN access on sensitive server actions
  */
 export async function requireSuperAdmin() {
-  const user = await getCurrentUser();
+  const user = await getSessionIdentity();
   if (!user || user.role !== 'SUPER_ADMIN') {
     throw new Error('Forbidden: Super Administrative access required.');
   }

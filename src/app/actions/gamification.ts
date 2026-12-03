@@ -134,13 +134,30 @@ export async function recordDailyMaterialAccess(materialId?: string, materialTyp
       newStreak = (userRecord.streakDays ?? 0) + 1;
     }
 
-    // Atomically award 1 XP and update streak
+    // Fetch configurable daily study & 7-day milestone coin rewards
+    let dailyStudyCoins = 0;
+    let streak7BonusCoins = 0;
+    try {
+      const coinSettings = await prisma.systemSetting.findMany({
+        where: { key: { in: ['COINS_DAILY_STUDY_REWARD', 'COINS_7DAY_STREAK_REWARD'] } },
+      });
+      for (const s of coinSettings) {
+        if (s.key === 'COINS_DAILY_STUDY_REWARD') dailyStudyCoins = Math.max(0, parseInt(s.value, 10) || 0);
+        if (s.key === 'COINS_7DAY_STREAK_REWARD') streak7BonusCoins = Math.max(0, parseInt(s.value, 10) || 0);
+      }
+    } catch {}
+
+    const streakMilestoneBonus = newStreak > 0 && newStreak % 7 === 0 ? streak7BonusCoins : 0;
+    const totalDailyCoins = dailyStudyCoins + streakMilestoneBonus;
+
+    // Atomically award 1 XP, optional daily/streak coins, and update streak
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
       data: {
         xpPoints: { increment: 1 },
         streakDays: newStreak,
-        lastActiveDate: now
+        lastActiveDate: now,
+        ...(totalDailyCoins > 0 ? { coins: { increment: totalDailyCoins } } : {}),
       }
     });
 
@@ -152,6 +169,7 @@ export async function recordDailyMaterialAccess(materialId?: string, materialTyp
         sourceId: materialId || 'MATERIAL_STUDY',
         metadata: JSON.stringify({
           amount: 1,
+          coinsAwarded: totalDailyCoins,
           materialId,
           materialType: materialType || 'LESSON',
           date: todayStr,
@@ -165,9 +183,10 @@ export async function recordDailyMaterialAccess(materialId?: string, materialTyp
       success: true,
       alreadyClaimedToday: false,
       awardedXp: 1,
+      awardedCoins: totalDailyCoins,
       xpPoints: updatedUser.xpPoints,
       streakDays: updatedUser.streakDays,
-      message: `🎉 +1 Scholar XP Earned! Day ${newStreak} streak active.`
+      message: `🎉 +1 Scholar XP${totalDailyCoins > 0 ? ` & +${totalDailyCoins} Coins` : ''} Earned! Day ${newStreak} streak active.`
     };
   } catch (err: any) {
     console.error("Error recording daily material access:", err);

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
@@ -34,20 +35,44 @@ import { buildBreadcrumbSchema, buildCourseSchema, serializeJsonLd, stripHtml } 
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
 export const dynamic = 'force-dynamic';
 
+const getCourseWithDetails = cache(async (rawCourseId: string) => {
+  const include = {
+    episodes: { orderBy: { order: 'asc' as const } },
+    reviews: {
+      where: { approved: true },
+      include: {
+        user: {
+          select: {
+            name: true,
+            avatarUrl: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' as const },
+    },
+  };
+
+  let course = await prisma.course.findUnique({ where: { id: rawCourseId }, include });
+  if (!course && rawCourseId.includes('%')) {
+    try {
+      course = await prisma.course.findUnique({
+        where: { id: decodeURIComponent(rawCourseId) },
+        include,
+      });
+    } catch {
+      // ignore malformed URI sequence
+    }
+  }
+  return course;
+});
+
 export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const params = await props.params;
   const courseId = params.id;
-  
+
   let course = null;
   try {
-    course = await prisma.course.findUnique({
-      where: { id: courseId }
-    });
-    if (!course && courseId.includes('%')) {
-      course = await prisma.course.findUnique({
-        where: { id: decodeURIComponent(courseId) }
-      });
-    }
+    course = await getCourseWithDetails(courseId);
   } catch (e) {}
 
   if (!course) {
@@ -116,63 +141,31 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     recordDailyMaterialAccess(courseId, 'COURSE_VIEW').catch(() => {});
   }
 
-  // Check custom engagement telemetry & Fetch REAL course
-  const [initialCourse, isBookmarked, isLiked, likesCount, scriptSwitcherSetting, aiPronunciationSetting] = await Promise.all([
-    prisma.course.findUnique({
-      where: { id: courseId },
-      include: { 
-        episodes: { orderBy: { order: 'asc' } },
-        reviews: { 
-          where: { approved: true }, 
-          include: { 
-            user: { 
-              select: { 
-                name: true, 
-                avatarUrl: true 
-              } 
-            } 
-          }, 
-          orderBy: { createdAt: 'desc' } 
-        }
-      }
-    }),
+  // Check custom engagement telemetry & Fetch REAL course (deduped with generateMetadata via cache)
+  const [course, isBookmarked, isLiked, likesCount, featureSettings] = await Promise.all([
+    getCourseWithDetails(courseId),
     getWatchlistStatus(courseId),
     getCourseLikeStatus(courseId),
     getCourseLikesCount(courseId),
-    prisma.systemSetting.findUnique({ where: { key: 'FEATURE_SCRIPT_SWITCHER' } }),
-    prisma.systemSetting.findUnique({ where: { key: 'FEATURE_AI_PRONUNCIATION' } }), prisma.systemSetting.findUnique({ where: { key: 'FEATURE_GAMIFICATION_STREAKS' } })
+    prisma.systemSetting.findMany({
+      where: {
+        key: {
+          in: [
+            'FEATURE_SCRIPT_SWITCHER',
+            'FEATURE_AI_PRONUNCIATION',
+            'FEATURE_GAMIFICATION_STREAKS',
+          ],
+        },
+      },
+    }),
   ]);
 
-  const isScriptSwitcherEnabled = scriptSwitcherSetting ? scriptSwitcherSetting.value === 'true' : false;
-  const isAiPronunciationEnabled = aiPronunciationSetting ? aiPronunciationSetting.value === 'true' : false;
-  const streaksSetting = arguments ? undefined : undefined;
-  const isStreaksEnabled = true;
-
-  let course = initialCourse;
-
-  // Adaptive Encoding Fallback Gate
-  if (!course && courseId.includes('%')) {
-    try {
-      course = await prisma.course.findUnique({
-        where: { id: decodeURIComponent(courseId) },
-        include: { 
-          episodes: { orderBy: { order: 'asc' } },
-          reviews: { 
-          where: { approved: true }, 
-          include: { 
-            user: { 
-              select: { 
-                name: true, 
-                avatarUrl: true 
-              } 
-            } 
-          }, 
-          orderBy: { createdAt: 'desc' } 
-        }
-        }
-      });
-    } catch (e) {}
-  }
+  const featureMap = new Map(featureSettings.map((s) => [s.key, s.value]));
+  const isScriptSwitcherEnabled = featureMap.get('FEATURE_SCRIPT_SWITCHER') === 'true';
+  const isAiPronunciationEnabled = featureMap.get('FEATURE_AI_PRONUNCIATION') === 'true';
+  const isStreaksEnabled = featureMap.has('FEATURE_GAMIFICATION_STREAKS')
+    ? featureMap.get('FEATURE_GAMIFICATION_STREAKS') === 'true'
+    : true;
 
   // Graceful fallback mock in case db lookup fails/empty
   if (!course) {
