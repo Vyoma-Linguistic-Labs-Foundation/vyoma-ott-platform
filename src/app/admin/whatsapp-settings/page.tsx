@@ -274,8 +274,10 @@ export default function WhatsAppSettingsPage() {
                     <td style={{ padding: '8px', whiteSpace: 'nowrap' }}>{new Date(m.createdAt).toLocaleString('en-IN')}</td>
                     <td style={{ padding: '8px' }}>{m.kind?.replace(/_/g, ' ').toLowerCase()}</td>
                     <td style={{ padding: '8px' }}>{m.to || '-'}</td>
-                    <td style={{ padding: '8px', color: m.status === 'SENT' ? '#2ed573' : '#ff4757' }}>
-                      {m.status === 'SENT' ? 'Sent' : `Failed${m.error ? `: ${m.error}` : ''}`}
+                    <td style={{ padding: '8px', color: m.status === 'SENT' ? '#2ed573' : m.status === 'SKIPPED' ? '#ffa502' : '#ff4757' }}>
+                      {m.status === 'SENT'
+                        ? 'Sent'
+                        : `${m.status === 'SKIPPED' ? 'Skipped' : 'Failed'}${m.error ? `: ${m.error}` : ''}`}
                     </td>
                   </tr>
                 ))}
