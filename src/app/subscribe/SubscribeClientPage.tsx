@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { createRazorpaySubscription, createRazorpayOrder } from '@/app/actions/razorpay';
+import { createRazorpaySubscription } from '@/app/actions/razorpay';
 import { activateSubscription } from '@/app/actions/plans';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
 import AiSalesBot from '@/app/components/AiSalesBot';
@@ -155,39 +155,31 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
     
     const amountToCharge = parseFloat(calc.effectiveDue.toString()) > 0 ? parseFloat(calc.effectiveDue.toString()) : 1;
 
-    let res: any;
-    if (calc.isUpgrade) {
-      // 🚀 ONE-TIME UPGRADE PAYMENT ORDER (Customer pays only the difference/prorated amount)
-      res = await createRazorpayOrder({
-        amount: amountToCharge,
-        currency: region === 'INDIA' ? 'INR' : 'USD',
-        planName: targetPlan.name,
-        interval: targetPlan.interval,
-        upgradeMode: pricingMode,
-      });
-    } else {
-      // NEW RECURRING SUBSCRIPTION MANDATE
-      const getTotalCount = (inv: string) => {
-        switch (inv.toUpperCase()) {
-          case 'YEARLY': return 10; // 10 years
-          case 'QUARTERLY': return 40; // 10 years
-          case 'MONTHLY': return 120; // 10 years
-          case 'WEEKLY': return 520; // 10 years
-          case 'DAILY': return 3650; // 10 years
-          default: return 120;
-        }
-      };
+    const getTotalCount = (inv: string) => {
+      switch (inv.toUpperCase()) {
+        case 'YEARLY': return 10; // 10 years
+        case 'QUARTERLY': return 40; // 10 years
+        case 'MONTHLY': return 120; // 10 years
+        case 'WEEKLY': return 520; // 10 years
+        case 'DAILY': return 3650; // 10 years
+        default: return 120;
+      }
+    };
 
-      res = await createRazorpaySubscription({
-        name: `Vyoma ${targetPlan.name} Plan`,
-        description: `Auto-renewing ${targetPlan.interval} mandate`,
-        amount: amountToCharge,
-        currency: region === 'INDIA' ? 'INR' : 'USD',
-        interval: targetPlan.interval.toLowerCase(),
-        totalCount: getTotalCount(targetPlan.interval),
-        planName: targetPlan.name
-      });
-    }
+    // ALL plan signups AND mid-cycle prorated upgrades use recurring Razorpay AutoPay subscriptions
+    // (upgrades charge only the prorated difference today via add-on and auto-renew full price next cycle)
+    const res = await createRazorpaySubscription({
+      name: `Vyoma ${targetPlan.name} Plan`,
+      description: calc.isUpgrade
+        ? `Prorated upgrade from ${currentTier} (${targetPlan.interval} auto-renewal)`
+        : `Auto-renewing ${targetPlan.interval} mandate`,
+      amount: amountToCharge,
+      currency: region === 'INDIA' ? 'INR' : 'USD',
+      interval: targetPlan.interval.toLowerCase(),
+      totalCount: getTotalCount(targetPlan.interval),
+      planName: targetPlan.name,
+      upgradeMode: pricingMode,
+    });
     
     if (res && !res.success && res.error) {
       alert(res.error);
@@ -1190,10 +1182,12 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                  }}>
                     <div>
                        <div style={{ fontSize: '0.8rem', color: '#8f98a9', fontWeight: 600 }}>
-                         {calc.isUpgrade ? 'Net Upgrade Charge Due' : 'Net Charge Due'}
+                         {calc.isUpgrade ? 'Due Today (Prorated Mandate Setup)' : 'Net Charge Due'}
                        </div>
                        <div style={{ fontSize: '0.7rem', color: '#6b7280' }}>
-                         {calc.isUpgrade ? 'One-time upgrade payment' : 'Immediate first cycle'}
+                         {calc.isUpgrade
+                           ? `Auto-renews at ${currency}${getP(targetPlan)}/${targetPlan.interval.toLowerCase()} next cycle`
+                           : 'Immediate first cycle'}
                        </div>
                     </div>
                     <div style={{ fontSize: '2.2rem', fontWeight: 600, color: '#fff', letterSpacing: '-1px' }}>
@@ -1205,11 +1199,12 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               {subData && subData.success ? (
                  <div style={{ marginTop: '25px' }}>
                    <RazorpayCheckoutButton 
-                     amount={typeof subData.verifiedMajorAmount === 'number' ? subData.verifiedMajorAmount : (parseFloat(calc.effectiveDue.toString()) > 0 ? parseFloat(calc.effectiveDue.toString()) : 1)}
+                     amount={typeof subData.amount === 'number' ? subData.amount : (parseFloat(calc.effectiveDue.toString()) > 0 ? parseFloat(calc.effectiveDue.toString()) : 1)}
                      currency={region === 'INDIA' ? 'INR' : 'USD'}
-                     name={`Vyoma ${targetPlan.name} ${calc.isUpgrade ? 'Upgrade' : 'Plan'}`}
-                     description={calc.isUpgrade ? `Tier upgrade adjustment from ${currentTier} to ${targetPlan.name}` : `Auto-renewing ${targetPlan.interval} mandate`}
-                     orderId={subData.orderId}
+                     name={`Vyoma ${targetPlan.name} ${calc.isUpgrade ? 'Upgrade Mandate' : 'Plan'}`}
+                     description={calc.isUpgrade
+                       ? `Pay ${currency}${calc.effectiveDue} today • Auto-renews ${currency}${getP(targetPlan)}/${targetPlan.interval.toLowerCase()}`
+                       : `Auto-renewing ${targetPlan.interval} mandate`}
                      subscriptionId={subData.subscriptionId}
                      publicKey={subData.publicKey as string}
                      prefill={{
@@ -1220,16 +1215,16 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                      onSuccess={handleSuccess}
                      onError={(err: any) => console.error("Payment failed", err)}
                      buttonText={calc.isUpgrade 
-                       ? `💳 PAY ${currency}${calc.effectiveDue} & UPGRADE NOW` 
+                       ? `💳 PAY ${currency}${calc.effectiveDue} & ACTIVATE AUTO-MANDATE` 
                        : `CONFIRM MANDATE & ACTIVATE (${currency}${calc.effectiveDue})`}
                    />
                  </div>
               ) : (
                  <button onClick={handleAuthorize} disabled={isInitializing} style={{ width: '100%', marginTop: '25px', padding: '16px', background: isInitializing ? '#374151' : 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 600, fontSize: '1.05rem', cursor: isInitializing ? 'wait' : 'pointer', boxShadow: '0 8px 25px rgba(242,100,34,0.2)', transition: 'all 0.3s' }}>
                    {isInitializing 
-                     ? 'INITIATING SECURE SESSION...' 
+                     ? 'INITIATING AUTO-MANDATE...' 
                      : calc.isUpgrade 
-                       ? `PROCEED TO PAY DIFFERENCE (${currency}${calc.effectiveDue})` 
+                       ? `AUTHORIZE UPGRADE MANDATE (${currency}${calc.effectiveDue} TODAY)` 
                        : `AUTHORIZE DIRECT DEBIT (${currency}${calc.effectiveDue})`}
                  </button>
               )}

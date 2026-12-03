@@ -140,6 +140,7 @@ export async function createRazorpaySubscription(params: {
   interval: string;
   totalCount: number;
   planName?: string;
+  upgradeMode?: UpgradePricingMode;
 }) {
   try {
     const user = await getCurrentUser();
@@ -156,27 +157,51 @@ export async function createRazorpaySubscription(params: {
       else if (upper.includes('GOLD')) detectedPlanName = 'GOLD';
     }
 
-    let verifiedAmount = params.amount;
     const normalizedInterval = params.interval.toUpperCase();
+    const normalizedCurrency = (params.currency.toUpperCase() === 'USD' ? 'USD' : 'INR') as 'INR' | 'USD';
 
-    if (detectedPlanName) {
-      const dbPlan = await prisma.plan.findFirst({
-        where: {
-          name: detectedPlanName,
-          interval: normalizedInterval
-        }
-      });
-      if (dbPlan) {
-        verifiedAmount = params.currency === 'USD' ? dbPlan.priceUSD : dbPlan.priceINR;
-      }
-    }
+    const [allPlans, dbUser] = await Promise.all([
+      prisma.plan.findMany().catch(() => []),
+      user ? prisma.user.findUnique({ where: { id: user.id } }).catch(() => null) : Promise.resolve(null),
+    ]);
 
-    if (verifiedAmount <= 0) {
+    const dbPlan = detectedPlanName
+      ? allPlans.find(
+          (p) => p.name.toUpperCase() === detectedPlanName!.toUpperCase() && p.interval.toUpperCase() === normalizedInterval
+        ) || null
+      : null;
+
+    const proration = detectedPlanName
+      ? computePlanProration({
+          user: dbUser || user,
+          targetPlanName: detectedPlanName,
+          targetInterval: normalizedInterval,
+          plans: allPlans,
+          currency: normalizedCurrency,
+          pricingMode: params.upgradeMode || 'PRORATED',
+          targetPlanRecord: dbPlan,
+        })
+      : null;
+
+    // Recurring plan amount is ALWAYS the target plan's full cycle price (e.g. ₹490/yr)
+    // so next year's automatic renewal charges the standard rate.
+    const recurringAmount = proration
+      ? proration.newPrice
+      : dbPlan
+        ? (normalizedCurrency === 'USD' ? dbPlan.priceUSD : dbPlan.priceINR)
+        : params.amount;
+
+    if (recurringAmount <= 0) {
       throw new Error("Invalid subscription pricing configuration.");
     }
 
+    const isUpgrade = Boolean(proration?.isUpgrade);
+    const upfrontAmount = isUpgrade && proration ? proration.effectiveDue : recurringAmount;
+
     const publicKey = await getRazorpayPublicKey();
-    const amountInSubunits = Math.round(verifiedAmount * 100);
+    const recurringSubunits = Math.round(recurringAmount * 100);
+    const upfrontSubunits = Math.round(upfrontAmount * 100);
+
     let period = params.interval.toLowerCase();
     let rzpInterval = 1;
 
@@ -191,37 +216,82 @@ export async function createRazorpaySubscription(params: {
     try {
       const client = await getRazorpayClient();
       
-      // 1. Create native plan
+      // 1. Create native recurring plan at the full cycle rate (₹490/yr, ₹49/mo, etc.)
       const plan = await client.plans.create({
         period: period as "daily" | "weekly" | "monthly" | "yearly",
         interval: rzpInterval,
         item: {
           name: params.name,
           description: params.description,
-          amount: amountInSubunits,
-          currency: params.currency
+          amount: recurringSubunits,
+          currency: normalizedCurrency
         }
       });
 
-      // 2. Create subscription tied to this plan
-      const subscription = await client.subscriptions.create({
+      // 2. Build subscription mandate payload
+      const subscriptionPayload: any = {
         plan_id: plan.id,
         customer_notify: 1,
-        total_count: params.totalCount
-      });
+        total_count: params.totalCount,
+        notes: {
+          source: isUpgrade ? 'Vyoma Prorated Upgrade Mandate' : 'Vyoma Recurring Subscription',
+          planName: detectedPlanName || params.name,
+          interval: normalizedInterval,
+          isUpgrade: isUpgrade ? 'true' : 'false',
+          ...(isUpgrade && proration ? {
+            upgradeMode: params.upgradeMode || 'PRORATED',
+            upfrontDue: String(upfrontAmount),
+            recurringAmount: String(recurringAmount),
+          } : {})
+        }
+      };
+
+      let scheduledStartAtIso: string | undefined;
+
+      if (isUpgrade && proration) {
+        const nowMs = Date.now();
+        let startAtMs: number;
+        if (proration.keepsCurrentExpiry && (dbUser?.planExpiresAt || user?.planExpiresAt)) {
+          const existingExp = new Date((dbUser?.planExpiresAt || user?.planExpiresAt) as Date | string).getTime();
+          startAtMs = Math.max(nowMs + 3600 * 1000, existingExp);
+        } else {
+          // New full-cycle upfront (e.g. Monthly -> Yearly) starts recurring charge after targetDays
+          startAtMs = nowMs + proration.targetDays * 24 * 60 * 60 * 1000;
+        }
+        const startAtSec = Math.floor(startAtMs / 1000);
+        scheduledStartAtIso = new Date(startAtSec * 1000).toISOString();
+
+        // Charge ONLY the prorated difference today as an upfront add-on; next cycle auto-renews at recurringAmount
+        subscriptionPayload.start_at = startAtSec;
+        subscriptionPayload.addons = [
+          {
+            item: {
+              name: `Prorated ${proration.currentPlan} to ${detectedPlanName} Upgrade`,
+              amount: upfrontSubunits,
+              currency: normalizedCurrency
+            }
+          }
+        ];
+      }
+
+      // 3. Create subscription tied to this plan (and deferred start_at + upfront addon if upgrade)
+      const subscription = await client.subscriptions.create(subscriptionPayload);
 
       return {
         success: true,
         subscriptionId: subscription.id,
         publicKey: publicKey,
-        amount: verifiedAmount,
-        currency: params.currency,
+        amount: upfrontAmount,
+        recurringAmount: recurringAmount,
+        startAt: scheduledStartAtIso,
+        isUpgrade,
+        currency: normalizedCurrency,
         isSandboxFallback: false
       };
 
     } catch (sdkError: any) {
       console.error("⚠️ Razorpay SDK Refused Subscription - Payment Gateway Error:", sdkError.message);
-      throw new Error("Payment Gateway Configuration Error: Live keys are missing or invalid. Subscription refused.");
+      throw new Error(`Payment Gateway Configuration Error: ${sdkError.message || 'Live keys are missing or invalid. Subscription refused.'}`);
     }
 
   } catch (globalError: any) {

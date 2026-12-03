@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Crown, CheckCircle2, Sparkles, AlertTriangle, X, CreditCard, RefreshCw, Globe, MapPin, ArrowLeft, Key } from 'lucide-react';
-import { createRazorpaySubscription, createRazorpayOrder } from '@/app/actions/razorpay';
+import { createRazorpaySubscription } from '@/app/actions/razorpay';
 import { activateSubscription, getActivePlans } from '@/app/actions/plans';
 import { redeemVoucherCode } from '@/app/actions/gift';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
@@ -165,30 +165,23 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
     const totalCount = interval === 'MONTHLY' ? 120 : 10;
 
     try {
-      let res: any;
-      if (proration.isUpgrade) {
-        // Prorated upgrade uses a one-time order for the exact remaining/flat difference
-        res = await createRazorpayOrder({
-          amount,
-          currency,
-          planName,
-          interval,
-          upgradeMode: selectedMode,
-        });
-      } else {
-        res = await createRazorpaySubscription({
-          name: `Vyoma ${planName} Tier`,
-          description: `Auto-renewing ${interval} mandate`,
-          amount: amount,
-          currency: currency,
-          interval: interval.toLowerCase(),
-          totalCount: totalCount,
-          planName: planName
-        });
-      }
+      // ALL plans AND prorated upgrades create a true recurring Razorpay AutoPay subscription (`sub_...`).
+      // For upgrades, `addons` charges only the prorated difference today and `start_at` schedules next cycle renewal.
+      const res = await createRazorpaySubscription({
+        name: `Vyoma ${planName} Tier`,
+        description: proration.isUpgrade
+          ? `Prorated upgrade from ${proration.currentPlan} (${interval} auto-renewal)`
+          : `Auto-renewing ${interval} mandate`,
+        amount: amount,
+        currency: currency,
+        interval: interval.toLowerCase(),
+        totalCount: totalCount,
+        planName: planName,
+        upgradeMode: selectedMode,
+      });
 
       if (res.success) {
-        const verifiedAmount = typeof res.verifiedMajorAmount === 'number' ? res.verifiedMajorAmount : amount;
+        const verifiedAmount = typeof res.amount === 'number' ? res.amount : amount;
         setCheckoutData({
           planName,
           interval,
@@ -644,9 +637,16 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                   <span>Target Plan ({checkoutData.planName} {checkoutData.interval}):</span>
                   <span>{checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.newPrice}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#46d369', fontWeight: 700 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#46d369', fontWeight: 700, marginBottom: '4px' }}>
                   <span>Unused Credit Refunded:</span>
                   <span>− {checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.unusedCredit}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', fontSize: '0.76rem', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '6px', marginTop: '6px' }}>
+                  <span>Auto-Renewal Mandate Next Cycle:</span>
+                  <span style={{ color: '#fff', fontWeight: 700 }}>
+                    {checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.newPrice} / {checkoutData.interval.toLowerCase()}
+                    {checkoutData.subData?.startAt ? ` starting ${formatExpiryDate(checkoutData.subData.startAt)}` : ''}
+                  </span>
                 </div>
               </div>
             )}
@@ -654,12 +654,11 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
             <RazorpayCheckoutButton
               amount={checkoutData.amount}
               currency={checkoutData.currency}
-              name={`Vyoma ${checkoutData.planName} ${checkoutData.isUpgrade ? 'Upgrade' : 'Tier'}`}
+              name={`Vyoma ${checkoutData.planName} ${checkoutData.isUpgrade ? 'Upgrade Mandate' : 'Tier'}`}
               description={checkoutData.isUpgrade
-                ? `Prorated upgrade from ${checkoutData.proration.currentPlan} to ${checkoutData.planName}`
+                ? `Pay ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} today • Auto-renews ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.proration.newPrice}/${checkoutData.interval.toLowerCase()}`
                 : `Auto-renewing ${checkoutData.interval} mandate`}
-              orderId={checkoutData.isUpgrade ? checkoutData.subData.orderId : undefined}
-              subscriptionId={!checkoutData.isUpgrade ? checkoutData.subData.subscriptionId : undefined}
+              subscriptionId={checkoutData.subData.subscriptionId}
               publicKey={checkoutData.subData.publicKey}
               prefill={{
                 name: user?.name || '',
@@ -668,7 +667,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
               onSuccess={handleSuccess}
               onError={(err: any) => console.error("Payment failed", err)}
               buttonText={checkoutData.isUpgrade
-                ? `💳 PAY ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} & UPGRADE NOW`
+                ? `💳 PAY ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} & ACTIVATE AUTO-MANDATE`
                 : `CONFIRM MANDATE & SUBSCRIBE (${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount})`}
             />
           </div>

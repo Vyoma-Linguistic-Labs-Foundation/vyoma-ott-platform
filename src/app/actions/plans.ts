@@ -137,17 +137,6 @@ export async function activateSubscription(
     const oldPlan = user.plan || 'FREE';
     const oldSubscriptionId = user.razorpaySubscriptionId;
 
-    // Only attempt mandate cancellation if the prior ID starts with 'sub_' (valid Razorpay subscription mandate)
-    if (oldSubscriptionId && oldSubscriptionId.startsWith('sub_') && oldSubscriptionId !== razorpaySubscriptionId) {
-      try {
-        const client = await getRazorpayClient();
-        await client.subscriptions.cancel(oldSubscriptionId);
-        console.log(`[Mandate Transition] Successfully cancelled prior mandate ${oldSubscriptionId} for user ${userId}`);
-      } catch (err: any) {
-        console.warn(`[Mandate Transition] Note: Prior mandate ${oldSubscriptionId} cancellation logged:`, err.message);
-      }
-    }
-
     const allPlans = await prisma.plan.findMany().catch(() => []);
     const isIndia = (user.country || 'IN').toUpperCase() === 'IN';
     const currency = isIndia ? 'INR' : 'USD';
@@ -167,19 +156,19 @@ export async function activateSubscription(
 
     const daysToAdd = interval.toUpperCase() === 'YEARLY' ? 365 : 30;
     const now = new Date();
-    const isOrderUpgrade = !razorpaySubscriptionId.startsWith('sub_') && proration.isUpgrade;
+    const isUpgradeTransition = proration.isUpgrade;
 
     let newExpiry: Date;
     let newStartedAt: Date;
 
-    if (isOrderUpgrade && proration.keepsCurrentExpiry && user.planExpiresAt && new Date(user.planExpiresAt).getTime() > now.getTime()) {
+    if (isUpgradeTransition && proration.keepsCurrentExpiry && user.planExpiresAt && new Date(user.planExpiresAt).getTime() > now.getTime()) {
       // Same-interval mid-cycle upgrade (e.g. Gold Yearly -> Platinum Yearly):
-      // Keep the remaining days of the existing cycle rather than adding +365 days free.
+      // Keep the remaining days of the existing cycle; the new recurring sub_... starts automatically at planExpiresAt.
       newExpiry = new Date(user.planExpiresAt);
       newStartedAt = user.planStartedAt ? new Date(user.planStartedAt) : now;
-    } else if (isOrderUpgrade) {
+    } else if (isUpgradeTransition) {
       // Longer-interval upgrade (e.g. Monthly -> Yearly with unused credit deducted):
-      // Start a fresh full cycle from today.
+      // Start a fresh full cycle from today; new recurring sub_... starts in +365 days.
       newExpiry = new Date(now.getTime() + daysToAdd * 24 * 60 * 60 * 1000);
       newStartedAt = now;
     } else {
@@ -192,6 +181,7 @@ export async function activateSubscription(
       newStartedAt = oldPlan !== 'FREE' && user.planStartedAt ? new Date(user.planStartedAt) : now;
     }
 
+    // Persist new plan + new mandate ID BEFORE cancelling old mandate so incoming cancel webhooks cannot touch new plan
     await prisma.user.update({
       where: { id: userId },
       data: { 
@@ -204,12 +194,23 @@ export async function activateSubscription(
       }
     });
 
+    // Deactivate prior Razorpay recurring mandate AFTER saving new mandate ID
+    if (oldSubscriptionId && oldSubscriptionId.startsWith('sub_') && oldSubscriptionId !== razorpaySubscriptionId) {
+      try {
+        const client = await getRazorpayClient();
+        await client.subscriptions.cancel(oldSubscriptionId);
+        console.log(`[Mandate Transition] Successfully cancelled prior mandate ${oldSubscriptionId} for user ${userId}`);
+      } catch (err: any) {
+        console.warn(`[Mandate Transition] Note: Prior mandate ${oldSubscriptionId} cancellation logged:`, err.message);
+      }
+    }
+
     // Calculate dynamic verified charge amount for telemetry & receipt email
     const defaultPrice = newPlan.toUpperCase() === 'PLATINUM' 
       ? (interval.toUpperCase() === 'YEARLY' ? 490 : 49) 
       : (interval.toUpperCase() === 'YEARLY' ? 390 : 39);
     const fullAmount = isIndia ? (planRecord?.priceINR || defaultPrice) : (planRecord?.priceUSD || 50);
-    const amount = isOrderUpgrade
+    const amount = isUpgradeTransition
       ? (typeof options?.paidAmount === 'number' && options.paidAmount > 0 ? options.paidAmount : proration.effectiveDue)
       : fullAmount;
 
@@ -225,8 +226,8 @@ export async function activateSubscription(
           interval: interval,
           subscriptionId: razorpaySubscriptionId,
           amount: amount,
-          prorated: isOrderUpgrade,
-          pricingMode: isOrderUpgrade ? (options?.pricingMode || 'PRORATED') : 'FULL',
+          prorated: isUpgradeTransition,
+          pricingMode: isUpgradeTransition ? (options?.pricingMode || 'PRORATED') : 'FULL',
           country: user.country || 'IN',
           email: user.email,
           timestamp: new Date().toISOString()

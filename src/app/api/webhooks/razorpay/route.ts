@@ -74,6 +74,28 @@ export async function POST(req: Request) {
         return NextResponse.json({ success: true, warning: 'User not found' });
       }
 
+      // Guard against double-extending the initial cycle when Razorpay sends subscription.charged
+      // immediately after client activateSubscription() for the exact same newly authorized mandate.
+      const recentActivation = await prisma.telemetryEvent.findFirst({
+        where: {
+          userId: user.id,
+          eventType: 'PLAN_UPGRADE',
+          createdAt: { gte: new Date(Date.now() - 15 * 60 * 1000) },
+          metadata: { contains: razorpaySubscriptionId || '' },
+        },
+      });
+      if (recentActivation) {
+        console.log(`[Razorpay Webhook] Initial cycle already activated for ${razorpaySubscriptionId}; skipping duplicate extension.`);
+        await prisma.telemetryEvent.create({
+          data: {
+            eventType: 'RAZORPAY_WEBHOOK_EVENT',
+            sourceId: eventId,
+            metadata: JSON.stringify({ event: event.event, skippedDuplicateInitial: true, processedAt: new Date().toISOString() })
+          }
+        }).catch(() => {});
+        return NextResponse.json({ success: true, alreadyActivated: true });
+      }
+
       // Calculate extended expiration date for recurring billing
       const interval = user.planInterval || 'MONTHLY';
       const daysToAdd = interval === 'YEARLY' ? 365 : 30;
@@ -94,7 +116,9 @@ export async function POST(req: Request) {
       });
 
       // Dispatch auto-renewal confirmation email to user & admin
-      const chargeAmount = amountCharged ? (typeof amountCharged === 'number' ? amountCharged / 100 : 4900) : (user.plan === 'PLATINUM' ? 8900 : 4900);
+      const paymentEntity = event.payload?.payment?.entity;
+      const rawSubunits = typeof paymentEntity?.amount === 'number' ? paymentEntity.amount : 0;
+      const chargeAmount = rawSubunits > 0 ? rawSubunits / 100 : (user.plan === 'PLATINUM' ? 490 : 390);
       sendPurchaseSuccess(user.email, `${user.plan || 'PREMIUM'} (Auto-Renewed)`, chargeAmount).catch(e => {});
 
       // 💬 WhatsApp order confirmation for the charge. Not awaited: the webhook must finish (and write
