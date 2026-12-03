@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { requireStaff } from '@/lib/auth';
 
 async function getSafeSetting(key: string): Promise<string> {
   try {
@@ -71,6 +72,7 @@ export default async function SubscriptionManagementPage() {
   // Actions
   async function updateKeys(formData: FormData) {
     "use server";
+    await requireStaff('admin');
     const key = formData.get('keyId') as string;
     const secret = formData.get('keySecret') as string;
     const webhookSecret = formData.get('webhookSecret') as string;
@@ -84,6 +86,7 @@ export default async function SubscriptionManagementPage() {
 
   async function updatePlanPrice(formData: FormData) {
     "use server";
+    await requireStaff('billing');
     const planId = formData.get('planId') as string;
     const inr = parseFloat(formData.get('inr') as string);
     const usd = parseFloat(formData.get('usd') as string);
@@ -97,6 +100,7 @@ export default async function SubscriptionManagementPage() {
 
   async function addPlan(formData: FormData) {
     "use server";
+    await requireStaff('billing');
     const name = (formData.get('name') as string || '').toUpperCase();
     const interval = (formData.get('interval') as string || 'MONTHLY').toUpperCase();
     const priceINR = parseFloat(formData.get('priceINR') as string || '0');
@@ -118,6 +122,7 @@ export default async function SubscriptionManagementPage() {
 
   async function deletePlan(formData: FormData) {
     "use server";
+    await requireStaff('billing');
     const planId = formData.get('planId') as string;
     if (!planId) return;
 

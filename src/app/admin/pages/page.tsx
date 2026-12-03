@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { requireStaff } from '@/lib/auth';
 
 export default async function PagesManager() {
   let pages: any[] = [];
@@ -11,6 +12,7 @@ export default async function PagesManager() {
 
   async function createPage(formData: FormData) {
     "use server";
+    await requireStaff('content');
     const title = formData.get('title') as string;
     const slug = (formData.get('slug') as string || title.toLowerCase().replace(/ /g, '-')).replace(/[^a-z0-9\-]/g, '');
     const content = formData.get('content') as string;
@@ -35,6 +37,7 @@ export default async function PagesManager() {
 
   async function deletePage(formData: FormData) {
     "use server";
+    await requireStaff('content');
     const id = formData.get('id') as string;
     try {
       await prisma.customPage.delete({ where: { id } });

@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
+import { requireStaff } from '@/lib/auth';
 
 export default async function GamificationPage() {
   // Fetch current values
@@ -44,6 +45,7 @@ export default async function GamificationPage() {
 
   async function saveGamificationSettings(fd: FormData) {
     "use server";
+    await requireStaff('admin');
     const nameVal = fd.get('nameReward') as string;
     const profileVal = fd.get('profileReward') as string;
     const videoVal = fd.get('videoReward') as string;

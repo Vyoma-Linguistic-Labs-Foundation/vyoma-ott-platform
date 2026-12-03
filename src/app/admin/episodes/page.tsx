@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { requireStaff } from '@/lib/auth';
 
 export default async function AdminEpisodesPage() {
   // 1. Fetch ALL Episodes with Parent Course relations
@@ -18,6 +19,7 @@ export default async function AdminEpisodesPage() {
   // 3. SERVER ACTION: Atomic creation of new episode with relational linking
   async function handleCreateEpisode(fd: FormData) {
     "use server";
+    await requireStaff('content');
     const title = fd.get('title') as string;
     const courseId = fd.get('courseId') as string;
     const videoUrl = fd.get('videoUrl') as string;
@@ -44,6 +46,7 @@ export default async function AdminEpisodesPage() {
   // 4. SERVER ACTION: Atomic deletion logic
   async function handleDeleteEpisode(fd: FormData) {
     "use server";
+    await requireStaff('content');
     const id = fd.get('id') as string;
     if (id) {
       await prisma.episode.delete({ where: { id } });

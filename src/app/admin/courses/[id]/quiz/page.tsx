@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import QuizQuestionInjector from '@/app/components/QuizQuestionInjector';
+import { requireStaff } from '@/lib/auth';
 
 export default async function QuizEditor(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -37,6 +38,7 @@ export default async function QuizEditor(props: { params: Promise<{ id: string }
   // -- SERVER ACTION: Update Quiz Metadata
   async function updateQuizMeta(fd: FormData) {
     "use server";
+    await requireStaff('content');
     if (!quiz) return;
     
     const title = fd.get('title') as string;
@@ -54,6 +56,7 @@ export default async function QuizEditor(props: { params: Promise<{ id: string }
   // -- SERVER ACTION: Injected Advanced Question Action
   async function addAdvancedQuestion(fd: FormData) {
     "use server";
+    await requireStaff('content');
     if (!quiz) return;
 
     const text = fd.get('text') as string;
@@ -73,6 +76,7 @@ export default async function QuizEditor(props: { params: Promise<{ id: string }
 
   async function delQuestion(id: string) {
     "use server";
+    await requireStaff('content');
     await prisma.question.delete({ where: { id } });
     revalidatePath(`/admin/courses/${courseId}/quiz`);
   }

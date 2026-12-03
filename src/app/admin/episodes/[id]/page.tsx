@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { requireStaff } from '@/lib/auth';
 
 export default async function EpisodeEditorPage(props: any) {
   const params = await props.params;
@@ -27,6 +28,7 @@ export default async function EpisodeEditorPage(props: any) {
 
   async function updateEpisode(formData: FormData) {
     "use server";
+    await requireStaff('content');
     const title = formData.get('title') as string;
     const description = formData.get('description') as string;
     const videoUrl = formData.get('videoUrl') as string;

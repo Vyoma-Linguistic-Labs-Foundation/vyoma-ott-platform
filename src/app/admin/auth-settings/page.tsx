@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
+import { requireStaff } from '@/lib/auth';
 
 export default async function AuthSettingsPage() {
   // Load current values
@@ -28,6 +29,7 @@ export default async function AuthSettingsPage() {
 
   async function saveAuthSettings(fd: FormData) {
     "use server";
+    await requireStaff('admin');
     const allowPassVal = fd.get('allowPassword') as string;
     const allowGoogleVal = fd.get('allowGoogle') as string;
     const clientIDVal = (fd.get('googleClientId') as string) || "";

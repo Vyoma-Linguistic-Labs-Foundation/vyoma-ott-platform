@@ -1,7 +1,7 @@
 "use server";
 
 import prisma from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, requireStaff } from '@/lib/auth';
 
 /**
  * Logs a telemetry event to the database.
@@ -33,6 +33,7 @@ export async function logTelemetryEvent(eventType: string, sourceId: string, met
  * Retrieves aggregate telemetry stats for the admin dashboard.
  */
 export async function getTelemetryStats() {
+  await requireStaff('staff');
   try {
     const totalEvents = await prisma.telemetryEvent.count();
     

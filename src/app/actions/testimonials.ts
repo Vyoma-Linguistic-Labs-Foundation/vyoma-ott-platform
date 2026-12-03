@@ -2,7 +2,7 @@
 
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, requireStaff } from '@/lib/auth';
 
 export async function submitTestimonial(formData: FormData) {
   try {
@@ -39,6 +39,7 @@ export async function submitTestimonial(formData: FormData) {
 }
 
 export async function adminCreateTestimonial(formData: FormData) {
+  await requireStaff('content');
   try {
     const name = formData.get('name') as string;
     const role = formData.get('role') as string;
@@ -66,6 +67,7 @@ export async function adminCreateTestimonial(formData: FormData) {
 }
 
 export async function updateTestimonialStatus(id: string, status: string) {
+  await requireStaff('content');
   try {
     await prisma.testimonial.update({
       where: { id },
@@ -81,6 +83,7 @@ export async function updateTestimonialStatus(id: string, status: string) {
 }
 
 export async function deleteTestimonial(id: string) {
+  await requireStaff('content');
   try {
     await prisma.testimonial.delete({ where: { id } });
     revalidatePath('/testimonials');
