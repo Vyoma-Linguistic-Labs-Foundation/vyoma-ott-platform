@@ -1,0 +1,152 @@
+import { getRazorpayClient } from './razorpay';
+import { withPaymentLock } from './payments';
+import { computePlanProration, type UpgradePricingMode } from './proration';
+import { sendPurchaseSuccess } from './mail';
+
+/**
+ * Applies a VERIFIED first payment of a plan subscription to the user it was created for.
+ * Called by activateSubscription (browser checkout) and by the Razorpay webhook (when the
+ * browser never came back). Both take the same lock and check the same "already bound?"
+ * condition, so the plan is granted exactly once.
+ *
+ * `notes` are the subscription notes written by createRazorpaySubscription:
+ * kind=PLAN, userId, planName, interval, upgradeMode, isUpgrade, firstChargeSubunits.
+ *
+ * Returns true when this call granted the plan, false when it was already active.
+ */
+export async function applyVerifiedSubscription(input: {
+  userId: string;
+  subscriptionId: string;
+  paymentId: string;
+  /** Major units actually paid */
+  amount: number;
+  currency: string;
+  notes: Record<string, string>;
+}): Promise<boolean> {
+  const { userId, subscriptionId: razorpaySubscriptionId, notes } = input;
+  const newPlan = notes.planName;
+  const interval = notes.interval;
+  const pricingMode: UpgradePricingMode = notes.upgradeMode === 'FLAT' ? 'FLAT' : 'PRORATED';
+
+  if (notes.kind !== 'PLAN' || notes.userId !== userId || !newPlan || !interval) {
+    throw new Error(`Subscription ${razorpaySubscriptionId} does not belong to user ${userId}.`);
+  }
+
+  const applied = await withPaymentLock(razorpaySubscriptionId, async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: userId } });
+    if (!user) throw new Error("Target user not found.");
+
+    // Already active (second call, or the other path got here first): nothing more to grant
+    if (user.razorpaySubscriptionId === razorpaySubscriptionId) return null;
+
+    const oldPlan = user.plan || 'FREE';
+    const oldSubscriptionId = user.razorpaySubscriptionId;
+
+    const allPlans = await tx.plan.findMany().catch(() => []);
+    const isIndia = (user.country || 'IN').toUpperCase() === 'IN';
+    const currency = isIndia ? 'INR' : 'USD';
+    const planRecord = allPlans.find(
+      (p) => p.name.toUpperCase() === newPlan.toUpperCase() && p.interval.toUpperCase() === interval.toUpperCase()
+    ) || null;
+
+    const proration = computePlanProration({
+      user,
+      targetPlanName: newPlan,
+      targetInterval: interval,
+      plans: allPlans,
+      currency,
+      pricingMode,
+      targetPlanRecord: planRecord,
+    });
+
+    const daysToAdd = interval.toUpperCase() === 'YEARLY' ? 365 : 30;
+    const now = new Date();
+    const isUpgradeTransition = notes.isUpgrade === 'true';
+
+    let newExpiry: Date;
+    let newStartedAt: Date;
+
+    if (isUpgradeTransition && proration.keepsCurrentExpiry && user.planExpiresAt && new Date(user.planExpiresAt).getTime() > now.getTime()) {
+      // Same-interval mid-cycle upgrade (e.g. Gold Yearly -> Platinum Yearly):
+      // Keep the remaining days of the existing cycle; the new recurring sub_... starts automatically at planExpiresAt.
+      newExpiry = new Date(user.planExpiresAt);
+      newStartedAt = user.planStartedAt ? new Date(user.planStartedAt) : now;
+    } else if (isUpgradeTransition) {
+      // Longer-interval upgrade (e.g. Monthly -> Yearly with unused credit deducted):
+      // Start a fresh full cycle from today; new recurring sub_... starts in +365 days.
+      newExpiry = new Date(now.getTime() + daysToAdd * 24 * 60 * 60 * 1000);
+      newStartedAt = now;
+    } else {
+      // Standard new subscription: extend from future expiry or now
+      let baseTime = now.getTime();
+      if (user.planExpiresAt && new Date(user.planExpiresAt).getTime() > now.getTime()) {
+        baseTime = new Date(user.planExpiresAt).getTime();
+      }
+      newExpiry = new Date(baseTime + daysToAdd * 24 * 60 * 60 * 1000);
+      newStartedAt = oldPlan !== 'FREE' && user.planStartedAt ? new Date(user.planStartedAt) : now;
+    }
+
+    // Persist new plan + new mandate ID BEFORE cancelling old mandate so incoming cancel webhooks cannot touch new plan
+    await tx.user.update({
+      where: { id: user.id },
+      data: {
+        plan: newPlan,
+        planInterval: interval,
+        razorpaySubscriptionId: razorpaySubscriptionId,
+        planStartedAt: newStartedAt,
+        planExpiresAt: newExpiry,
+        coins: { increment: 200 } // Loyalty reward for subscribing (once per verified subscription)
+      }
+    });
+
+    // Telemetry for the orders/analytics screens, with the amount actually paid.
+    // The webhook's "initial cycle already activated" guard looks for this event by subscription id.
+    await tx.telemetryEvent.create({
+      data: {
+        eventType: 'PLAN_UPGRADE',
+        sourceId: `${oldPlan} -> ${newPlan}`,
+        userId: user.id,
+        metadata: JSON.stringify({
+          from: oldPlan,
+          to: newPlan,
+          interval: interval,
+          subscriptionId: razorpaySubscriptionId,
+          paymentId: input.paymentId,
+          amount: input.amount,
+          currency: input.currency,
+          prorated: isUpgradeTransition,
+          pricingMode: isUpgradeTransition ? pricingMode : 'FULL',
+          country: user.country || 'IN',
+          email: user.email,
+          timestamp: new Date().toISOString()
+        })
+      }
+    });
+
+    return { user, oldSubscriptionId };
+  });
+
+  if (!applied) return false;
+  const { user, oldSubscriptionId } = applied;
+
+  // Deactivate prior Razorpay recurring mandate AFTER saving new mandate ID
+  if (oldSubscriptionId && oldSubscriptionId.startsWith('sub_') && oldSubscriptionId !== razorpaySubscriptionId) {
+    try {
+      const client = await getRazorpayClient();
+      await client.subscriptions.cancel(oldSubscriptionId);
+      console.log(`[Mandate Transition] Successfully cancelled prior mandate ${oldSubscriptionId} for user ${user.id}`);
+    } catch (err: any) {
+      // Both mandates may now charge: must be cancelled by hand in the Razorpay dashboard
+      console.error(`[Mandate Transition] FAILED to cancel prior mandate ${oldSubscriptionId} for user ${user.id}:`, err.message);
+    }
+  }
+
+  // Email confirmation with the amount actually paid
+  sendPurchaseSuccess(user.email, `${newPlan} (${interval})`, input.amount).catch(() => {});
+
+  // 💬 WhatsApp order confirmation. Keyed on the payment id, so it is never sent twice.
+  const { queueOrderConfirmation, planLabel } = await import('./whatsapp');
+  queueOrderConfirmation(user, planLabel(newPlan, interval), input.paymentId);
+
+  return true;
+}

@@ -47,16 +47,28 @@ export async function purchaseGiftVoucher(params: GiftParams) {
     throw new Error("AUTHENTICATION_REQUIRED: Please sign in to gift subscriptions.");
   }
 
-  // Enforce cryptographic payment verification
+  // Verify against the gift order the server created. Plan, months and quantity come from that
+  // order (Razorpay notes), never from the browser.
   const pay = params.paymentDetails;
-  if (!pay || !pay.razorpay_order_id || !pay.razorpay_payment_id || !pay.razorpay_signature) {
-    throw new Error("PAYMENT_UNVERIFIED: Valid Razorpay payment authorization signature is strictly required to mint gift vouchers.");
+  const { verifyOrderPayment, withPaymentLock, PaymentVerificationError } = await import('@/lib/payments');
+  let paid;
+  try {
+    paid = await verifyOrderPayment({
+      orderId: pay?.razorpay_order_id,
+      paymentId: pay?.razorpay_payment_id,
+      signature: pay?.razorpay_signature,
+      kind: 'GIFT',
+      userId: buyer.id,
+    });
+  } catch (e: any) {
+    if (e instanceof PaymentVerificationError) throw new Error(`PAYMENT_REJECTED: ${e.message}`);
+    throw e;
   }
-
-  const { verifyRazorpayOrderSignature } = await import('@/lib/razorpay');
-  const isValid = await verifyRazorpayOrderSignature(pay.razorpay_order_id, pay.razorpay_payment_id, pay.razorpay_signature);
-  if (!isValid) {
-    throw new Error("PAYMENT_REJECTED: Cryptographic signature verification failed. Forged or tampered payment.");
+  const planName = paid.notes.giftPlanName as GiftParams['planName'];
+  const months = Number(paid.notes.giftMonths);
+  const quantity = Number(paid.notes.giftCount);
+  if (!planName || !(months > 0) || !(quantity > 0)) {
+    throw new Error("PAYMENT_REJECTED: The gift order is incomplete.");
   }
 
   const senderName = params.senderDisplayName?.trim() || buyer.name || buyer.email;
@@ -65,51 +77,61 @@ export async function purchaseGiftVoucher(params: GiftParams) {
   const theme = params.cardTheme || 'SWARNA';
   
   try {
-    // 1. Atomically Loop and mint distinct voucher slots for the bulk bundle
-    for (let i = 0; i < params.quantity; i++) {
-      const uniqueCode = generateSecureCode();
-      
-      await prisma.subscriptionVoucher.create({
+    // 1. Mint the vouchers and record the gift once per paid order (safe against double submit)
+    const minted = await withPaymentLock(paid.orderId, async (tx) => {
+      const already = await tx.telemetryEvent.findFirst({
+        where: { eventType: 'GIFT_PURCHASED', metadata: { contains: `"razorpayOrderId":"${paid.orderId}"` } }
+      });
+      if (already) return false;
+
+      for (let i = 0; i < quantity; i++) {
+        const uniqueCode = generateSecureCode();
+        await tx.subscriptionVoucher.create({
+          data: {
+            code: uniqueCode,
+            plan: planName,
+            months,
+            sponsoredBy: `Gift from ${senderName} to ${params.recipientName} (${params.relationship} • ${occasionText})`,
+            isUsed: false
+          }
+        });
+        codes.push(uniqueCode);
+      }
+
+      // 2. Telemetry for gift tracking, orders and invoices (amount = what was actually paid)
+      await tx.telemetryEvent.create({
         data: {
-          code: uniqueCode,
-          plan: params.planName,
-          months: params.months,
-          sponsoredBy: `Gift from ${senderName} to ${params.recipientName} (${params.relationship} • ${occasionText})`,
-          isUsed: false
+          eventType: 'GIFT_PURCHASED',
+          sourceId: `GIFT:${planName}:${months}M`,
+          userId: buyer.id,
+          metadata: JSON.stringify({
+            senderName: senderName,
+            senderEmail: buyer.email,
+            senderId: buyer.id,
+            recipientName: params.recipientName,
+            recipientEmail: params.recipientEmail,
+            relationship: params.relationship,
+            occasion: occasionText,
+            personalMessage: params.personalMessage,
+            planName,
+            months,
+            quantity,
+            codes: codes,
+            amount: paid.amount,
+            currency: paid.currency,
+            razorpayOrderId: paid.orderId,
+            razorpayPaymentId: paid.paymentId,
+            cardTheme: theme,
+            timestamp: new Date().toISOString()
+          })
         }
       });
+      return true;
+    });
 
-      codes.push(uniqueCode);
+    if (!minted) {
+      return { success: false, error: "This payment has already been used to create gift codes. Check the recipient's email." };
     }
-
-    // 2. Log Telemetry Event for Gift Tracking & Analytics
-    const calculatedAmount = params.amount || (params.planName === 'GOLD' ? (params.months === 12 ? 390 : 39) * params.quantity : (params.months === 12 ? 490 : 49) * params.quantity);
-    
-    await prisma.telemetryEvent.create({
-      data: {
-        eventType: 'GIFT_PURCHASED',
-        sourceId: `GIFT:${params.planName}:${params.months}M`,
-        userId: buyer.id,
-        metadata: JSON.stringify({
-          senderName: senderName,
-          senderEmail: buyer.email,
-          senderId: buyer.id,
-          recipientName: params.recipientName,
-          recipientEmail: params.recipientEmail,
-          relationship: params.relationship,
-          occasion: occasionText,
-          personalMessage: params.personalMessage,
-          planName: params.planName,
-          months: params.months,
-          quantity: params.quantity,
-          codes: codes,
-          amount: calculatedAmount,
-          currency: params.currency || 'INR',
-          cardTheme: theme,
-          timestamp: new Date().toISOString()
-        })
-      }
-    }).catch(e => console.error("Gift telemetry error:", e));
 
     // 3. Dispatch Dynamic Gift E-Card email automatically
     sendGiftVoucherEmail(
@@ -117,8 +139,8 @@ export async function purchaseGiftVoucher(params: GiftParams) {
       params.recipientName,
       senderName,
       params.relationship,
-      params.planName,
-      params.months,
+      planName,
+      months,
       codes,
       params.personalMessage,
       theme
@@ -126,34 +148,20 @@ export async function purchaseGiftVoucher(params: GiftParams) {
 
     // 💬 WhatsApp order confirmation to the buyer (payment verified above). Not awaited.
     const { queueOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
-    const giftDuration = params.months > 0 ? `${params.months} month${params.months === 1 ? '' : 's'}` : '15 days';
+    const giftDuration = months > 0 ? `${months} month${months === 1 ? '' : 's'}` : '15 days';
     queueOrderConfirmation(
       buyer,
-      `Gift: ${params.quantity} x ${planLabel(params.planName)} (${giftDuration})`,
-      pay.razorpay_payment_id
+      `Gift: ${quantity} x ${planLabel(planName)} (${giftDuration})`,
+      paid.paymentId
     );
-
-    // 4. Simulated Bulk Email Confirmation Trigger
-    console.log(`
-      -----------------------------------------------------
-      📧 SIMULATED BULK GIFT EMAILS COMMENCED 📧
-      Count: ${params.quantity}
-      From: Vyoma Academy <gifts@vyoma.org>
-      To: ${params.recipientEmail} (${params.recipientName})
-      Occasion: ${occasionText}
-      
-      Dispatched ${params.quantity} separate secure Activation Keys 
-      to target recipient inbox for distribution.
-      -----------------------------------------------------
-    `);
 
     return {
       success: true,
       codes: codes,
-      planName: params.planName,
+      planName,
       recipientName: params.recipientName,
-      months: params.months,
-      quantity: params.quantity
+      months,
+      quantity
     };
 
   } catch (e: any) {

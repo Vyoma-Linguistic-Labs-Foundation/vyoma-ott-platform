@@ -2,6 +2,17 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendPurchaseSuccess, sendCancelNotification } from '@/lib/mail';
+import { applyVerifiedSubscription } from '@/lib/subscription-activation';
+
+async function recordProcessed(eventId: string, eventName: string) {
+  await prisma.telemetryEvent.create({
+    data: {
+      eventType: 'RAZORPAY_WEBHOOK_EVENT',
+      sourceId: eventId,
+      metadata: JSON.stringify({ event: eventName, processedAt: new Date().toISOString() })
+    }
+  }).catch(e => console.error("Webhook idempotency record error:", e));
+}
 
 export async function POST(req: Request) {
   try {
@@ -46,16 +57,50 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, duplicate: true });
     }
 
-    if (event.event === 'subscription.charged') {
+    const SUBSCRIPTION_PAID_EVENTS = ['subscription.authenticated', 'subscription.activated', 'subscription.charged'];
+
+    if (SUBSCRIPTION_PAID_EVENTS.includes(event.event)) {
       const subscriptionEntity = event.payload?.subscription?.entity;
       const razorpaySubscriptionId = subscriptionEntity?.id;
-      const amountCharged = (subscriptionEntity?.paid_count ? subscriptionEntity?.plan_id : null) || subscriptionEntity?.amount || 0;
+      // Written by createRazorpaySubscription on the server: kind, userId, planName, interval, ...
+      const notes: Record<string, string> = Object.fromEntries(
+        Object.entries(subscriptionEntity?.notes || {}).map(([k, v]) => [k, String(v ?? '')])
+      );
+      const paymentEntity = event.payload?.payment?.entity;
 
-      let user = await prisma.user.findFirst({
-        where: { razorpaySubscriptionId }
-      });
+      let user = razorpaySubscriptionId
+        ? await prisma.user.findFirst({ where: { razorpaySubscriptionId } })
+        : null;
 
-      // Fallback: match by customer email if subscription ID was not previously bound
+      // First payment of a new subscription that the browser never activated (tab closed, network
+      // error): grant it here from the notes. Same lock and "already bound?" check as
+      // activateSubscription, so it is granted exactly once.
+      if (!user && notes.kind === 'PLAN' && notes.userId && razorpaySubscriptionId) {
+        const owner = await prisma.user.findUnique({ where: { id: notes.userId } });
+        if (owner) {
+          const firstCharge = Number(notes.firstChargeSubunits) || 0;
+          const paidSubunits = typeof paymentEntity?.amount === 'number' ? paymentEntity.amount : firstCharge;
+          await applyVerifiedSubscription({
+            userId: owner.id,
+            subscriptionId: razorpaySubscriptionId,
+            paymentId: paymentEntity?.id || `${razorpaySubscriptionId}_first`,
+            amount: paidSubunits / 100,
+            currency: paymentEntity?.currency || notes.currency || 'INR',
+            notes,
+          });
+          console.log(`[Razorpay Webhook] ${event.event}: activated ${notes.planName} ${notes.interval} for user ${owner.id} from ${razorpaySubscriptionId}.`);
+          await recordProcessed(eventId, event.event);
+          return NextResponse.json({ success: true, activated: true });
+        }
+      }
+
+      // Authentication / activation of a subscription that is already bound: nothing to extend.
+      if (event.event !== 'subscription.charged') {
+        await recordProcessed(eventId, event.event);
+        return NextResponse.json({ success: true });
+      }
+
+      // Older subscriptions (created before notes carried userId): match by customer email
       if (!user) {
         const payloadEmail = event.payload?.payment?.entity?.email || subscriptionEntity?.customer_email;
         if (payloadEmail) {
@@ -96,8 +141,13 @@ export async function POST(req: Request) {
         return NextResponse.json({ success: true, alreadyActivated: true });
       }
 
-      // Calculate extended expiration date for recurring billing
-      const interval = user.planInterval || 'MONTHLY';
+      // Calculate extended expiration date for recurring billing. Plan and interval come from the
+      // subscription itself when known, so a renewal also restores a plan that lapsed to FREE
+      // (getCurrentUser clears plan and interval once planExpiresAt has passed).
+      const notedPlan = ['GOLD', 'PLATINUM'].includes(notes.planName) ? notes.planName : null;
+      const notedInterval = ['MONTHLY', 'YEARLY'].includes(notes.interval) ? notes.interval : null;
+      const renewedPlan = notedPlan || (user.plan !== 'FREE' ? user.plan : null);
+      const interval = notedInterval || user.planInterval || 'MONTHLY';
       const daysToAdd = interval === 'YEARLY' ? 365 : 30;
       const now = new Date();
       let baseTime = now.getTime();
@@ -109,6 +159,8 @@ export async function POST(req: Request) {
       await prisma.user.update({
         where: { id: user.id },
         data: {
+          ...(renewedPlan ? { plan: renewedPlan } : {}),
+          planInterval: interval,
           planStartedAt: now,
           planExpiresAt: newExpiry,
           coins: { increment: 200 }
@@ -116,28 +168,28 @@ export async function POST(req: Request) {
       });
 
       // Dispatch auto-renewal confirmation email to user & admin
-      const paymentEntity = event.payload?.payment?.entity;
       const rawSubunits = typeof paymentEntity?.amount === 'number' ? paymentEntity.amount : 0;
       const chargeAmount = rawSubunits > 0 ? rawSubunits / 100 : (user.plan === 'PLATINUM' ? 490 : 390);
-      sendPurchaseSuccess(user.email, `${user.plan || 'PREMIUM'} (Auto-Renewed)`, chargeAmount).catch(e => {});
+      sendPurchaseSuccess(user.email, `${renewedPlan || user.plan || 'PREMIUM'} (Auto-Renewed)`, chargeAmount).catch(e => {});
 
       // 💬 WhatsApp order confirmation for the charge. Not awaited: the webhook must finish (and write
       // its idempotency record) without waiting on WhatsApp, so Razorpay never retries because of it.
       const chargedPaymentId = event.payload?.payment?.entity?.id || `${razorpaySubscriptionId}_${event.created_at || Date.now()}`;
       const { queueOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
-      queueOrderConfirmation(user, planLabel(user.plan || 'PREMIUM', user.planInterval), chargedPaymentId);
+      queueOrderConfirmation(user, planLabel(renewedPlan || user.plan || 'PREMIUM', interval), chargedPaymentId);
 
       // Log AUTO_RENEWAL telemetry event
       await prisma.telemetryEvent.create({
         data: {
           eventType: 'AUTO_RENEWAL',
-          sourceId: user.plan || 'MEMBER',
+          sourceId: renewedPlan || user.plan || 'MEMBER',
           userId: user.id,
           metadata: JSON.stringify({
             subscriptionId: razorpaySubscriptionId,
             email: user.email,
-            plan: user.plan,
-            interval: user.planInterval,
+            plan: renewedPlan || user.plan,
+            interval,
+            paymentId: paymentEntity?.id,
             country: user.country || 'IN',
             chargeDate: new Date().toISOString(),
             amount: chargeAmount
@@ -251,16 +303,7 @@ export async function POST(req: Request) {
     }
 
     // Record webhook event to enforce idempotency across retries
-    await prisma.telemetryEvent.create({
-      data: {
-        eventType: 'RAZORPAY_WEBHOOK_EVENT',
-        sourceId: eventId,
-        metadata: JSON.stringify({
-          event: event.event,
-          processedAt: new Date().toISOString()
-        })
-      }
-    }).catch(e => console.error("Webhook idempotency record error:", e));
+    await recordProcessed(eventId, event.event);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

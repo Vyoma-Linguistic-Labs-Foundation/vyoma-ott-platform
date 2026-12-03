@@ -6,102 +6,80 @@ import prisma from '@/lib/prisma';
 import { computePlanProration, type UpgradePricingMode } from '@/lib/proration';
 
 interface OrderParams {
-  amount: number;
+  /** Ignored: the price always comes from the database. Kept so existing callers compile. */
+  amount?: number;
   currency: 'INR' | 'USD';
   courseId?: string;
-  planName?: string;
-  interval?: string;
-  upgradeMode?: UpgradePricingMode;
   giftPlanName?: string;
   giftInterval?: string;
   giftCount?: number;
 }
 
+const MAX_GIFT_QUANTITY = 50;
+
 /**
- * Server Action: Initiates an official, capture-ready order in Razorpay.
- * Computes paise/cents multiplication and returns order payloads to the front-end modal.
- * Strictly verifies amounts against official Database records to prevent client tampering.
+ * Server Action: creates a Razorpay order for a course or a gift.
+ * The price comes from the database only, and WHAT is being bought (kind, user, course or gift
+ * plan/months/quantity) is written into the order notes. Completion (checkout page, gift action)
+ * verifies the payment against those notes, so the browser cannot change price or item.
+ * Plans are bought as subscriptions (createRazorpaySubscription), not orders.
  */
 export async function createRazorpayOrder(params: OrderParams) {
   try {
     const user = await getCurrentUser();
-    const isAbroad = Boolean(user && user.country && user.country !== 'IN');
+    if (!user) throw new Error("Please sign in to continue.");
+
+    const isAbroad = Boolean(user.country && user.country !== 'IN');
     if (isAbroad && params.currency === 'INR') {
       throw new Error("Currency evasion detected. International accounts are required to checkout in USD.");
     }
+    const currency: 'INR' | 'USD' = params.currency === 'USD' ? 'USD' : 'INR';
 
-    let verifiedAmount = params.amount;
+    let amount: number;
+    let notes: Record<string, string>;
 
-    // Server-side price resolution from DB entities
     if (params.courseId) {
       const course = await prisma.course.findUnique({ where: { id: params.courseId } });
-      if (course) {
-        verifiedAmount = isAbroad 
-          ? (course.priceUSD || Math.ceil((course.price || 299) / 80)) 
-          : (course.price || 299);
+      if (!course) throw new Error("Course not found.");
+      amount = isAbroad
+        ? (course.priceUSD || Math.ceil((course.price || 299) / 80))
+        : (course.price || 299);
+      notes = { kind: 'COURSE', userId: user.id, courseId: course.id };
+    } else if (params.giftPlanName) {
+      const quantity = Math.floor(Number(params.giftCount));
+      if (!Number.isFinite(quantity) || quantity < 1 || quantity > MAX_GIFT_QUANTITY) {
+        throw new Error(`Gift quantity must be between 1 and ${MAX_GIFT_QUANTITY}.`);
       }
-    } else if (params.giftPlanName && params.giftCount && params.giftCount > 0) {
+      const interval = (params.giftInterval || 'YEARLY').toUpperCase();
       const dbPlan = await prisma.plan.findFirst({
-        where: {
-          name: params.giftPlanName.toUpperCase(),
-          interval: (params.giftInterval || 'YEARLY').toUpperCase()
-        }
+        where: { name: params.giftPlanName.toUpperCase(), interval }
       });
-      if (dbPlan) {
-        const unitPrice = params.currency === 'USD' ? dbPlan.priceUSD : dbPlan.priceINR;
-        verifiedAmount = unitPrice * params.giftCount;
-      }
-    } else if (params.planName && params.interval) {
-      const [allPlans, dbUser] = await Promise.all([
-        prisma.plan.findMany(),
-        user ? prisma.user.findUnique({ where: { id: user.id } }) : Promise.resolve(null),
-      ]);
-
-      const dbPlan = allPlans.find(
-        (p) =>
-          p.name.toUpperCase() === params.planName!.toUpperCase() &&
-          p.interval.toUpperCase() === params.interval!.toUpperCase()
-      );
-
-      const proration = computePlanProration({
-        user: dbUser || user,
-        targetPlanName: params.planName,
-        targetInterval: params.interval,
-        plans: allPlans,
-        currency: params.currency,
-        pricingMode: params.upgradeMode || 'PRORATED',
-        targetPlanRecord: dbPlan || null,
-      });
-
-      if (proration.isUpgrade) {
-        verifiedAmount = proration.effectiveDue;
-      } else if (dbPlan) {
-        verifiedAmount = params.currency === 'USD' ? dbPlan.priceUSD : dbPlan.priceINR;
-      }
+      if (!dbPlan) throw new Error("Gift plan not found.");
+      amount = (currency === 'USD' ? dbPlan.priceUSD : dbPlan.priceINR) * quantity;
+      notes = {
+        kind: 'GIFT',
+        userId: user.id,
+        giftPlanName: dbPlan.name.toUpperCase(),
+        giftMonths: String(interval === 'YEARLY' ? 12 : 1),
+        giftCount: String(quantity),
+      };
+    } else {
+      throw new Error("Nothing to purchase.");
     }
 
-    if (verifiedAmount <= 0) {
+    if (!(amount > 0)) {
       throw new Error("Invalid checkout amount.");
     }
 
     const publicKey = await getRazorpayPublicKey();
     
-    // 1. Standardized Amount Calculation (INR/USD = Major Units * 100 for Razorpay)
-    const amountInSubunits = Math.round(verifiedAmount * 100);
-    
     try {
       const client = await getRazorpayClient();
-      
-      // 2. Fire Official Razorpay Order Create API
       const order = await client.orders.create({
-        amount: amountInSubunits,
-        currency: params.currency,
-        receipt: `${params.planName ? 'upg' : params.giftPlanName ? 'gift' : 'ord'}_${Math.random().toString(36).substring(2, 9)}`,
-        notes: {
-          source: params.planName ? 'Vyoma Prorated Upgrade' : params.giftPlanName ? 'Vyoma Gifting System' : 'Vyoma Course Checkout',
-          integration: 'Server Actions Capture V1',
-          ...(params.planName ? { planName: params.planName, interval: params.interval || 'YEARLY', upgradeMode: params.upgradeMode || 'PRORATED' } : {})
-        }
+        amount: Math.round(amount * 100),
+        currency,
+        receipt: `${notes.kind === 'GIFT' ? 'gift' : 'ord'}_${Math.random().toString(36).substring(2, 9)}`,
+        notes
       });
 
       return {
@@ -109,7 +87,7 @@ export async function createRazorpayOrder(params: OrderParams) {
         orderId: order.id,
         publicKey: publicKey,
         amount: order.amount,
-        verifiedMajorAmount: verifiedAmount,
+        verifiedMajorAmount: amount,
         currency: order.currency,
         isSandboxFallback: false
       };
@@ -135,16 +113,19 @@ export async function createRazorpayOrder(params: OrderParams) {
 export async function createRazorpaySubscription(params: { 
   name: string;
   description: string;
-  amount: number;
+  /** Ignored: the price always comes from the database. */
+  amount?: number;
   currency: string;
   interval: string;
-  totalCount: number;
+  /** Ignored: the number of billing cycles is decided on the server. */
+  totalCount?: number;
   planName?: string;
   upgradeMode?: UpgradePricingMode;
 }) {
   try {
     const user = await getCurrentUser();
-    const isAbroad = Boolean(user && user.country && user.country !== 'IN');
+    if (!user) throw new Error("Please sign in to subscribe.");
+    const isAbroad = Boolean(user.country && user.country !== 'IN');
     if (isAbroad && params.currency === 'INR') {
       throw new Error("Currency evasion detected. International accounts are required to checkout in USD.");
     }
@@ -183,24 +164,28 @@ export async function createRazorpaySubscription(params: {
         })
       : null;
 
+    // Only plans that exist in the database can be bought; the price never comes from the browser.
+    if (!detectedPlanName || !dbPlan || !proration) {
+      throw new Error("Plan not found.");
+    }
+
     // Recurring plan amount is ALWAYS the target plan's full cycle price (e.g. ₹490/yr)
     // so next year's automatic renewal charges the standard rate.
-    const recurringAmount = proration
-      ? proration.newPrice
-      : dbPlan
-        ? (normalizedCurrency === 'USD' ? dbPlan.priceUSD : dbPlan.priceINR)
-        : params.amount;
+    const recurringAmount = proration.newPrice;
 
     if (recurringAmount <= 0) {
       throw new Error("Invalid subscription pricing configuration.");
     }
 
-    const isUpgrade = Boolean(proration?.isUpgrade);
-    const upfrontAmount = isUpgrade && proration ? proration.effectiveDue : recurringAmount;
+    const isUpgrade = proration.isUpgrade;
+    const upfrontAmount = isUpgrade ? proration.effectiveDue : recurringAmount;
 
     const publicKey = await getRazorpayPublicKey();
     const recurringSubunits = Math.round(recurringAmount * 100);
     const upfrontSubunits = Math.round(upfrontAmount * 100);
+
+    // Billing cycles before the mandate ends (10 years), decided here rather than by the browser
+    const totalCount = normalizedInterval === 'YEARLY' ? 10 : normalizedInterval === 'QUARTERLY' ? 40 : 120;
 
     let period = params.interval.toLowerCase();
     let rzpInterval = 1;
@@ -232,14 +217,20 @@ export async function createRazorpaySubscription(params: {
       const subscriptionPayload: any = {
         plan_id: plan.id,
         customer_notify: 1,
-        total_count: params.totalCount,
+        total_count: totalCount,
+        // Read back by activateSubscription and the webhook: what was bought, for whom, and the
+        // first charge to expect. Written only here, on the server.
         notes: {
           source: isUpgrade ? 'Vyoma Prorated Upgrade Mandate' : 'Vyoma Recurring Subscription',
-          planName: detectedPlanName || params.name,
+          kind: 'PLAN',
+          userId: user.id,
+          planName: detectedPlanName.toUpperCase(),
           interval: normalizedInterval,
+          currency: normalizedCurrency,
+          firstChargeSubunits: String(upfrontSubunits),
+          upgradeMode: params.upgradeMode || 'PRORATED',
           isUpgrade: isUpgrade ? 'true' : 'false',
-          ...(isUpgrade && proration ? {
-            upgradeMode: params.upgradeMode || 'PRORATED',
+          ...(isUpgrade ? {
             upfrontDue: String(upfrontAmount),
             recurringAmount: String(recurringAmount),
           } : {})
@@ -248,7 +239,7 @@ export async function createRazorpaySubscription(params: {
 
       let scheduledStartAtIso: string | undefined;
 
-      if (isUpgrade && proration) {
+      if (isUpgrade) {
         const nowMs = Date.now();
         let startAtMs: number;
         if (proration.keepsCurrentExpiry && (dbUser?.planExpiresAt || user?.planExpiresAt)) {

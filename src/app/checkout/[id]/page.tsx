@@ -37,41 +37,50 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
   // 2. Server Action for Payment Validation
   async function handleCompletePurchase(responsePayload: any) {
     "use server";
-    
-    const paymentId = responsePayload?.razorpay_payment_id;
-    const orderId = responsePayload?.razorpay_order_id || orderResult.orderId;
-    const signature = responsePayload?.razorpay_signature;
 
-    if (!paymentId || !orderId || !signature) {
-      throw new Error("Payment verification failed: Missing required payment verification signatures.");
+    // Verify against the order the server created: same user, this course, full amount, paid.
+    const { verifyOrderPayment, withPaymentLock } = await import('@/lib/payments');
+    const paid = await verifyOrderPayment({
+      orderId: responsePayload?.razorpay_order_id,
+      paymentId: responsePayload?.razorpay_payment_id,
+      signature: responsePayload?.razorpay_signature,
+      kind: 'COURSE',
+      userId: user!.id,
+    });
+    if (paid.notes.courseId !== course!.id) {
+      throw new Error("This payment was made for a different course.");
     }
 
-    const { verifyRazorpayOrderSignature } = await import('@/lib/razorpay');
-    const isValid = await verifyRazorpayOrderSignature(orderId, paymentId, signature);
-    if (!isValid) {
-      throw new Error("Cryptographic verification failed: Tampered or invalid payment signature.");
+    // One payment unlocks one course, once (also safe against a double submit)
+    const created = await withPaymentLock(paid.paymentId, async (tx) => {
+      const used = await tx.purchase.findFirst({ where: { razorpayPaymentId: paid.paymentId } });
+      if (used) return false;
+      const owned = await tx.purchase.findFirst({ where: { userId: user!.id, courseId: course!.id } });
+      if (owned) return false;
+
+      await tx.purchase.create({
+        data: {
+          userId: user!.id,
+          courseId: course!.id,
+          amount: paid.amount,
+          razorpayOrderId: paid.orderId,
+          razorpayPaymentId: paid.paymentId,
+          billingAddress: user!.address || 'Registered Profile Address',
+          placeOfSupply: user!.state || 'Karnataka'
+        }
+      });
+      await tx.user.update({
+        where: { id: user!.id },
+        data: { coins: { increment: 50 } }
+      });
+      return true;
+    });
+
+    if (created) {
+      // 💬 WhatsApp order confirmation (payment verified above). Not awaited, so it never delays the redirect.
+      const { queueOrderConfirmation } = await import('@/lib/whatsapp');
+      queueOrderConfirmation(user!, course!.title, paid.paymentId);
     }
-    
-    await prisma.purchase.create({
-      data: {
-        userId: user!.id,
-        courseId: course!.id,
-        amount: amount,
-        razorpayOrderId: orderId,
-        razorpayPaymentId: paymentId,
-        billingAddress: user!.address || 'Registered Profile Address',
-        placeOfSupply: user!.state || 'Karnataka'
-      }
-    });
-
-    await prisma.user.update({
-      where: { id: user!.id },
-      data: { coins: { increment: 50 } }
-    });
-
-    // 💬 WhatsApp order confirmation (payment already verified above). Not awaited, so it never delays the redirect.
-    const { queueOrderConfirmation } = await import('@/lib/whatsapp');
-    queueOrderConfirmation(user!, course!.title, paymentId);
 
     revalidatePath(`/watch/${courseId}`);
     redirect(`/watch/${courseId}`);

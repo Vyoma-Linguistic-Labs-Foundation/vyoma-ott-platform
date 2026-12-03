@@ -204,28 +204,17 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
 
   const handleSuccess = async (response: any) => {
     if (!checkoutData || !user) return;
-    const paymentOrSubId =
-      response.razorpay_subscription_id ||
-      checkoutData.subData?.subscriptionId ||
-      response.razorpay_payment_id ||
-      checkoutData.subData?.orderId ||
-      'upgrade_txn';
-
-    await activateSubscription(
-      user.id,
-      checkoutData.planName,
-      checkoutData.interval,
-      paymentOrSubId,
-      {
-        razorpay_payment_id: response.razorpay_payment_id,
-        razorpay_signature: response.razorpay_signature,
-        razorpay_order_id: response.razorpay_order_id || checkoutData.subData?.orderId,
-      },
-      {
-        pricingMode: checkoutData.pricingMode,
-        paidAmount: checkoutData.amount,
-      }
-    );
+    // The server reads plan, interval and amount from the verified subscription itself
+    const res = await activateSubscription({
+      razorpay_subscription_id: response.razorpay_subscription_id || checkoutData.subData?.subscriptionId,
+      razorpay_payment_id: response.razorpay_payment_id,
+      razorpay_signature: response.razorpay_signature,
+    });
+    if (!res?.success) {
+      alert(`Your payment was received but the plan could not be activated yet: ${res?.error || 'unknown error'}. ` +
+        'It will be activated automatically within a few minutes; if not, please contact support with your payment id ' +
+        `${response.razorpay_payment_id || ''}.`);
+    }
     setCheckoutData(null);
     window.location.reload();
   };
