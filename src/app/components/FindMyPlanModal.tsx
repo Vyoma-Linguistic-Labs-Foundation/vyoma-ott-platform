@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Crown, CheckCircle2, Sparkles, AlertTriangle, X, CreditCard, RefreshCw, Globe, MapPin, ArrowLeft, Key } from 'lucide-react';
-import { createRazorpaySubscription } from '@/app/actions/razorpay';
+import { createRazorpaySubscription, createRazorpayOrder } from '@/app/actions/razorpay';
 import { activateSubscription, getActivePlans } from '@/app/actions/plans';
 import { redeemVoucherCode } from '@/app/actions/gift';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
+import { computePlanProration, type ProrationResult, type UpgradePricingMode } from '@/lib/proration';
 
 interface FindMyPlanModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ interface FindMyPlanModalProps {
       planInterval: string;
       planStartedAt: string | null;
       planExpiresAt: string | null;
+      createdAt?: string | null;
       daysRemaining: number | null;
       coins: number;
       country?: string | null;
@@ -31,11 +33,16 @@ interface FindMyPlanModalProps {
 export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindMyPlanModalProps) {
   const [isAbroad, setIsAbroad] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
+  const [pricingMode, setPricingMode] = useState<UpgradePricingMode>('PRORATED');
+  const [fetchedAuthData, setFetchedAuthData] = useState<FindMyPlanModalProps['userPlanData']>(null);
   const [checkoutData, setCheckoutData] = useState<{
     planName: 'GOLD' | 'PLATINUM';
     interval: 'MONTHLY' | 'YEARLY';
     currency: 'INR' | 'USD';
     amount: number;
+    isUpgrade: boolean;
+    proration: ProrationResult;
+    pricingMode: UpgradePricingMode;
     subData: any;
   } | null>(null);
 
@@ -46,14 +53,23 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
   const [giftStatus, setGiftStatus] = useState<{ type: 'idle' | 'success' | 'error'; message?: string; meta?: any }>({ type: 'idle' });
   const [activePlans, setActivePlans] = useState<any[]>([]);
 
-  const user = userPlanData?.user;
-  const isLoggedIn = userPlanData?.isLoggedIn;
+  const effectiveUserData = userPlanData || fetchedAuthData;
+  const user = effectiveUserData?.user;
+  const isLoggedIn = effectiveUserData?.isLoggedIn;
 
   useEffect(() => {
     if (isOpen) {
       getActivePlans().then(setActivePlans).catch(() => {});
+      if (!userPlanData) {
+        fetch('/api/auth/status')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data) setFetchedAuthData(data);
+          })
+          .catch(() => {});
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, userPlanData]);
 
   useEffect(() => {
     if (user?.country && user.country !== 'IN') {
@@ -90,9 +106,27 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
     return isAbroad ? `$${p}` : `₹${p}`;
   };
 
+  const getUpgradeProration = (
+    pName: 'GOLD' | 'PLATINUM',
+    pInterval: 'MONTHLY' | 'YEARLY',
+    currencyOverride?: 'INR' | 'USD',
+    modeOverride?: UpgradePricingMode
+  ): ProrationResult => {
+    const cur: 'INR' | 'USD' = currencyOverride || (isAbroad ? 'USD' : 'INR');
+    return computePlanProration({
+      user,
+      targetPlanName: pName,
+      targetInterval: pInterval,
+      plans: activePlans,
+      currency: cur,
+      pricingMode: modeOverride || pricingMode,
+    });
+  };
+
   if (!isOpen) return null;
 
   const currentPlan = (user?.plan || 'FREE').toUpperCase();
+  const currentInterval = (user?.planInterval || 'YEARLY').toUpperCase();
   const daysRemaining = user?.daysRemaining ?? null;
   const isExpiringSoon = daysRemaining !== null && daysRemaining <= 14;
 
@@ -109,7 +143,12 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
     }
   };
 
-  const handleCheckout = async (planName: 'GOLD' | 'PLATINUM', interval: 'MONTHLY' | 'YEARLY', overrideAbroad?: boolean) => {
+  const handleCheckout = async (
+    planName: 'GOLD' | 'PLATINUM',
+    interval: 'MONTHLY' | 'YEARLY',
+    overrideAbroad?: boolean,
+    modeOverride?: UpgradePricingMode
+  ) => {
     if (!isLoggedIn || !user) {
       const returnUrl = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/subscribe';
       window.location.href = `/login?callbackUrl=${encodeURIComponent(returnUrl)}`;
@@ -117,33 +156,51 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
     }
 
     const useAbroad = overrideAbroad !== undefined ? overrideAbroad : isAbroad;
-    const currency = useAbroad ? 'USD' : 'INR';
+    const currency: 'INR' | 'USD' = useAbroad ? 'USD' : 'INR';
+    const selectedMode = modeOverride || pricingMode;
 
     setIsInitializing(true);
-    const amount = getPlanPrice(planName, interval);
+    const proration = getUpgradeProration(planName, interval, currency, selectedMode);
+    const amount = proration.isUpgrade ? proration.effectiveDue : getPlanPrice(planName, interval);
     const totalCount = interval === 'MONTHLY' ? 120 : 10;
 
     try {
-      const res = await createRazorpaySubscription({
-        name: `Vyoma ${planName} Tier`,
-        description: `Auto-renewing ${interval} mandate`,
-        amount: amount,
-        currency: currency,
-        interval: interval.toLowerCase(),
-        totalCount: totalCount,
-        planName: planName
-      });
+      let res: any;
+      if (proration.isUpgrade) {
+        // Prorated upgrade uses a one-time order for the exact remaining/flat difference
+        res = await createRazorpayOrder({
+          amount,
+          currency,
+          planName,
+          interval,
+          upgradeMode: selectedMode,
+        });
+      } else {
+        res = await createRazorpaySubscription({
+          name: `Vyoma ${planName} Tier`,
+          description: `Auto-renewing ${interval} mandate`,
+          amount: amount,
+          currency: currency,
+          interval: interval.toLowerCase(),
+          totalCount: totalCount,
+          planName: planName
+        });
+      }
 
       if (res.success) {
+        const verifiedAmount = typeof res.verifiedMajorAmount === 'number' ? res.verifiedMajorAmount : amount;
         setCheckoutData({
           planName,
           interval,
           currency,
-          amount,
+          amount: verifiedAmount,
+          isUpgrade: proration.isUpgrade,
+          proration,
+          pricingMode: selectedMode,
           subData: res
         });
       } else {
-        alert("Unable to initialize secure session. Please try again.");
+        alert(res.error || "Unable to initialize secure session. Please try again.");
       }
     } catch (e: any) {
       alert(e.message || "Subscription initialization failed.");
@@ -154,11 +211,27 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
 
   const handleSuccess = async (response: any) => {
     if (!checkoutData || !user) return;
+    const paymentOrSubId =
+      response.razorpay_subscription_id ||
+      checkoutData.subData?.subscriptionId ||
+      response.razorpay_payment_id ||
+      checkoutData.subData?.orderId ||
+      'upgrade_txn';
+
     await activateSubscription(
       user.id,
       checkoutData.planName,
       checkoutData.interval,
-      response.razorpay_subscription_id || checkoutData.subData.subscriptionId
+      paymentOrSubId,
+      {
+        razorpay_payment_id: response.razorpay_payment_id,
+        razorpay_signature: response.razorpay_signature,
+        razorpay_order_id: response.razorpay_order_id || checkoutData.subData?.orderId,
+      },
+      {
+        pricingMode: checkoutData.pricingMode,
+        paidAmount: checkoutData.amount,
+      }
     );
     setCheckoutData(null);
     window.location.reload();
@@ -492,24 +565,101 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
               </span>
             </div>
 
-            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <h3 style={{ fontSize: '1.6rem', fontWeight: 900, margin: '0 0 6px 0' }}>
-                Confirm {checkoutData.planName} Membership Mandate
+                {checkoutData.isUpgrade
+                  ? `Confirm Prorated Upgrade to ${checkoutData.planName}`
+                  : `Confirm ${checkoutData.planName} Membership Mandate`}
               </h3>
               <p style={{ color: '#aaa', fontSize: '0.9rem', margin: 0 }}>
                 {checkoutData.currency === 'INR' ? '🇮🇳 Local Domestic' : '🌍 International Abroad'} ({checkoutData.interval} Billing)
               </p>
-              <div style={{ fontSize: '2.5rem', fontWeight: 950, color: '#fff', margin: '16px 0 8px 0' }}>
+              <div style={{ fontSize: '2.5rem', fontWeight: 950, color: '#fff', margin: '14px 0 6px 0' }}>
                 {checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.amount}
               </div>
+              {checkoutData.isUpgrade && (
+                <div style={{ fontSize: '0.8rem', color: '#46d369', fontWeight: 700 }}>
+                  ✓ Prorated upgrade difference only (Unused credit: {checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.unusedCredit} applied across {checkoutData.proration.remainingDays} remaining days)
+                </div>
+              )}
             </div>
+
+            {checkoutData.isUpgrade && (
+              <div style={{
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '14px',
+                padding: '14px 16px',
+                marginBottom: '18px',
+                fontSize: '0.84rem',
+                color: '#cbd5e1'
+              }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: 'rgba(255,255,255,0.04)', padding: '4px', borderRadius: '10px', marginBottom: '12px' }}>
+                  <button
+                    type="button"
+                    disabled={isInitializing}
+                    onClick={() => {
+                      setPricingMode('PRORATED');
+                      handleCheckout(checkoutData.planName, checkoutData.interval, checkoutData.currency === 'USD', 'PRORATED');
+                    }}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: checkoutData.pricingMode === 'PRORATED' ? '#f26422' : 'transparent',
+                      color: '#fff'
+                    }}
+                  >
+                    ⏱️ Daily Prorated ({checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.proratedDue})
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isInitializing}
+                    onClick={() => {
+                      setPricingMode('FLAT');
+                      handleCheckout(checkoutData.planName, checkoutData.interval, checkoutData.currency === 'USD', 'FLAT');
+                    }}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: checkoutData.pricingMode === 'FLAT' ? '#f26422' : 'transparent',
+                      color: '#fff'
+                    }}
+                  >
+                    ⚡ Flat Difference ({checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.flatDifference})
+                  </button>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                  <span>Current Plan ({checkoutData.proration.currentPlan} {checkoutData.proration.currentInterval}):</span>
+                  <span>{checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.oldPrice}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                  <span>Target Plan ({checkoutData.planName} {checkoutData.interval}):</span>
+                  <span>{checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.newPrice}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#46d369', fontWeight: 700 }}>
+                  <span>Unused Credit Refunded:</span>
+                  <span>− {checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.unusedCredit}</span>
+                </div>
+              </div>
+            )}
 
             <RazorpayCheckoutButton
               amount={checkoutData.amount}
               currency={checkoutData.currency}
-              name={`Vyoma ${checkoutData.planName} Tier`}
-              description={`Auto-renewing ${checkoutData.interval} mandate`}
-              subscriptionId={checkoutData.subData.subscriptionId}
+              name={`Vyoma ${checkoutData.planName} ${checkoutData.isUpgrade ? 'Upgrade' : 'Tier'}`}
+              description={checkoutData.isUpgrade
+                ? `Prorated upgrade from ${checkoutData.proration.currentPlan} to ${checkoutData.planName}`
+                : `Auto-renewing ${checkoutData.interval} mandate`}
+              orderId={checkoutData.isUpgrade ? checkoutData.subData.orderId : undefined}
+              subscriptionId={!checkoutData.isUpgrade ? checkoutData.subData.subscriptionId : undefined}
               publicKey={checkoutData.subData.publicKey}
               prefill={{
                 name: user?.name || '',
@@ -517,7 +667,9 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
               }}
               onSuccess={handleSuccess}
               onError={(err: any) => console.error("Payment failed", err)}
-              buttonText={`CONFIRM MANDATE & SUBSCRIBE (${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount})`}
+              buttonText={checkoutData.isUpgrade
+                ? `💳 PAY ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} & UPGRADE NOW`
+                : `CONFIRM MANDATE & SUBSCRIBE (${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount})`}
             />
           </div>
         ) : (
@@ -664,7 +816,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                   </ul>
                 </div>
 
-                {currentPlan === 'GOLD' ? (
+                {currentPlan === 'GOLD' && currentInterval === 'YEARLY' ? (
                   <button
                     disabled
                     style={{
@@ -681,6 +833,47 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                   >
                     Active Subscribed Plan
                   </button>
+                ) : currentPlan === 'GOLD' && currentInterval === 'MONTHLY' ? (
+                  (() => {
+                    const goldYrProration = getUpgradeProration('GOLD', 'YEARLY');
+                    const curSym = isAbroad ? '$' : '₹';
+                    return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div style={{
+                          padding: '8px 12px',
+                          borderRadius: '10px',
+                          border: '1px solid rgba(255,215,0,0.4)',
+                          background: 'rgba(255, 215, 0, 0.1)',
+                          color: '#ffd700',
+                          fontWeight: 800,
+                          fontSize: '0.78rem',
+                          textAlign: 'center'
+                        }}>
+                          ✓ Gold Monthly Active
+                        </div>
+                        <button
+                          onClick={() => handleCheckout('GOLD', 'YEARLY')}
+                          disabled={isInitializing}
+                          style={{
+                            width: '100%',
+                            padding: '10px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
+                            color: '#fff',
+                            fontWeight: 900,
+                            fontSize: '0.85rem',
+                            cursor: 'pointer',
+                            boxShadow: '0 4px 15px rgba(242, 100, 34, 0.3)'
+                          }}
+                        >
+                          {goldYrProration.isUpgrade
+                            ? `Upgrade to Yearly (${curSym}${goldYrProration.effectiveDue} Prorated)`
+                            : `Subscribe Yearly (${getPlanDisplayPrice('GOLD', 'YEARLY')}) 🎁`}
+                        </button>
+                      </div>
+                    );
+                  })()
                 ) : currentPlan === 'PLATINUM' ? (
                   <button
                     disabled
@@ -786,7 +979,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                   </ul>
                 </div>
 
-                {currentPlan === 'PLATINUM' ? (
+                {currentPlan === 'PLATINUM' && currentInterval === 'YEARLY' ? (
                   <button
                     disabled
                     style={{
@@ -804,43 +997,56 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                     Active Subscribed Membership
                   </button>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <button
-                      onClick={() => handleCheckout('PLATINUM', 'MONTHLY')}
-                      disabled={isInitializing}
-                      style={{
-                        width: '100%',
-                        padding: '10px',
-                        borderRadius: '10px',
-                        border: '1px solid #c084fc',
-                        background: 'linear-gradient(135deg, rgba(192,132,252,0.2) 0%, rgba(192,132,252,0.05) 100%)',
-                        color: '#fff',
-                        fontWeight: 800,
-                        fontSize: '0.85rem',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Subscribe Monthly ({getPlanDisplayPrice('PLATINUM', 'MONTHLY')})
-                    </button>
-                    <button
-                      onClick={() => handleCheckout('PLATINUM', 'YEARLY')}
-                      disabled={isInitializing}
-                      style={{
-                        width: '100%',
-                        padding: '10px',
-                        borderRadius: '10px',
-                        border: 'none',
-                        background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
-                        color: '#fff',
-                        fontWeight: 900,
-                        fontSize: '0.85rem',
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 15px rgba(242, 100, 34, 0.4)'
-                      }}
-                    >
-                      Subscribe Yearly ({getPlanDisplayPrice('PLATINUM', 'YEARLY')}) 🚀
-                    </button>
-                  </div>
+                  (() => {
+                    const platMoProration = getUpgradeProration('PLATINUM', 'MONTHLY');
+                    const platYrProration = getUpgradeProration('PLATINUM', 'YEARLY');
+                    const curSym = isAbroad ? '$' : '₹';
+                    return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {currentPlan !== 'PLATINUM' && !(currentPlan === 'GOLD' && currentInterval === 'YEARLY') && (
+                          <button
+                            onClick={() => handleCheckout('PLATINUM', 'MONTHLY')}
+                            disabled={isInitializing}
+                            style={{
+                              width: '100%',
+                              padding: '10px',
+                              borderRadius: '10px',
+                              border: '1px solid #c084fc',
+                              background: 'linear-gradient(135deg, rgba(192,132,252,0.2) 0%, rgba(192,132,252,0.05) 100%)',
+                              color: '#fff',
+                              fontWeight: 800,
+                              fontSize: '0.85rem',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {platMoProration.isUpgrade
+                              ? `Upgrade Monthly (${curSym}${platMoProration.effectiveDue} Prorated)`
+                              : `Subscribe Monthly (${getPlanDisplayPrice('PLATINUM', 'MONTHLY')})`}
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleCheckout('PLATINUM', 'YEARLY')}
+                          disabled={isInitializing}
+                          style={{
+                            width: '100%',
+                            padding: '10px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
+                            color: '#fff',
+                            fontWeight: 900,
+                            fontSize: '0.85rem',
+                            cursor: 'pointer',
+                            boxShadow: '0 4px 15px rgba(242, 100, 34, 0.4)'
+                          }}
+                        >
+                          {platYrProration.isUpgrade
+                            ? `Upgrade Yearly (${curSym}${platYrProration.effectiveDue} Prorated) 🚀`
+                            : `Subscribe Yearly (${getPlanDisplayPrice('PLATINUM', 'YEARLY')}) 🚀`}
+                        </button>
+                      </div>
+                    );
+                  })()
                 )}
               </div>
             </div>

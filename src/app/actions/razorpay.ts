@@ -3,6 +3,7 @@
 import { getRazorpayClient, getRazorpayPublicKey } from '@/lib/razorpay';
 import { getCurrentUser } from '@/lib/auth';
 import prisma from '@/lib/prisma';
+import { computePlanProration, type UpgradePricingMode } from '@/lib/proration';
 
 interface OrderParams {
   amount: number;
@@ -10,6 +11,7 @@ interface OrderParams {
   courseId?: string;
   planName?: string;
   interval?: string;
+  upgradeMode?: UpgradePricingMode;
   giftPlanName?: string;
   giftInterval?: string;
   giftCount?: number;
@@ -50,18 +52,31 @@ export async function createRazorpayOrder(params: OrderParams) {
         verifiedAmount = unitPrice * params.giftCount;
       }
     } else if (params.planName && params.interval) {
-      const dbPlan = await prisma.plan.findFirst({
-        where: {
-          name: params.planName.toUpperCase(),
-          interval: params.interval.toUpperCase()
-        }
+      const [allPlans, dbUser] = await Promise.all([
+        prisma.plan.findMany(),
+        user ? prisma.user.findUnique({ where: { id: user.id } }) : Promise.resolve(null),
+      ]);
+
+      const dbPlan = allPlans.find(
+        (p) =>
+          p.name.toUpperCase() === params.planName!.toUpperCase() &&
+          p.interval.toUpperCase() === params.interval!.toUpperCase()
+      );
+
+      const proration = computePlanProration({
+        user: dbUser || user,
+        targetPlanName: params.planName,
+        targetInterval: params.interval,
+        plans: allPlans,
+        currency: params.currency,
+        pricingMode: params.upgradeMode || 'PRORATED',
+        targetPlanRecord: dbPlan || null,
       });
-      if (dbPlan) {
-        // Upgrade/one-time plan charge: ensure amount does not exceed full plan price
-        const fullPrice = params.currency === 'USD' ? dbPlan.priceUSD : dbPlan.priceINR;
-        if (verifiedAmount > fullPrice || verifiedAmount <= 0) {
-          verifiedAmount = fullPrice;
-        }
+
+      if (proration.isUpgrade) {
+        verifiedAmount = proration.effectiveDue;
+      } else if (dbPlan) {
+        verifiedAmount = params.currency === 'USD' ? dbPlan.priceUSD : dbPlan.priceINR;
       }
     }
 
@@ -81,10 +96,11 @@ export async function createRazorpayOrder(params: OrderParams) {
       const order = await client.orders.create({
         amount: amountInSubunits,
         currency: params.currency,
-        receipt: `gift_rec_${Math.random().toString(36).substring(2, 9)}`,
+        receipt: `${params.planName ? 'upg' : params.giftPlanName ? 'gift' : 'ord'}_${Math.random().toString(36).substring(2, 9)}`,
         notes: {
-          source: 'Vyoma Gifting System',
-          integration: 'Server Actions Capture V1'
+          source: params.planName ? 'Vyoma Prorated Upgrade' : params.giftPlanName ? 'Vyoma Gifting System' : 'Vyoma Course Checkout',
+          integration: 'Server Actions Capture V1',
+          ...(params.planName ? { planName: params.planName, interval: params.interval || 'YEARLY', upgradeMode: params.upgradeMode || 'PRORATED' } : {})
         }
       });
 
@@ -93,6 +109,7 @@ export async function createRazorpayOrder(params: OrderParams) {
         orderId: order.id,
         publicKey: publicKey,
         amount: order.amount,
+        verifiedMajorAmount: verifiedAmount,
         currency: order.currency,
         isSandboxFallback: false
       };

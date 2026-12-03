@@ -6,6 +6,7 @@ import { createRazorpaySubscription, createRazorpayOrder } from '@/app/actions/r
 import { activateSubscription } from '@/app/actions/plans';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
 import AiSalesBot from '@/app/components/AiSalesBot';
+import { computePlanProration, getDaysForInterval, type UpgradePricingMode } from '@/lib/proration';
 
 interface Plan {
   id?: string;
@@ -24,31 +25,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
   const [targetPlan, setTargetPlan] = useState<Plan | null>(null);
   const [isInitializing, setIsInitializing] = useState(false);
   const [subData, setSubData] = useState<any>(null);
-  const [pricingMode, setPricingMode] = useState<'PRORATED' | 'FLAT'>('PRORATED');
-  
-  // DYNAMIC CYCLE LOCK ENGINE
-  const calculateDaysUsed = () => {
-    if (currentUser?.plan === 'FREE') return 0;
-    const refDate = currentUser?.planStartedAt || currentUser?.createdAt;
-    if (!refDate) return 30; // default safe fallback (1 month used)
-    const start = new Date(refDate).getTime();
-    const now = new Date().getTime();
-    const diffDays = Math.floor((now - start) / (1000 * 60 * 60 * 24));
-    return Math.max(0, diffDays);
-  };
-
-  const getDaysForInterval = (interval: string) => {
-    switch (interval.toUpperCase()) {
-      case 'YEARLY': return 365;
-      case 'QUARTERLY': return 90;
-      case 'MONTHLY': return 30;
-      case 'WEEKLY': return 7;
-      case 'DAILY': return 1;
-      default: return 30;
-    }
-  };
-
-  const daysUsedSimulation = calculateDaysUsed();
+  const [pricingMode, setPricingMode] = useState<UpgradePricingMode>('PRORATED');
   
   useEffect(() => {
     // If the registered profile country is abroad, bypass IP check and lock to ABROAD (prevents VPN bypass)
@@ -102,9 +79,18 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
     return reg === 'INDIA' ? getINRPrice(plan) : getUSDPrice(plan);
   };
 
-  const getCurrentPlanPrice = () => {
-    const match = initialPlans.find(p => p.name === currentTier && p.interval === currentInterval);
-    return match ? getP(match) : 0;
+  const getProrationFor = (plan: Plan | undefined | null, targetRegion?: 'INDIA' | 'ABROAD', modeOverride?: UpgradePricingMode) => {
+    if (!plan) return null;
+    const cur: 'INR' | 'USD' = (targetRegion || region) === 'INDIA' ? 'INR' : 'USD';
+    return computePlanProration({
+      user: currentUser,
+      targetPlanName: plan.name,
+      targetInterval: plan.interval,
+      plans: initialPlans,
+      currency: cur,
+      pricingMode: modeOverride || pricingMode,
+      targetPlanRecord: plan,
+    });
   };
 
   // DYNAMIC PRORATION ENGINE
@@ -116,57 +102,37 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
       flatDifference: '0.00',
       effectiveDue: '0.00',
       remainingDays: 0, 
+      daysUsed: 0,
+      currentDays: 365,
       dailyOld: '0.00', 
       dailyNew: '0.00',
-      isUpgrade: false
+      isUpgrade: false,
+      keepsCurrentExpiry: false
     };
-    
-    const targetDays = getDaysForInterval(targetPlan.interval);
-    const newPrice = getP(targetPlan);
-    const dailyNew = newPrice / targetDays;
 
-    const refDate = currentUser?.planStartedAt || currentUser?.createdAt;
+    const res = computePlanProration({
+      user: currentUser,
+      targetPlanName: targetPlan.name,
+      targetInterval: targetPlan.interval,
+      plans: initialPlans,
+      currency: region === 'INDIA' ? 'INR' : 'USD',
+      pricingMode,
+      targetPlanRecord: targetPlan,
+    });
 
-    if (currentTier === 'FREE' || !refDate) {
-      return {
-        unusedCredit: "0.00",
-        newProRatedCost: newPrice.toFixed(2),
-        netDue: newPrice.toFixed(2),
-        flatDifference: newPrice.toFixed(2),
-        effectiveDue: newPrice.toFixed(2),
-        dailyOld: "0.00",
-        dailyNew: dailyNew.toFixed(2),
-        remainingDays: targetDays,
-        isUpgrade: false
-      };
-    }
-
-    const currentDays = getDaysForInterval(currentInterval);
-    const oldPrice = getCurrentPlanPrice();
-    const dailyOld = oldPrice / currentDays;
-    
-    const remainingDays = Math.max(0, currentDays - daysUsedSimulation);
-    const unusedCredit = dailyOld * remainingDays;
-    const newProRatedCost = dailyNew * remainingDays;
-    
-    const netDue = Math.max(0, newProRatedCost - unusedCredit);
-    const flatDifference = Math.max(0, newPrice - oldPrice);
-    const isUpgrade = currentTier !== 'FREE' && newPrice > oldPrice;
-
-    const effectiveDue = pricingMode === 'FLAT' 
-      ? flatDifference.toFixed(2) 
-      : (netDue > 0 ? netDue.toFixed(2) : flatDifference.toFixed(2));
-    
     return {
-      unusedCredit: unusedCredit.toFixed(2),
-      newProRatedCost: newProRatedCost.toFixed(2),
-      netDue: netDue.toFixed(2),
-      flatDifference: flatDifference.toFixed(2),
-      effectiveDue: effectiveDue,
-      dailyOld: dailyOld.toFixed(2),
-      dailyNew: dailyNew.toFixed(2),
-      remainingDays,
-      isUpgrade
+      unusedCredit: res.unusedCredit.toFixed(2),
+      newProRatedCost: res.newProRatedCost.toFixed(2),
+      netDue: res.proratedDue.toFixed(2),
+      flatDifference: res.flatDifference.toFixed(2),
+      effectiveDue: res.effectiveDue.toFixed(2),
+      dailyOld: res.dailyOld.toFixed(2),
+      dailyNew: res.dailyNew.toFixed(2),
+      remainingDays: res.remainingDays,
+      daysUsed: res.daysUsed,
+      currentDays: res.currentDays,
+      isUpgrade: res.isUpgrade,
+      keepsCurrentExpiry: res.keepsCurrentExpiry
     };
   };
 
@@ -175,6 +141,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
       window.location.href = '/login?callbackUrl=/subscribe';
       return;
     }
+    setSubData(null);
     setRegion(targetRegion);
     setTargetPlan(p);
     setIsCalculating(true);
@@ -195,7 +162,8 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
         amount: amountToCharge,
         currency: region === 'INDIA' ? 'INR' : 'USD',
         planName: targetPlan.name,
-        interval: targetPlan.interval
+        interval: targetPlan.interval,
+        upgradeMode: pricingMode,
       });
     } else {
       // NEW RECURRING SUBSCRIPTION MANDATE
@@ -221,6 +189,9 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
       });
     }
     
+    if (res && !res.success && res.error) {
+      alert(res.error);
+    }
     setSubData(res);
     setIsInitializing(false);
   };
@@ -229,6 +200,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
      if (!targetPlan || !currentUser) return;
      // Prefer real Razorpay Subscription ID (sub_...) for recurring mandates over one-off payment ID
      const paymentOrSubId = response.razorpay_subscription_id || subData?.subscriptionId || response.razorpay_payment_id || subData?.orderId || 'upgrade_txn';
+     const amountPaid = parseFloat(calc.effectiveDue.toString()) > 0 ? parseFloat(calc.effectiveDue.toString()) : undefined;
      await activateSubscription(
        currentUser.id,
        targetPlan.name,
@@ -238,6 +210,10 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
          razorpay_payment_id: response.razorpay_payment_id,
          razorpay_signature: response.razorpay_signature,
          razorpay_order_id: response.razorpay_order_id || subData?.orderId
+       },
+       {
+         pricingMode,
+         paidAmount: amountPaid
        }
      );
      window.location.href='/profile';
@@ -711,7 +687,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             </div>
 
             {/* DUAL ACTION BUTTONS (INR / USD) */}
-            {currentTier === 'GOLD' ? (
+            {currentTier === 'GOLD' && !(currentInterval === 'MONTHLY' && billingPeriod === 'YEARLY') ? (
               <div style={{
                 width: '100%',
                 padding: '14px',
@@ -728,47 +704,59 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', zIndex: 2 }}>
-                <button 
-                  onClick={() => selectedGold && startUpgradeFlow(selectedGold, 'INDIA')}
-                  style={{ 
-                    width: '100%',
-                    padding: '13px', 
-                    border: '1px solid #f26422', 
-                    borderRadius: '12px', 
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
-                    background: 'linear-gradient(135deg, rgba(242,100,34,0.2) 0%, rgba(242,100,34,0.05) 100%)',
-                    color: '#fff',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease',
-                    textAlign: 'center'
-                  }} 
-                  onMouseEnter={(e) => { e.currentTarget.style.background = '#f26422'; }} 
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(242,100,34,0.2) 0%, rgba(242,100,34,0.05) 100%)'; }}
-                >
-                  🇮🇳 Pay ₹{selectedGold ? getINRPrice(selectedGold) : '39'} (India)
-                </button>
+                {(() => {
+                  const goldIn = getProrationFor(selectedGold, 'INDIA');
+                  const goldUsd = getProrationFor(selectedGold, 'ABROAD');
+                  return (
+                    <>
+                      <button 
+                        onClick={() => selectedGold && startUpgradeFlow(selectedGold, 'INDIA')}
+                        style={{ 
+                          width: '100%',
+                          padding: '13px', 
+                          border: '1px solid #f26422', 
+                          borderRadius: '12px', 
+                          fontWeight: 600,
+                          fontSize: '0.9rem',
+                          background: 'linear-gradient(135deg, rgba(242,100,34,0.2) 0%, rgba(242,100,34,0.05) 100%)',
+                          color: '#fff',
+                          cursor: 'pointer',
+                          transition: 'all 0.3s ease',
+                          textAlign: 'center'
+                        }} 
+                        onMouseEnter={(e) => { e.currentTarget.style.background = '#f26422'; }} 
+                        onMouseLeave={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(242,100,34,0.2) 0%, rgba(242,100,34,0.05) 100%)'; }}
+                      >
+                        {goldIn?.isUpgrade
+                          ? `🇮🇳 Upgrade to Yearly (Pay ₹${goldIn.effectiveDue} Prorated)`
+                          : `🇮🇳 Pay ₹${selectedGold ? getINRPrice(selectedGold) : '39'} (India)`}
+                      </button>
 
-                <button 
-                  onClick={() => selectedGold && startUpgradeFlow(selectedGold, 'ABROAD')}
-                  style={{ 
-                    width: '100%',
-                    padding: '13px', 
-                    border: '1px solid #3b82f6', 
-                    borderRadius: '12px', 
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
-                    background: 'linear-gradient(135deg, rgba(59,130,246,0.2) 0%, rgba(59,130,246,0.05) 100%)',
-                    color: '#60a5fa',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease',
-                    textAlign: 'center'
-                  }} 
-                  onMouseEnter={(e) => { e.currentTarget.style.background = '#3b82f6'; e.currentTarget.style.color = '#fff'; }} 
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(59,130,246,0.2) 0%, rgba(59,130,246,0.05) 100%)'; e.currentTarget.style.color = '#60a5fa'; }}
-                >
-                  🌍 Pay ${selectedGold ? getUSDPrice(selectedGold) : '3'} (Abroad)
-                </button>
+                      <button 
+                        onClick={() => selectedGold && startUpgradeFlow(selectedGold, 'ABROAD')}
+                        style={{ 
+                          width: '100%',
+                          padding: '13px', 
+                          border: '1px solid #3b82f6', 
+                          borderRadius: '12px', 
+                          fontWeight: 600,
+                          fontSize: '0.9rem',
+                          background: 'linear-gradient(135deg, rgba(59,130,246,0.2) 0%, rgba(59,130,246,0.05) 100%)',
+                          color: '#60a5fa',
+                          cursor: 'pointer',
+                          transition: 'all 0.3s ease',
+                          textAlign: 'center'
+                        }} 
+                        onMouseEnter={(e) => { e.currentTarget.style.background = '#3b82f6'; e.currentTarget.style.color = '#fff'; }} 
+                        onMouseLeave={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(59,130,246,0.2) 0%, rgba(59,130,246,0.05) 100%)'; e.currentTarget.style.color = '#60a5fa'; }}
+                      >
+                        {goldUsd?.isUpgrade
+                          ? `🌍 Upgrade to Yearly (Pay $${goldUsd.effectiveDue} Prorated)`
+                          : `🌍 Pay $${selectedGold ? getUSDPrice(selectedGold) : '3'} (Abroad)`}
+                      </button>
+                    </>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -845,7 +833,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             </div>
 
             {/* DUAL ACTION BUTTONS (INR / USD) */}
-            {currentTier === 'PLATINUM' ? (
+            {currentTier === 'PLATINUM' && !(currentInterval === 'MONTHLY' && billingPeriod === 'YEARLY') ? (
               <div style={{
                 width: '100%',
                 padding: '14px',
@@ -862,52 +850,60 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', zIndex: 2 }}>
-                <button 
-                  onClick={() => selectedPlatinum && startUpgradeFlow(selectedPlatinum, 'INDIA')}
-                  style={{ 
-                    width: '100%',
-                    padding: '13px', 
-                    border: 'none', 
-                    borderRadius: '12px', 
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
-                    background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
-                    color: '#fff',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease',
-                    textAlign: 'center',
-                    boxShadow: '0 4px 15px rgba(242,100,34,0.3)'
-                  }} 
-                  onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.02)'; }} 
-                  onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
-                >
-                  {currentTier === 'GOLD' 
-                    ? `🚀 Upgrade to Platinum (₹100 Difference / Prorated)` 
-                    : `🇮🇳 Pay ₹${selectedPlatinum ? getINRPrice(selectedPlatinum) : '490'} (India)`}
-                </button>
+                {(() => {
+                  const platIn = getProrationFor(selectedPlatinum, 'INDIA');
+                  const platUsd = getProrationFor(selectedPlatinum, 'ABROAD');
+                  return (
+                    <>
+                      <button 
+                        onClick={() => selectedPlatinum && startUpgradeFlow(selectedPlatinum, 'INDIA')}
+                        style={{ 
+                          width: '100%',
+                          padding: '13px', 
+                          border: 'none', 
+                          borderRadius: '12px', 
+                          fontWeight: 600,
+                          fontSize: '0.9rem',
+                          background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
+                          color: '#fff',
+                          cursor: 'pointer',
+                          transition: 'all 0.3s ease',
+                          textAlign: 'center',
+                          boxShadow: '0 4px 15px rgba(242,100,34,0.3)'
+                        }} 
+                        onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.02)'; }} 
+                        onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
+                      >
+                        {platIn?.isUpgrade
+                          ? `🚀 Upgrade to Platinum (Pay ₹${platIn.effectiveDue} Prorated)`
+                          : `🇮🇳 Pay ₹${selectedPlatinum ? getINRPrice(selectedPlatinum) : '490'} (India)`}
+                      </button>
 
-                <button 
-                  onClick={() => selectedPlatinum && startUpgradeFlow(selectedPlatinum, 'ABROAD')}
-                  style={{ 
-                    width: '100%',
-                    padding: '13px', 
-                    border: '1px solid #3b82f6', 
-                    borderRadius: '12px', 
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
-                    background: 'linear-gradient(135deg, rgba(59,130,246,0.3) 0%, rgba(59,130,246,0.1) 100%)',
-                    color: '#93c5fd',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease',
-                    textAlign: 'center'
-                  }} 
-                  onMouseEnter={(e) => { e.currentTarget.style.background = '#3b82f6'; e.currentTarget.style.color = '#fff'; }} 
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(59,130,246,0.3) 0%, rgba(59,130,246,0.1) 100%)'; e.currentTarget.style.color = '#93c5fd'; }}
-                >
-                  {currentTier === 'GOLD' 
-                    ? `🌍 Upgrade to Platinum ($25 Difference / Prorated)` 
-                    : `🌍 Pay $${selectedPlatinum ? getUSDPrice(selectedPlatinum) : '50'} (Abroad)`}
-                </button>
+                      <button 
+                        onClick={() => selectedPlatinum && startUpgradeFlow(selectedPlatinum, 'ABROAD')}
+                        style={{ 
+                          width: '100%',
+                          padding: '13px', 
+                          border: '1px solid #3b82f6', 
+                          borderRadius: '12px', 
+                          fontWeight: 600,
+                          fontSize: '0.9rem',
+                          background: 'linear-gradient(135deg, rgba(59,130,246,0.3) 0%, rgba(59,130,246,0.1) 100%)',
+                          color: '#93c5fd',
+                          cursor: 'pointer',
+                          transition: 'all 0.3s ease',
+                          textAlign: 'center'
+                        }} 
+                        onMouseEnter={(e) => { e.currentTarget.style.background = '#3b82f6'; e.currentTarget.style.color = '#fff'; }} 
+                        onMouseLeave={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(59,130,246,0.3) 0%, rgba(59,130,246,0.1) 100%)'; e.currentTarget.style.color = '#93c5fd'; }}
+                      >
+                        {platUsd?.isUpgrade
+                          ? `🌍 Upgrade to Platinum (Pay $${platUsd.effectiveDue} Prorated)`
+                          : `🌍 Pay $${selectedPlatinum ? getUSDPrice(selectedPlatinum) : '50'} (Abroad)`}
+                      </button>
+                    </>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -1094,13 +1090,13 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               <div style={{ marginBottom: '30px' }}>
                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#8f98a9', marginBottom: '10px' }}>
                     <span>Active Plan Days Consumed:</span>
-                    <strong style={{ color: '#22c55e' }}>{currentTier === 'FREE' ? 0 : daysUsedSimulation} Days</strong>
+                    <strong style={{ color: '#22c55e' }}>{calc.daysUsed} Days ({calc.remainingDays} days left)</strong>
                  </div>
                  
                  <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '10px', overflow: 'hidden' }}>
                     <div style={{ 
                        height: '100%', 
-                       width: `${Math.min(100, (currentTier === 'FREE' ? 0 : (daysUsedSimulation / getDaysForInterval(currentTier === 'FREE' ? targetPlan?.interval || 'MONTHLY' : currentInterval)) * 100))}%`,
+                       width: `${Math.min(100, (calc.daysUsed / Math.max(1, calc.currentDays)) * 100)}%`,
                        background: 'linear-gradient(90deg, #f26422, #ff8c53)',
                        borderRadius: '10px'
                     }}></div>
@@ -1123,7 +1119,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: 'rgba(255,255,255,0.04)', padding: '4px', borderRadius: '10px' }}>
                      <button
                        type="button"
-                       onClick={() => setPricingMode('PRORATED')}
+                       onClick={() => { setPricingMode('PRORATED'); setSubData(null); }}
                        style={{
                          padding: '8px 10px',
                          borderRadius: '8px',
@@ -1141,7 +1137,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                      </button>
                      <button
                        type="button"
-                       onClick={() => setPricingMode('FLAT')}
+                       onClick={() => { setPricingMode('FLAT'); setSubData(null); }}
                        style={{
                          padding: '8px 10px',
                          borderRadius: '8px',
@@ -1209,7 +1205,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               {subData && subData.success ? (
                  <div style={{ marginTop: '25px' }}>
                    <RazorpayCheckoutButton 
-                     amount={parseFloat(calc.effectiveDue.toString()) > 0 ? parseFloat(calc.effectiveDue.toString()) : 1}
+                     amount={typeof subData.verifiedMajorAmount === 'number' ? subData.verifiedMajorAmount : (parseFloat(calc.effectiveDue.toString()) > 0 ? parseFloat(calc.effectiveDue.toString()) : 1)}
                      currency={region === 'INDIA' ? 'INR' : 'USD'}
                      name={`Vyoma ${targetPlan.name} ${calc.isUpgrade ? 'Upgrade' : 'Plan'}`}
                      description={calc.isUpgrade ? `Tier upgrade adjustment from ${currentTier} to ${targetPlan.name}` : `Auto-renewing ${targetPlan.interval} mandate`}

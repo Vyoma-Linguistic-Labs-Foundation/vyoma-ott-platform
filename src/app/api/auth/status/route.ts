@@ -38,7 +38,9 @@ export async function GET() {
         planInterval: user.planInterval || 'MONTHLY',
         planStartedAt: user.planStartedAt ? new Date(user.planStartedAt).toISOString() : null,
         planExpiresAt: expiresAt,
+        createdAt: user.createdAt ? new Date(user.createdAt).toISOString() : null,
         daysRemaining: daysRemaining,
+        country: user.country || 'IN',
         coins: user.coins || 0,
         forcePasswordChange: Boolean(user.forcePasswordChange)
       }

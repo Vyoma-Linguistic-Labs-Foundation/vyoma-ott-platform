@@ -6,6 +6,7 @@ import { sendPurchaseSuccess, sendCancelNotification } from '@/lib/mail';
 
 import { getRazorpayClient, verifyRazorpayOrderSignature, verifyRazorpaySubscriptionSignature } from '@/lib/razorpay';
 import { requireAdmin, getCurrentUser } from '@/lib/auth';
+import { computePlanProration, type UpgradePricingMode } from '@/lib/proration';
 
 export async function adminUpdateUserPlan(userId: string, newPlan: string) {
   await requireAdmin();
@@ -79,6 +80,10 @@ export async function activateSubscription(
     razorpay_payment_id?: string;
     razorpay_signature?: string;
     razorpay_order_id?: string;
+  },
+  options?: {
+    pricingMode?: UpgradePricingMode;
+    paidAmount?: number;
   }
 ) {
   try {
@@ -143,14 +148,49 @@ export async function activateSubscription(
       }
     }
 
-    const daysToAdd = interval === 'YEARLY' ? 365 : 30;
+    const allPlans = await prisma.plan.findMany().catch(() => []);
+    const isIndia = (user.country || 'IN').toUpperCase() === 'IN';
+    const currency = isIndia ? 'INR' : 'USD';
+    const planRecord = allPlans.find(
+      (p) => p.name.toUpperCase() === newPlan.toUpperCase() && p.interval.toUpperCase() === interval.toUpperCase()
+    ) || null;
+
+    const proration = computePlanProration({
+      user,
+      targetPlanName: newPlan,
+      targetInterval: interval,
+      plans: allPlans,
+      currency,
+      pricingMode: options?.pricingMode || 'PRORATED',
+      targetPlanRecord: planRecord,
+    });
+
+    const daysToAdd = interval.toUpperCase() === 'YEARLY' ? 365 : 30;
     const now = new Date();
-    // Correctly extend expiry from the future expiration date, rather than capping at the sooner one
-    let baseTime = now.getTime();
-    if (user.planExpiresAt && new Date(user.planExpiresAt).getTime() > now.getTime()) {
-      baseTime = new Date(user.planExpiresAt).getTime();
+    const isOrderUpgrade = !razorpaySubscriptionId.startsWith('sub_') && proration.isUpgrade;
+
+    let newExpiry: Date;
+    let newStartedAt: Date;
+
+    if (isOrderUpgrade && proration.keepsCurrentExpiry && user.planExpiresAt && new Date(user.planExpiresAt).getTime() > now.getTime()) {
+      // Same-interval mid-cycle upgrade (e.g. Gold Yearly -> Platinum Yearly):
+      // Keep the remaining days of the existing cycle rather than adding +365 days free.
+      newExpiry = new Date(user.planExpiresAt);
+      newStartedAt = user.planStartedAt ? new Date(user.planStartedAt) : now;
+    } else if (isOrderUpgrade) {
+      // Longer-interval upgrade (e.g. Monthly -> Yearly with unused credit deducted):
+      // Start a fresh full cycle from today.
+      newExpiry = new Date(now.getTime() + daysToAdd * 24 * 60 * 60 * 1000);
+      newStartedAt = now;
+    } else {
+      // Standard new subscription or recurring renewal: extend from future expiry or now
+      let baseTime = now.getTime();
+      if (user.planExpiresAt && new Date(user.planExpiresAt).getTime() > now.getTime()) {
+        baseTime = new Date(user.planExpiresAt).getTime();
+      }
+      newExpiry = new Date(baseTime + daysToAdd * 24 * 60 * 60 * 1000);
+      newStartedAt = oldPlan !== 'FREE' && user.planStartedAt ? new Date(user.planStartedAt) : now;
     }
-    const newExpiry = new Date(baseTime + daysToAdd * 24 * 60 * 60 * 1000);
 
     await prisma.user.update({
       where: { id: userId },
@@ -158,22 +198,20 @@ export async function activateSubscription(
         plan: newPlan,
         planInterval: interval,
         razorpaySubscriptionId: razorpaySubscriptionId,
-        planStartedAt: user.planStartedAt || now,
+        planStartedAt: newStartedAt,
         planExpiresAt: newExpiry,
         coins: { increment: 200 } // Loyalty reward for subscribing
       }
     });
 
-    // Calculate dynamic plan amount
-    const isIndia = (user.country || 'IN').toUpperCase() === 'IN';
-    const planRecord = await prisma.plan.findFirst({
-      where: { name: newPlan, interval: interval }
-    }).catch(() => null);
-
-    const defaultPrice = newPlan === 'PLATINUM' 
-      ? (interval === 'YEARLY' ? 499 : 49) 
-      : (interval === 'YEARLY' ? 399 : 39);
-    const amount = isIndia ? (planRecord?.priceINR || defaultPrice) : (planRecord?.priceUSD || 50);
+    // Calculate dynamic verified charge amount for telemetry & receipt email
+    const defaultPrice = newPlan.toUpperCase() === 'PLATINUM' 
+      ? (interval.toUpperCase() === 'YEARLY' ? 490 : 49) 
+      : (interval.toUpperCase() === 'YEARLY' ? 390 : 39);
+    const fullAmount = isIndia ? (planRecord?.priceINR || defaultPrice) : (planRecord?.priceUSD || 50);
+    const amount = isOrderUpgrade
+      ? (typeof options?.paidAmount === 'number' && options.paidAmount > 0 ? options.paidAmount : proration.effectiveDue)
+      : fullAmount;
 
     // Record Telemetry Event for Upgrade / Transition
     await prisma.telemetryEvent.create({
@@ -187,6 +225,8 @@ export async function activateSubscription(
           interval: interval,
           subscriptionId: razorpaySubscriptionId,
           amount: amount,
+          prorated: isOrderUpgrade,
+          pricingMode: isOrderUpgrade ? (options?.pricingMode || 'PRORATED') : 'FULL',
           country: user.country || 'IN',
           email: user.email,
           timestamp: new Date().toISOString()
