@@ -91,8 +91,9 @@ export async function searchContent(query: string, filterCategory: string = 'All
             let badgeColor = '#aaa';
             
             if (isEpisode) {
-              if (!!hit.videoUrl) { badge = 'VIDEO'; badgeColor = '#e50914'; }
-              else if (!!hit.audioUrl) { badge = 'AUDIO'; badgeColor = '#1db954'; }
+              // hasVideo/hasAudio since media URLs left the index; videoUrl/audioUrl until the next reindex
+              if (hit.hasVideo || !!hit.videoUrl) { badge = 'VIDEO'; badgeColor = '#e50914'; }
+              else if (hit.hasAudio || !!hit.audioUrl) { badge = 'AUDIO'; badgeColor = '#1db954'; }
             } else {
               badge = hit.category?.toUpperCase() || 'COURSE';
               badgeColor = '#0055a5'; // OTT 1.0 Blue badge style

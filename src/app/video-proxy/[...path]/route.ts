@@ -1,19 +1,66 @@
 import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { hasAccess } from '@/lib/access';
 
+/** Legacy media host still referenced by some episodes; the player rewrites it to /video-proxy/. */
+const LEGACY_ORIGIN = 'https://d3a8qbwm8iliew.cloudfront.net';
+
+function folderOf(url: string): string {
+  return url.slice(0, url.lastIndexOf('/') + 1);
+}
+
+/**
+ * Range-aware proxy for media on the legacy CloudFront host.
+ * Streams a file only when it belongs to an episode the signed-in user may watch: the episode's own
+ * media URL, or a file in the same folder or below it (HLS playlists and segments). Same-origin
+ * only: the player loads it from this site, so no CORS headers are sent.
+ */
 export async function GET(
   request: NextRequest,
   props: { params: Promise<{ path: string[] }> }
 ) {
-  // Enforce session authentication before streaming through proxy
   const user = await getCurrentUser();
   if (!user) {
     return new NextResponse('Unauthorized: Authentication required to stream media.', { status: 401 });
   }
 
-  const resolvedParams = await props.params;
-  const pathParts = resolvedParams.path;
-  const targetUrl = `https://d3a8qbwm8iliew.cloudfront.net/${pathParts.join('/')}`;
+  const { path: pathParts } = await props.params;
+  if (!pathParts?.length || pathParts.some(p => p === '..' || p === '.')) {
+    return new NextResponse('Not found', { status: 404 });
+  }
+  const targetUrl = `${LEGACY_ORIGIN}/${pathParts.join('/')}`;
+
+  // Episodes whose media lives under the same top-level folder, then the one this file belongs to
+  const prefix = pathParts.length > 1 ? `${LEGACY_ORIGIN}/${pathParts[0]}/` : targetUrl;
+  const candidates = await prisma.episode.findMany({
+    where: {
+      OR: [
+        { videoUrl: { startsWith: prefix } },
+        { audioUrl: { startsWith: prefix } },
+      ],
+    },
+    select: {
+      accessLevel: true,
+      videoUrl: true,
+      audioUrl: true,
+      course: { select: { id: true, accessLevel: true } },
+    },
+    take: 200,
+  });
+  const episode = candidates.find(ep =>
+    [ep.videoUrl, ep.audioUrl].some(u => {
+      const url = (u || '').split('?')[0];
+      return url && (url === targetUrl || targetUrl.startsWith(folderOf(url)));
+    })
+  );
+  if (!episode) {
+    return new NextResponse('Not found', { status: 404 });
+  }
+  const courseId = episode.course?.id;
+  if (!hasAccess(user, episode.course?.accessLevel, courseId) || !hasAccess(user, episode.accessLevel, courseId)) {
+    return new NextResponse('This content needs a plan or purchase that includes it.', { status: 403 });
+  }
 
   try {
     const requestHeaders: Record<string, string> = {
@@ -39,18 +86,14 @@ export async function GET(
       'accept-ranges',
       'etag',
       'last-modified',
-      'cache-control'
     ];
 
     headersToCopy.forEach(h => {
       const val = response.headers.get(h);
       if (val) headers.set(h, val);
     });
-
-    // Force CORS headers
-    headers.set('Access-Control-Allow-Origin', '*');
-    headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    headers.set('Access-Control-Allow-Headers', '*');
+    // Per-user decision above: never let a shared cache serve this to someone else
+    headers.set('Cache-Control', 'private, no-store');
 
     return new NextResponse(response.body, {
       status: response.status,
@@ -61,15 +104,4 @@ export async function GET(
     console.error('Video proxy error:', error);
     return new NextResponse('Internal Server Error', { status: 500 });
   }
-}
-
-export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 200,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
-      'Access-Control-Allow-Headers': '*',
-    }
-  });
 }

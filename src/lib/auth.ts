@@ -151,7 +151,9 @@ export const getCurrentUser = cache(async () => {
       },
       include: {
         certificates: { include: { course: true } },
-        purchases: { include: { course: true }, orderBy: { createdAt: 'desc' } }
+        purchases: { include: { course: true }, orderBy: { createdAt: 'desc' } },
+        // Bundles unlock their courses (see lib/access.ts)
+        bundlePurchases: { select: { expiresAt: true, bundle: { select: { courses: { select: { id: true } } } } } }
       }
     });
 
