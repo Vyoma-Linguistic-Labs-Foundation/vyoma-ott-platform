@@ -44,6 +44,7 @@ export default function WhatsAppSettingsPage() {
   const [language, setLanguage] = useState('en');
   const [orderTemplate, setOrderTemplate] = useState('');
   const [renewalTemplate, setRenewalTemplate] = useState('');
+  const [orderInvoiceButton, setOrderInvoiceButton] = useState(false);
   const [recent, setRecent] = useState<RecentMessage[]>([]);
 
   const [testTo, setTestTo] = useState('');
@@ -63,6 +64,7 @@ export default function WhatsAppSettingsPage() {
       setLanguage(data.language || 'en');
       setOrderTemplate(data.templates?.orderConfirmation || '');
       setRenewalTemplate(data.templates?.renewalReminder || '');
+      setOrderInvoiceButton(!!data.orderInvoiceButton);
       setRecent(data.recentMessages || []);
     }
     setLoading(false);
@@ -86,6 +88,7 @@ export default function WhatsAppSettingsPage() {
           accessToken, // empty = keep the saved token
           language,
           templates: { orderConfirmation: orderTemplate, renewalReminder: renewalTemplate },
+          orderInvoiceButton,
         }),
       });
       if (res.ok) {
@@ -199,6 +202,16 @@ export default function WhatsAppSettingsPage() {
               <label style={labelStyle}>Order Confirmation Template</label>
               <input type="text" value={orderTemplate} onChange={e => setOrderTemplate(e.target.value)} placeholder="e.g. ott_order_confirmation" style={inputStyle} />
               <p style={hintStyle}>Body variables: {'{{1}}'} customer name, {'{{2}}'} what was bought (course title, plan or gift).</p>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginTop: '12px', cursor: 'pointer', color: '#ccc', fontSize: '0.9rem' }}>
+                <input type="checkbox" checked={orderInvoiceButton} onChange={e => setOrderInvoiceButton(e.target.checked)} style={{ marginTop: '3px' }} />
+                <span>
+                  This template has a <b>View invoice</b> button
+                  <span style={{ display: 'block', color: '#777', fontSize: '0.8rem', marginTop: '4px', lineHeight: 1.5 }}>
+                    Turn on only when the approved template&apos;s first button is a dynamic URL ending in {'{{1}}'}, e.g.
+                    https://digitalsanskrit.com/invoices/{'{{1}}'}. The order&apos;s invoice id is filled in automatically.
+                  </span>
+                </span>
+              </label>
             </div>
             <div>
               <label style={labelStyle}>Renewal Reminder Template</label>
@@ -261,8 +274,10 @@ export default function WhatsAppSettingsPage() {
                     <td style={{ padding: '8px', whiteSpace: 'nowrap' }}>{new Date(m.createdAt).toLocaleString('en-IN')}</td>
                     <td style={{ padding: '8px' }}>{m.kind?.replace(/_/g, ' ').toLowerCase()}</td>
                     <td style={{ padding: '8px' }}>{m.to || '-'}</td>
-                    <td style={{ padding: '8px', color: m.status === 'SENT' ? '#2ed573' : '#ff4757' }}>
-                      {m.status === 'SENT' ? 'Sent' : `Failed${m.error ? `: ${m.error}` : ''}`}
+                    <td style={{ padding: '8px', color: m.status === 'SENT' ? '#2ed573' : m.status === 'SKIPPED' ? '#ffa502' : '#ff4757' }}>
+                      {m.status === 'SENT'
+                        ? 'Sent'
+                        : `${m.status === 'SKIPPED' ? 'Skipped' : 'Failed'}${m.error ? `: ${m.error}` : ''}`}
                     </td>
                   </tr>
                 ))}

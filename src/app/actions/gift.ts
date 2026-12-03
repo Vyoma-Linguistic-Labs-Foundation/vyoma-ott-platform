@@ -85,7 +85,7 @@ export async function purchaseGiftVoucher(params: GiftParams) {
     // 2. Log Telemetry Event for Gift Tracking & Analytics
     const calculatedAmount = params.amount || (params.planName === 'GOLD' ? (params.months === 12 ? 390 : 39) * params.quantity : (params.months === 12 ? 490 : 49) * params.quantity);
     
-    await prisma.telemetryEvent.create({
+    const giftEvent = await prisma.telemetryEvent.create({
       data: {
         eventType: 'GIFT_PURCHASED',
         sourceId: `GIFT:${params.planName}:${params.months}M`,
@@ -130,7 +130,8 @@ export async function purchaseGiftVoucher(params: GiftParams) {
     queueOrderConfirmation(
       buyer,
       `Gift: ${params.quantity} x ${planLabel(params.planName)} (${giftDuration})`,
-      pay.razorpay_payment_id
+      pay.razorpay_payment_id,
+      giftEvent ? `gift-${giftEvent.id}` : null
     );
 
     // 4. Simulated Bulk Email Confirmation Trigger

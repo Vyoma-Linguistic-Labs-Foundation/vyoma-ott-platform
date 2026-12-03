@@ -52,7 +52,7 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
       throw new Error("Cryptographic verification failed: Tampered or invalid payment signature.");
     }
     
-    await prisma.purchase.create({
+    const newPurchase = await prisma.purchase.create({
       data: {
         userId: user!.id,
         courseId: course!.id,
@@ -71,7 +71,7 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
 
     // 💬 WhatsApp order confirmation (payment already verified above). Not awaited, so it never delays the redirect.
     const { queueOrderConfirmation } = await import('@/lib/whatsapp');
-    queueOrderConfirmation(user!, course!.title, paymentId);
+    queueOrderConfirmation(user!, course!.title, paymentId, newPurchase.id);
 
     revalidatePath(`/watch/${courseId}`);
     redirect(`/watch/${courseId}`);

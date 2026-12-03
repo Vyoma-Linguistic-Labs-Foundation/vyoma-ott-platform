@@ -32,6 +32,7 @@ export async function GET() {
       apiVersion: settings.apiVersion,
       language: settings.language,
       templates: settings.templates,
+      orderInvoiceButton: settings.orderInvoiceButton,
       recentMessages: recent.map((r: { id: string; createdAt: Date; metadata: string | null }) => {
         let meta: any = {};
         try { meta = JSON.parse(r.metadata || '{}'); } catch {}
@@ -71,6 +72,7 @@ export async function POST(req: Request) {
       { key: WHATSAPP_SETTING_KEYS.language, value: clean(body.language) || 'en' },
       { key: WHATSAPP_SETTING_KEYS.orderConfirmation, value: clean(body.templates?.orderConfirmation) },
       { key: WHATSAPP_SETTING_KEYS.renewalReminder, value: clean(body.templates?.renewalReminder) },
+      { key: WHATSAPP_SETTING_KEYS.orderInvoiceButton, value: body.orderInvoiceButton ? 'true' : 'false' },
     ];
 
     const newToken = clean(body.accessToken);
