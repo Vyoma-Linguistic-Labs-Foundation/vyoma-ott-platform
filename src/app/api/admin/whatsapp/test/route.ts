@@ -29,11 +29,16 @@ export async function POST(req: Request) {
         ? [user.name || 'Test User', formatExpiryDate(sampleDate)]
         : [user.name || 'Test User', 'Sample Course (test message)'];
 
+    // With the "View invoice" button on, the test links to the admin's own membership invoice page.
+    const urlButtonParam =
+      type === 'orderConfirmation' && settings.orderInvoiceButton ? `sub-${user.id}` : undefined;
+
     const result = await sendWhatsAppTemplate({
       kind: 'TEST',
       to: typeof body.to === 'string' ? body.to : '',
       template,
       bodyParams,
+      urlButtonParam,
       userId: user.id,
       settings,
     });

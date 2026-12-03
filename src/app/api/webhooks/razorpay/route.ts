@@ -121,14 +121,8 @@ export async function POST(req: Request) {
       const chargeAmount = rawSubunits > 0 ? rawSubunits / 100 : (user.plan === 'PLATINUM' ? 490 : 390);
       sendPurchaseSuccess(user.email, `${user.plan || 'PREMIUM'} (Auto-Renewed)`, chargeAmount).catch(e => {});
 
-      // 💬 WhatsApp order confirmation for the charge. Not awaited: the webhook must finish (and write
-      // its idempotency record) without waiting on WhatsApp, so Razorpay never retries because of it.
-      const chargedPaymentId = event.payload?.payment?.entity?.id || `${razorpaySubscriptionId}_${event.created_at || Date.now()}`;
-      const { queueOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
-      queueOrderConfirmation(user, planLabel(user.plan || 'PREMIUM', user.planInterval), chargedPaymentId);
-
-      // Log AUTO_RENEWAL telemetry event
-      await prisma.telemetryEvent.create({
+      // Log AUTO_RENEWAL telemetry event (its id is also the invoice id: /invoices/sub-<id>)
+      const renewalEvent = await prisma.telemetryEvent.create({
         data: {
           eventType: 'AUTO_RENEWAL',
           sourceId: user.plan || 'MEMBER',
@@ -144,6 +138,17 @@ export async function POST(req: Request) {
           })
         }
       }).catch(e => console.error("Telemetry error:", e));
+
+      // 💬 WhatsApp order confirmation for the charge. Not awaited: the webhook must finish (and write
+      // its idempotency record) without waiting on WhatsApp, so Razorpay never retries because of it.
+      const chargedPaymentId = event.payload?.payment?.entity?.id || `${razorpaySubscriptionId}_${event.created_at || Date.now()}`;
+      const { queueOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
+      queueOrderConfirmation(
+        user,
+        planLabel(user.plan || 'PREMIUM', user.planInterval),
+        chargedPaymentId,
+        renewalEvent ? `sub-${renewalEvent.id}` : `sub-${user.id}`
+      );
 
       console.log(`[Razorpay Webhook] Successfully processed auto-renewal and extended expiry for ${user.email}`);
     } else if (event.event === 'subscription.cancelled' || event.event === 'subscription.halted') {

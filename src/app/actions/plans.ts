@@ -214,8 +214,8 @@ export async function activateSubscription(
       ? (typeof options?.paidAmount === 'number' && options.paidAmount > 0 ? options.paidAmount : proration.effectiveDue)
       : fullAmount;
 
-    // Record Telemetry Event for Upgrade / Transition
-    await prisma.telemetryEvent.create({
+    // Record Telemetry Event for Upgrade / Transition (its id is also the invoice id: /invoices/sub-<id>)
+    const upgradeEvent = await prisma.telemetryEvent.create({
       data: {
         eventType: 'PLAN_UPGRADE',
         sourceId: `${oldPlan} -> ${newPlan}`,
@@ -243,7 +243,12 @@ export async function activateSubscription(
     // Keyed on the payment id, so the webhook never sends a second message for the same payment.
     if (verification?.razorpay_payment_id) {
       const { queueOrderConfirmation, planLabel } = await import('@/lib/whatsapp');
-      queueOrderConfirmation(user, planLabel(newPlan, interval), verification.razorpay_payment_id);
+      queueOrderConfirmation(
+        user,
+        planLabel(newPlan, interval),
+        verification.razorpay_payment_id,
+        upgradeEvent ? `sub-${upgradeEvent.id}` : `sub-${user.id}`
+      );
     }
 
     revalidatePath(`/profile`);

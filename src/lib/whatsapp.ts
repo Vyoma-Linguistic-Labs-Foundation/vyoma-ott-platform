@@ -27,6 +27,7 @@ export const WHATSAPP_SETTING_KEYS = {
   language: 'WHATSAPP_TEMPLATE_LANGUAGE',
   orderConfirmation: 'WHATSAPP_TEMPLATE_ORDER_CONFIRMATION',
   renewalReminder: 'WHATSAPP_TEMPLATE_RENEWAL_REMINDER',
+  orderInvoiceButton: 'WHATSAPP_ORDER_INVOICE_BUTTON',
 } as const;
 
 export type WhatsAppMessageKind = 'ORDER_CONFIRMATION' | 'RENEWAL_REMINDER' | 'TEST';
@@ -43,6 +44,12 @@ export interface WhatsAppSettings {
     orderConfirmation: string;
     renewalReminder: string;
   };
+  /**
+   * True when the approved order confirmation template has a "View invoice" URL button whose
+   * URL ends in {{1}} (e.g. https://digitalsanskrit.com/invoices/{{1}}). The invoice id is then
+   * sent as the button's value. Must match the template, or Meta rejects the message.
+   */
+  orderInvoiceButton: boolean;
 }
 
 /**
@@ -69,6 +76,7 @@ export async function getWhatsAppSettings(): Promise<WhatsAppSettings> {
       orderConfirmation: db.get(WHATSAPP_SETTING_KEYS.orderConfirmation)?.trim() || '',
       renewalReminder: db.get(WHATSAPP_SETTING_KEYS.renewalReminder)?.trim() || '',
     },
+    orderInvoiceButton: db.get(WHATSAPP_SETTING_KEYS.orderInvoiceButton) === 'true',
   };
 }
 
@@ -106,6 +114,8 @@ interface SendTemplateOptions {
   template: string;
   /** Values for the template body placeholders {{1}}, {{2}}, ... in order. */
   bodyParams: string[];
+  /** Value for {{1}} in the template's first button, when it is a dynamic URL button. */
+  urlButtonParam?: string;
   userId?: string | null;
   /**
    * Unique key for this message (e.g. ORDER_CONFIRMATION:pay_123). If a message with this key was
@@ -178,14 +188,14 @@ export async function sendWhatsAppTemplate(opts: SendTemplateOptions): Promise<S
       template: {
         name: opts.template,
         language: { code: settings.language },
-        ...(opts.bodyParams.length > 0 && {
-          components: [
-            {
-              type: 'body',
-              parameters: opts.bodyParams.map(text => ({ type: 'text', text: text || '-' })),
-            },
-          ],
-        }),
+        components: [
+          ...(opts.bodyParams.length > 0
+            ? [{ type: 'body', parameters: opts.bodyParams.map(text => ({ type: 'text', text: text || '-' })) }]
+            : []),
+          ...(opts.urlButtonParam
+            ? [{ type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: opts.urlButtonParam }] }]
+            : []),
+        ],
       },
     };
 
@@ -227,18 +237,31 @@ interface MessageUser {
 /**
  * Order confirmation. Template body placeholders:
  *   {{1}} customer name, {{2}} what was bought (course title / plan name / gift)
+ * Optional "View invoice" URL button: https://<site>/invoices/{{1}}, filled with invoiceId.
  *
- * @param orderRef  Razorpay payment / order / subscription id; used so the same order never gets two messages.
+ * @param orderRef   Razorpay payment / order / subscription id; used so the same order never gets two messages.
+ * @param invoiceId  Id used by the /invoices/[id] page: purchase id, "sub-<eventId>" or "gift-<eventId>".
  */
-export async function sendOrderConfirmation(user: MessageUser, itemName: string, orderRef: string): Promise<SendResult> {
+export async function sendOrderConfirmation(
+  user: MessageUser,
+  itemName: string,
+  orderRef: string,
+  invoiceId?: string | null
+): Promise<SendResult> {
   try {
     if (!user.phone) return { sent: false, skipped: 'no phone number' };
     const settings = await getWhatsAppSettings();
+    if (settings.orderInvoiceButton && !invoiceId) {
+      // The approved template requires the button value; sending without it would be rejected by Meta.
+      console.error(`[WhatsApp] Order confirmation for ${orderRef} skipped: invoice id missing.`);
+      return { sent: false, skipped: 'invoice id missing' };
+    }
     return await sendWhatsAppTemplate({
       kind: 'ORDER_CONFIRMATION',
       to: user.phone,
       template: settings.templates.orderConfirmation,
       bodyParams: [user.name?.trim() || 'Learner', itemName],
+      urlButtonParam: settings.orderInvoiceButton ? invoiceId || undefined : undefined,
       userId: user.id,
       dedupKey: `ORDER_CONFIRMATION:${orderRef}`,
       settings,
@@ -253,8 +276,13 @@ export async function sendOrderConfirmation(user: MessageUser, itemName: string,
  * Fire-and-forget order confirmation for payment flows: returns immediately so a slow or failing
  * WhatsApp call never delays or breaks the payment request (e.g. Razorpay webhook retries).
  */
-export function queueOrderConfirmation(user: MessageUser, itemName: string, orderRef: string): void {
-  sendOrderConfirmation(user, itemName, orderRef).catch((e: unknown) =>
+export function queueOrderConfirmation(
+  user: MessageUser,
+  itemName: string,
+  orderRef: string,
+  invoiceId?: string | null
+): void {
+  sendOrderConfirmation(user, itemName, orderRef, invoiceId).catch((e: unknown) =>
     console.error('[WhatsApp] Order confirmation error:', e)
   );
 }
