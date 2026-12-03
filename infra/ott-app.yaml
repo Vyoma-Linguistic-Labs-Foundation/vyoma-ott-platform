@@ -101,6 +101,25 @@ Parameters:
       Cookie domain shared by the site and the media CDN (e.g. .digitalsanskrit.com when the site is
       digitalsanskrit.com and media is media.digitalsanskrit.com). Needed for flipbooks and games
       on a signed CDN.
+  SchemaImageTag:
+    Type: String
+    Default: ''
+    Description: >-
+      Tag of the schema image (Dockerfile target "schema") in this stack's ECR repository. The
+      deploy workflow sets it and runs the schema task before rolling out ImageTag. Empty = no
+      schema task.
+  ScheduledJobs:
+    Type: String
+    Default: ''
+    AllowedPattern: '^[a-z,-]*$'
+    Description: >-
+      Daily jobs the app runs itself, comma-separated: lifecycle-emails, whatsapp-reminders
+      (see src/lib/scheduled-jobs.ts). Empty = none. These message real users: enable on prod
+      only once their content and consent rules are approved.
+  AppErrorsPerFiveMinutes:
+    Type: Number
+    Default: 10
+    Description: Alarm when the app logs more than this many errors in 5 minutes.
   PermissionsBoundaryArn:
     Type: String
     Default: ''
@@ -133,6 +152,7 @@ Conditions:
   IsProd: !Equals [!Ref Env, prod]
   HasBoundary: !Not [!Equals [!Ref PermissionsBoundaryArn, '']]
   HasImage: !Not [!Equals [!Ref ImageTag, '']]
+  HasSchemaImage: !Not [!Equals [!Ref SchemaImageTag, '']]
   CreateDb: !Equals [!Ref DatabaseUrlSecretArn, '']
   HasDbAdminCidr: !And [!Condition CreateDb, !Not [!Equals [!Ref DbAdminCidr, '']]]
   HasCert: !Not [!Equals [!Ref CertificateArn, '']]
@@ -516,6 +536,7 @@ Resources:
             - { Name: MEDIA_CDN_URL, Value: !Ref MediaCdnUrl }
             - { Name: MEDIA_COOKIE_DOMAIN, Value: !Ref MediaCookieDomain }
             - { Name: CLOUDFRONT_KEY_PAIR_ID, Value: !Ref CloudFrontKeyPairId }
+            - { Name: SCHEDULED_JOBS, Value: !Ref ScheduledJobs }
           Secrets:
             - { Name: AUTH_SECRET, ValueFrom: !Ref AuthSecret }
             - { Name: CRON_SECRET, ValueFrom: !Ref CronSecret }
@@ -542,6 +563,41 @@ Resources:
               awslogs-group: !Ref LogGroup
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: web
+
+  # One-off task that applies prisma/schema.prisma to the database before a deploy rolls out
+  # (prisma/apply-schema.mjs). The deploy workflow starts it with `aws ecs run-task` in the app's
+  # subnets and security group, so it reaches the database the same way the app does.
+  SchemaTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Condition: HasSchemaImage
+    Properties:
+      Family: !Sub vyoma-ott-${Env}-schema
+      Cpu: '256'
+      Memory: '512'
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: schema
+          Image: !Sub
+            - '${Repo}:${SchemaImageTag}'
+            - Repo: !GetAtt Repository.RepositoryUri
+          Essential: true
+          Environment:
+            - !If [CreateDb, { Name: DB_HOST, Value: !GetAtt Database.Endpoint.Address }, !Ref AWS::NoValue]
+            - !If [CreateDb, { Name: DB_PORT, Value: !GetAtt Database.Endpoint.Port }, !Ref AWS::NoValue]
+            - !If [CreateDb, { Name: DB_NAME, Value: vyoma_ott }, !Ref AWS::NoValue]
+          Secrets:
+            - !If [CreateDb, { Name: DB_USERNAME, ValueFrom: !Sub '${DbPasswordSecret}:username::' }, !Ref AWS::NoValue]
+            - !If [CreateDb, { Name: DB_PASSWORD, ValueFrom: !Sub '${DbPasswordSecret}:password::' }, !Ref AWS::NoValue]
+            - !If [CreateDb, !Ref AWS::NoValue, { Name: DATABASE_URL, ValueFrom: !Ref DatabaseUrlSecretArn }]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: schema
 
   # The service needs a listener that forwards to the target group: HttpListener without a
   # certificate, HttpsListener with one (HTTP then only redirects). DependsOn cannot name a
@@ -831,6 +887,35 @@ Resources:
       AlarmActions: [!Ref AlarmTopic]
       OKActions: [!Ref AlarmTopic]
 
+  # Server errors logged by the app as JSON lines with "level":"error" (src/instrumentation.ts,
+  # scheduled jobs). Catches failures that do not show up as 5xx, e.g. in server actions.
+  AppErrorsMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref LogGroup
+      FilterPattern: '{ $.level = "error" }'
+      MetricTransformations:
+        - MetricNamespace: VyomaOtt
+          MetricName: !Sub AppErrors-${Env}
+          MetricValue: '1'
+          DefaultValue: 0
+
+  AppErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub vyoma-ott-${Env}-app-errors
+      AlarmDescription: !Sub More than ${AppErrorsPerFiveMinutes} server errors logged in 5 minutes (CloudWatch Logs, level=error)
+      Namespace: VyomaOtt
+      MetricName: !Sub AppErrors-${Env}
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: !Ref AppErrorsPerFiveMinutes
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
   Dashboard:
     Type: AWS::CloudWatch::Dashboard
     Properties:
@@ -913,3 +998,13 @@ Outputs:
     Value: !Ref MediaSigningKey
   ExecutionRoleName:
     Value: !Ref ExecutionRole
+  SchemaTaskDefinitionArn:
+    Condition: HasSchemaImage
+    Description: Run by the deploy workflow before each rollout (aws ecs run-task)
+    Value: !Ref SchemaTaskDefinition
+  TaskSubnets:
+    Description: Subnets for one-off tasks (comma-separated)
+    Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB]]
+  TaskSecurityGroup:
+    Description: Security group for one-off tasks (same as the app, so they reach the database)
+    Value: !Ref AppSecurityGroup

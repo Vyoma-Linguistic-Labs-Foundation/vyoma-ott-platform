@@ -1,5 +1,7 @@
 # Build the Docker image, push it to ECR and roll it out to ECS by updating the
 # vyoma-ott-<env>-app CloudFormation stack (template from the same commit + new ImageTag).
+# Before the rollout, a one-off ECS task applies prisma/schema.prisma to the database
+# (prisma/apply-schema.mjs). Changes that would lose data stop the deploy there.
 #
 #   push to master                    -> dev   (automatic)
 #   push a release tag v* (Release)   -> prod  (waits for approval in the GitHub "prod" environment)
@@ -123,6 +125,8 @@ jobs:
             echo "STACK=$STACK"
             echo "TAG=$TAG"
             echo "IMAGE=$REPO:$TAG"
+            echo "SCHEMA_TAG=$TAG-schema"
+            echo "SCHEMA_IMAGE=$REPO:$TAG-schema"
             echo "BASE_URL=${APP_BASE_URL:-$(out AppUrl)}"
           } >> "$GITHUB_ENV"
 
@@ -145,6 +149,60 @@ jobs:
           cache-from: type=gha,scope=web-${{ env.DEPLOY_ENV }}
           cache-to: type=gha,scope=web-${{ env.DEPLOY_ENV }},mode=max
 
+      - name: Build and push schema image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: schema
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ env.SCHEMA_IMAGE }}
+          cache-from: type=gha,scope=web-${{ env.DEPLOY_ENV }}
+
+      - name: Apply database schema (one-off ECS task, before the rollout)
+        run: |
+          out() {
+            aws cloudformation describe-stacks --stack-name "$STACK" \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+          }
+          # 1. Register the schema task for this build. ImageTag stays at the running version, so
+          #    this update does not touch the app.
+          CURRENT=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Parameters[?ParameterKey=='ImageTag'].ParameterValue" --output text)
+          [ "$CURRENT" = None ] && CURRENT=''
+          aws cloudformation deploy \
+            --stack-name "$STACK" \
+            --template-file infra/ott-app.yaml \
+            --parameter-overrides \
+              "ImageTag=$CURRENT" \
+              "SchemaImageTag=$SCHEMA_TAG" \
+              "PermissionsBoundaryArn=arn:aws:iam::$AWS_ACCOUNT_ID:policy/vyoma-ott-app-role-boundary" \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --role-arn "arn:aws:iam::$AWS_ACCOUNT_ID:role/vyoma-ott-cfn-deploy" \
+            --no-fail-on-empty-changeset
+
+          # 2. Run it in the app's network and wait
+          CLUSTER=$(out ClusterName); LOG_GROUP=$(out LogGroupName)
+          TASK=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$(out SchemaTaskDefinitionArn)" \
+            --launch-type FARGATE --count 1 \
+            --network-configuration "awsvpcConfiguration={subnets=[$(out TaskSubnets)],securityGroups=[$(out TaskSecurityGroup)],assignPublicIp=ENABLED}" \
+            --query 'tasks[0].taskArn' --output text)
+          echo "Schema task: $TASK"
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK"
+          EXIT=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --query 'tasks[0].containers[0].exitCode' --output text)
+          REASON=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --query 'tasks[0].stoppedReason' --output text)
+
+          # 3. Its output (the planned SQL and the result) goes into this log
+          aws logs get-log-events --log-group-name "$LOG_GROUP" --log-stream-name "schema/schema/${TASK##*/}" \
+            --start-from-head --query 'events[].message' --output text | tr '\t' '\n' || true
+
+          if [ "$EXIT" != 0 ]; then
+            echo "::error::Schema task failed (exit $EXIT: $REASON). The app was NOT updated. If the log shows data loss, the change needs a planned manual migration."
+            exit 1
+          fi
+          echo "Schema up to date for \`$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Deploy (CloudFormation update, waits for ECS rollout)
         run: |
           aws cloudformation deploy \
@@ -152,6 +210,7 @@ jobs:
             --template-file infra/ott-app.yaml \
             --parameter-overrides \
               "ImageTag=$TAG" \
+              "SchemaImageTag=$SCHEMA_TAG" \
               "PermissionsBoundaryArn=arn:aws:iam::$AWS_ACCOUNT_ID:policy/vyoma-ott-app-role-boundary" \
             --capabilities CAPABILITY_NAMED_IAM \
             --role-arn "arn:aws:iam::$AWS_ACCOUNT_ID:role/vyoma-ott-cfn-deploy" \
