@@ -15,6 +15,32 @@ import {
 } from '@/app/actions/learning-ott';
 import { parseTimestamp, formatTimestamp } from '@/lib/timestamps';
 
+/** Records a playback event (see /api/events). Fire-and-forget; never blocks playback. */
+function sendPlaybackEvent(eventType: 'PLAYBACK_START' | 'PLAYBACK_ERROR', episodeId: string | undefined, metadata: Record<string, unknown>) {
+  try {
+    fetch('/api/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventType, sourceId: episodeId || 'unknown', metadata }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {}
+}
+
+/** User-facing message for a failed stream (FR-066). */
+function playbackErrorMessage(kind: 'network' | 'denied' | 'unsupported' | 'unknown'): string {
+  switch (kind) {
+    case 'denied':
+      return 'This video could not be opened. The secure link may have expired: reload the page. If it still fails, this episode may not be included in your plan.';
+    case 'network':
+      return 'The video stopped loading. Check your internet connection and try again.';
+    case 'unsupported':
+      return 'This video could not be played in this browser, or its link has expired. Reload the page, or try another browser.';
+    default:
+      return 'Something went wrong while playing this video. Please try again.';
+  }
+}
+
 interface SubtitleCue {
   startTime: number;
   endTime: number;
@@ -310,6 +336,11 @@ export default function CinematicPlayer({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
+  // Buffering spinner and playback error overlay (FR-065 / FR-066); bump reloadKey to reattach the source
+  const [isBuffering, setIsBuffering] = useState(false);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const loadStartedAtRef = useRef<number | null>(null);
   const [playbackRate, setPlaybackRate] = useState(1);
   
   // UI state for menus
@@ -559,6 +590,10 @@ export default function CinematicPlayer({
     const video = videoRef.current;
     if (!video) return;
 
+    setPlaybackError(null);
+    setIsBuffering(false);
+    loadStartedAtRef.current = performance.now();
+
     const isHls = lowerUrl.includes('m3u8') || lowerUrl.includes('mpegurl');
 
     if (!isAudioFormat && isHls) {
@@ -580,6 +615,30 @@ export default function CinematicPlayer({
           const activeLevel = hls.levels[data.level];
           if (activeLevel) setActiveResolution(`${activeLevel.height}p`);
         });
+
+        // Recover from fatal network/media errors a couple of times, then tell the user
+        let recoveries = 0;
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal) return;
+          const status = (data as any).response?.code as number | undefined;
+          if (status === 401 || status === 403) {
+            setPlaybackError(playbackErrorMessage('denied'));
+          } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR && recoveries < 2) {
+            recoveries++;
+            hls.startLoad();
+            return;
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && recoveries < 2) {
+            recoveries++;
+            hls.recoverMediaError();
+            return;
+          } else {
+            setPlaybackError(playbackErrorMessage(data.type === Hls.ErrorTypes.NETWORK_ERROR ? 'network' : 'unknown'));
+          }
+          setIsBuffering(false);
+          sendPlaybackEvent('PLAYBACK_ERROR', episodeId, { source: 'hls', type: data.type, details: data.details, status });
+          hls.destroy();
+          hlsRef.current = null;
+        });
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
         video.src = finalUrl;
       }
@@ -598,7 +657,7 @@ export default function CinematicPlayer({
         hlsRef.current = null;
       }
     };
-  }, [episodeId, courseId, cleanUrl, isMinimized]);
+  }, [episodeId, courseId, cleanUrl, isMinimized, reloadKey]);
 
   // Load subtitles and parse WebVTT
   useEffect(() => {
@@ -1298,6 +1357,27 @@ export default function CinematicPlayer({
             onPlay={handlePlay}
             onPause={handlePause}
             onEnded={handleEnded}
+            onWaiting={() => setIsBuffering(true)}
+            onStalled={() => setIsBuffering(true)}
+            onCanPlay={() => setIsBuffering(false)}
+            onPlaying={() => {
+              setIsBuffering(false);
+              // Time to first frame for this source (NFR-004), reported once per load
+              if (loadStartedAtRef.current !== null) {
+                const ttffMs = Math.round(performance.now() - loadStartedAtRef.current);
+                loadStartedAtRef.current = null;
+                sendPlaybackEvent('PLAYBACK_START', episodeId, { ttffMs, hls: Boolean(hlsRef.current) });
+              }
+            }}
+            onError={(e) => {
+              // hls.js reports its own errors above; this covers MP4/audio and native HLS (Safari)
+              if (hlsRef.current) return;
+              const code = (e.currentTarget as HTMLVideoElement).error?.code;
+              const kind = code === 2 ? 'network' : code === 4 ? 'unsupported' : 'unknown';
+              setIsBuffering(false);
+              setPlaybackError(playbackErrorMessage(kind));
+              sendPlaybackEvent('PLAYBACK_ERROR', episodeId, { source: 'video', code });
+            }}
             onClick={() => setPlaying(!isPlaying)}
             style={{
               position: 'relative',
@@ -1314,6 +1394,38 @@ export default function CinematicPlayer({
               <track kind="subtitles" src={subtitleUrl} srcLang="en" label="English" default />
             )}
           </video>
+        )}
+
+        {/* Buffering spinner (FR-065) */}
+        {!isNonNativeVideo && isBuffering && !playbackError && (
+          <div role="status" aria-label="Loading video" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 40, pointerEvents: 'none' }}>
+            <div style={{ width: '56px', height: '56px', borderRadius: '50%', border: '4px solid rgba(255,255,255,0.25)', borderTopColor: '#f26422', animation: 'vyoma-player-spin 0.9s linear infinite' }} />
+            <style>{'@keyframes vyoma-player-spin { to { transform: rotate(360deg); } }'}</style>
+          </div>
+        )}
+
+        {/* Playback error (FR-066) */}
+        {!isNonNativeVideo && playbackError && (
+          <div role="alert" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 120, background: 'rgba(0,0,0,0.82)', padding: '20px' }}>
+            <div style={{ maxWidth: '460px', textAlign: 'center', color: '#fff' }}>
+              <div style={{ fontSize: '2rem', marginBottom: '10px' }}>⚠️</div>
+              <p style={{ margin: '0 0 18px', fontSize: '0.95rem', lineHeight: 1.5, color: '#ddd' }}>{playbackError}</p>
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => { setPlaybackError(null); setReloadKey(k => k + 1); }}
+                  style={{ background: '#f26422', color: '#fff', border: 'none', borderRadius: '8px', padding: '10px 18px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  Try again
+                </button>
+                <button
+                  onClick={() => window.location.reload()}
+                  style={{ background: 'transparent', color: '#fff', border: '1px solid #555', borderRadius: '8px', padding: '10px 18px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  Reload page
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
         {/* CUSTOM THEATER SHIELD (CONTROL OVERLAYS) */}
