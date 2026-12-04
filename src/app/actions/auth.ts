@@ -1,6 +1,7 @@
 'use server';
 
 import { validatePassword } from '@/lib/passwordValidation';
+import { validatePhone } from '@/lib/phoneValidation';
 
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
@@ -31,8 +32,16 @@ export async function registerUser(formData: FormData) {
   const name = (formData.get('name') as string || '').trim();
   const password = formData.get('password') as string;
   const referrerId = (formData.get('referrerId') as string || '').trim();
+  const rawPhone = (formData.get('phone') as string || '').trim();
   
   if (!rawEmail) return { error: 'Email address is required.' };
+
+  // Mobile number is mandatory: it is used for WhatsApp order confirmations and renewal reminders
+  if (!rawPhone) return { error: 'Mobile number is required.' };
+  const phoneCheck = validatePhone(rawPhone);
+  if (!phoneCheck.isValid || !phoneCheck.normalized) {
+    return { error: phoneCheck.error || 'Please enter a valid mobile number.' };
+  }
   
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(rawEmail)) {
@@ -68,6 +77,7 @@ export async function registerUser(formData: FormData) {
       data: {
         email: normalizedEmail,
         name: name || normalizedEmail.split('@')[0],
+        phone: phoneCheck.normalized,
         plan: 'FREE',
         planInterval: 'YEARLY',
         password: hashedPassword,
