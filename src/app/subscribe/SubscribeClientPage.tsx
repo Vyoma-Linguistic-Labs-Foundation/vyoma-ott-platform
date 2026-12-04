@@ -190,24 +190,17 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
 
   const handleSuccess = async (response: any) => {
      if (!targetPlan || !currentUser) return;
-     // Prefer real Razorpay Subscription ID (sub_...) for recurring mandates over one-off payment ID
-     const paymentOrSubId = response.razorpay_subscription_id || subData?.subscriptionId || response.razorpay_payment_id || subData?.orderId || 'upgrade_txn';
-     const amountPaid = parseFloat(calc.effectiveDue.toString()) > 0 ? parseFloat(calc.effectiveDue.toString()) : undefined;
-     await activateSubscription(
-       currentUser.id,
-       targetPlan.name,
-       targetPlan.interval,
-       paymentOrSubId,
-       {
-         razorpay_payment_id: response.razorpay_payment_id,
-         razorpay_signature: response.razorpay_signature,
-         razorpay_order_id: response.razorpay_order_id || subData?.orderId
-       },
-       {
-         pricingMode,
-         paidAmount: amountPaid
-       }
-     );
+     // The server reads plan, interval and amount from the verified subscription itself
+     const res = await activateSubscription({
+       razorpay_subscription_id: response.razorpay_subscription_id || subData?.subscriptionId,
+       razorpay_payment_id: response.razorpay_payment_id,
+       razorpay_signature: response.razorpay_signature,
+     });
+     if (!res?.success) {
+       alert(`Your payment was received but the plan could not be activated yet: ${res?.error || 'unknown error'}. ` +
+         'It will be activated automatically within a few minutes; if not, please contact support with your payment id ' +
+         `${response.razorpay_payment_id || ''}.`);
+     }
      window.location.href='/profile';
   };
 
