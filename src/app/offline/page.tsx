@@ -25,6 +25,17 @@ import {
   AlertTriangle
 } from 'lucide-react';
 
+// Shared with public/offline.html so both offline players use the same setting
+const AUTOPLAY_KEY = 'vyoma-offline-autoplay';
+
+function readAutoplaySetting(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(AUTOPLAY_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 function formatDownloadDate(ts?: number) {
   if (!ts) return 'Recent';
   try {
@@ -74,6 +85,11 @@ function OfflinePlayerContent() {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [videoDurationStr, setVideoDurationStr] = useState<string>('');
   const [videoError, setVideoError] = useState<boolean>(false);
+  // Autoplay (off by default): when on, a chosen lesson starts by itself and the next
+  // download plays when one ends. When off, nothing plays until the user presses Play.
+  const [autoplay, setAutoplay] = useState<boolean>(false);
+  // Whether the lesson being loaded should start playing once its file is ready
+  const startOnLoadRef = useRef<boolean>(false);
   const [confirmModal, setConfirmModal] = useState<{
     open: boolean;
     title: string;
@@ -118,6 +134,16 @@ function OfflinePlayerContent() {
     setReconnecting(false);
   };
 
+  useEffect(() => {
+    setAutoplay(readAutoplaySetting());
+  }, []);
+
+  const toggleAutoplay = () => {
+    const next = !autoplay;
+    setAutoplay(next);
+    try { window.localStorage.setItem(AUTOPLAY_KEY, String(next)); } catch {}
+  };
+
   // Monitor online / offline status
   useEffect(() => {
     setIsOnline(navigator.onLine);
@@ -139,16 +165,14 @@ function OfflinePlayerContent() {
       const items = await getOfflineDownloads();
       setDownloads(items);
 
-      // Auto play if query param is set, or pre-load first download if available
+      // The user chooses what to play. A ?play= link (from the profile) only selects that
+      // lesson; it starts by itself only when autoplay is on. Nothing is picked otherwise.
       if (playParam) {
         const decoded = decodeURIComponent(playParam);
         const match = items.find(i => i.url === decoded);
         if (match) {
-          playItem(match);
+          playItem(match, readAutoplaySetting());
         }
-      } else if (items.length > 0 && !activeItem) {
-        // Pre-load the first downloaded item so the player is ready immediately
-        playItem(items[0]);
       }
     } catch (e) {
       console.error('Failed to load offline downloads:', e);
@@ -167,6 +191,10 @@ function OfflinePlayerContent() {
       videoRef.current.src = activeBlobUrl;
       videoRef.current.load();
       videoRef.current.playbackRate = playbackRate;
+      if (!startOnLoadRef.current) {
+        setIsPlaying(false); // loaded and ready; waits for the user to press Play
+        return;
+      }
       const p = videoRef.current.play();
       if (p !== undefined) {
         p.then(() => setIsPlaying(true)).catch(() => {
@@ -175,6 +203,15 @@ function OfflinePlayerContent() {
       }
     }
   }, [activeBlobUrl]);
+
+  // When a lesson ends and autoplay is on, continue with the next download in the list
+  const handleEnded = () => {
+    setIsPlaying(false);
+    if (!autoplay || !activeItem) return;
+    const index = downloads.findIndex(d => d.url === activeItem.url);
+    const next = index >= 0 ? downloads[index + 1] : undefined;
+    if (next) playItem(next, true);
+  };
 
   const togglePlayPause = () => {
     if (!videoRef.current) return;
@@ -186,7 +223,9 @@ function OfflinePlayerContent() {
     }
   };
 
-  const playItem = async (item: OfflineItemMeta) => {
+  // start = true when the user pressed Play (or autoplay moves on); false only selects it
+  const playItem = async (item: OfflineItemMeta, start: boolean = true) => {
+    startOnLoadRef.current = start;
     setActiveItem(item);
     setVideoError(false);
     setIsPlaying(false);
@@ -476,7 +515,7 @@ function OfflinePlayerContent() {
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                   onPlay={() => setIsPlaying(true)}
                   onPause={() => setIsPlaying(false)}
-                  onEnded={() => setIsPlaying(false)}
+                  onEnded={handleEnded}
                   onLoadedMetadata={(e) => {
                     const dur = e.currentTarget.duration;
                     if (!isNaN(dur) && dur > 0) {
@@ -617,6 +656,27 @@ function OfflinePlayerContent() {
             <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginTop: '6px' }}>
               Saved directly on your device. Watch offline for up to 30 days without internet access or cellular data.
             </p>
+            {downloads.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginTop: '12px' }}>
+                <span style={{ color: '#cbd5e1', fontSize: '0.85rem' }}>
+                  {activeItem ? 'Pick another lesson below to switch.' : 'Choose a lesson below and press Play to start watching.'}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoplay}
+                  onClick={toggleAutoplay}
+                  title={autoplay ? 'Autoplay is on: lessons start by themselves and the next one plays when a lesson ends' : 'Autoplay is off: lessons play only when you press Play'}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.12)', color: '#fff', padding: '6px 12px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  <span>Autoplay</span>
+                  <span style={{ position: 'relative', width: '34px', height: '18px', borderRadius: '9px', background: autoplay ? '#f26422' : 'rgba(255, 255, 255, 0.2)', transition: 'background 0.2s' }}>
+                    <span style={{ position: 'absolute', top: '2px', left: autoplay ? '18px' : '2px', width: '14px', height: '14px', borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
+                  </span>
+                  <span style={{ color: autoplay ? '#f26422' : '#94a3b8', minWidth: '24px' }}>{autoplay ? 'On' : 'Off'}</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Loading Indicator */}
