@@ -2833,3 +2833,10 @@ img, video, iframe {
 .vyoma-back-btn:hover .vyoma-back-btn-icon {
   transform: translateX(-2px);
 }
+
+/* Profile → Academic Engagement Matrix tiles are links */
+.profile-metric-link:hover,
+.profile-metric-link:focus-visible {
+  border-color: rgba(242, 100, 34, 0.5) !important;
+  transform: translateY(-2px);
+}
