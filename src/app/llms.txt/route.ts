@@ -65,7 +65,7 @@ export async function GET() {
     '',
     '## Learning Media Channels',
     `- [Video Courses](${baseUrl}/video): Structured multi-episode Sanskrit lectures and chanting classes`,
-    `- [Sanskrit E-Books](${baseUrl}/ebook): Interactive flipbooks, texts, and study manuscripts`,
+    `- [Must Read E-Books](${baseUrl}/ebook): Interactive flipbooks, texts, and study manuscripts`,
     `- [Audiobooks](${baseUrl}/audiobook): Spoken Sanskrit stories, stotras, and audio courses`,
     `- [Podcasts](${baseUrl}/podcast): Talks and reflective audio discussions`,
     `- [Interactive Sanskrit Games](${baseUrl}/game): Gamified Sanskrit activities and quizzes`,

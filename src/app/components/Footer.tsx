@@ -177,7 +177,7 @@ export default function Footer({ userPlanData }: FooterProps) {
                 <Globe size={14} color="var(--primary)" /> Explore Hub
               </Link>
               <Link href="/ebook" style={footerLinkStyle}>
-                <BookOpen size={14} color="#38bdf8" /> Sanskrit E-Books
+                <BookOpen size={14} color="#38bdf8" /> Must Read E-Books
               </Link>
               <Link href="/podcast" style={footerLinkStyle}>
                 <Mic size={14} color="#a855f7" /> Audiobooks &amp; Podcasts
