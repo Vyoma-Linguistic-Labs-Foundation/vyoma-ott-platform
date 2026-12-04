@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import ProfileLogoutButton from './ProfileLogoutButton';
 
 interface NavItem {
   id: string;
@@ -79,7 +80,15 @@ export default function ProfileQuickNav() {
           }
         }
 
+        .profile-quick-nav-row {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
         .profile-quick-nav-scroll {
+          flex: 1;
+          min-width: 0;
           display: flex;
           align-items: center;
           gap: 10px;
@@ -125,6 +134,7 @@ export default function ProfileQuickNav() {
       `}</style>
 
       <div className="profile-quick-nav-container">
+       <div className="profile-quick-nav-row">
         <div className="profile-quick-nav-scroll">
           <span
             style={{
@@ -157,6 +167,9 @@ export default function ProfileQuickNav() {
             );
           })}
         </div>
+        {/* Logout stays visible at the top of the profile (the NavBar hides its own here) */}
+        <ProfileLogoutButton compact />
+       </div>
       </div>
     </>
   );

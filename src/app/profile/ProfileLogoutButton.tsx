@@ -6,11 +6,11 @@ import { logoutUser } from '@/app/actions/auth';
 import { useGlobalPlayer } from '@/app/components/GlobalPlayerProvider';
 
 /**
- * Logout control shown on the Profile page. The NavBar hides its own Logout on /profile,
- * so this is the single logout entry point there. Uses the same confirmation modal and
+ * Logout control shown on the Profile page (compact in the top quick-jump bar, full-width at
+ * the bottom). The NavBar hides its own Logout on /profile, so these are the entry points there. Uses the same confirmation modal and
  * server action as the NavBar.
  */
-export default function ProfileLogoutButton() {
+export default function ProfileLogoutButton({ compact = false }: { compact?: boolean }) {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const { stopEpisode } = useGlobalPlayer();
 
@@ -19,9 +19,11 @@ export default function ProfileLogoutButton() {
       <button
         type="button"
         onClick={() => setShowLogoutModal(true)}
-        style={{ width: '100%', border: '1px solid rgba(255,0,0,0.2)', background: 'rgba(255,0,0,0.1)', color: '#ff4444', textAlign: 'center', padding: '12px', borderRadius: '8px', cursor: 'pointer', fontWeight: 700 }}
+        style={compact
+          ? { flexShrink: 0, border: '1px solid rgba(255,68,68,0.35)', background: 'rgba(255,0,0,0.1)', color: '#ff4444', padding: '8px 16px', borderRadius: '20px', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem', whiteSpace: 'nowrap' }
+          : { width: '100%', border: '1px solid rgba(255,0,0,0.2)', background: 'rgba(255,0,0,0.1)', color: '#ff4444', textAlign: 'center', padding: '12px', borderRadius: '8px', cursor: 'pointer', fontWeight: 700 }}
       >
-        🔐 SECURE LOG OUT
+        {compact ? '🔐 Log out' : '🔐 SECURE LOG OUT'}
       </button>
 
       <LogoutConfirmationModal
