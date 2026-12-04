@@ -43,11 +43,14 @@ export async function getAiSettings() {
 
   return {
     enabled: enabledSetting?.value === 'true',
-    apiKey: apiKeySetting?.value || '',
+    // Keys stay on the server: the page only learns whether one is saved.
+    apiKey: '',
+    apiKeySet: Boolean(apiKeySetting?.value),
     customDirective: directiveSetting?.value || '',
     chatbotMode: modeSetting?.value || 'BUILTIN',
     customApiUrl: customApiUrlSetting?.value || '',
-    customApiKey: customApiKeySetting?.value || '',
+    customApiKey: '',
+    customApiKeySet: Boolean(customApiKeySetting?.value),
     customEmbedCode: customEmbedCodeSetting?.value || '',
   };
 }
@@ -75,11 +78,14 @@ export async function updateAiSettings(
     create: { key: 'CHATBOT_ENABLED', value: enabled ? 'true' : 'false', updatedAt: new Date() }
   });
 
-  await prisma.systemSetting.upsert({
-    where: { key: 'GEMINI_API_KEY' },
-    update: { value: apiKey.trim(), updatedAt: new Date() },
-    create: { key: 'GEMINI_API_KEY', value: apiKey.trim(), updatedAt: new Date() }
-  });
+  // Blank key fields = keep the saved keys
+  if (apiKey.trim()) {
+    await prisma.systemSetting.upsert({
+      where: { key: 'GEMINI_API_KEY' },
+      update: { value: apiKey.trim(), updatedAt: new Date() },
+      create: { key: 'GEMINI_API_KEY', value: apiKey.trim(), updatedAt: new Date() }
+    });
+  }
 
   await prisma.systemSetting.upsert({
     where: { key: 'AI_CUSTOM_DIRECTIVE' },
@@ -99,11 +105,13 @@ export async function updateAiSettings(
     create: { key: 'CHATBOT_CUSTOM_API_URL', value: customApiUrl.trim(), updatedAt: new Date() }
   });
 
-  await prisma.systemSetting.upsert({
-    where: { key: 'CHATBOT_CUSTOM_API_KEY' },
-    update: { value: customApiKey.trim(), updatedAt: new Date() },
-    create: { key: 'CHATBOT_CUSTOM_API_KEY', value: customApiKey.trim(), updatedAt: new Date() }
-  });
+  if (customApiKey.trim()) {
+    await prisma.systemSetting.upsert({
+      where: { key: 'CHATBOT_CUSTOM_API_KEY' },
+      update: { value: customApiKey.trim(), updatedAt: new Date() },
+      create: { key: 'CHATBOT_CUSTOM_API_KEY', value: customApiKey.trim(), updatedAt: new Date() }
+    });
+  }
 
   await prisma.systemSetting.upsert({
     where: { key: 'CHATBOT_CUSTOM_EMBED_CODE' },

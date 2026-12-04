@@ -12,6 +12,7 @@ export default function MeilisearchSettingsPage() {
     enabled: false,
     host: '',
     apiKey: '',
+    apiKeySet: false,
     connected: false,
     statusMessage: ''
   });
@@ -24,7 +25,8 @@ export default function MeilisearchSettingsPage() {
           setSettings({
             enabled: data.enabled || false,
             host: data.host || '',
-            apiKey: data.apiKey || '',
+            apiKey: '',
+            apiKeySet: Boolean(data.apiKeySet),
             connected: data.connected || false,
             statusMessage: data.statusMessage || ''
           });
@@ -195,7 +197,8 @@ export default function MeilisearchSettingsPage() {
                 type="password" 
                 value={settings.apiKey}
                 onChange={e => setSettings({...settings, apiKey: e.target.value})}
-                placeholder="e.g. masterKey123"
+                autoComplete="new-password"
+                placeholder={settings.apiKeySet ? 'Saved. Leave blank to keep it' : 'e.g. masterKey123'}
                 style={{ width: '100%', padding: '12px', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', borderRadius: '8px', outline: 'none' }}
               />
             </div>

@@ -19,7 +19,8 @@ export default async function EmailSettingsPage() {
   const smtpHost = await getSetting('SMTP_HOST') || 'smtp.gmail.com';
   const smtpPort = await getSetting('SMTP_PORT') || '587';
   const smtpUser = await getSetting('SMTP_USER') || '';
-  const smtpPass = await getSetting('SMTP_PASS') || ''; // The app password
+  // The saved app password never goes to the browser; the form only shows whether one is set.
+  const smtpPassSet = Boolean(await getSetting('SMTP_PASS'));
 
   // Fetch all registered users to configure mock transmission presets
   const users = await prisma.user.findMany({
@@ -68,7 +69,8 @@ export default async function EmailSettingsPage() {
       { k: 'SMTP_HOST', v: host },
       { k: 'SMTP_PORT', v: port },
       { k: 'SMTP_USER', v: user },
-      { k: 'SMTP_PASS', v: pass },
+      // Blank password field = keep the saved one
+      ...(pass ? [{ k: 'SMTP_PASS', v: pass }] : []),
     ];
 
     for (const update of updates) {
@@ -140,7 +142,7 @@ export default async function EmailSettingsPage() {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
                    <label style={{ fontSize: '0.75rem', color: '#888', fontWeight: 700 }}>APP PASSWORD (SENSITIVE)</label>
-                   <input type="password" name="pass" defaultValue={smtpPass} placeholder="••••••••••••••••" style={inputStyle} />
+                   <input type="password" name="pass" autoComplete="new-password" placeholder={smtpPassSet ? 'Saved. Leave blank to keep it' : 'Not set'} style={inputStyle} />
                    <p style={{ fontSize: '0.7rem', color: '#555', marginTop: '3px' }}>For Gmail, utilize a 16-character Google App Password rather than standard account credentials.</p>
                 </div>
 

@@ -28,6 +28,8 @@ export default function AiSettingsPage() {
   const [chatbotMode, setChatbotMode] = useState('BUILTIN');
   const [customApiUrl, setCustomApiUrl] = useState('');
   const [customApiKey, setCustomApiKey] = useState('');
+  const [apiKeySet, setApiKeySet] = useState(false);
+  const [customApiKeySet, setCustomApiKeySet] = useState(false);
   const [customEmbedCode, setCustomEmbedCode] = useState('');
   
   // Contact Widget Config State
@@ -64,10 +66,12 @@ export default function AiSettingsPage() {
         const configData = await getAiSettings();
         setEnabled(configData.enabled);
         setApiKey(configData.apiKey);
+        setApiKeySet(configData.apiKeySet);
         setCustomDirective(configData.customDirective);
         setChatbotMode(configData.chatbotMode);
         setCustomApiUrl(configData.customApiUrl);
         setCustomApiKey(configData.customApiKey);
+        setCustomApiKeySet(configData.customApiKeySet);
         setCustomEmbedCode(configData.customEmbedCode);
 
         const contactData = await getContactSettings();
@@ -364,7 +368,8 @@ export default function AiSettingsPage() {
                       type={showKey ? 'text' : 'password'}
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
-                      placeholder="Enter Gemini API Key..."
+                      autoComplete="new-password"
+                      placeholder={apiKeySet ? 'Saved. Leave blank to keep it' : 'Enter Gemini API Key...'}
                       style={{
                         width: '100%', background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.08)',
                         borderRadius: '12px', padding: '10px 45px 10px 14px', color: '#fff', fontSize: '0.88rem', outline: 'none',
@@ -416,7 +421,8 @@ export default function AiSettingsPage() {
                     type="password"
                     value={customApiKey}
                     onChange={(e) => setCustomApiKey(e.target.value)}
-                    placeholder="Enter custom Bearer Token (optional)..."
+                    autoComplete="new-password"
+                    placeholder={customApiKeySet ? 'Saved. Leave blank to keep it' : 'Enter custom Bearer Token (optional)...'}
                     style={{
                       width: '100%', background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.08)',
                       borderRadius: '12px', padding: '10px 14px', color: '#fff', fontSize: '0.88rem', outline: 'none'
