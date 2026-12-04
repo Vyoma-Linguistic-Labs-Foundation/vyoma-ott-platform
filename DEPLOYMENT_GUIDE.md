@@ -34,6 +34,8 @@ Before pushing live, configure these securely inside your hosting provider's con
 | Variable Key | Value Description |
 | :--- | :--- |
 | `DATABASE_URL` | The production PostgreSQL connection URI obtained in Phase 1. |
+| `AUTH_SECRET` | **Required in production.** Cryptographic HMAC-SHA256 secret (32+ random characters) used to sign session cookies and encrypt Admin 2FA secrets. |
+| `ADMIN_MASTER_KEY` | Master administrative key for root admin provisioning and login. |
 | `NEXT_PUBLIC_APP_URL` | Your live website domain URL (e.g., `https://vyoma.tv`). |
 | `ONESIGNAL_REST_API_KEY` | Derived from OneSignal portal dashboard. |
 | `RAZORPAY_KEY_ID` | Live API key from your Razorpay merchant portal. |

@@ -249,13 +249,19 @@ export async function loginUser(formData: FormData) {
       rememberMe = true;
     }
 
-    await setSessionUser(user.email, rememberMe);
-    return { 
-      success: true, 
-      forcePasswordChange: user.forcePasswordChange 
+    await setSessionUser(user.email, rememberMe, user.sessionVersion);
+    return {
+      success: true,
+      forcePasswordChange: user.forcePasswordChange,
     };
-  } catch (err) {
+  } catch (err: any) {
     console.error("Login failure:", err);
+    const msg = String(err?.message || '');
+    if (msg.includes('AUTH_SECRET') || msg.includes('SESSION_SECRET')) {
+      return {
+        error: 'Server authentication secret (AUTH_SECRET) is not configured in deployment environment variables.',
+      };
+    }
     return { error: 'Login failed. Please try again.' };
   }
 }

@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Script from 'next/script';
 import { Eye, EyeOff } from 'lucide-react';
 import { loginUser, loginWithGoogleAction } from '../actions/auth';
@@ -22,7 +22,6 @@ interface LoginFormClientProps {
 }
 
 export default function LoginFormClient({ allowPassword, allowGoogle, googleClientId }: LoginFormClientProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState('');
@@ -37,28 +36,42 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
     }
   }, [searchParams]);
 
+  // Clear stale bfcache state if browser restores the login page
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        window.location.reload();
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
   // Bind Google Credential Callback to global window object
   useEffect(() => {
     if (allowGoogle && typeof window !== 'undefined') {
       (window as any).handleGoogleCredential = async (response: any) => {
         const idToken = response.credential;
         startTransition(async () => {
-          const referrerId = searchParams.get('ref') || undefined;
-          const res = await loginWithGoogleAction(idToken, referrerId);
-          if (res && res.error) {
-            setError(res.error);
-          } else if (res && res.success) {
-            const target = searchParams.get('redirect') || searchParams.get('callbackUrl');
-            const redirectUrl = getSafeRedirectUrl(target);
-            router.push(redirectUrl);
-            router.refresh();
-          } else {
-            setError('Google Sign-in failed.');
+          try {
+            const referrerId = searchParams.get('ref') || undefined;
+            const res = await loginWithGoogleAction(idToken, referrerId);
+            if (res && res.error) {
+              setError(res.error);
+            } else if (res && res.success) {
+              const target = searchParams.get('redirect') || searchParams.get('callbackUrl');
+              const redirectUrl = getSafeRedirectUrl(target);
+              window.location.assign(redirectUrl);
+            } else {
+              setError('Google Sign-in failed.');
+            }
+          } catch {
+            setError('Google Sign-in failed due to a network or server error. Please refresh and try again.');
           }
         });
       };
     }
-  }, [allowGoogle, searchParams, router]);
+  }, [allowGoogle, searchParams]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -85,24 +98,27 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
 
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      const res = await loginUser(formData);
-      if (res && res.error) {
-        if (res.error === 'force_password_change') {
-          setError('Welcome to Vyoma 2.0! We have migrated your account. For security, please click "Forgot Password" below to set a new password.');
+      try {
+        const res = await loginUser(formData);
+        if (res && res.error) {
+          if (res.error === 'force_password_change') {
+            setError('Welcome to Vyoma 2.0! We have migrated your account. For security, please click "Forgot Password" below to set a new password.');
+          } else {
+            setError(res.error);
+          }
+        } else if (res && res.success) {
+          if (res.forcePasswordChange) {
+            window.location.assign('/change-password');
+          } else {
+            const target = searchParams.get('redirect') || searchParams.get('callbackUrl');
+            const redirectUrl = getSafeRedirectUrl(target);
+            window.location.assign(redirectUrl);
+          }
         } else {
-          setError(res.error);
+          setError('Login failed. Please try again.');
         }
-      } else if (res && res.success) {
-        if (res.forcePasswordChange) {
-          router.push('/change-password');
-        } else {
-          const target = searchParams.get('redirect') || searchParams.get('callbackUrl');
-          const redirectUrl = getSafeRedirectUrl(target);
-          router.push(redirectUrl);
-        }
-        router.refresh();
-      } else {
-        setError('Login failed. Please try again.');
+      } catch {
+        setError('Session expired or connection interrupted. Please refresh the page and try again.');
       }
     });
   }
