@@ -562,36 +562,22 @@ export default async function ProfilePage() {
                📊 Academic Engagement Matrix
             </h2>
 
-            {/* Metric Strip */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '30px' }}>
-               <div style={metricCard}>
-                  <span style={{fontSize: '1.5rem'}}>📚</span>
-                  <div>
-                     <div style={metricVal}>{activeSyllabi.length}</div>
-                     <div style={metricLbl}>View/open</div>
-                  </div>
-               </div>
-               <div style={metricCard}>
-                  <span style={{fontSize: '1.5rem'}}>🎯</span>
-                  <div>
-                     <div style={metricVal}>{totalUnitsCompleted}</div>
-                     <div style={metricLbl}>Units Mastered</div>
-                  </div>
-               </div>
-               <div style={metricCard}>
-                  <span style={{fontSize: '1.5rem'}}>🎓</span>
-                  <div>
-                     <div style={metricVal}>{user.certificates.length}</div>
-                     <div style={metricLbl}>Certificates Minted</div>
-                  </div>
-               </div>
-               <div style={metricCard}>
-                  <span style={{fontSize: '1.5rem'}}>🌟</span>
-                  <div>
-                     <div style={metricVal}>{completedCoursesCount}</div>
-                     <div style={metricLbl}>Fully Completed</div>
-                  </div>
-               </div>
+            {/* Metric Strip: each tile jumps to the section it summarises */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '30px' }}>
+               {[
+                  { icon: '📚', value: activeSyllabi.length, label: 'View/open', href: '#learning-tracks' },
+                  { icon: '🎯', value: totalUnitsCompleted, label: 'Units Mastered', href: '#learning-tracks' },
+                  { icon: '🎓', value: user.certificates.length, label: 'Certificates Minted', href: '#certificates' },
+                  { icon: '🌟', value: completedCoursesCount, label: 'Fully Completed', href: '#learning-tracks' },
+               ].map(tile => (
+                  <a key={tile.label} href={tile.href} className="profile-metric-link" style={metricCard}>
+                     <span style={{fontSize: '1.5rem'}}>{tile.icon}</span>
+                     <div>
+                        <div style={metricVal}>{tile.value}</div>
+                        <div style={metricLbl}>{tile.label}</div>
+                     </div>
+                  </a>
+               ))}
             </div>
 
             {/* Constellation Profile (WOW Feature) - Toggleable from backend */}
@@ -600,7 +586,7 @@ export default async function ProfilePage() {
             )}
 
             {/* 3. CINEMATIC "CONTINUE WATCHING & STUDYING" SHELF */}
-            <div style={{ background: '#0d0d0d', border: '1px solid #1a1a1a', borderRadius: '24px', padding: '30px' }}>
+            <div id="learning-tracks" style={{ scrollMarginTop: '180px', background: '#0d0d0d', border: '1px solid #1a1a1a', borderRadius: '24px', padding: '30px' }}>
                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
                   <div>
                      <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>▶ Active Curriculum & Learning Tracks</h3>
@@ -709,7 +695,7 @@ export default async function ProfilePage() {
                </div>
 
                {/* ACADEMY CERTIFICATES */}
-               <div id="certificates" style={{ background: '#111', border: '1px solid #222', borderRadius: '20px', padding: '25px' }}>
+               <div id="certificates" style={{ scrollMarginTop: '180px', background: '#111', border: '1px solid #222', borderRadius: '20px', padding: '25px' }}>
                   <h4 style={{ margin: '0 0 15px 0', fontSize: '1rem', fontWeight: 800 }}>🎓 Validated Certificates ({user.certificates.length})</h4>
                   {user.certificates.length === 0 ? (
                      <div style={{ color: '#555', fontSize: '0.8rem', padding: '20px', border: '1px dashed #333', borderRadius: '8px', textAlign: 'center' }}>No credentials earned.</div>
@@ -847,7 +833,11 @@ const metricCard: React.CSSProperties = {
   borderRadius: '16px',
   display: 'flex',
   alignItems: 'center',
-  gap: '15px'
+  gap: '15px',
+  color: 'inherit',
+  textDecoration: 'none',
+  cursor: 'pointer',
+  transition: 'border-color 0.2s ease, transform 0.2s ease'
 };
 
 const metricVal: React.CSSProperties = {
