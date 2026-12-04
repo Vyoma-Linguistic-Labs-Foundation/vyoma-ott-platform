@@ -1,6 +1,7 @@
 "use client";
 
 import { getPasswordStrength, validatePassword } from '@/lib/passwordValidation';
+import { validatePhone } from '@/lib/phoneValidation';
 import { useState, useTransition, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -31,6 +32,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
   const [error, setError] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -88,7 +90,18 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
       return;
     }
 
-    // 3. Password Validation (Must not start with space, cannot be blank or contain spaces)
+    // 3. Mobile number (required; used for WhatsApp order confirmations)
+    if (!phone.trim()) {
+      setError('Please enter your mobile number.');
+      return;
+    }
+    const phoneCheck = validatePhone(phone);
+    if (!phoneCheck.isValid) {
+      setError(phoneCheck.error || 'Please enter a valid mobile number.');
+      return;
+    }
+
+    // 4. Password Validation (Must not start with space, cannot be blank or contain spaces)
     const pwdCheck = validatePassword(password);
     if (!pwdCheck.isValid) {
       setError(pwdCheck.error || 'Password cannot start with a space or be blank.');
@@ -99,7 +112,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
       return;
     }
 
-    // 4. Confirm Password Match Validation
+    // 5. Confirm Password Match Validation
     if (password !== confirmPassword) {
       setError('Passwords do not match. Please enter matching passwords.');
       return;
@@ -241,6 +254,32 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
                 outline: 'none'
               }}
             />
+
+            {/* Mobile number (required) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <input
+                type="tel"
+                name="phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Mobile Number (WhatsApp)"
+                autoComplete="tel"
+                inputMode="tel"
+                required
+                style={{
+                  padding: '16px 20px',
+                  backgroundColor: '#333',
+                  border: 'none',
+                  borderRadius: '4px',
+                  color: 'white',
+                  fontSize: '1rem',
+                  outline: 'none'
+                }}
+              />
+              <span style={{ color: '#8c8c8c', fontSize: '0.8rem', lineHeight: 1.4 }}>
+                For order confirmations and plan reminders on WhatsApp. Include the country code if outside India (e.g. +44…).
+              </span>
+            </div>
             
             {/* Create Password */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
