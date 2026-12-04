@@ -78,11 +78,11 @@ export async function purchaseGiftVoucher(params: GiftParams) {
   
   try {
     // 1. Mint the vouchers and record the gift once per paid order (safe against double submit)
-    const minted = await withPaymentLock(paid.orderId, async (tx) => {
+    const mintedEventId = await withPaymentLock(paid.orderId, async (tx) => {
       const already = await tx.telemetryEvent.findFirst({
         where: { eventType: 'GIFT_PURCHASED', metadata: { contains: `"razorpayOrderId":"${paid.orderId}"` } }
       });
-      if (already) return false;
+      if (already) return null;
 
       for (let i = 0; i < quantity; i++) {
         const uniqueCode = generateSecureCode();
@@ -99,7 +99,8 @@ export async function purchaseGiftVoucher(params: GiftParams) {
       }
 
       // 2. Telemetry for gift tracking, orders and invoices (amount = what was actually paid)
-      await tx.telemetryEvent.create({
+      // Its id is also the invoice id: /invoices/gift-<id>
+      const giftEvent = await tx.telemetryEvent.create({
         data: {
           eventType: 'GIFT_PURCHASED',
           sourceId: `GIFT:${planName}:${months}M`,
@@ -126,10 +127,10 @@ export async function purchaseGiftVoucher(params: GiftParams) {
           })
         }
       });
-      return true;
+      return giftEvent.id;
     });
 
-    if (!minted) {
+    if (!mintedEventId) {
       return { success: false, error: "This payment has already been used to create gift codes. Check the recipient's email." };
     }
 
@@ -152,7 +153,8 @@ export async function purchaseGiftVoucher(params: GiftParams) {
     queueOrderConfirmation(
       buyer,
       `Gift: ${quantity} x ${planLabel(planName)} (${giftDuration})`,
-      paid.paymentId
+      paid.paymentId,
+      `gift-${mintedEventId}`
     );
 
     return {

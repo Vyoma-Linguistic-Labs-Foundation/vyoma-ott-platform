@@ -30,6 +30,11 @@ jobs:
       - run: npm ci             # fails if package-lock.json is out of sync with package.json
       - run: npx prisma generate
       - run: npx tsc --noEmit
+      # Unit tests use Node's built-in runner, which runs TypeScript directly from Node 22
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
 
   docker:
     name: Docker build

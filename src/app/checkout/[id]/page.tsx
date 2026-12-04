@@ -52,13 +52,13 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
     }
 
     // One payment unlocks one course, once (also safe against a double submit)
-    const created = await withPaymentLock(paid.paymentId, async (tx) => {
+    const purchaseId = await withPaymentLock(paid.paymentId, async (tx) => {
       const used = await tx.purchase.findFirst({ where: { razorpayPaymentId: paid.paymentId } });
-      if (used) return false;
+      if (used) return null;
       const owned = await tx.purchase.findFirst({ where: { userId: user!.id, courseId: course!.id } });
-      if (owned) return false;
+      if (owned) return null;
 
-      await tx.purchase.create({
+      const newPurchase = await tx.purchase.create({
         data: {
           userId: user!.id,
           courseId: course!.id,
@@ -73,13 +73,13 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
         where: { id: user!.id },
         data: { coins: { increment: 50 } }
       });
-      return true;
+      return newPurchase.id;
     });
 
-    if (created) {
+    if (purchaseId) {
       // 💬 WhatsApp order confirmation (payment verified above). Not awaited, so it never delays the redirect.
       const { queueOrderConfirmation } = await import('@/lib/whatsapp');
-      queueOrderConfirmation(user!, course!.title, paid.paymentId);
+      queueOrderConfirmation(user!, course!.title, paid.paymentId, purchaseId);
     }
 
     revalidatePath(`/watch/${courseId}`);

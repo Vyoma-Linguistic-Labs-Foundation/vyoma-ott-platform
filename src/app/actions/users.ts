@@ -1,7 +1,7 @@
 "use server";
 
 import prisma from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { getSessionIdentity } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 
 /**
@@ -10,7 +10,7 @@ import { revalidatePath } from 'next/cache';
  */
 export async function adminUpdateUserRole(targetUserId: string, newRole: string) {
   // 1. Retrieve operational context
-  const actor = await getCurrentUser();
+  const actor = await getSessionIdentity();
   
   // 2. Strict security audit
   if (!actor || (actor.role !== 'SUPER_ADMIN' && actor.role !== 'ADMIN')) {
@@ -38,10 +38,10 @@ export async function adminUpdateUserRole(targetUserId: string, newRole: string)
   }
 
   try {
-    // 4. Execute relational mutation
+    // 4. Execute relational mutation and bump sessionVersion to immediately apply privilege changes
     await prisma.user.update({
       where: { id: targetUserId },
-      data: { role: newRole }
+      data: { role: newRole, sessionVersion: { increment: 1 } }
     });
 
     // 5. Evict dynamic layouts
@@ -60,7 +60,7 @@ export async function adminUpdateUserRole(targetUserId: string, newRole: string)
  */
 export async function adminDeleteUser(targetUserId: string) {
   // 1. Establish caller authority context
-  const actor = await getCurrentUser();
+  const actor = await getSessionIdentity();
   if (!actor || (actor.role !== 'SUPER_ADMIN' && actor.role !== 'ADMIN')) {
     throw new Error("UNAUTHORIZED: Super administrative tier required.");
   }

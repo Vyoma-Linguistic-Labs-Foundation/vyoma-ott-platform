@@ -379,15 +379,26 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
             )}
 
             {isAdmin && (
-              <Link href="/admin/sanskrit-settings/subhashitas" className={`${pathname.includes('/sanskrit-settings/subhashitas') ? 'active' : ''} sublink`}>
-                <RealisticBadge 
-                  icon={Flame} 
-                  gradient="linear-gradient(135deg, #f59e0b 0%, #dc2626 100%)" 
-                  glow="rgba(245, 158, 11, 0.45)" 
-                  size={12}
-                />
-                Manage Subhashitas
-              </Link>
+              <>
+                <Link href="/admin/sanskrit-settings/subhashitas" className={`${pathname.includes('/sanskrit-settings/subhashitas') ? 'active' : ''} sublink`}>
+                  <RealisticBadge 
+                    icon={Flame} 
+                    gradient="linear-gradient(135deg, #f59e0b 0%, #dc2626 100%)" 
+                    glow="rgba(245, 158, 11, 0.45)" 
+                    size={12}
+                  />
+                  Shloka / Subhashita Library
+                </Link>
+                <Link href="/admin/sanskrit-settings/memorizer" className={`${pathname.includes('/sanskrit-settings/memorizer') ? 'active' : ''} sublink`}>
+                  <RealisticBadge 
+                    icon={Sparkles} 
+                    gradient="linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)" 
+                    glow="rgba(59, 130, 246, 0.45)" 
+                    size={12}
+                  />
+                  Memorizer Shloka Pool
+                </Link>
+              </>
             )}
           </>
         )}

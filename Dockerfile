@@ -15,6 +15,17 @@ COPY prisma ./prisma/
 
 RUN npm ci
 
+# Schema image (docker build --target schema): only the Prisma CLI, the schema and the script that
+# applies it. The deploy workflow runs it as a one-off ECS task before rolling out the new app
+# (see prisma/apply-schema.mjs). Not part of the app image below.
+FROM base AS schema
+WORKDIR /app
+COPY --from=deps /app/node_modules/prisma ./node_modules/prisma
+COPY --from=deps /app/node_modules/@prisma ./node_modules/@prisma
+COPY prisma/schema.prisma prisma/apply-schema.mjs ./prisma/
+USER node
+CMD ["node", "prisma/apply-schema.mjs"]
+
 # Step 2: Build the Next.js standalone application
 FROM base AS builder
 WORKDIR /app

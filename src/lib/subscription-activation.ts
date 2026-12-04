@@ -101,7 +101,8 @@ export async function applyVerifiedSubscription(input: {
 
     // Telemetry for the orders/analytics screens, with the amount actually paid.
     // The webhook's "initial cycle already activated" guard looks for this event by subscription id.
-    await tx.telemetryEvent.create({
+    // Its id is also the invoice id: /invoices/sub-<id>
+    const upgradeEvent = await tx.telemetryEvent.create({
       data: {
         eventType: 'PLAN_UPGRADE',
         sourceId: `${oldPlan} -> ${newPlan}`,
@@ -123,11 +124,11 @@ export async function applyVerifiedSubscription(input: {
       }
     });
 
-    return { user, oldSubscriptionId };
+    return { user, oldSubscriptionId, invoiceId: `sub-${upgradeEvent.id}` };
   });
 
   if (!applied) return false;
-  const { user, oldSubscriptionId } = applied;
+  const { user, oldSubscriptionId, invoiceId } = applied;
 
   // Deactivate prior Razorpay recurring mandate AFTER saving new mandate ID
   if (oldSubscriptionId && oldSubscriptionId.startsWith('sub_') && oldSubscriptionId !== razorpaySubscriptionId) {
@@ -146,7 +147,7 @@ export async function applyVerifiedSubscription(input: {
 
   // 💬 WhatsApp order confirmation. Keyed on the payment id, so it is never sent twice.
   const { queueOrderConfirmation, planLabel } = await import('./whatsapp');
-  queueOrderConfirmation(user, planLabel(newPlan, interval), input.paymentId);
+  queueOrderConfirmation(user, planLabel(newPlan, interval), input.paymentId, invoiceId);
 
   return true;
 }

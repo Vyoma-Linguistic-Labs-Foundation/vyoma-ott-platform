@@ -223,6 +223,11 @@ export default function GiftClientPage({
     if (e) e.preventDefault();
     if (!activePkg || totalDue <= 0) return;
 
+    if (!currentUser?.id) {
+      window.location.href = `/login?redirect=${encodeURIComponent('/gift')}`;
+      return;
+    }
+
     const finalRel = rel === 'Others' ? customRelInput : rel;
     if (!finalRel || !name || !email) {
       alert("Please fulfill recipient details before checking out.");

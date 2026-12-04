@@ -1,6 +1,9 @@
 import prisma from '@/lib/prisma';
 import NavBar from '../components/NavBar';
 import ShortsFeedClient from './ShortsFeedClient';
+import { getCurrentUser } from '@/lib/auth';
+import { hasAccess } from '@/lib/access';
+import { playableMediaUrl } from '@/lib/cloudfront-signing';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -13,6 +16,7 @@ export const metadata = {
 
 export default async function ShortsPage() {
   // Fetch all courses marked as "SHORT" along with their first video episode
+  const user = await getCurrentUser();
   const rawShorts = await prisma.course.findMany({
     where: { contentType: 'SHORT' },
     orderBy: { createdAt: 'desc' },
@@ -24,13 +28,20 @@ export default async function ShortsPage() {
     }
   });
 
-  const shorts = rawShorts.map(short => ({
-    id: short.id,
-    title: short.title,
-    description: short.description,
-    videoUrl: short.episodes[0]?.videoUrl || '',
-    thumbnailUrl: short.thumbnailUrl || ''
-  })).filter(s => s.videoUrl); // Only send shorts that actually have a video
+  // Same access rules as the watch page; media URLs are made playable (signed) like there too
+  const shorts = rawShorts
+    .filter(short => {
+      const ep = short.episodes[0];
+      return ep?.videoUrl && hasAccess(user, short.accessLevel, short.id) && hasAccess(user, ep.accessLevel, short.id);
+    })
+    .map(short => ({
+      id: short.id,
+      title: short.title,
+      description: short.description,
+      videoUrl: playableMediaUrl(short.episodes[0].id, short.episodes[0].videoUrl),
+      thumbnailUrl: short.thumbnailUrl || ''
+    }))
+    .filter(s => s.videoUrl); // Only send shorts that actually have a video
 
   return (
     <main style={{ background: '#000', height: '100dvh', overflow: 'hidden' }}>

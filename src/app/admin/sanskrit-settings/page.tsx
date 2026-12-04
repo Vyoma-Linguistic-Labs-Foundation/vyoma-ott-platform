@@ -169,7 +169,7 @@ export default function SanskritSettingsPage() {
                     transition: 'all 0.2s'
                   }}
                 >
-                  🪔 Manage & Upload Slokas Library →
+                  🪔 Manage & Upload Shlokas Library →
                 </Link>
               </div>
             </div>
@@ -204,6 +204,27 @@ export default function SanskritSettingsPage() {
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: '0.92rem' }}>3. Shloka Memorizer Game</label>
               <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Enables the click-to-assemble shuffled word block game page.</span>
+              <div style={{ marginTop: '8px' }}>
+                <Link
+                  href="/admin/sanskrit-settings/memorizer"
+                  style={{
+                    fontSize: '0.82rem',
+                    color: '#ff8c00',
+                    textDecoration: 'none',
+                    fontWeight: 'bold',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    background: 'rgba(255,140,0,0.08)',
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    border: '1px solid rgba(255,140,0,0.15)',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  🎮 Manage & Upload Memorizer Shlokas →
+                </Link>
+              </div>
             </div>
             <label className="admin-switch">
               <input

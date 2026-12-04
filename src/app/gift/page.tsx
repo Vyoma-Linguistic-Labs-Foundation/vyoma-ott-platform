@@ -1,6 +1,5 @@
 import prisma from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
-import { redirect } from 'next/navigation';
+import { getSessionIdentity } from '@/lib/auth';
 import GiftClientPage from './GiftClientPage';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
@@ -8,28 +7,27 @@ import GiftClientPage from './GiftClientPage';
 export const dynamic = 'force-dynamic';
 
 export default async function GiftPage() {
-  const user = await getCurrentUser();
-  if (!user) {
-    redirect('/login?redirect=/gift');
-  }
+  const user = await getSessionIdentity();
 
-  // 1. Fetch Authentic, Authoritative Dynamic Pricing from SQLite
+  // 1. Fetch Authentic, Authoritative Dynamic Pricing from PostgreSQL
   const rawPlans = await prisma.plan.findMany();
   
   // 2. Establish Resilient Fallback Arrays Matching Main Platform
   const plans = rawPlans.length ? rawPlans : [
-    { name: 'GOLD', interval: 'MONTHLY', priceINR: 39, priceUSD: 5 },
-    { name: 'GOLD', interval: 'YEARLY', priceINR: 399, priceUSD: 50 },
-    { name: 'PLATINUM', interval: 'MONTHLY', priceINR: 49, priceUSD: 10 },
-    { name: 'PLATINUM', interval: 'YEARLY', priceINR: 499, priceUSD: 100 },
+    { name: 'GOLD', interval: 'MONTHLY', priceINR: 39, priceUSD: 3 },
+    { name: 'GOLD', interval: 'YEARLY', priceINR: 390, priceUSD: 25 },
+    { name: 'PLATINUM', interval: 'MONTHLY', priceINR: 49, priceUSD: 5 },
+    { name: 'PLATINUM', interval: 'YEARLY', priceINR: 490, priceUSD: 50 },
   ];
 
-  const currentUser = {
-    id: user.id,
-    name: user.name || '',
-    email: user.email,
-  };
+  const currentUser = user
+    ? {
+        id: user.id,
+        name: user.name || '',
+        email: user.email,
+      }
+    : undefined;
 
-  // 3. Pass real dynamic plan payloads & verified buyer identity to the localized client wrapper
+  // 3. Pass real dynamic plan payloads & optional logged-in identity so visitors can preview before signing in at checkout
   return <GiftClientPage initialPlans={plans as any} currentUser={currentUser} />;
 }

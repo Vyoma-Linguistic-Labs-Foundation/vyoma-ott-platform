@@ -111,6 +111,78 @@ async function seedSafeSections() {
   } catch(e) { console.error("Seeding fallback failed:", e); }
 }
 
+async function getSafeSponsors(): Promise<{ data: any[]; error: string | null }> {
+  const now = Date.now();
+  if (cachedSponsors && cachedSponsors.expiresAt > now) {
+    return { data: cachedSponsors.data, error: null };
+  }
+  try {
+    const raw = await prisma.sponsor.findMany({ orderBy: { createdAt: 'desc' } });
+    cachedSponsors = { data: raw, expiresAt: now + CACHE_TTL_MS };
+    return { data: raw, error: null };
+  } catch (e: any) {
+    return { data: cachedSponsors ? cachedSponsors.data : [], error: e.message };
+  }
+}
+
+async function getSafeFooterMenus(): Promise<any[]> {
+  const now = Date.now();
+  if (cachedFooterMenus && cachedFooterMenus.expiresAt > now) {
+    return cachedFooterMenus.data;
+  }
+  try {
+    let menus = await prisma.navigationMenu.findMany({
+      where: { parentId: null, isFooter: true },
+      include: { children: { orderBy: { order: 'asc' } } },
+      orderBy: { order: 'asc' }
+    });
+
+    if (menus.length === 0) {
+      const defaultFooters = [
+        {
+          label: 'Account & Plans',
+          order: 20,
+          isFooter: true,
+          children: {
+            create: [
+              { label: "Subscribe / Gold", url: "/subscribe", order: 10 },
+              { label: "Referral Rewards", url: "/gift", order: 20 },
+              { label: "Change Password", url: "/change-password", order: 30 }
+            ]
+          }
+        },
+        {
+          label: 'Legal & Guidelines',
+          order: 30,
+          isFooter: true,
+          children: {
+            create: [
+              { label: "Privacy Policy", url: "#", order: 10 },
+              { label: "Terms & Conditions", url: "/terms-and-conditions", order: 20 },
+              { label: "Refund & Cancellation Policy", url: "/shipping-and-cancellation-and-refund-policy", order: 30 }
+            ]
+          }
+        }
+      ];
+
+      for (const f of defaultFooters) {
+        await prisma.navigationMenu.create({ data: f });
+      }
+
+      menus = await prisma.navigationMenu.findMany({
+        where: { parentId: null, isFooter: true },
+        include: { children: { orderBy: { order: 'asc' } } },
+        orderBy: { order: 'asc' }
+      });
+    }
+    cachedFooterMenus = { data: menus, expiresAt: now + CACHE_TTL_MS };
+    return menus;
+  } catch (e) {
+    console.error("Footer fetch failed:", e);
+    return cachedFooterMenus ? cachedFooterMenus.data : [];
+  }
+}
+
 // The home page is the same for every visitor and cached for 60 s (regenerated in the background).
 // Per-visitor parts load in the browser: PersonalRows (continue watching, my list, search and AI
 // rows) and the last-search ordering in PersonalizedHero / SearchBoostedList.
@@ -119,14 +191,13 @@ export const revalidate = 60;
 export default async function HomePage() {
   let dbErrorStr: string | null = null;
 
-  const now = Date.now();
   const [
     featuredCourses,
     trendingCourses,
     allCourses,
     dynamicSectionsRaw,
     dynamicChannels,
-    sponsors,
+    sponsorsResult,
     footerMenusData,
     settingsMap
   ] = await Promise.all([
@@ -157,77 +228,13 @@ export default async function HomePage() {
     })(),
     getSafeHomepageSections(),
     getSafeHomepageChannels(),
-    (async () => { 
-      if (cachedSponsors && cachedSponsors.expiresAt > now) {
-        return cachedSponsors.data;
-      }
-      try { 
-        const raw = await prisma.sponsor.findMany({ orderBy: { createdAt: 'desc' } }); 
-        cachedSponsors = { data: raw, expiresAt: now + CACHE_TTL_MS };
-        return raw;
-      } catch (e: any) { 
-        dbErrorStr = e.message; 
-        return cachedSponsors ? cachedSponsors.data : []; 
-      } 
-    })(),
-    (async () => {
-      if (cachedFooterMenus && cachedFooterMenus.expiresAt > now) {
-        return cachedFooterMenus.data;
-      }
-      try {
-        let menus = await prisma.navigationMenu.findMany({
-          where: { parentId: null, isFooter: true },
-          include: { children: { orderBy: { order: 'asc' } } },
-          orderBy: { order: 'asc' }
-        });
-
-        if (menus.length === 0) {
-          const defaultFooters = [
-            {
-              label: 'Account & Plans',
-              order: 20,
-              isFooter: true,
-              children: {
-                create: [
-                  { label: "Subscribe / Gold", url: "/subscribe", order: 10 },
-                  { label: "Referral Rewards", url: "/gift", order: 20 },
-                  { label: "Change Password", url: "/change-password", order: 30 }
-                ]
-              }
-            },
-            {
-              label: 'Legal & Guidelines',
-              order: 30,
-              isFooter: true,
-              children: {
-                create: [
-                  { label: "Privacy Policy", url: "#", order: 10 },
-                  { label: "Terms & Conditions", url: "/terms-and-conditions", order: 20 },
-                  { label: "Refund & Cancellation Policy", url: "/shipping-and-cancellation-and-refund-policy", order: 30 }
-                ]
-              }
-            }
-          ];
-
-          for (const f of defaultFooters) {
-            await prisma.navigationMenu.create({ data: f });
-          }
-
-          menus = await prisma.navigationMenu.findMany({
-            where: { parentId: null, isFooter: true },
-            include: { children: { orderBy: { order: 'asc' } } },
-            orderBy: { order: 'asc' }
-          });
-        }
-        cachedFooterMenus = { data: menus, expiresAt: now + CACHE_TTL_MS };
-        return menus;
-      } catch (e) {
-        console.error("Footer fetch failed:", e);
-        return cachedFooterMenus ? cachedFooterMenus.data : [];
-      }
-    })(),
+    getSafeSponsors(),
+    getSafeFooterMenus(),
     getSystemSettingsMap()
   ]);
+
+  if (sponsorsResult.error) dbErrorStr = sponsorsResult.error;
+  const sponsors = sponsorsResult.data;
 
   let dynamicSections = dynamicSectionsRaw;
   let hideDummy = settingsMap.get('HIDE_DUMMY_SPONSORS') === 'true';

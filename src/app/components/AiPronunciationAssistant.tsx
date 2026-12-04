@@ -47,8 +47,6 @@ export default function AiPronunciationAssistant({
   const pitchHistoryRef = useRef<number[]>([]);
   const zcrHistoryRef = useRef<number[]>([]);
 
-  if (!isEnabled) return null; // Gracefully turn off when disabled in Admin Dashboard
-
   // Clean up Web Audio resources on unmount
   useEffect(() => {
     return () => {
@@ -59,6 +57,8 @@ export default function AiPronunciationAssistant({
       }
     };
   }, []);
+
+  if (!isEnabled) return null; // Gracefully turn off when disabled in Admin Dashboard
 
   // Helper: Count expected Sanskrit syllables (Akshara count)
   const calculateExpectedAksharas = (text: string): number => {
