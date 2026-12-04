@@ -167,8 +167,8 @@ export default function ProfileQuickNav() {
             );
           })}
         </div>
-        {/* Logout stays visible at the top of the profile (the NavBar hides its own here) */}
-        <ProfileLogoutButton compact />
+        {/* The profile's only Logout (the NavBar hides its own on /profile) */}
+        <ProfileLogoutButton />
        </div>
       </div>
     </>

@@ -13,7 +13,6 @@ import SanskritStreakWidget from '@/app/components/SanskritStreakWidget';
 import OfflineDownloadsManager from './OfflineDownloadsManager';
 import ProfileQuickNav from './ProfileQuickNav';
 import ProfileDossierForm from './ProfileDossierForm';
-import ProfileLogoutButton from './ProfileLogoutButton';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -817,11 +816,6 @@ export default async function ProfilePage() {
                         })}
                      </div>
                   )}
-               </div>
-
-               {/* LOCKOUT CONTAINER (the NavBar hides its Logout on /profile) */}
-               <div style={{ marginTop: 'auto' }}>
-                  <ProfileLogoutButton />
                </div>
 
             </div>
