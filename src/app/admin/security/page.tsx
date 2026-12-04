@@ -13,7 +13,7 @@ export default async function SecurityPage() {
     redirect('/admin?error=UnauthorizedSecurityAccess');
   }
 
-  const [settings, adminUsers, ownRecord] = await Promise.all([
+  const [settings, adminUsersRaw, ownRecord, ownDevicesRaw] = await Promise.all([
     prisma.systemSetting.findMany({
       where: {
         key: { in: ['SECURITY_MALWARE_SCANNER_ENABLED', 'ADMIN_2FA_ENABLED'] },
@@ -28,13 +28,20 @@ export default async function SecurityPage() {
         email: true,
         role: true,
         twoFactorEnabled: true,
+        twoFactorSecret: true,
         updatedAt: true,
+        _count: { select: { authenticatorDevices: true } },
       },
       orderBy: { role: 'desc' },
     }),
     prisma.user.findUnique({
       where: { id: user.id },
-      select: { id: true, email: true, role: true, twoFactorEnabled: true },
+      select: { id: true, email: true, role: true, twoFactorEnabled: true, twoFactorSecret: true, updatedAt: true },
+    }),
+    prisma.adminAuthenticatorDevice.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, label: true, createdAt: true, lastUsedAt: true },
     }),
   ]);
 
@@ -42,18 +49,45 @@ export default async function SecurityPage() {
   const engineEnabled = settingsMap.get('SECURITY_MALWARE_SCANNER_ENABLED') === 'true';
   const twoFactorMasterEnabled = settingsMap.get('ADMIN_2FA_ENABLED') === 'true';
 
+  const initialDevices = ownDevicesRaw.map((d) => ({
+    id: d.id,
+    label: d.label,
+    createdAt: d.createdAt.toISOString(),
+    lastUsedAt: d.lastUsedAt ? d.lastUsedAt.toISOString() : null,
+  }));
+
+  if (initialDevices.length === 0 && ownRecord?.twoFactorEnabled && ownRecord.twoFactorSecret) {
+    initialDevices.push({
+      id: 'legacy',
+      label: 'Primary Authenticator',
+      createdAt: ownRecord.updatedAt.toISOString(),
+      lastUsedAt: null,
+    });
+  }
+
+  const adminUsers = adminUsersRaw.map((u) => {
+    const devCount = u._count.authenticatorDevices || (u.twoFactorEnabled && u.twoFactorSecret ? 1 : 0);
+    return {
+      id: u.id,
+      email: u.email,
+      role: u.role,
+      twoFactorEnabled: u.twoFactorEnabled && devCount > 0,
+      deviceCount: devCount,
+      updatedAt: u.updatedAt.toISOString(),
+    };
+  });
+
   return (
     <SecurityClient
       initialEngineEnabled={engineEnabled}
       initialTwoFactorMasterEnabled={twoFactorMasterEnabled}
-      currentAdmin={
-        ownRecord || {
-          id: user.id,
-          email: user.email,
-          role: user.role,
-          twoFactorEnabled: false,
-        }
-      }
+      currentAdmin={{
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        twoFactorEnabled: initialDevices.length > 0,
+      }}
+      initialDevices={initialDevices}
       adminUsers={adminUsers}
     />
   );

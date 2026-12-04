@@ -15,13 +15,15 @@ async function finishAdminStep1(user: {
   twoFactorEnabled: boolean;
   twoFactorSecret: string | null;
 }) {
-  const twoFactorSetting = await prisma.systemSetting.findUnique({
-    where: { key: 'ADMIN_2FA_ENABLED' },
-  });
-  const isTwoFactorMasterOn = twoFactorSetting?.value === 'true';
+  const [twoFactorSetting, deviceCount] = await Promise.all([
+    prisma.systemSetting.findUnique({ where: { key: 'ADMIN_2FA_ENABLED' } }),
+    prisma.adminAuthenticatorDevice.count({ where: { userId: user.id } }),
+  ]);
 
-  if (isTwoFactorMasterOn && user.twoFactorEnabled && user.twoFactorSecret) {
-    // Hold off minting the session cookie until Google Authenticator 6-digit TOTP verifies
+  const isTwoFactorMasterOn = twoFactorSetting?.value === 'true';
+  const hasBoundAuthenticator = user.twoFactorEnabled && (deviceCount > 0 || Boolean(user.twoFactorSecret));
+
+  if (isTwoFactorMasterOn && hasBoundAuthenticator) {
     const challengeToken = signTwoFactorChallenge(user.email, user.sessionVersion);
     return {
       success: false,
@@ -36,13 +38,13 @@ async function finishAdminStep1(user: {
 
   return {
     success: true,
-    redirectTo: isTwoFactorMasterOn && !user.twoFactorEnabled ? '/admin/security?setup2fa=1' : '/admin',
+    redirectTo: isTwoFactorMasterOn && !hasBoundAuthenticator ? '/admin/security?setup2fa=1' : '/admin',
   };
 }
 
 /**
  * Advanced Server-Side Gatekeeper for Administrative Provisioning.
- * Validates secure passphrases, enforces optional Google Authenticator 2FA, and sets HTTP-Only sessions.
+ * Validates secure passphrases, enforces multi-device Google Authenticator 2FA, and sets HTTP-Only sessions.
  */
 export async function authenticateAdmin(formData: FormData) {
   const rawEmail = ((formData.get('email') as string) || '').trim();
@@ -114,7 +116,7 @@ export async function authenticateAdmin(formData: FormData) {
   return { success: false, message: 'Access Refused. Invalid authorizations.' };
 }
 
-/** Step 2: Verifies 6-digit Google Authenticator TOTP code after password/master-key verification */
+/** Step 2: Verifies 6-digit Google Authenticator TOTP code against ANY registered device */
 export async function verifyAdminTwoFactor(challengeToken: string, otpCode: string) {
   const challenge = verifyTwoFactorChallenge(challengeToken);
   if (!challenge) {
@@ -136,22 +138,54 @@ export async function verifyAdminTwoFactor(challengeToken: string, otpCode: stri
         sessionVersion: true,
         twoFactorEnabled: true,
         twoFactorSecret: true,
+        authenticatorDevices: {
+          select: { id: true, secretEncrypted: true },
+        },
       },
     });
 
+    const hasSecrets = Boolean(user && (user.authenticatorDevices.length > 0 || user.twoFactorSecret));
     if (
       !user ||
       !ADMIN_ROLES.includes(user.role) ||
       user.sessionVersion !== challenge.sessionVersion ||
       !user.twoFactorEnabled ||
-      !user.twoFactorSecret
+      !hasSecrets
     ) {
       return { success: false, message: 'Account authorization changed. Please sign in again.' };
     }
 
-    const plainSecret = decryptTotpSecret(user.twoFactorSecret);
-    if (!verifyTotpCode(plainSecret, otpCode, 1)) {
+    let matchedDeviceId: string | null = null;
+    for (const dev of user.authenticatorDevices) {
+      try {
+        const plainSecret = decryptTotpSecret(dev.secretEncrypted);
+        if (verifyTotpCode(plainSecret, otpCode, 1)) {
+          matchedDeviceId = dev.id;
+          break;
+        }
+      } catch {}
+    }
+
+    if (!matchedDeviceId && user.twoFactorSecret) {
+      try {
+        const legacyPlain = decryptTotpSecret(user.twoFactorSecret);
+        if (verifyTotpCode(legacyPlain, otpCode, 1)) {
+          matchedDeviceId = 'legacy';
+        }
+      } catch {}
+    }
+
+    if (!matchedDeviceId) {
       return { success: false, message: 'Invalid Google Authenticator 6-digit code.' };
+    }
+
+    if (matchedDeviceId !== 'legacy') {
+      await prisma.adminAuthenticatorDevice
+        .update({
+          where: { id: matchedDeviceId },
+          data: { lastUsedAt: new Date() },
+        })
+        .catch(() => {});
     }
 
     await clearDistributedRateLimit(`admin-2fa:${challenge.email}`);

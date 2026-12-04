@@ -67,6 +67,19 @@ model User {
   flashcards      Flashcard[]
   studyRoomMessages StudyRoomMessage[]
   pushSubscriptions PushSubscription[]
+  authenticatorDevices AdminAuthenticatorDevice[]
+}
+
+model AdminAuthenticatorDevice {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label           String    @default("Primary Authenticator")
+  secretEncrypted String
+  lastUsedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model Course {
