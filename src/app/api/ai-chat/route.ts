@@ -1,9 +1,38 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
+import { checkDistributedRateLimit } from '@/lib/rate-limit';
+
+const RATE_WINDOW_MS = 60 * 1000; // 1 minute
+const MAX_REQUESTS_PER_WINDOW = 15;
+
+function getClientIp(req: Request): string {
+  const forwarded = req.headers.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return req.headers.get('x-real-ip') || 'anonymous';
+}
 
 export async function POST(req: Request) {
   try {
-    const { message, history } = await req.json();
+    const rateOk = await checkDistributedRateLimit(
+      `ai:${getClientIp(req)}`,
+      MAX_REQUESTS_PER_WINDOW,
+      RATE_WINDOW_MS
+    );
+    if (!rateOk) {
+      return NextResponse.json(
+        { reply: 'Too many requests. Please wait a minute before asking another question.' },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    const rawMessage = typeof body?.message === 'string' ? body.message.trim() : '';
+    if (!rawMessage) {
+      return NextResponse.json({ error: 'Message is required.' }, { status: 400 });
+    }
+    const message = rawMessage.slice(0, 1500);
+
+    const rawHistory = Array.isArray(body?.history) ? body.history.slice(-10) : [];
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -13,10 +42,12 @@ export async function POST(req: Request) {
     const ai = new GoogleGenAI({ apiKey });
 
     // Formatting history for Gemini (roles: 'user' or 'model')
-    const formattedHistory = history.map((msg: any) => ({
-      role: msg.role === 'user' ? 'user' : 'model',
-      parts: [{ text: msg.content }]
-    }));
+    const formattedHistory = rawHistory
+      .filter((msg: any) => msg && typeof msg.content === 'string')
+      .map((msg: any) => ({
+        role: msg.role === 'user' ? 'user' : 'model',
+        parts: [{ text: msg.content.slice(0, 1000) }]
+      }));
 
     const systemInstruction = `You are the Vyoma OTT AI Learning Assistant. You guide users across courses, curriculum, and subscription features. We offer Free, Gold, and Platinum tiers with up to 15% savings on annual memberships. Keep your answers extremely concise, friendly, helpful, and culturally respectful. Use emojis.`;
 

@@ -4,21 +4,45 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser, requireStaff } from '@/lib/auth';
 
 /**
- * Logs a telemetry event to the database.
- * @param eventType Type of event (e.g. PAGE_VIEW, BANNER_CLICK)
- * @param sourceId Identifier of the source element
- * @param metadata Optional metadata object (will be stringified)
+ * Event types a browser may record (through /api/events or this action). Both are reachable by
+ * anyone, so only harmless interaction events are accepted. Financial and account events
+ * (PLAN_UPGRADE, AUTO_RENEWAL, GIFT_PURCHASED, ...) feed the orders, invoices and analytics
+ * screens and must only ever be written by server code after a verified payment.
+ */
+const CLIENT_EVENT_TYPES = [
+  'PAGE_VIEW',
+  'BANNER_CLICK',
+  'SEARCH',
+  'SHARE',
+  'PLAYBACK_START',
+  'PLAYBACK_ERROR',
+] as const;
+
+const MAX_SOURCE_ID_LENGTH = 200;
+const MAX_METADATA_LENGTH = 4000;
+
+/**
+ * Logs a client interaction event. Returns { success: false } for any event type that is not
+ * in CLIENT_EVENT_TYPES, or for oversized input.
  */
 export async function logTelemetryEvent(eventType: string, sourceId: string, metadata?: Record<string, any>) {
   try {
+    if (!(CLIENT_EVENT_TYPES as readonly string[]).includes(eventType)) {
+      return { success: false, error: 'Event type not allowed.' };
+    }
+    const metadataJson = metadata ? JSON.stringify(metadata) : null;
+    if (String(sourceId).length > MAX_SOURCE_ID_LENGTH || (metadataJson && metadataJson.length > MAX_METADATA_LENGTH)) {
+      return { success: false, error: 'Event too large.' };
+    }
+
     const user = await getCurrentUser();
     
     await prisma.telemetryEvent.create({
       data: {
         eventType,
-        sourceId,
+        sourceId: String(sourceId),
         userId: user?.id,
-        metadata: metadata ? JSON.stringify(metadata) : null,
+        metadata: metadataJson,
       }
     });
     

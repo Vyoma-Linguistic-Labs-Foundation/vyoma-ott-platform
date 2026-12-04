@@ -98,8 +98,9 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
     category: 'Episode',
     thumbnailUrl: e.thumbnailUrl || '',
     accessLevel: e.accessLevel,
-    videoUrl: e.videoUrl || '',
-    audioUrl: e.audioUrl || '',
+    // Only whether media exists (for the search badge): media URLs stay out of the search index
+    hasVideo: Boolean(e.videoUrl),
+    hasAudio: Boolean(e.audioUrl),
     courseId: e.courseId,
     courseTitle: e.course?.title || ''
   }));
@@ -113,7 +114,7 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
   await index.updateSettings({
     searchableAttributes: ['title', 'description', 'category', 'courseTitle'],
     filterableAttributes: ['type', 'category', 'accessLevel', 'contentType'],
-    displayedAttributes: ['id', 'dbId', 'type', 'title', 'description', 'category', 'thumbnailUrl', 'accessLevel', 'videoUrl', 'audioUrl', 'courseId', 'courseTitle']
+    displayedAttributes: ['id', 'dbId', 'type', 'title', 'description', 'category', 'thumbnailUrl', 'accessLevel', 'hasVideo', 'hasAudio', 'courseId', 'courseTitle']
   });
 
   // Upload documents (replaces index if already present, or creates if not)

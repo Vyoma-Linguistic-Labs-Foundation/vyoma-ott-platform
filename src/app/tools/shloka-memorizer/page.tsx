@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import NavBar from '@/app/components/NavBar';
 import { getSanskritSettings, awardSanskritCoins } from '@/app/actions/sanskrit-settings';
+import { getPublishedMemorizerShlokas } from '@/app/actions/memorizer';
 
 interface ShlokaGameData {
   id: string;
@@ -49,6 +50,7 @@ const GAME_SHLOKAS: ShlokaGameData[] = [
 ];
 
 export default function ShlokaMemorizerPage() {
+  const [shlokaCatalog, setShlokaCatalog] = useState<ShlokaGameData[]>(GAME_SHLOKAS);
   const [selectedShloka, setSelectedShloka] = useState<ShlokaGameData>(GAME_SHLOKAS[0]);
   const [shuffledWords, setShuffledWords] = useState<{ id: string; text: string }[]>([]);
   const [guessedWords, setGuessedWords] = useState<string[]>([]);
@@ -67,9 +69,25 @@ export default function ShlokaMemorizerPage() {
   useEffect(() => {
     async function loadSettings() {
       try {
-        const settings = await getSanskritSettings();
+        const [settings, dbShlokas] = await Promise.all([
+          getSanskritSettings(),
+          getPublishedMemorizerShlokas(),
+        ]);
         if (!settings.hubEnabled || !settings.memorizerEnabled) {
           setPageEnabled(false);
+        }
+        if (dbShlokas.length > 0) {
+          const customItems: ShlokaGameData[] = dbShlokas.map((d) => ({
+            id: d.id,
+            title: d.title,
+            sanskrit: d.sanskrit,
+            translation: d.translation || 'Practice assembling this verse in the authentic Sanskrit order.',
+            source: d.source || 'Classical Text',
+            words: d.words,
+          }));
+          const combined = [...customItems, ...GAME_SHLOKAS];
+          setShlokaCatalog(combined);
+          setSelectedShloka(combined[0]);
         }
       } catch (e) {
         console.error("Failed to load settings", e);
@@ -209,7 +227,7 @@ export default function ShlokaMemorizerPage() {
           <select
             value={selectedShloka.id}
             onChange={(e) => {
-              const found = GAME_SHLOKAS.find(s => s.id === e.target.value);
+              const found = shlokaCatalog.find(s => s.id === e.target.value);
               if (found) setSelectedShloka(found);
             }}
             style={{
@@ -218,7 +236,7 @@ export default function ShlokaMemorizerPage() {
               cursor: 'pointer'
             }}
           >
-            {GAME_SHLOKAS.map(s => (
+            {shlokaCatalog.map(s => (
               <option key={s.id} value={s.id} style={{ background: '#0f172a' }}>{s.title}</option>
             ))}
           </select>

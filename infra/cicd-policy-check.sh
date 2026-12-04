@@ -80,4 +80,15 @@ check denied  $GH cloudformation:CreateChangeSet "arn:aws:cloudformation:$REGION
 check allowed $GH cloudformation:CreateChangeSet "arn:aws:cloudformation:$REGION:$ACCOUNT:stack/vyoma-ott-dev-app/x"
 check allowed $GH iam:PassRole              $CFN "ContextKeyName=iam:PassedToService,ContextKeyValues=cloudformation.amazonaws.com,ContextKeyType=string"
 
+echo "== GitHub deploy role: schema task (only the schema task, only the app's ECS roles)"
+ecs_tasks="ContextKeyName=iam:PassedToService,ContextKeyValues=ecs-tasks.amazonaws.com,ContextKeyType=string"
+dev_cluster="ContextKeyName=ecs:cluster,ContextKeyValues=arn:aws:ecs:$REGION:$ACCOUNT:cluster/vyoma-ott-dev,ContextKeyType=string"
+check allowed $GH ecs:RunTask  "arn:aws:ecs:$REGION:$ACCOUNT:task-definition/vyoma-ott-dev-schema:3" "$dev_cluster"
+check denied  $GH ecs:RunTask  "arn:aws:ecs:$REGION:$ACCOUNT:task-definition/vyoma-ott-dev-web:3" "$dev_cluster"
+check denied  $GH ecs:RunTask  "arn:aws:ecs:$REGION:$ACCOUNT:task-definition/other-team:1" "$dev_cluster"
+check allowed $GH iam:PassRole $EXEC_ROLE "$ecs_tasks"
+check denied  $GH iam:PassRole $OTHER_ROLE "$ecs_tasks"
+check denied  $GH iam:PassRole $EXEC_ROLE "ContextKeyName=iam:PassedToService,ContextKeyValues=lambda.amazonaws.com,ContextKeyType=string"
+check denied  $GH ecs:UpdateService "*"
+
 [ $fail = 0 ] && echo "All checks passed." || { echo "Some checks FAILED."; exit 1; }

@@ -108,6 +108,50 @@ deployment rolls back automatically (deployment circuit breaker).
 - Deep health (includes DB): `<AppUrl>/api/health?deep=1`
 
 **New version:** build + push a new tag (step 3), update the stack with the new `ImageTag`.
+Normally the deploy workflow (`.github/workflows/deploy.yml`) does this, including the schema step below.
+
+### Schema changes on deploy
+
+The deploy workflow applies `prisma/schema.prisma` to the environment's database **before** it
+rolls out the new app:
+
+1. It builds a small second image, Dockerfile target `schema`: the Prisma CLI plus `prisma/apply-schema.mjs`.
+2. It registers that image as the stack's `SchemaTaskDefinition`. `SchemaImageTag` changes; `ImageTag` stays the same, so the app isn't touched.
+3. It runs the task once with `aws ecs run-task`, in the app's subnets and security group.
+4. It prints the planned SQL and the result into the workflow log.
+5. It rolls out the new app only if the task exits 0.
+
+`prisma db push` runs **without** `--accept-data-loss`. Adding tables, columns or indexes applies
+automatically. Anything that would drop or truncate data stops the deploy with the app unchanged:
+- dropping a column or table
+- narrowing a type
+- adding a unique constraint on duplicate data
+
+Such a change needs a planned manual migration.
+
+Try it locally against a throwaway database:
+`docker build --target schema -t vyoma-schema . && docker run --rm -e DATABASE_URL=... vyoma-schema`
+
+The GitHub deploy role needs `ecs:RunTask` (schema task definitions only), `ecs:DescribeTasks`,
+`logs:GetLogEvents` (schema log streams) and `iam:PassRole` (the app's ECS roles). These are in
+`ott-cicd.yaml`. After changing that template, update the `vyoma-ott-cicd` stack and run
+`infra/cicd-policy-check.sh`.
+
+### Scheduled jobs
+
+The app runs its daily jobs itself (`src/lib/scheduled-jobs.ts`), so there's no extra AWS scheduler.
+
+| Job | Calls | Runs |
+|---|---|---|
+| `whatsapp-reminders` | `/api/cron/whatsapp-reminders` | daily after 10:00 IST |
+| `lifecycle-emails` | `/api/cron/lifecycle-emails` | daily after 11:00 IST |
+
+- **Turn on:** stack parameter `ScheduledJobs`, comma-separated, empty by default (Update stack → Use existing template).
+- **Once per day:** every task checks every 10 minutes, and one atomic `SystemSetting` row per job (`JOB_LAST_RUN_*`) lets exactly one task run it.
+- **Results:** in the app log as JSON lines with `"event":"scheduled_job"`. Failures raise the `app-errors` alarm.
+
+**These jobs message real users.** Turn them on for prod only after their content and the consent
+rules (`AUDIT_MODULES.md` §4) are approved.
 
 ## 6. Monitoring
 
@@ -127,6 +171,7 @@ deployment rolls back automatically (deployment circuit breaker).
 | `cpu-high` / `memory-high` | service average > 85% for 5 minutes |
 | `db-cpu-high` / `db-storage-low` | DB CPU > 80% for 10 min / free storage < 2 GB |
 | `db-connections-high` | more than `DbConnectionsThreshold` (150) connections for 3 minutes |
+| `app-errors` | more than `AppErrorsPerFiveMinutes` (10) server errors logged in 5 minutes: JSON log lines with `"level":"error"` from `src/instrumentation.ts` (pages, route handlers, server actions) and scheduled jobs |
 
 ## Sizing database connections
 

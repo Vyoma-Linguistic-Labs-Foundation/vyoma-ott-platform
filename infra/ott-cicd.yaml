@@ -7,7 +7,8 @@ Description: >-
 # Privilege model
 # - GitHub assumes vyoma-ott-github-deploy (only from the GitHub environments dev/prod of this repo).
 #   It can push to ECR and create/execute change sets on vyoma-ott-*-app stacks, passing
-#   vyoma-ott-cfn-deploy - nothing else.
+#   vyoma-ott-cfn-deploy, and start the one-off schema task (task definition family
+#   vyoma-ott-<env>-schema, defined by the app stack) and read its status and log - nothing else.
 # - CloudFormation acts as vyoma-ott-cfn-deploy. Because a workflow controls the template, this role
 #   must not be able to escalate: its IAM write access covers only the app's execution roles
 #   (role/vyoma-ott-*-ecs-execution), every role it creates or changes must carry the permissions
@@ -272,6 +273,32 @@ Resources:
                 Resource: !GetAtt CfnExecutionRole.Arn
                 Condition:
                   StringEquals: { iam:PassedToService: cloudformation.amazonaws.com }
+              # Schema step of the deploy: run the app stack's schema task (prisma/apply-schema.mjs)
+              # before the rollout, wait for it, and print its log.
+              - Sid: RunSchemaTask
+                Effect: Allow
+                Action: ecs:RunTask
+                Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/vyoma-ott-*-schema:*
+                Condition:
+                  ArnLike: { ecs:cluster: !Sub 'arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:cluster/vyoma-ott-*' }
+              - Sid: WatchSchemaTask
+                Effect: Allow
+                Action: ecs:DescribeTasks
+                Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task/vyoma-ott-*/*
+              - Sid: ReadSchemaTaskLog
+                Effect: Allow
+                Action: logs:GetLogEvents
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/vyoma-ott-*:log-stream:schema/*
+              # run-task passes the roles named in the task definition (the app stack's execution
+              # role; both live under the boundary / are created by the storage stack)
+              - Sid: PassSchemaTaskRoles
+                Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/vyoma-ott-*-ecs-execution
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/vyoma-ott-*-ecs-task
+                Condition:
+                  StringEquals: { iam:PassedToService: ecs-tasks.amazonaws.com }
 
 Outputs:
   GitHubDeployRoleArn:

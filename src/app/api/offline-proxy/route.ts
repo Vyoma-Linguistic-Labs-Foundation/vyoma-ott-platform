@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { isNonDownloadableMedia } from '@/lib/mediaTypes';
+import { isNonDownloadableMedia, withoutSignature } from '@/lib/mediaTypes';
+import { hasAccess } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,9 +55,29 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // 3. Audit Telemetry: Record who downloaded which video/course/episode
-  const courseId = request.nextUrl.searchParams.get('courseId');
+  // 3. Entitlement: only an episode's own media, and only for users whose plan or purchase covers it
   const episodeId = request.nextUrl.searchParams.get('episodeId');
+  if (!episodeId) {
+    return NextResponse.json({ error: 'Missing episode for this download.' }, { status: 400 });
+  }
+  const episode = await prisma.episode.findUnique({
+    where: { id: episodeId },
+    select: { videoUrl: true, audioUrl: true, accessLevel: true, course: { select: { id: true, accessLevel: true } } },
+  });
+  const requested = withoutSignature(parsedUrl.toString());
+  const belongsToEpisode = !!episode && [episode.videoUrl, episode.audioUrl].some(
+    u => !!u && withoutSignature(new URL(u, request.nextUrl.origin).toString()) === requested
+  );
+  if (!episode || !belongsToEpisode) {
+    return NextResponse.json({ error: 'This file does not belong to the selected episode.' }, { status: 403 });
+  }
+  const episodeCourseId = episode.course?.id;
+  if (!hasAccess(user, episode.course?.accessLevel, episodeCourseId) || !hasAccess(user, episode.accessLevel, episodeCourseId)) {
+    return NextResponse.json({ error: 'Your plan does not include this episode, so it cannot be downloaded.' }, { status: 403 });
+  }
+
+  // 4. Audit Telemetry: Record who downloaded which video/course/episode
+  const courseId = request.nextUrl.searchParams.get('courseId') || episodeCourseId || null;
   const courseTitle = request.nextUrl.searchParams.get('courseTitle');
   const episodeTitle = request.nextUrl.searchParams.get('episodeTitle');
 
@@ -125,9 +146,7 @@ export async function GET(request: NextRequest) {
       if (val) headers.set(h, val);
     });
 
-    // Force CORS to allow the frontend DownloadButton to save it to Cache API
-    headers.set('Access-Control-Allow-Origin', '*');
-    headers.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    // Same-origin fetch from DownloadButton: no CORS headers needed
     headers.set('Cache-Control', 'private, no-cache, no-store, must-revalidate');
 
     return new NextResponse(response.body, {
