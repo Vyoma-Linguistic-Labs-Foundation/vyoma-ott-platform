@@ -197,6 +197,7 @@
     /* DOWNLOADS GRID */
     .grid-title-bar {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 16px;
@@ -641,6 +642,17 @@
       <h2 id="gridHeading" class="grid-title">
         <span>📥</span> Saved Courses &amp; Lessons (<span id="downloadCount">0</span>)
       </h2>
+      <div id="playbackControls" style="display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; width: 100%; margin-top: 10px;">
+        <span id="chooseHint" style="color: #cbd5e1; font-size: 0.85rem;">Choose a lesson below and press Play to start watching.</span>
+        <button id="autoplayToggle" type="button" role="switch" aria-checked="false" onclick="toggleAutoplay()"
+          style="display: inline-flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #fff; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">
+          <span>Autoplay</span>
+          <span id="autoplayTrack" style="position: relative; width: 34px; height: 18px; border-radius: 9px; background: rgba(255,255,255,0.2); transition: background 0.2s;">
+            <span id="autoplayKnob" style="position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 0.2s;"></span>
+          </span>
+          <span id="autoplayLabel" style="color: #94a3b8; min-width: 24px;">Off</span>
+        </button>
+      </div>
     </div>
 
     <div id="downloadsGrid" class="downloads-grid"></div>
@@ -865,6 +877,7 @@
         empty.style.display = 'block';
         countEl.textContent = '0';
         clearBtn.style.display = 'none';
+        document.getElementById('playbackControls').style.display = 'none';
         return;
       }
 
@@ -872,6 +885,8 @@
       empty.style.display = 'none';
       countEl.textContent = urls.length;
       clearBtn.style.display = 'inline-block';
+      document.getElementById('playbackControls').style.display = 'flex';
+      renderAutoplayToggle();
 
       // Check URL search param for auto-play
       const urlParams = new URLSearchParams(window.location.search);
@@ -922,11 +937,10 @@
         grid.appendChild(card);
       });
 
+      // The user chooses what to play. A ?play= link only selects that lesson; it starts by
+      // itself only when autoplay is on. Nothing is picked otherwise.
       if (autoPlayUrl && map[autoPlayUrl]) {
-        playOfflineVideo(encodeURIComponent(autoPlayUrl));
-      } else if (urls.length > 0) {
-        // Automatically pre-load the first downloaded lesson into player
-        playOfflineVideo(encodeURIComponent(urls[0]));
+        playOfflineVideo(encodeURIComponent(autoPlayUrl), isAutoplayOn());
       }
     }
 
@@ -993,6 +1007,34 @@
 
     let currentFailedUrl = null;
     let videoFailedOnce = false;
+    // Whether the lesson being loaded should start once ready (user pressed Play, or autoplay)
+    let startRequested = false;
+
+    // Autoplay (off by default), shared with the /offline page. When on, a chosen lesson
+    // starts by itself and the next download plays when one ends. When off, nothing plays
+    // until the user presses Play.
+    const AUTOPLAY_KEY = 'vyoma-offline-autoplay';
+    function isAutoplayOn() {
+      try { return localStorage.getItem(AUTOPLAY_KEY) === 'true'; } catch (e) { return false; }
+    }
+    function renderAutoplayToggle() {
+      const on = isAutoplayOn();
+      const btn = document.getElementById('autoplayToggle');
+      if (!btn) return;
+      btn.setAttribute('aria-checked', String(on));
+      btn.title = on
+        ? 'Autoplay is on: lessons start by themselves and the next one plays when a lesson ends'
+        : 'Autoplay is off: lessons play only when you press Play';
+      document.getElementById('autoplayTrack').style.background = on ? '#f26422' : 'rgba(255,255,255,0.2)';
+      document.getElementById('autoplayKnob').style.left = on ? '18px' : '2px';
+      const label = document.getElementById('autoplayLabel');
+      label.textContent = on ? 'On' : 'Off';
+      label.style.color = on ? '#f26422' : '#94a3b8';
+    }
+    function toggleAutoplay() {
+      try { localStorage.setItem(AUTOPLAY_KEY, String(!isAutoplayOn())); } catch (e) {}
+      renderAutoplayToggle();
+    }
 
     function deleteCurrentFailedVideo() {
       if (currentFailedUrl) {
@@ -1026,6 +1068,10 @@
 
       video.addEventListener('ended', () => {
         if (overlayBtn) overlayBtn.classList.remove('hidden');
+        if (!isAutoplayOn() || !currentFailedUrl) return;
+        const urls = Object.keys(getStoredMap());
+        const next = urls[urls.indexOf(currentFailedUrl) + 1];
+        if (next) playOfflineVideo(encodeURIComponent(next), true);
       });
 
       video.addEventListener('loadedmetadata', () => {
@@ -1050,9 +1096,11 @@
           video.src = currentFailedUrl;
           video.preload = 'auto';
           video.load();
-          video.play().catch(() => {
-            if (overlayBtn) overlayBtn.classList.remove('hidden');
-          });
+          if (startRequested) {
+            video.play().catch(() => {
+              if (overlayBtn) overlayBtn.classList.remove('hidden');
+            });
+          }
           return;
         }
 
@@ -1105,11 +1153,15 @@
       return null;
     }
 
-    async function playOfflineVideo(encodedUrl) {
+    // start = true when the user pressed Play (or autoplay moves on); false only selects it
+    async function playOfflineVideo(encodedUrl, start = true) {
       const url = decodeURIComponent(encodedUrl);
       const map = getStoredMap();
       const item = map[url];
       if (!item) return;
+      startRequested = start;
+      const hint = document.getElementById('chooseHint');
+      if (hint) hint.textContent = 'Pick another lesson below to switch.';
 
       currentFailedUrl = url;
       videoFailedOnce = false;
@@ -1166,6 +1218,11 @@
           video.preload = 'auto';
           video.load();
 
+          // Wait for the user's Play unless they asked to start (or autoplay is moving on)
+          if (!startRequested) {
+            if (overlayBtn) overlayBtn.classList.remove('hidden');
+            return;
+          }
           // Attempt play; if browser blocks unmuted autoplay, user clicks the prominent play button overlay
           const playPromise = video.play();
           if (playPromise !== undefined) {
@@ -1186,9 +1243,11 @@
           video.src = url;
           video.preload = 'auto';
           video.load();
-          video.play().catch(() => {
-            if (overlayBtn) overlayBtn.classList.remove('hidden');
-          });
+          if (startRequested) {
+            video.play().catch(() => {
+              if (overlayBtn) overlayBtn.classList.remove('hidden');
+            });
+          }
         } else {
           // Device is offline and video wasn't found in cache
           console.warn('Video not found in cache and device is offline');
