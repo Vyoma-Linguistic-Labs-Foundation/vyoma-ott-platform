@@ -1,45 +1,87 @@
 "use client";
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { bulkCreateCourses } from '../courses/actions';
 
+function parseCsvLine(line: string): string[] {
+  const cells: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      cells.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
 export default function BulkUploader() {
+  const router = useRouter();
   const [uploading, setUploading] = useState(false);
-  const [csvSample] = useState(`title,description,category,accessLevel,price,thumbnailUrl,videoUrl
-Sample Course,Full summary,Grammar Simplified,PLATINUM,0,https://img.jpg,https://vid.mp4`);
+  const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
     setUploading(true);
+    setStatus(null);
 
     const reader = new FileReader();
     reader.onload = async (event) => {
-      const text = event.target?.result as string;
-      if (!text) return;
+      try {
+        const text = event.target?.result as string;
+        if (!text || !text.trim()) {
+          setStatus({ type: 'error', text: 'The selected CSV file is empty.' });
+          return;
+        }
 
-      // Fast native CSV parser implementation
-      const rows = text.split(/\r?\n/).filter(line => line.trim().length > 0);
-      const header = rows[0].split(',').map(h => h.trim().replace(/"/g, ''));
-      
-      const data = rows.slice(1).map(row => {
-        const cols = row.split(',').map(c => c.trim().replace(/"/g, ''));
-        const obj: any = {};
-        header.forEach((key, i) => {
-          obj[key] = cols[i] || "";
+        const rows = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
+        if (rows.length <= 1) {
+          setStatus({ type: 'error', text: 'CSV must contain a header row and at least one course row.' });
+          return;
+        }
+
+        const header = parseCsvLine(rows[0]).map((h) => h.replace(/^["']|["']$/g, '').trim());
+        const data = rows.slice(1).map((row) => {
+          const cols = parseCsvLine(row);
+          const obj: Record<string, string> = {};
+          header.forEach((key, i) => {
+            obj[key] = cols[i] ?? '';
+          });
+          return obj;
         });
-        return obj;
-      });
 
-      console.log("Parsed Data Ready for Upload:", data);
-      const res = await bulkCreateCourses(data);
-      
-      setUploading(false);
-      if (res.success) {
-         alert(`🚀 SUCCESS! ${res.count} new courses imported instantly into the system!`);
-         window.location.reload();
-      } else {
-         alert(`❌ Failed: ${res.error}`);
+        const res = await bulkCreateCourses(data);
+        if (res.success) {
+          setStatus({ type: 'success', text: `Successfully imported ${res.count} course(s)!` });
+          router.refresh();
+        } else {
+          setStatus({ type: 'error', text: res.error || 'Failed to import courses.' });
+        }
+      } catch (err: any) {
+        setStatus({ type: 'error', text: err?.message || 'Failed to parse or upload CSV.' });
+      } finally {
+        setUploading(false);
+        input.value = '';
       }
+    };
+    reader.onerror = () => {
+      setStatus({ type: 'error', text: 'Could not read the selected CSV file.' });
+      setUploading(false);
+      input.value = '';
     };
     reader.readAsText(file);
   };
@@ -65,6 +107,20 @@ Sample Course,Full summary,Grammar Simplified,PLATINUM,0,https://img.jpg,https:/
         style={{ width: '100%', padding: '20px', border: '2px dashed var(--primary)', textAlign: 'center', background: 'rgba(242,100,34,0.05)', borderRadius: '6px', cursor: uploading ? 'wait' : 'pointer', color: '#f26422', fontWeight: 700 }}
       />
       {uploading && <div style={{ marginTop: '10px', color: 'var(--primary)', fontWeight: 'bold' }}>⏱ Parsing & Synchronizing DB...</div>}
+      {status && (
+        <div style={{
+          marginTop: '12px',
+          padding: '10px 14px',
+          borderRadius: '8px',
+          background: status.type === 'success' ? 'rgba(70, 211, 105, 0.12)' : 'rgba(255, 77, 79, 0.12)',
+          border: `1px solid ${status.type === 'success' ? 'rgba(70, 211, 105, 0.4)' : 'rgba(255, 77, 79, 0.4)'}`,
+          color: status.type === 'success' ? '#46d369' : '#ff4d4f',
+          fontSize: '0.85rem',
+          fontWeight: 700,
+        }}>
+          {status.text}
+        </div>
+      )}
     </div>
   );
 }

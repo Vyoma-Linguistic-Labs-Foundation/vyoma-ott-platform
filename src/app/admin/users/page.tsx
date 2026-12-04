@@ -1,20 +1,26 @@
 import prisma from '@/lib/prisma';
 
-export default async function UserManagementPage({ searchParams }: { searchParams: Promise<{ plan?: string, role?: string, q?: string, region?: string }> }) {
+const PAGE_SIZE = 100;
+
+export default async function UserManagementPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string; role?: string; q?: string; region?: string; page?: string }>;
+}) {
   const sp = await searchParams;
 
   const filterPlan = sp.plan || '';
   const filterRole = sp.role || '';
-  const searchQuery = sp.q || '';
+  const searchQuery = (sp.q || '').trim();
   const filterRegion = sp.region || '';
+  const currentPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
 
-  // Dynamic Prisma Where Clause
-  let whereClause: any = {};
+  const whereClause: any = {};
 
   if (filterPlan) {
     whereClause.plan = filterPlan;
   }
-  
+
   if (filterRole) {
     whereClause.role = filterRole;
   }
@@ -29,23 +35,44 @@ export default async function UserManagementPage({ searchParams }: { searchParam
 
   if (searchQuery) {
     whereClause.OR = [
-      { email: { contains: searchQuery } },
-      { name: { contains: searchQuery } }
+      { email: { contains: searchQuery, mode: 'insensitive' } },
+      { name: { contains: searchQuery, mode: 'insensitive' } },
     ];
   }
 
-  // Fetch matching population directly
-  const users = await prisma.user.findMany({
-    where: whereClause,
-    orderBy: { createdAt: 'desc' }
-  });
+  const [totalUsers, users] = await Promise.all([
+    prisma.user.count({ where: whereClause }),
+    prisma.user.findMany({
+      where: whereClause,
+      orderBy: { createdAt: 'desc' },
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(totalUsers / PAGE_SIZE));
+
+  const buildPageHref = (pageNum: number) => {
+    const params = new URLSearchParams();
+    if (filterPlan) params.set('plan', filterPlan);
+    if (filterRole) params.set('role', filterRole);
+    if (searchQuery) params.set('q', searchQuery);
+    if (filterRegion) params.set('region', filterRegion);
+    params.set('page', String(pageNum));
+    return `/admin/users?${params.toString()}`;
+  };
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '30px', flexWrap: 'wrap', gap: '15px' }}>
         <div>
            <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>User & Role Management</h1>
-           <p style={{ color: '#aaa', marginTop: '5px' }}>View registered customers, search populations, and manage access tags.</p>
+           <p style={{ color: '#aaa', marginTop: '5px' }}>
+             View registered customers, search populations, and manage access tags.
+             <span style={{ marginLeft: '10px', color: '#f26422', fontWeight: 700 }}>
+               {totalUsers.toLocaleString('en-IN')} matching user(s)
+             </span>
+           </p>
         </div>
         <div>
           <a href="/admin/users/import" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'var(--primary)', color: '#fff', padding: '10px 20px', borderRadius: '6px', textDecoration: 'none', fontWeight: 'bold', fontSize: '0.95rem', boxShadow: '0 4px 15px rgba(242,100,34,0.3)' }}>
@@ -90,10 +117,13 @@ export default async function UserManagementPage({ searchParams }: { searchParam
 
             <div>
                <label style={{ display: 'block', color: '#aaa', fontSize: '0.7rem', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '6px' }}>System Role</label>
-               <select name="role" defaultValue={filterRole} style={{ background: '#000', border: '1px solid #333', color: '#fff', padding: '10px 12px', borderRadius: '6px', outline: 'none', minWidth: '130px' }}>
+               <select name="role" defaultValue={filterRole} style={{ background: '#000', border: '1px solid #333', color: '#fff', padding: '10px 12px', borderRadius: '6px', outline: 'none', minWidth: '140px' }}>
                   <option value="">-- All Roles --</option>
                   <option value="USER">USER</option>
                   <option value="ADMIN">ADMIN</option>
+                  <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                  <option value="MANAGER">MANAGER</option>
+                  <option value="FINANCE">FINANCE</option>
                </select>
             </div>
 
@@ -158,8 +188,8 @@ export default async function UserManagementPage({ searchParams }: { searchParam
                   </td>
                   <td style={{ padding: '15px' }}>
                      <span style={{ 
-                       background: u.role === 'ADMIN' ? 'rgba(229, 9, 20, 0.2)' : 'rgba(255,255,255,0.05)',
-                       color: u.role === 'ADMIN' ? '#e50914' : 'white',
+                       background: u.role === 'ADMIN' || u.role === 'SUPER_ADMIN' ? 'rgba(229, 9, 20, 0.2)' : 'rgba(255,255,255,0.05)',
+                       color: u.role === 'ADMIN' || u.role === 'SUPER_ADMIN' ? '#e50914' : 'white',
                        padding: '4px 8px', borderRadius: '4px', fontSize: '0.8rem'
                      }}>
                        {u.role}
@@ -189,6 +219,26 @@ export default async function UserManagementPage({ searchParams }: { searchParam
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', color: '#aaa', fontSize: '0.9rem' }}>
+          <span>
+            Page <strong style={{ color: '#fff' }}>{currentPage}</strong> of <strong style={{ color: '#fff' }}>{totalPages}</strong>
+          </span>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            {currentPage > 1 && (
+              <a href={buildPageHref(currentPage - 1)} style={{ padding: '8px 14px', background: '#111', border: '1px solid #333', borderRadius: '6px', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>
+                ← Previous
+              </a>
+            )}
+            {currentPage < totalPages && (
+              <a href={buildPageHref(currentPage + 1)} style={{ padding: '8px 14px', background: '#111', border: '1px solid #333', borderRadius: '6px', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>
+                Next →
+              </a>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -314,14 +314,14 @@ export async function triggerSystemAudit() {
       findings.push("Notice: RAZORPAY_WEBHOOK_SECRET not set. Webhooks will refuse unsigned events.");
     }
 
-    const superAdmins = await prisma.user.findMany({
-      where: { role: 'SUPER_ADMIN' },
-      select: { id: true, email: true, twoFactorEnabled: true },
+    const adminAccounts = await prisma.user.findMany({
+      where: { role: { in: ['SUPER_ADMIN', 'ADMIN'] } },
+      select: { id: true, email: true, role: true, twoFactorEnabled: true },
     });
-    if (superAdmins.length === 0) {
-      findings.push("Critical: No active SUPER_ADMIN account identified.");
-    } else if (superAdmins.every((s) => !s.twoFactorEnabled)) {
-      findings.push("Notice: No SUPER_ADMIN has linked Google Authenticator 2FA yet.");
+    if (adminAccounts.length === 0) {
+      findings.push("Critical: No active Admin or Super Admin account identified.");
+    } else if (adminAccounts.every((s) => !s.twoFactorEnabled)) {
+      findings.push("Notice: No Admin account has linked Google Authenticator 2FA yet.");
     }
 
     await prisma.telemetryEvent.create({
@@ -331,7 +331,7 @@ export async function triggerSystemAudit() {
         sourceId: user.email,
         metadata: JSON.stringify({
           auditor: user.email,
-          superAdminCount: superAdmins.length,
+          adminCount: adminAccounts.length,
           findingsCount: findings.length,
           timestamp: new Date().toISOString(),
         }),

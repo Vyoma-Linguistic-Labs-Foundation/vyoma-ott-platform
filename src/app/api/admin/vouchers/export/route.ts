@@ -6,7 +6,7 @@ import { buildCsvResponse } from '@/lib/csv';
 export async function GET(req: Request) {
   try {
     const actor = await getSessionIdentity();
-    if (!actor || (actor.role !== 'SUPER_ADMIN' && actor.role !== 'ADMIN')) {
+    if (!actor || !['SUPER_ADMIN', 'ADMIN', 'FINANCE'].includes(actor.role)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -34,6 +34,7 @@ export default function EmailTemplateManager({
   const [testUserId, setTestUserId] = useState('');
   const [testEmail, setTestEmail] = useState('');
   const [isPending, startTransition] = useTransition();
+  const [saveStatus, setSaveStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [testStatus, setTestStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const [editorTab, setEditorTab] = useState<'code' | 'visual'>('code');
@@ -43,6 +44,7 @@ export default function EmailTemplateManager({
     const saved = savedTemplates.find(t => t.key === selectedTemplate);
     setSubject(saved ? saved.subject : defaultSubjects[selectedTemplate] || '');
     setBody(saved ? saved.body : defaultBodies[selectedTemplate] || '');
+    setSaveStatus(null);
     setTestStatus(null);
   }, [selectedTemplate, savedTemplates, defaultSubjects, defaultBodies]);
 
@@ -57,12 +59,13 @@ export default function EmailTemplateManager({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveStatus(null);
     startTransition(async () => {
       try {
         await saveEmailTemplateAction(selectedTemplate, subject, body);
-        alert('Email template saved successfully!');
+        setSaveStatus({ type: 'success', message: 'Email template saved successfully!' });
       } catch (err: any) {
-        alert('Failed to save template: ' + err.message);
+        setSaveStatus({ type: 'error', message: 'Failed to save template: ' + (err?.message || 'Unknown error') });
       }
     });
   };
@@ -231,7 +234,7 @@ export default function EmailTemplateManager({
             </div>
 
             {/* SAVE BUTTON */}
-            <div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <button
                 type="submit"
                 disabled={isPending}
@@ -243,11 +246,25 @@ export default function EmailTemplateManager({
                   borderRadius: '8px',
                   fontWeight: 900,
                   cursor: isPending ? 'not-allowed' : 'pointer',
-                  opacity: isPending ? 0.7 : 1
+                  opacity: isPending ? 0.7 : 1,
+                  alignSelf: 'flex-start'
                 }}
               >
                 {isPending ? 'SAVING CHANGES...' : '💾 SAVE TEMPLATE'}
               </button>
+              {saveStatus && (
+                <div style={{
+                  background: saveStatus.type === 'success' ? 'rgba(70,211,105,0.08)' : 'rgba(255,107,107,0.08)',
+                  border: `1px solid ${saveStatus.type === 'success' ? '#46d369' : '#ff6b6b'}`,
+                  color: saveStatus.type === 'success' ? '#46d369' : '#ff6b6b',
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  fontSize: '0.85rem',
+                  fontWeight: 600
+                }}>
+                  {saveStatus.message}
+                </div>
+              )}
             </div>
 
           </form>

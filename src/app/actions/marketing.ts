@@ -7,9 +7,11 @@ import { GoogleGenAI } from '@google/genai';
 export async function generateAiBlog(courseId: string) {
   try {
     const user = await getCurrentUser();
-    if (!user || user.role !== 'SUPER_ADMIN') {
+    if (!user || (user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN')) {
       return { error: 'Unauthorized: Admin privileges required.' };
     }
+
+    if (!courseId) return { error: 'Please select a course.' };
 
     const course = await prisma.course.findUnique({ where: { id: courseId } });
     if (!course) return { error: 'Course not found' };

@@ -9,42 +9,36 @@ import { revalidatePath } from 'next/cache';
  * Enforces SUPER_ADMIN/ADMIN validations to prevent self-elevation or unauthorized escalation.
  */
 export async function adminUpdateUserRole(targetUserId: string, newRole: string) {
-  // 1. Retrieve operational context
   const actor = await getSessionIdentity();
-  
-  // 2. Strict security audit
+
   if (!actor || (actor.role !== 'SUPER_ADMIN' && actor.role !== 'ADMIN')) {
-    throw new Error("UNAUTHORIZED_OPERATION: Elevated privileges required.");
+    return { success: false, error: 'UNAUTHORIZED_OPERATION: Elevated privileges required.' };
   }
 
-  // 3. Validate target role string against acceptable matrix
   const ACCEPTED_ROLES = ['USER', 'SUPER_ADMIN', 'ADMIN', 'MANAGER', 'FINANCE'];
   if (!ACCEPTED_ROLES.includes(newRole)) {
-    throw new Error("INVALID_ROLE_PARAMETER: Non-conforming system tag.");
+    return { success: false, error: 'INVALID_ROLE_PARAMETER: Non-conforming system tag.' };
   }
 
-  // Privilege Escalation Prevention: Only a SUPER_ADMIN can create or modify SUPER_ADMINs
   if (newRole === 'SUPER_ADMIN' && actor.role !== 'SUPER_ADMIN') {
-    throw new Error("FORBIDDEN: Only SUPER_ADMIN can grant the SUPER_ADMIN role.");
+    return { success: false, error: 'FORBIDDEN: Only SUPER_ADMIN can grant the SUPER_ADMIN role.' };
   }
 
   const targetUser = await prisma.user.findUnique({ where: { id: targetUserId } });
   if (!targetUser) {
-    throw new Error("Target user not found.");
+    return { success: false, error: 'Target user not found.' };
   }
 
   if (targetUser.role === 'SUPER_ADMIN' && actor.role !== 'SUPER_ADMIN') {
-    throw new Error("FORBIDDEN: Only a SUPER_ADMIN can modify another SUPER_ADMIN's role.");
+    return { success: false, error: "FORBIDDEN: Only a SUPER_ADMIN can modify another SUPER_ADMIN's role." };
   }
 
   try {
-    // 4. Execute relational mutation and bump sessionVersion to immediately apply privilege changes
     await prisma.user.update({
       where: { id: targetUserId },
       data: { role: newRole, sessionVersion: { increment: 1 } }
     });
 
-    // 5. Evict dynamic layouts
     revalidatePath(`/admin/users/${targetUserId}`);
     revalidatePath(`/admin/users`);
     return { success: true };

@@ -2,28 +2,33 @@ import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import DeleteUserButton from '@/app/admin/components/DeleteUserButton';
+import { getSessionIdentity } from '@/lib/auth';
+import { UserPlanControls, UserAuthorityForm } from './UserControlsClient';
 
 export default async function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const unwrappedParams = await params;
   const userId = unwrappedParams.id;
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: {
-      purchases: {
-        include: {
-          course: true
+  const [actor, user] = await Promise.all([
+    getSessionIdentity(),
+    prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        purchases: {
+          include: {
+            course: true
+          },
+          orderBy: { createdAt: 'desc' }
         },
-        orderBy: { createdAt: 'desc' }
-      },
-      bundlePurchases: {
-        include: {
-          bundle: true
-        },
-        orderBy: { createdAt: 'desc' }
+        bundlePurchases: {
+          include: {
+            bundle: true
+          },
+          orderBy: { createdAt: 'desc' }
+        }
       }
-    }
-  });
+    }),
+  ]);
 
   if (!user) return notFound();
 
@@ -156,22 +161,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
                 <div style={{ fontFamily: 'monospace', marginTop: '4px' }}>{user.razorpaySubscriptionId || 'No active Gateway link'}</div>
               </div>
               
-              <div style={{ background: 'rgba(255,255,255,0.05)', padding: '15px', borderRadius: '6px', fontSize: '0.8rem', color: '#aaa' }}>
-                <div style={{ marginBottom: '10px', color: '#ccc', fontWeight: 'bold' }}>🛠️ Force Administrative Override</div>
-                <p style={{ marginBottom: '10px', fontSize: '0.7rem' }}>Manually forcing updates triggers transactional simulation emails (Welcome, Success, Cancellation) confirming SMTP viability.</p>
-                
-                <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-                   <form action={async () => { "use server"; const { adminUpdateUserPlan } = await import('@/app/actions/plans'); await adminUpdateUserPlan(userId, 'GOLD'); }}>
-                     <button type="submit" style={{ background: '#f26422', border: 'none', color: '#fff', padding: '5px 10px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 'bold', cursor: 'pointer' }}>+ GOLD</button>
-                   </form>
-                   <form action={async () => { "use server"; const { adminUpdateUserPlan } = await import('@/app/actions/plans'); await adminUpdateUserPlan(userId, 'PLATINUM'); }}>
-                     <button type="submit" style={{ background: '#e50914', border: 'none', color: '#fff', padding: '5px 10px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 'bold', cursor: 'pointer' }}>+ PLAT</button>
-                   </form>
-                   <form action={async () => { "use server"; const { adminUpdateUserPlan } = await import('@/app/actions/plans'); await adminUpdateUserPlan(userId, 'FREE'); }}>
-                     <button type="submit" style={{ background: '#222', border: '1px solid #444', color: '#888', padding: '5px 10px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 'bold', cursor: 'pointer' }}>RESET</button>
-                   </form>
-                </div>
-              </div>
+              <UserPlanControls userId={userId} />
             </div>
           </div>
 
@@ -195,25 +185,12 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
 
                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '15px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.03)' }}>
                   <label style={{ display: 'block', fontSize: '0.75rem', color: '#aaa', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '10px' }}>Escalate / Mutate Authority</label>
-                  
-                  <form action={async (formData: FormData) => {
-                    "use server";
-                    const targetRole = formData.get('newRole') as string;
-                    const { adminUpdateUserRole } = await import('@/app/actions/users');
-                    await adminUpdateUserRole(userId, targetRole);
-                  }} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                     <select name="newRole" defaultValue={user.role} style={{ width: '100%', padding: '10px', background: '#000', color: '#fff', border: '1px solid #333', borderRadius: '6px', fontWeight: 700 }}>
-                        <option value="USER">🧑‍🎓 USER (Standard Learner)</option>
-                        <option value="FINANCE">💰 FINANCE (Fiscal Reports & Invoices)</option>
-                        <option value="MANAGER">📝 MANAGER (Content Editor & Courses)</option>
-                        <option value="ADMIN">🎖️ ADMIN (General Administrator)</option>
-                        <option value="SUPER_ADMIN">👑 SUPER_ADMIN (All Capabilities)</option>
-                     </select>
-                     
-                     <button type="submit" style={{ background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', color: '#fff', border: 'none', padding: '10px', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 900, cursor: 'pointer', boxShadow: '0 4px 15px rgba(242,100,34,0.2)' }}>
-                        COMMIT DESIGATIONS
-                     </button>
-                  </form>
+
+                  <UserAuthorityForm
+                    userId={userId}
+                    currentRole={user.role}
+                    actorIsSuperAdmin={actor?.role === 'SUPER_ADMIN'}
+                  />
                </div>
                
                <p style={{ fontSize: '0.65rem', color: '#666', marginTop: '10px', lineHeight: '1.3' }}>

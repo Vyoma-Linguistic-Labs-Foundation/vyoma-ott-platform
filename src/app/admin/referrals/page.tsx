@@ -30,10 +30,14 @@ export default async function ReferralPanelPage() {
     orderBy: { createdAt: 'desc' }
   });
 
-  // Fetch all user accounts to match IDs
-  const users = await prisma.user.findMany({
-    select: { id: true, name: true, email: true }
-  });
+  // Fetch only users referenced in referral rewards
+  const rewardUserIds = Array.from(new Set(rewards.map(r => r.userId).filter(Boolean)));
+  const users = rewardUserIds.length > 0
+    ? await prisma.user.findMany({
+        where: { id: { in: rewardUserIds } },
+        select: { id: true, name: true, email: true }
+      })
+    : [];
 
   const userMap = new Map(users.map(u => [u.id, u]));
 

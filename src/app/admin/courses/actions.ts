@@ -88,10 +88,12 @@ export async function deleteCourse(courseId: string) {
     }
     await prisma.quiz.deleteMany({ where: { courseId } });
 
-    // 6. Clear Episodes and their telemetry Progress records
+    // 6. Clear Episodes, orphaned video markers, and telemetry Progress records
     const courseEpisodes = await prisma.episode.findMany({ where: { courseId } });
-    for (const ep of courseEpisodes) {
-      await prisma.progress.deleteMany({ where: { episodeId: ep.id } });
+    const episodeIds = courseEpisodes.map((ep) => ep.id);
+    if (episodeIds.length > 0) {
+      await prisma.progress.deleteMany({ where: { episodeId: { in: episodeIds } } });
+      await prisma.videoMarker.deleteMany({ where: { episodeId: { in: episodeIds } } });
     }
     await prisma.episode.deleteMany({ where: { courseId } });
 
@@ -270,18 +272,20 @@ export async function broadcastNewCourse(courseId: string) {
     if (!course) return { error: "Course not found" };
 
     const users = await prisma.user.findMany({ select: { id: true } });
-    
-    // We use a loop instead of createMany to ensure compatibility with both SQLite (local) and PostgreSQL (AWS RDS)
-    for (const user of users) {
-      await prisma.notification.create({
-        data: {
-          userId: user.id,
-          title: "New Course Launched! 🎉",
-          message: `We just launched "${course.title}". Click here to check it out!`,
-          type: "INFO",
-          linkUrl: `/watch/${course.id}`,
-          read: false
-        }
+
+    const notifications = users.map((user) => ({
+      userId: user.id,
+      title: "New Course Launched! 🎉",
+      message: `We just launched "${course.title}". Click here to check it out!`,
+      type: "INFO",
+      linkUrl: `/watch/${course.id}`,
+      read: false,
+    }));
+
+    const CHUNK_SIZE = 500;
+    for (let i = 0; i < notifications.length; i += CHUNK_SIZE) {
+      await prisma.notification.createMany({
+        data: notifications.slice(i, i + CHUNK_SIZE),
       });
     }
 

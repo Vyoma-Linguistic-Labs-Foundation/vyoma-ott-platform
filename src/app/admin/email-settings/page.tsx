@@ -23,10 +23,11 @@ export default async function EmailSettingsPage() {
   // The saved app password never goes to the browser; the form only shows whether one is set.
   const smtpPassSet = Boolean(await getSetting('SMTP_PASS'));
 
-  // Fetch all registered users to configure mock transmission presets
+  // Fetch staff and recent sample users to configure mock transmission presets without scanning thousands of rows
   const users = await prisma.user.findMany({
     select: { id: true, name: true, email: true },
-    orderBy: { name: 'asc' }
+    orderBy: [{ role: 'asc' }, { createdAt: 'desc' }],
+    take: 50,
   });
 
   const templateKeys = ['WELCOME', 'WINBACK', 'RENEWAL', 'UPGRADE'];

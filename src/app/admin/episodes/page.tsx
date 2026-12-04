@@ -49,6 +49,8 @@ export default async function AdminEpisodesPage() {
     await requireStaff('content');
     const id = fd.get('id') as string;
     if (id) {
+      await prisma.progress.deleteMany({ where: { episodeId: id } });
+      await prisma.videoMarker.deleteMany({ where: { episodeId: id } });
       await prisma.episode.delete({ where: { id } });
       revalidatePath('/admin/episodes');
     }
@@ -147,7 +149,7 @@ export default async function AdminEpisodesPage() {
 
                   <div>
                      <label style={{ display: 'block', color: '#aaa', fontSize: '0.75rem', fontWeight: 'bold', marginBottom: '6px', textTransform: 'uppercase' }}>Episode Thumbnail URL (Separate Image)</label>
-                     <input type="url" name="thumbnailUrl" placeholder="e.g. /uploads/custom-episode.jpg" style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '12px', borderRadius: '6px', outline: 'none' }} />
+                     <input type="text" name="thumbnailUrl" placeholder="e.g. /uploads/custom-episode.jpg" style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '12px', borderRadius: '6px', outline: 'none' }} />
                   </div>
 
                   <div>

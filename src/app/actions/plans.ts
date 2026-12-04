@@ -16,15 +16,18 @@ export async function adminUpdateUserPlan(userId: string, newPlan: string) {
 
     const oldPlan = user.plan;
     const isPaid = newPlan !== 'FREE';
-    const oneYearFromNow = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+    const now = new Date();
+    const oneYearFromNow = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
 
-    // Dynamic write with plan expiration setting
+    // Dynamic write with clean cycle metadata
     await prisma.user.update({
       where: { id: userId },
-      data: { 
+      data: {
         plan: newPlan,
-        ...(isPaid ? { planExpiresAt: oneYearFromNow } : { planExpiresAt: new Date() })
-      }
+        ...(isPaid
+          ? { planInterval: 'YEARLY', planStartedAt: now, planExpiresAt: oneYearFromNow }
+          : { planInterval: null, planStartedAt: null, planExpiresAt: null }),
+      },
     });
 
     // Dispatch telemetry logging & emails based on state shift

@@ -7,16 +7,22 @@ import { useState } from 'react';
 export default function AddCoursePage() {
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsPending(true);
-    
-    const formData = new FormData(event.currentTarget);
-    await createCourse(formData);
-    
-    setIsPending(false);
-    router.push('/admin/courses');
+    setErrorMsg(null);
+
+    try {
+      const formData = new FormData(event.currentTarget);
+      await createCourse(formData);
+      router.push('/admin/courses');
+      router.refresh();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to provision course. Please check your inputs and try again.');
+      setIsPending(false);
+    }
   }
 
   // Interactive Toggle States for Custom Inputs
@@ -181,6 +187,12 @@ export default function AddCoursePage() {
             </div>
           </div>
         </div>
+
+        {errorMsg && (
+          <div style={{ marginBottom: '20px', padding: '14px 18px', background: 'rgba(255, 77, 79, 0.12)', border: '1px solid rgba(255, 77, 79, 0.4)', borderRadius: '8px', color: '#ff4d4f', fontWeight: 700, fontSize: '0.9rem' }}>
+            {errorMsg}
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: '15px', justifyContent: 'flex-end' }}>
           <button type="button" onClick={() => router.back()} style={{ background: 'transparent', border: '1px solid #444', color: '#aaa', padding: '14px 28px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', transition: 'all 0.2s' }} onMouseEnter={(e)=>e.currentTarget.style.color='#fff'} onMouseLeave={(e)=>e.currentTarget.style.color='#aaa'}>

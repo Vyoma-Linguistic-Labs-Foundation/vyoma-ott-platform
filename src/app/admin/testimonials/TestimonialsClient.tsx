@@ -1,26 +1,48 @@
 "use client";
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { adminCreateTestimonial, updateTestimonialStatus, deleteTestimonial } from '@/app/actions/testimonials';
 
 export default function TestimonialsClient({ testimonials }: { testimonials: any[] }) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   async function handleStatus(id: string, status: string) {
     setLoading(true);
+    setNotice(null);
     try {
-      await updateTestimonialStatus(id, status);
+      const res = await updateTestimonialStatus(id, status);
+      if (res?.success) {
+        setNotice({ type: 'success', text: `Testimonial updated to ${status}.` });
+        router.refresh();
+      } else {
+        setNotice({ type: 'error', text: res?.error || 'Failed to update status.' });
+      }
+    } catch (err: any) {
+      setNotice({ type: 'error', text: err?.message || 'Failed to update status.' });
     } finally {
       setLoading(false);
     }
   }
 
   async function handleDelete(id: string) {
-    if(!confirm('Delete this testimonial permanently?')) return;
     setLoading(true);
+    setNotice(null);
     try {
-      await deleteTestimonial(id);
+      const res = await deleteTestimonial(id);
+      setPendingDeleteId(null);
+      if (res?.success) {
+        setNotice({ type: 'success', text: 'Testimonial deleted.' });
+        router.refresh();
+      } else {
+        setNotice({ type: 'error', text: res?.error || 'Failed to delete testimonial.' });
+      }
+    } catch (err: any) {
+      setNotice({ type: 'error', text: err?.message || 'Failed to delete testimonial.' });
     } finally {
       setLoading(false);
     }
@@ -28,12 +50,22 @@ export default function TestimonialsClient({ testimonials }: { testimonials: any
 
   async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     setLoading(true);
+    setNotice(null);
     try {
-      const fd = new FormData(e.currentTarget);
-      await adminCreateTestimonial(fd);
-      setIsAdding(false);
-      e.currentTarget.reset();
+      const res = await adminCreateTestimonial(fd);
+      if (res?.success) {
+        form.reset();
+        setIsAdding(false);
+        setNotice({ type: 'success', text: 'Testimonial added.' });
+        router.refresh();
+      } else {
+        setNotice({ type: 'error', text: res?.error || 'Failed to save testimonial.' });
+      }
+    } catch (err: any) {
+      setNotice({ type: 'error', text: err?.message || 'Failed to save testimonial.' });
     } finally {
       setLoading(false);
     }
@@ -41,6 +73,25 @@ export default function TestimonialsClient({ testimonials }: { testimonials: any
 
   return (
     <div>
+      {notice && (
+        <div style={{
+          marginBottom: '16px',
+          padding: '12px 16px',
+          borderRadius: '8px',
+          background: notice.type === 'success' ? 'rgba(70, 211, 105, 0.12)' : 'rgba(255, 77, 79, 0.12)',
+          border: `1px solid ${notice.type === 'success' ? 'rgba(70, 211, 105, 0.4)' : 'rgba(255, 77, 79, 0.4)'}`,
+          color: notice.type === 'success' ? '#46d369' : '#ff4d4f',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          fontWeight: 700,
+          fontSize: '0.9rem'
+        }}>
+          <span>{notice.text}</span>
+          <button type="button" onClick={() => setNotice(null)} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontWeight: 900 }}>✕</button>
+        </div>
+      )}
+
       <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'flex-end' }}>
         <button onClick={() => setIsAdding(!isAdding)} className="btn btn-primary" style={{ padding: '8px 16px', fontWeight: 'bold' }}>
           {isAdding ? 'Cancel' : '+ Add Testimonial Manually'}
@@ -114,9 +165,20 @@ export default function TestimonialsClient({ testimonials }: { testimonials: any
                   Set Pending
                 </button>
               )}
-              <button onClick={() => handleDelete(t.id)} disabled={loading} style={{ padding: '6px', background: 'rgba(255,77,79,0.1)', color: '#ff4d4f', border: '1px solid rgba(255,77,79,0.3)', borderRadius: '6px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold', marginTop: 'auto' }}>
-                🗑 Delete
-              </button>
+              {pendingDeleteId === t.id ? (
+                <div style={{ display: 'flex', gap: '6px', marginTop: 'auto' }}>
+                  <button onClick={() => handleDelete(t.id)} disabled={loading} style={{ flex: 1, padding: '6px', background: '#ff4d4f', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                    Confirm
+                  </button>
+                  <button onClick={() => setPendingDeleteId(null)} disabled={loading} style={{ flex: 1, padding: '6px', background: 'rgba(255,255,255,0.08)', color: '#ccc', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem' }}>
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button onClick={() => setPendingDeleteId(t.id)} disabled={loading} style={{ padding: '6px', background: 'rgba(255,77,79,0.1)', color: '#ff4d4f', border: '1px solid rgba(255,77,79,0.3)', borderRadius: '6px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold', marginTop: 'auto' }}>
+                  🗑 Delete
+                </button>
+              )}
             </div>
           </div>
         ))}

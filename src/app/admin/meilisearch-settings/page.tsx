@@ -57,7 +57,8 @@ export default function MeilisearchSettingsPage() {
         // Refresh connection state
         setTimeout(fetchSettings, 1500);
       } else {
-        setMessage('❌ Failed to save settings.');
+        const errData = await res.json().catch(() => ({}));
+        setMessage(`❌ ${errData.error || 'Failed to save settings.'}`);
       }
     } catch (err) {
       setMessage('❌ An error occurred.');
@@ -69,15 +70,11 @@ export default function MeilisearchSettingsPage() {
     setIndexing(true);
     setMessage('');
     try {
-      const res = await fetch('/api/api/admin/meilisearch/reindex', {
-        method: 'POST'
+      const finalRes = await fetch('/api/admin/meilisearch/reindex', {
+        method: 'POST',
       });
-      // Fallback in case of router prefix double-handling
-      const finalRes = res.status === 404 
-        ? await fetch('/api/admin/meilisearch/reindex', { method: 'POST' })
-        : res;
-        
-      const data = await finalRes.json();
+
+      const data = await finalRes.json().catch(() => ({}));
       if (finalRes.ok) {
         setMessage('⚡ Content successfully synced and indexed in Meilisearch!');
       } else {
