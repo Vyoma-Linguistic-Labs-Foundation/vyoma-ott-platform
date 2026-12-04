@@ -12,8 +12,8 @@ import SkillConstellation from './SkillConstellation';
 import SanskritStreakWidget from '@/app/components/SanskritStreakWidget';
 import OfflineDownloadsManager from './OfflineDownloadsManager';
 import ProfileQuickNav from './ProfileQuickNav';
-import ProfileDossierForm from './ProfileDossierForm';
 import ProfileLogoutButton from './ProfileLogoutButton';
+import ProfileDossierForm from './ProfileDossierForm';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -422,6 +422,10 @@ export default async function ProfilePage() {
                        ⏱️ {(user.totalWatchSeconds / 3600).toFixed(2)} Total Hours Spent
                      </span>
                   </div>
+                  {/* The profile's Logout; the NavBar shows its own only once this scrolls away */}
+                  <div style={{ marginTop: '15px' }}>
+                     <ProfileLogoutButton />
+                  </div>
                </div>
             </div>
 
@@ -817,11 +821,6 @@ export default async function ProfilePage() {
                         })}
                      </div>
                   )}
-               </div>
-
-               {/* LOCKOUT CONTAINER (the NavBar hides its Logout on /profile) */}
-               <div style={{ marginTop: 'auto' }}>
-                  <ProfileLogoutButton />
                </div>
 
             </div>

@@ -10,6 +10,7 @@ import FindMyPlanModal from './FindMyPlanModal';
 import SanskritStreakWidget from './SanskritStreakWidget';
 import LogoutConfirmationModal from './LogoutConfirmationModal';
 import { useGlobalPlayer } from './GlobalPlayerProvider';
+import { useProfileLogoutInView } from '@/lib/profile-logout-visibility';
 
 import { logoutUser } from '@/app/actions/auth';
 
@@ -17,8 +18,10 @@ export default function NavBar() {
   const pathname = usePathname();
   const router = useRouter();
   const { stopEpisode } = useGlobalPlayer();
-  // Profile page has its own logout button, so the NavBar does not repeat it there
-  const showNavLogout = pathname !== '/profile';
+  // On /profile the page has its own Logout: the NavBar shows one only after that button
+  // has scrolled out of view, so exactly one Logout is visible at a time.
+  const profileLogoutInView = useProfileLogoutInView();
+  const showNavLogout = pathname !== '/profile' || !profileLogoutInView;
   const [scrolled, setScrolled] = useState(false);
   const [menus, setMenus] = useState<any[]>([]);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
