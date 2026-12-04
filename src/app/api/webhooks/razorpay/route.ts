@@ -1,18 +1,8 @@
+import { applyVerifiedSubscription } from '@/lib/subscription-activation';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendPurchaseSuccess, sendCancelNotification } from '@/lib/mail';
-import { applyVerifiedSubscription } from '@/lib/subscription-activation';
-
-async function recordProcessed(eventId: string, eventName: string) {
-  await prisma.telemetryEvent.create({
-    data: {
-      eventType: 'RAZORPAY_WEBHOOK_EVENT',
-      sourceId: eventId,
-      metadata: JSON.stringify({ event: eventName, processedAt: new Date().toISOString() })
-    }
-  }).catch(e => console.error("Webhook idempotency record error:", e));
-}
 
 export async function POST(req: Request) {
   try {
@@ -317,3 +307,13 @@ export async function POST(req: Request) {
   }
 }
 
+/** Marks a webhook event as processed (idempotency across Razorpay retries). */
+async function recordProcessed(eventId: string, eventName: string) {
+  await prisma.telemetryEvent.create({
+    data: {
+      eventType: 'RAZORPAY_WEBHOOK_EVENT',
+      sourceId: eventId,
+      metadata: JSON.stringify({ event: eventName, processedAt: new Date().toISOString() })
+    }
+  }).catch(e => console.error("Webhook idempotency record error:", e));
+}
