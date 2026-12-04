@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
+import { requireStaff } from '@/lib/auth';
 import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
 
 export default async function OrdersAdminPage() {
@@ -9,6 +10,7 @@ export default async function OrdersAdminPage() {
   // Server Action to update metadata directly by Finance Team
   async function updateOrderMetadata(formData: FormData) {
     "use server";
+    await requireStaff('billing');
     const orderId = formData.get('orderId') as string;
     const type = formData.get('type') as string;
     const hsnCode = formData.get('hsnCode') as string;
@@ -40,6 +42,7 @@ export default async function OrdersAdminPage() {
   // Server Action to delete a selected transaction record
   async function deleteOrder(formData: FormData) {
     "use server";
+    await requireStaff('billing');
     const orderId = formData.get('orderId') as string;
     const type = formData.get('type') as string;
 

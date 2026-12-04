@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
-import { requireAdmin } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { requireStaff } from '@/lib/auth';
 import crypto from 'crypto';
 
 export default async function VoucherManager() {
@@ -20,7 +20,7 @@ export default async function VoucherManager() {
 
   async function generateVouchers(formData: FormData) {
     "use server";
-    await requireAdmin();
+    await requireStaff('billing');
     const count = parseInt((formData.get('count') as string) || '1', 10);
     const plan = formData.get('plan') as string;
     const sponsor = (formData.get('sponsor') as string) || 'Platform Admin';

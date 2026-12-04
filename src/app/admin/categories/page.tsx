@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { requireStaff } from '@/lib/auth';
 
 async function getSafeCategories(): Promise<any[]> {
   try {
@@ -12,6 +13,7 @@ export default async function CategoriesAdminPage() {
 
   async function createCategory(formData: FormData) {
     "use server";
+    await requireStaff('content');
     const name = formData.get('name') as string;
     const desc = formData.get('description') as string;
     const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '-');
@@ -35,6 +37,7 @@ export default async function CategoriesAdminPage() {
 
   async function deleteCategory(formData: FormData) {
     "use server";
+    await requireStaff('content');
     const id = formData.get('id') as string;
     try {
       await prisma.category.delete({ where: { id } });

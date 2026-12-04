@@ -269,6 +269,32 @@ export async function requireAdmin() {
 }
 
 /**
+ * Roles allowed per admin area. Mirrors the path rules in src/app/admin/layout.tsx:
+ * managers handle content, finance handles billing, only admins change platform settings.
+ */
+const STAFF_AREA_ROLES = {
+  staff: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'FINANCE'],
+  content: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'],
+  billing: ['SUPER_ADMIN', 'ADMIN', 'FINANCE'],
+  admin: ['SUPER_ADMIN', 'ADMIN'],
+} as const;
+
+export type StaffArea = keyof typeof STAFF_AREA_ROLES;
+
+/**
+ * Server Actions are reachable by direct POST, so the admin layout's redirect does not
+ * protect them. Call this first in every admin action (including inline "use server" ones).
+ */
+export async function requireStaff(area: StaffArea) {
+  const user = await getCurrentUser();
+  const allowed: readonly string[] = STAFF_AREA_ROLES[area];
+  if (!user || !allowed.includes(user.role)) {
+    throw new Error('Forbidden: you do not have access to this admin action.');
+  }
+  return user;
+}
+
+/**
  * Enforces strict SUPER_ADMIN access on sensitive server actions
  */
 export async function requireSuperAdmin() {

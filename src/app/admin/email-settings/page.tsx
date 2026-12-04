@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { getDefaultSubject, getDefaultBody, verifySmtpConnection } from '@/lib/mail';
 import EmailTemplateManager from './EmailTemplateManager';
 import TriggerLifecycleButton from './TriggerLifecycleButton';
+import { requireStaff } from '@/lib/auth';
 
 async function getSetting(key: string) {
   try {
@@ -60,6 +61,7 @@ export default async function EmailSettingsPage() {
 
   async function saveSettings(formData: FormData) {
     "use server";
+    await requireStaff('admin');
     const host = formData.get('host') as string;
     const port = formData.get('port') as string;
     const user = formData.get('user') as string;

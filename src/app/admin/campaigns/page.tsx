@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { sendPromotionalCampaignEmail } from '@/lib/mail';
 import EmailCampaignForge from '../components/EmailCampaignForge';
+import { requireStaff } from '@/lib/auth';
 
 async function getSetting(key: string) {
   try {
@@ -19,6 +20,7 @@ export default async function CampaignsPage() {
   // Server Action: Loop over users and dispatch email blast
   async function dispatchEmailCampaign(fd: FormData) {
     "use server";
+    await requireStaff('content');
     const subject = fd.get('subject') as string;
     const bannerUrl = fd.get('bannerUrl') as string;
     const body = fd.get('body') as string;
@@ -44,6 +46,7 @@ export default async function CampaignsPage() {
 
   async function saveConfig(fd: FormData) {
     "use server";
+    await requireStaff('admin');
     const aid = fd.get('appId') as string;
     const akey = fd.get('apiKey') as string;
     
@@ -67,6 +70,7 @@ export default async function CampaignsPage() {
 
   async function dispatchBlast(fd: FormData) {
     "use server";
+    await requireStaff('content');
     const title = fd.get('title') as string;
     const message = fd.get('message') as string;
     const url = fd.get('url') as string;

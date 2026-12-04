@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import CourseMetadataForm from '../../components/CourseMetadataForm';
 import QuizUploader from './quiz-uploader';
+import { requireStaff } from '@/lib/auth';
 
 export default async function CourseEditorPage(props: any) {
   const params = await props.params;
@@ -44,6 +45,7 @@ export default async function CourseEditorPage(props: any) {
   // Server Action: Update Core Metadata
   async function updateCourse(formData: FormData) {
     "use server";
+    await requireStaff('content');
     const title = formData.get('title') as string;
     const description = formData.get('description') as string;
     const thumbnailUrl = formData.get('thumbnailUrl') as string;
@@ -87,6 +89,7 @@ export default async function CourseEditorPage(props: any) {
   // Server Action: Spawn Episode
   async function addEpisode(formData: FormData) {
     "use server";
+    await requireStaff('content');
     const epTitle = formData.get('epTitle') as string;
     const epVideo = formData.get('epVideo') as string;
     const epDesc = formData.get('epDesc') as string;
@@ -109,6 +112,7 @@ export default async function CourseEditorPage(props: any) {
   // Server Action: Purge Episode
   async function deleteEpisode(formData: FormData) {
     "use server";
+    await requireStaff('content');
     const epId = formData.get('epId') as string;
     // Wipe dependency records
     await prisma.progress.deleteMany({ where: { episodeId: epId } });

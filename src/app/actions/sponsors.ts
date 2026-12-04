@@ -2,12 +2,14 @@
 
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
+import { requireStaff } from '@/lib/auth';
 
 
 /**
  * Server Action: Save a sponsor with local file logo upload
  */
 export async function saveSponsor(fd: FormData) {
+  await requireStaff('content');
   try {
     const id = fd.get('id') as string | null;
     const name = fd.get('name') as string;
@@ -60,6 +62,7 @@ export async function saveSponsor(fd: FormData) {
  * Server Action: Remove a sponsor
  */
 export async function deleteSponsor(id: string) {
+  await requireStaff('content');
   try {
     await prisma.sponsor.delete({
       where: { id }
@@ -87,6 +90,7 @@ export async function getSponsors() {
  * Server Action: Save setting to hide dummy sponsors
  */
 export async function setHideDummySponsors(hide: boolean) {
+  await requireStaff('content');
   try {
     const value = hide ? 'true' : 'false';
     const now = new Date();
