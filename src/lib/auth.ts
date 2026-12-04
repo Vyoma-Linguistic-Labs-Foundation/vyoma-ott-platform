@@ -254,6 +254,15 @@ export async function setSessionUser(email: string, rememberMe: boolean = false,
 
 export async function clearSession() {
   const cookieStore = await cookies();
+  cookieStore.set({
+    name: 'user_email',
+    value: '',
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    expires: new Date(0),
+    maxAge: 0,
+  });
   cookieStore.delete('user_email');
 }
 

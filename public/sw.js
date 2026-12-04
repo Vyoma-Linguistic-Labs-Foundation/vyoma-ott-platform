@@ -1,5 +1,5 @@
 // Vyoma OTT Service Worker - Push Notifications, Offline App Shell & Offline Video Caching
-const OFFLINE_APP_CACHE = 'vyoma-offline-app-v8';
+const OFFLINE_APP_CACHE = 'vyoma-offline-app-v9';
 const OFFLINE_VIDEO_CACHE = 'vyoma-offline-video-v1';
 
 // 1. INSTALL: Pre-cache the standalone Offline Player application shell
@@ -47,6 +47,16 @@ self.addEventListener('fetch', (event) => {
   try {
     parsedReqUrl = new URL(url);
   } catch {
+    return;
+  }
+
+  // Never intercept Admin, Auth, or API requests in Service Worker
+  if (
+    parsedReqUrl.pathname.startsWith('/admin') ||
+    parsedReqUrl.pathname.startsWith('/api/') ||
+    parsedReqUrl.pathname.startsWith('/login') ||
+    parsedReqUrl.pathname.startsWith('/register')
+  ) {
     return;
   }
 

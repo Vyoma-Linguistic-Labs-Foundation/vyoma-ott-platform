@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { authenticateAdmin, verifyAdminTwoFactor } from '@/app/actions/admin-auth';
 
 export default function AdminLogin() {
-  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -14,12 +14,25 @@ export default function AdminLogin() {
   const [challengeEmail, setChallengeEmail] = useState<string>('');
   const [otpCode, setOtpCode] = useState('');
 
+  // Clear stale error/loading/bfcache state whenever the browser restores this tab from history
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        window.location.reload();
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
 
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData();
+    fd.set('email', email.trim());
+    fd.set('password', password);
 
     try {
       const result: any = await authenticateAdmin(fd);
@@ -32,12 +45,13 @@ export default function AdminLogin() {
       }
 
       if (result && result.success) {
-        router.refresh();
-        router.push(result.redirectTo || '/admin');
-      } else {
-        setError(result?.message || "Access Denied. Verification failure.");
-        setLoading(false);
+        // Hard full-page navigation avoids Next.js Client Router Cache returning stale logged-out /admin redirects
+        window.location.assign(result.redirectTo || '/admin');
+        return;
       }
+
+      setError(result?.message || "Access Denied. Verification failure.");
+      setLoading(false);
     } catch {
       setError("Network anomaly. Verification failed.");
       setLoading(false);
@@ -53,12 +67,12 @@ export default function AdminLogin() {
     try {
       const result: any = await verifyAdminTwoFactor(challengeToken, otpCode);
       if (result && result.success) {
-        router.refresh();
-        router.push(result.redirectTo || '/admin');
-      } else {
-        setError(result?.message || "Invalid Google Authenticator code.");
-        setLoading(false);
+        window.location.assign(result.redirectTo || '/admin');
+        return;
       }
+
+      setError(result?.message || "Invalid Google Authenticator code.");
+      setLoading(false);
     } catch {
       setError("Network anomaly. Two-factor verification failed.");
       setLoading(false);
@@ -122,7 +136,7 @@ export default function AdminLogin() {
         )}
 
         {!challengeToken ? (
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <form onSubmit={handleSubmit} autoComplete="off" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', color: '#8f98a9', fontWeight: 800, textTransform: 'uppercase', marginBottom: '8px' }}>
                 Administrative Email
@@ -130,9 +144,15 @@ export default function AdminLogin() {
               <input
                 name="email"
                 type="email"
+                autoComplete="off"
                 placeholder="Admin Email"
                 required
                 disabled={loading}
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError(null);
+                }}
                 style={{
                   width: '100%',
                   padding: '14px',
@@ -151,9 +171,15 @@ export default function AdminLogin() {
               <input
                 name="password"
                 type="password"
+                autoComplete="new-password"
                 placeholder="Master Password"
                 required
                 disabled={loading}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError(null);
+                }}
                 style={{
                   width: '100%',
                   padding: '14px',

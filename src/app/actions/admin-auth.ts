@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { setSessionUser, clearSession } from '@/lib/auth';
 import { checkDistributedRateLimit, clearDistributedRateLimit } from '@/lib/rate-limit';
 import { decryptTotpSecret, signTwoFactorChallenge, verifyTotpCode, verifyTwoFactorChallenge } from '@/lib/totp';
+import { revalidatePath } from 'next/cache';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'FINANCE'];
 
@@ -31,6 +32,7 @@ async function finishAdminStep1(user: {
   }
 
   await setSessionUser(user.email, false, user.sessionVersion);
+  revalidatePath('/admin', 'layout');
 
   return {
     success: true,
@@ -57,7 +59,7 @@ export async function authenticateAdmin(formData: FormData) {
     return { success: false, message: 'Too many failed login attempts. Wait 15 minutes before retrying.' };
   }
 
-  const SECURE_PASS = process.env.ADMIN_MASTER_KEY;
+  const SECURE_PASS = process.env.ADMIN_MASTER_KEY?.trim();
   const isMasterKeyMatch = Boolean(SECURE_PASS && password === SECURE_PASS);
   const isRootAdminEmail = email === 'admin@digitalsanskrit.com';
 
@@ -154,6 +156,7 @@ export async function verifyAdminTwoFactor(challengeToken: string, otpCode: stri
 
     await clearDistributedRateLimit(`admin-2fa:${challenge.email}`);
     await setSessionUser(user.email, false, user.sessionVersion);
+    revalidatePath('/admin', 'layout');
 
     return { success: true, redirectTo: '/admin' };
   } catch (err) {
@@ -164,5 +167,6 @@ export async function verifyAdminTwoFactor(challengeToken: string, otpCode: stri
 
 export async function logoutAdmin() {
   await clearSession();
+  revalidatePath('/admin', 'layout');
   return { success: true };
 }
