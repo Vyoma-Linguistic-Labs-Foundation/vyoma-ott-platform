@@ -7,12 +7,13 @@ export default async function AuthSettingsPage() {
   let allowPassword = "true";
   let allowGoogle = "false";
   let googleClientId = "";
+  let admin2faEnabled = "false";
 
   try {
     const settings = await prisma.systemSetting.findMany({
       where: {
         key: {
-          in: ['AUTH_ALLOW_PASSWORD', 'AUTH_ALLOW_GOOGLE', 'AUTH_GOOGLE_CLIENT_ID']
+          in: ['AUTH_ALLOW_PASSWORD', 'AUTH_ALLOW_GOOGLE', 'AUTH_GOOGLE_CLIENT_ID', 'ADMIN_2FA_ENABLED']
         }
       }
     });
@@ -21,6 +22,7 @@ export default async function AuthSettingsPage() {
       if (s.key === 'AUTH_ALLOW_PASSWORD') allowPassword = s.value;
       if (s.key === 'AUTH_ALLOW_GOOGLE') allowGoogle = s.value;
       if (s.key === 'AUTH_GOOGLE_CLIENT_ID') googleClientId = s.value;
+      if (s.key === 'ADMIN_2FA_ENABLED') admin2faEnabled = s.value;
     }
   } catch (e) {
     console.error("Failed to load auth settings:", e);
@@ -164,6 +166,12 @@ export default async function AuthSettingsPage() {
                 <span style={{ color: allowGoogle === "true" ? '#46d369' : '#e50914', fontWeight: 'bold' }}>
                   {allowGoogle === "true" ? 'ENABLED' : 'DISABLED'}
                 </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.03)', paddingBottom: '8px' }}>
+                <span style={{ color: '#666' }}>Admin 2FA (Google Auth)</span>
+                <Link href="/admin/security" style={{ color: admin2faEnabled === "true" ? '#46d369' : '#fbbf24', fontWeight: 'bold', textDecoration: 'none' }}>
+                  {admin2faEnabled === "true" ? 'ON (Configure →)' : 'OFF (Setup →)'}
+                </Link>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
                 <span style={{ color: '#666' }}>Registered Client ID</span>

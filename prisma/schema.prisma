@@ -17,6 +17,8 @@ model User {
   password  String?
   forcePasswordChange Boolean @default(false)
   sessionVersion      Int     @default(1)
+  twoFactorEnabled    Boolean @default(false)
+  twoFactorSecret     String?
   // Subscription metadata
   razorpayCustomerId      String?
   razorpaySubscriptionId  String?
