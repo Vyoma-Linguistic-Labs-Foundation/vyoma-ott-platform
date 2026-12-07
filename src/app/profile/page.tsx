@@ -445,7 +445,7 @@ export default async function ProfilePage() {
                   <p style={{ color: '#aaa', margin: '5px 0 15px 0', fontSize: '1rem', fontWeight: 300 }}>{user.email}</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                      <span style={{ background: 'var(--primary)', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 600 }}>{user.plan} ACCESS</span>
-                     <span style={{ background: '#222', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', color: '#aaa', fontWeight: 400 }}>{user.gender || 'UNSPECIFIED'}</span>
+                     <span style={{ background: '#222', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', color: '#aaa', fontWeight: 400 }}>{user.gender || 'Gender unspecified'}</span>
                      <span style={{ background: 'rgba(70,211,105,0.15)', color: '#46d369', border: '1px solid rgba(70,211,105,0.3)', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 600 }}>
                        ⏱️ {(user.totalWatchSeconds / 3600).toFixed(2)} Total Hours Spent
                      </span>
