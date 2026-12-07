@@ -106,6 +106,8 @@ export async function POST(request: Request) {
 
             // 🔔 Create notification for certificate
             const course = await prisma.course.findUnique({ where: { id: episode.courseId }, select: { title: true } });
+            const { trackEvent } = await import('@/lib/mailmodo');
+            trackEvent(user.email, 'course_completed', { course_id: episode.courseId, title: course?.title || '' });
             const validLink = certCode ? `/certificate/${certCode}` : '/profile#certificates';
             await prisma.notification.create({
               data: {

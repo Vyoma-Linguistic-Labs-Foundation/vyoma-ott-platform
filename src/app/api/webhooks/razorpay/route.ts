@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendPurchaseSuccess, sendCancelNotification } from '@/lib/mail';
+import { syncContact, trackEvent } from '@/lib/mailmodo';
 import { getRazorpayWebhookSecret } from '@/lib/razorpay';
 
 export async function POST(req: Request) {
@@ -200,6 +201,8 @@ export async function POST(req: Request) {
       });
 
       sendPurchaseSuccess(user.email, `${renewedPlan || user.plan || 'PREMIUM'} (Auto-Renewed)`, chargeAmount).catch(e => {});
+      syncContact(user.id);
+      trackEvent(user.email, 'subscription_renewed', { plan: renewedPlan || user.plan, amount: chargeAmount });
 
       // 💬 WhatsApp order confirmation for the charge. Not awaited: the webhook must finish (and write
       // its idempotency record) without waiting on WhatsApp, so Razorpay never retries because of it.
@@ -235,6 +238,8 @@ export async function POST(req: Request) {
 
         // Dispatch cancellation notice email
         sendCancelNotification(user.email).catch(e => {});
+        syncContact(user.id);
+        trackEvent(user.email, 'subscription_cancelled', { plan: user.plan, reason: event.event });
 
         await prisma.telemetryEvent.create({
           data: {

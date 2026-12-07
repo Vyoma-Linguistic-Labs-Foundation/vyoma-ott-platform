@@ -6,6 +6,7 @@ import { validatePhone } from '@/lib/phoneValidation';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mail';
+import { syncContact, trackEvent } from '@/lib/mailmodo';
 import { setSessionUser, getCurrentUser, clearSession } from '@/lib/auth';
 import { validateSpamVectors } from '@/lib/spam-guard';
 import { hashPassword, verifyPassword } from '@/lib/hash';
@@ -73,7 +74,7 @@ export async function registerUser(formData: FormData) {
     
     const hashedPassword = password ? hashPassword(password) : null;
 
-    await prisma.user.create({
+    const createdUser = await prisma.user.create({
       data: {
         email: normalizedEmail,
         name: name || normalizedEmail.split('@')[0],
@@ -153,6 +154,8 @@ export async function registerUser(formData: FormData) {
 
     // Trigger fire-and-forget welcome email execution pipeline
     sendWelcomeEmail(normalizedEmail, name || normalizedEmail.split('@')[0]).catch(e => {});
+    syncContact(createdUser.id);
+    trackEvent(normalizedEmail, 'signed_up', { source: 'password' });
     return { success: true };
   } catch (error: any) {
     console.error("Registration error:", error);
@@ -395,6 +398,8 @@ export async function loginWithGoogleAction(idToken: string, referrerId?: string
       } catch (e) {
         console.error("Google register welcome email failure:", e);
       }
+      syncContact(user.id);
+      trackEvent(email, 'signed_up', { source: 'google' });
     }
 
     // Log the user in

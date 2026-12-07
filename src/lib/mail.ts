@@ -77,7 +77,7 @@ function getLuxuryWrap(contentHtml: string, preheader: string) {
         ${contentHtml}
         <div class="footer">
           © 2026 Vyoma Linguistic Labs Foundation. All rights reserved.<br />
-          <a href="${siteUrl}/profile#notifications" style="color: #888; text-decoration: underline; margin-top: 8px; display: inline-block;">Unsubscribe from notification emails</a>
+          <a href="${siteUrl}/profile#email-preferences" style="color: #888; text-decoration: underline; margin-top: 8px; display: inline-block;">Manage email preferences</a>
         </div>
       </div>
     </body>

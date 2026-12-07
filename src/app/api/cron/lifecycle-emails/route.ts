@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { sendTemplatedEmail } from '@/lib/mail';
+import { sendPromotionalNudge } from '@/lib/promotions';
 import { sendWebPush } from '@/lib/push';
 import { getCurrentUser } from '@/lib/auth';
 
@@ -34,9 +35,8 @@ export async function GET(req: Request) {
         where: { updatedAt: { lte: sevenDaysAgo } }
       });
       for (const u of inactiveUsers) {
-        await sendTemplatedEmail(u.email, 'WINBACK', { name: u.name || 'Seeker', platform_url: platformUrl }).catch(console.error);
+        if (await sendPromotionalNudge(u, 'WINBACK') !== 'skipped') winbackCount++;
         await sendWebPush(u.id, 'We miss you!', 'Come back and continue your learning journey.').catch(console.error);
-        winbackCount++;
       }
 
       // 2. Renewal targets: Premium users whose plans expire in the next 3 days OR are already expired
@@ -61,8 +61,7 @@ export async function GET(req: Request) {
         where: { plan: 'FREE' }
       });
       for (const u of upgradeTargets) {
-        await sendTemplatedEmail(u.email, 'UPGRADE', { name: u.name || 'Seeker', platform_url: platformUrl }).catch(console.error);
-        upgradeCount++;
+        if (await sendPromotionalNudge(u, 'UPGRADE') !== 'skipped') upgradeCount++;
       }
     } else {
       // Automated Daily Scheduler (Sliding Windows)
@@ -74,9 +73,8 @@ export async function GET(req: Request) {
         where: { updatedAt: { gte: eightDaysAgo, lte: sevenDaysAgo } }
       });
       for (const u of inactiveUsers) {
-        await sendTemplatedEmail(u.email, 'WINBACK', { name: u.name || 'Seeker', platform_url: platformUrl }).catch(console.error);
+        if (await sendPromotionalNudge(u, 'WINBACK') !== 'skipped') winbackCount++;
         await sendWebPush(u.id, 'We miss you!', 'Come back and continue your learning journey.').catch(console.error);
-        winbackCount++;
       }
 
       // 2. Renewal: Expires in exactly 2 to 3 days OR expired in the last 24 hours
@@ -108,8 +106,7 @@ export async function GET(req: Request) {
         }
       });
       for (const u of upgradeTargets) {
-        await sendTemplatedEmail(u.email, 'UPGRADE', { name: u.name || 'Seeker', platform_url: platformUrl }).catch(console.error);
-        upgradeCount++;
+        if (await sendPromotionalNudge(u, 'UPGRADE') !== 'skipped') upgradeCount++;
       }
     }
 
