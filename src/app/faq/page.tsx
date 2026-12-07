@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import NavBar from '../components/NavBar';
 import FAQClient from './FAQClient';
-import Link from 'next/link';
 import { FAQ_ITEMS } from '@/lib/faq-data';
 import { buildBreadcrumbSchema, buildFaqSchema, serializeJsonLd } from '@/lib/seo-schema';
 
@@ -31,12 +30,12 @@ export default function FAQPage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd([faqSchema, breadcrumbSchema]) }}
       />
       <NavBar />
-      <div style={{ padding: '160px 5% 50px', maxWidth: '1000px', margin: '0 auto', color: 'white' }}>
+      <div style={{ padding: 'clamp(110px, 14vw, 160px) 5% 50px', maxWidth: '1000px', margin: '0 auto', color: 'white' }}>
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <h1 style={{ fontSize: '3rem', fontWeight: '800', marginBottom: '10px', background: 'linear-gradient(to right, #fff, #aaa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          <h1 style={{ fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: '800', marginBottom: '10px', background: 'linear-gradient(to right, #fff, #aaa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
             OTT 2.0 User Guide
           </h1>
-          <p style={{ fontSize: '1.2rem', color: '#ccc', marginBottom: '20px' }}>
+          <p style={{ fontSize: '1.15rem', color: '#ccc', marginBottom: '20px' }}>
             Everything you need to know to get started with the new platform.
           </p>
           <div style={{
@@ -48,9 +47,9 @@ export default function FAQPage() {
           }}>
             <p style={{ margin: 0, fontSize: '0.95rem', color: '#fff', fontWeight: 500 }}>
               🎉 Welcome to the new Vyoma OTT 2.0! Migrating from the old portal? 
-              <Link href="/faq" style={{ color: '#ffd700', marginLeft: '10px', fontWeight: 'bold', textDecoration: 'underline' }}>
-                Read the guide below
-              </Link>
+              <a href="#migration-guide" style={{ color: '#ffd700', marginLeft: '10px', fontWeight: 'bold', textDecoration: 'underline', cursor: 'pointer' }}>
+                Read the guide below ↓
+              </a>
             </p>
           </div>
         </div>
