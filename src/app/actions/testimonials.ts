@@ -4,6 +4,18 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { getCurrentUser, requireStaff } from '@/lib/auth';
 
+const SESSION_ENDED = 'Your admin session has ended or lacks content access. Please sign in again.';
+
+/** Returns an error result instead of throwing: thrown messages are hidden in production. */
+async function checkContentStaff() {
+  try {
+    await requireStaff('content');
+    return null;
+  } catch {
+    return { success: false, error: SESSION_ENDED };
+  }
+}
+
 export async function submitTestimonial(formData: FormData) {
   try {
     const name = formData.get('name') as string;
@@ -39,7 +51,8 @@ export async function submitTestimonial(formData: FormData) {
 }
 
 export async function adminCreateTestimonial(formData: FormData) {
-  await requireStaff('content');
+  const denied = await checkContentStaff();
+  if (denied) return denied;
   try {
     const name = formData.get('name') as string;
     const role = formData.get('role') as string;
@@ -67,7 +80,8 @@ export async function adminCreateTestimonial(formData: FormData) {
 }
 
 export async function updateTestimonialStatus(id: string, status: string) {
-  await requireStaff('content');
+  const denied = await checkContentStaff();
+  if (denied) return denied;
   try {
     await prisma.testimonial.update({
       where: { id },
@@ -83,7 +97,8 @@ export async function updateTestimonialStatus(id: string, status: string) {
 }
 
 export async function deleteTestimonial(id: string) {
-  await requireStaff('content');
+  const denied = await checkContentStaff();
+  if (denied) return denied;
   try {
     await prisma.testimonial.delete({ where: { id } });
     revalidatePath('/testimonials');
