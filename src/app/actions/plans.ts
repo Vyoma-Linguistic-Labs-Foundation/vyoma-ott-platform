@@ -106,6 +106,8 @@ export async function activateSubscription(verification: {
       paymentId: paid.paymentId,
       amount: paid.amount,
       currency: paid.currency,
+      gatewayFee: paid.gatewayFee,
+      gatewayTax: paid.gatewayTax,
       notes: paid.notes,
     });
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   Home, Video, MessageSquare, Tv, Package, FileText, Star, File, 
-  Palette, Settings, Folder, Handshake, Coins, ShoppingCart, BarChart2, 
+  Palette, Settings, Folder, Handshake, Coins, ShoppingCart, Landmark, BarChart2, 
   TrendingUp, Target, CreditCard, Ticket, Megaphone, Mail, Search, 
   Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles
 } from 'lucide-react';
@@ -224,6 +224,15 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
                 glow="rgba(74, 222, 128, 0.4)" 
               />
               Financial Orders
+            </Link>
+
+            <Link href="/admin/settlements" className={pathname.includes('/settlements') ? 'active' : ''}>
+              <RealisticBadge 
+                icon={Landmark} 
+                gradient="linear-gradient(135deg, #34d399 0%, #065f46 100%)" 
+                glow="rgba(52, 211, 153, 0.4)" 
+              />
+              Settlements &amp; Recon
             </Link>
 
             <Link href="/admin/reports" className={pathname.includes('/reports') ? 'active' : ''}>

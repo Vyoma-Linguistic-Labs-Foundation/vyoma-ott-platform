@@ -1,5 +1,6 @@
 import prisma from './prisma';
 import { getRazorpayClient, verifyRazorpayOrderSignature, verifyRazorpaySubscriptionSignature } from './razorpay';
+import { normalizeRazorpayFeeAndTax } from './reconciliation';
 
 /**
  * Payment-linked access, decided on the server only.
@@ -24,6 +25,8 @@ export interface VerifiedOrder {
   /** Major units (e.g. rupees) actually paid */
   amount: number;
   currency: string;
+  gatewayFee: number;
+  gatewayTax: number;
   notes: Record<string, string>;
 }
 
@@ -71,7 +74,16 @@ export async function verifyOrderPayment(input: {
     throw new PaymentVerificationError('Paid amount does not match the order.');
   }
 
-  return { orderId, paymentId, amount: order.amount / 100, currency: order.currency, notes };
+  const feeBreakdown = normalizeRazorpayFeeAndTax(payment?.fee, payment?.tax);
+  return {
+    orderId,
+    paymentId,
+    amount: order.amount / 100,
+    currency: order.currency,
+    gatewayFee: feeBreakdown.commissionFee,
+    gatewayTax: feeBreakdown.gstOnCommission,
+    notes,
+  };
 }
 
 export interface VerifiedSubscription {
@@ -79,6 +91,8 @@ export interface VerifiedSubscription {
   paymentId: string;
   amount: number;
   currency: string;
+  gatewayFee: number;
+  gatewayTax: number;
   notes: Record<string, string>;
 }
 
@@ -118,7 +132,16 @@ export async function verifySubscriptionPayment(input: {
     throw new PaymentVerificationError('Paid amount does not match the subscription.');
   }
 
-  return { subscriptionId, paymentId, amount: payment.amount / 100, currency: payment.currency, notes };
+  const feeBreakdown = normalizeRazorpayFeeAndTax(payment?.fee, payment?.tax);
+  return {
+    subscriptionId,
+    paymentId,
+    amount: payment.amount / 100,
+    currency: payment.currency,
+    gatewayFee: feeBreakdown.commissionFee,
+    gatewayTax: feeBreakdown.gstOnCommission,
+    notes,
+  };
 }
 
 type Tx = Omit<typeof prisma, '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'>;

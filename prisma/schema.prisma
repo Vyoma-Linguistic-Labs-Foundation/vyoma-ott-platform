@@ -169,6 +169,9 @@ model Purchase {
   discountAmount   Float?   @default(0)
   razorpayOrderId  String?
   razorpayPaymentId String?
+  gatewayFee       Float?   // Razorpay commission fee excl. GST
+  gatewayTax       Float?   // GST on gateway commission fee
+  settlementId     String?  // Razorpay setl_... settlement ID once settled
   
   // Captured fields at moment of purchase for static Invoice integrity
   invoiceNumber    String?  @unique
@@ -366,6 +369,9 @@ model BundlePurchase {
   discountAmount   Float?   @default(0)
   razorpayOrderId  String?
   razorpayPaymentId String?
+  gatewayFee       Float?
+  gatewayTax       Float?
+  settlementId     String?
   invoiceNumber    String?  @unique
   hsnCode          String   @default("998439")
   placeOfSupply    String?
@@ -388,6 +394,55 @@ model InvoiceSequence {
   financialYear String   @id // e.g. "26-27"
   lastNumber    Int      @default(0)
   updatedAt     DateTime @updatedAt
+}
+
+model GatewaySettlement {
+  id                   String    @id @default(cuid())
+  settlementId         String    @unique // Razorpay settlement ID (setl_...)
+  utr                  String?   // Bank Unique Transaction Reference (UTR)
+  settlementDate       DateTime
+  status               String    @default("processed") // created, initiated, processed, failed, reversed
+  currency             String    @default("INR")
+  grossAmount          Float     // Total Gross Collected
+  gatewayFee           Float     // Gateway Commission Fee (excl. GST)
+  gstOnFee             Float     // GST on Commission
+  netDeposit           Float     // Expected Net Bank Deposit Amount
+  orderCount           Int       @default(0)
+  bankStatementUtr     String?   // UTR matched from bank statement
+  bankDepositAmount    Float?    // Actual credited amount from bank statement
+  bankCreditDate       DateTime?
+  reconciliationStatus String    @default("PENDING_BANK_MATCH") // MATCHED, MISMATCH, PENDING_BANK_MATCH
+  varianceAmount       Float     @default(0)
+  reconciliationNotes  String?
+  rawPayload           String?
+  items                GatewaySettlementItem[]
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([settlementDate])
+  @@index([utr])
+}
+
+model GatewaySettlementItem {
+  id                 String            @id @default(cuid())
+  settlementRecordId String
+  settlement         GatewaySettlement @relation(fields: [settlementRecordId], references: [id], onDelete: Cascade)
+  settlementId       String
+  razorpayEntityId   String            // pay_... / rfnd_...
+  entityType         String            @default("payment") // payment, refund, adjustment, transfer
+  razorpayOrderId    String?
+  platformOrderId    String?           // Linked Purchase.id, BundlePurchase.id, sub-..., gift-...
+  invoiceNumber      String?           // Linked OTT/... GST Invoice Number
+  grossAmount        Float
+  gatewayFee         Float
+  gstOnFee           Float
+  netAmount          Float
+  settledAt          DateTime?
+  method             String?
+
+  @@unique([settlementId, razorpayEntityId])
+  @@index([razorpayEntityId])
+  @@index([platformOrderId])
 }
 
 model Sponsor {

@@ -71,12 +71,16 @@ export async function POST(req: Request) {
         if (owner) {
           const firstCharge = Number(notes.firstChargeSubunits) || 0;
           const paidSubunits = typeof paymentEntity?.amount === 'number' ? paymentEntity.amount : firstCharge;
+          const { normalizeRazorpayFeeAndTax } = await import('@/lib/reconciliation');
+          const feeInfo = normalizeRazorpayFeeAndTax(paymentEntity?.fee, paymentEntity?.tax);
           await applyVerifiedSubscription({
             userId: owner.id,
             subscriptionId: razorpaySubscriptionId,
             paymentId: paymentEntity?.id || `${razorpaySubscriptionId}_first`,
             amount: paidSubunits / 100,
             currency: paymentEntity?.currency || notes.currency || 'INR',
+            gatewayFee: feeInfo.commissionFee,
+            gatewayTax: feeInfo.gstOnCommission,
             notes,
           });
           console.log(`[Razorpay Webhook] ${event.event}: activated ${notes.planName} ${notes.interval} for user ${owner.id} from ${razorpaySubscriptionId}.`);
@@ -168,6 +172,8 @@ export async function POST(req: Request) {
         });
 
         const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
+        const { normalizeRazorpayFeeAndTax } = await import('@/lib/reconciliation');
+        const feeInfo = normalizeRazorpayFeeAndTax(paymentEntity?.fee, paymentEntity?.tax);
 
         return tx.telemetryEvent.create({
           data: {
@@ -180,6 +186,8 @@ export async function POST(req: Request) {
               plan: renewedPlan || user.plan,
               interval,
               paymentId: paymentEntity?.id,
+              gatewayFee: feeInfo.commissionFee,
+              gatewayTax: feeInfo.gstOnCommission,
               invoiceNumber,
               sacCode: '998439',
               country: user.country || 'IN',
@@ -320,6 +328,31 @@ export async function POST(req: Request) {
           })
         }
       }).catch(e => console.error("Telemetry error:", e));
+    } else if (event.event === 'settlement.processed') {
+      const settlementEntity = event.payload?.settlement?.entity;
+      if (settlementEntity?.id) {
+        const { upsertSettlementRecord } = await import('@/lib/settlements');
+        const { getRazorpayClient } = await import('@/lib/razorpay');
+        let reconItems: any[] = [];
+        try {
+          const tsSec = settlementEntity.processed_at || settlementEntity.created_at || Math.floor(Date.now() / 1000);
+          const dt = new Date(tsSec * 1000);
+          const client = await getRazorpayClient();
+          const reconRes: any = await client.settlements.reports({
+            year: dt.getFullYear(),
+            month: dt.getMonth() + 1,
+            count: 1000,
+          });
+          if (Array.isArray(reconRes?.items)) {
+            reconItems = reconRes.items.filter((it: any) => it.settlement_id === settlementEntity.id);
+          }
+        } catch (err) {
+          console.warn('[Razorpay Webhook] Settlement recon fetch skipped:', err);
+        }
+
+        await upsertSettlementRecord(settlementEntity, reconItems);
+        console.log(`[Razorpay Webhook] Recorded settlement ${settlementEntity.id} (UTR: ${settlementEntity.utr || 'N/A'}) with ${reconItems.length} item(s).`);
+      }
     }
 
     // Record webhook event to enforce idempotency across retries

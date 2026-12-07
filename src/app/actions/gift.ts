@@ -129,6 +129,8 @@ export async function purchaseGiftVoucher(params: GiftParams) {
             amount: paid.amount,
             basePriceGross: paid.amount,
             discountGross: 0,
+            gatewayFee: paid.gatewayFee,
+            gatewayTax: paid.gatewayTax,
             currency: paid.currency,
             placeOfSupply: billing.placeOfSupply,
             stateCode: billing.stateCode,

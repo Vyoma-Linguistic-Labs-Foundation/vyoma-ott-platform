@@ -38,7 +38,7 @@ export default async function AdminLayout({
   if (!isSuperOrAdmin) {
     if (role === 'MANAGER') {
       // Managers CANNOT touch Identity or Financial layers, except user import
-      const forbidden = ['/users', '/reports', '/subscriptions', '/vouchers', '/invoices', '/orders'];
+      const forbidden = ['/users', '/reports', '/subscriptions', '/vouchers', '/invoices', '/orders', '/settlements'];
       if (forbidden.some(route => pathname.includes(route) && !pathname.includes('/users/import'))) {
         redirect('/admin?error=AccessDeniedContentOnly');
       }
