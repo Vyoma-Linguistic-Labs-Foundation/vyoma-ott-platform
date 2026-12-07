@@ -145,6 +145,7 @@ The app runs its daily jobs itself (`src/lib/scheduled-jobs.ts`), so there's no 
 |---|---|---|
 | `whatsapp-reminders` | `/api/cron/whatsapp-reminders` | daily after 10:00 IST |
 | `lifecycle-emails` | `/api/cron/lifecycle-emails` | daily after 11:00 IST |
+| `mailmodo-sync` | `/api/cron/mailmodo-sync` | daily after 03:00 IST (does nothing until Mailmodo is enabled; see `docs/MAILMODO.md`) |
 
 - **Turn on:** stack parameter `ScheduledJobs`, comma-separated, empty by default (Update stack → Use existing template).
 - **Once per day:** every task checks every 10 minutes, and one atomic `SystemSetting` row per job (`JOB_LAST_RUN_*`) lets exactly one task run it.

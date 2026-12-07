@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendPurchaseSuccess, sendCancelNotification } from '@/lib/mail';
+import { syncContact, trackEvent } from '@/lib/mailmodo';
 import { getRazorpayWebhookSecret } from '@/lib/razorpay';
 
 export async function POST(req: Request) {
@@ -161,6 +162,8 @@ export async function POST(req: Request) {
       const rawSubunits = typeof paymentEntity?.amount === 'number' ? paymentEntity.amount : 0;
       const chargeAmount = rawSubunits > 0 ? rawSubunits / 100 : (user.plan === 'PLATINUM' ? 490 : 390);
       sendPurchaseSuccess(user.email, `${renewedPlan || user.plan || 'PREMIUM'} (Auto-Renewed)`, chargeAmount).catch(e => {});
+      syncContact(user.id);
+      trackEvent(user.email, 'subscription_renewed', { plan: renewedPlan || user.plan, amount: chargeAmount });
 
       // Log AUTO_RENEWAL telemetry event (its id is also the invoice id: /invoices/sub-<id>)
       const renewalEvent = await prisma.telemetryEvent.create({
@@ -215,6 +218,8 @@ export async function POST(req: Request) {
 
         // Dispatch cancellation notice email
         sendCancelNotification(user.email).catch(e => {});
+        syncContact(user.id);
+        trackEvent(user.email, 'subscription_cancelled', { plan: user.plan, reason: event.event });
 
         await prisma.telemetryEvent.create({
           data: {

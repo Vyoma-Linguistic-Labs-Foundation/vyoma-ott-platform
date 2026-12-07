@@ -14,6 +14,8 @@ import OfflineDownloadsManager from './OfflineDownloadsManager';
 import ProfileQuickNav from './ProfileQuickNav';
 import ProfileLogoutButton from './ProfileLogoutButton';
 import ProfileDossierForm from './ProfileDossierForm';
+import ProfileEmailPreferences from './ProfileEmailPreferences';
+import { syncContact } from '@/lib/mailmodo';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -241,6 +243,7 @@ export default async function ProfilePage() {
         profileRewardGiven
       }
     });
+    syncContact(user!.id);
     revalidatePath('/profile');
     return { success: true };
   }
@@ -693,6 +696,9 @@ export default async function ProfilePage() {
                      </form>
                   </div>
                </div>
+
+               {/* EMAIL PREFERENCES */}
+               <ProfileEmailPreferences initialSubscribed={user.marketingEmails} />
 
                {/* ACADEMY CERTIFICATES */}
                <div id="certificates" style={{ scrollMarginTop: '180px', background: '#111', border: '1px solid #222', borderRadius: '20px', padding: '25px' }}>

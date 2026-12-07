@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { getDefaultSubject, getDefaultBody, verifySmtpConnection } from '@/lib/mail';
 import EmailTemplateManager from './EmailTemplateManager';
 import TriggerLifecycleButton from './TriggerLifecycleButton';
+import MailmodoSettings from './MailmodoSettings';
+import { getMailmodoConfig } from '@/lib/mailmodo';
 import { requireStaff } from '@/lib/auth';
 
 async function getSetting(key: string) {
@@ -29,6 +31,17 @@ export default async function EmailSettingsPage() {
     orderBy: [{ role: 'asc' }, { createdAt: 'desc' }],
     take: 50,
   });
+
+  // Mailmodo (promotional). The saved API key never goes to the browser; only whether one is set.
+  const mm = await getMailmodoConfig();
+  const mmEnabledSetting = (await getSetting('MAILMODO_ENABLED')) === 'true';
+  const mmKeySaved = Boolean(await getSetting('MAILMODO_API_KEY'));
+  let mmLastSync = null;
+  try { mmLastSync = JSON.parse(await getSetting('MAILMODO_LAST_SYNC') || 'null'); } catch {}
+  const [optedIn, optedOut] = await Promise.all([
+    prisma.user.count({ where: { marketingEmails: true } }),
+    prisma.user.count({ where: { marketingEmails: false } }),
+  ]);
 
   const templateKeys = ['WELCOME', 'WINBACK', 'RENEWAL', 'UPGRADE'];
   const savedTemplates = [];
@@ -170,6 +183,18 @@ export default async function EmailSettingsPage() {
              <TriggerLifecycleButton />
           </div>
        </div>
+
+       <MailmodoSettings
+         enabled={mmEnabledSetting}
+         apiKeySaved={mmKeySaved}
+         apiKeyFromEnv={mm.apiKeyFromEnv}
+         listName={mm.listName}
+         listId={mm.listId}
+         campaigns={mm.campaigns}
+         lastSync={mmLastSync}
+         optedIn={optedIn}
+         optedOut={optedOut}
+       />
 
        {/* EMAIL TEMPLATES MANAGER */}
        <EmailTemplateManager 

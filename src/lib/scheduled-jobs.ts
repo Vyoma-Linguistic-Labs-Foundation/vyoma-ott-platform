@@ -8,11 +8,12 @@ import prisma from './prisma';
  * endpoint on itself with CRON_SECRET; the other tasks see the day already claimed and skip.
  *
  * Enabled per environment with SCHEDULED_JOBS (stack parameter ScheduledJobs), e.g.
- * "whatsapp-reminders,lifecycle-emails". Empty = nothing runs. These jobs message real users.
+ * "whatsapp-reminders,lifecycle-emails,mailmodo-sync". Empty = nothing runs. These jobs message real users.
  */
 const JOBS: Record<string, { path: string; hourIst: number }> = {
   'whatsapp-reminders': { path: '/api/cron/whatsapp-reminders', hourIst: 10 },
   'lifecycle-emails': { path: '/api/cron/lifecycle-emails', hourIst: 11 },
+  'mailmodo-sync': { path: '/api/cron/mailmodo-sync', hourIst: 3 },
 };
 
 const CHECK_EVERY_MS = 10 * 60 * 1000;
