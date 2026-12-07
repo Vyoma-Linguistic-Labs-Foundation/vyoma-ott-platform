@@ -40,11 +40,21 @@ export async function adminUpdateUserPlan(userId: string, newPlan: string) {
           sourceId: `${oldPlan} -> FREE`,
           userId: user.id,
           metadata: JSON.stringify({
+            subscriptionId: user.razorpaySubscriptionId || `MANUAL-${user.id.slice(0, 8)}`,
             previousPlan: oldPlan,
+            plan: 'FREE',
+            interval: user.planInterval,
             userId: user.id,
             email: user.email,
             country: user.country || 'IN',
-            timestamp: new Date().toISOString()
+            amount: 0,
+            prorationCredit: 0,
+            startDate: user.planStartedAt ? new Date(user.planStartedAt).toISOString() : now.toISOString(),
+            endDate: now.toISOString(),
+            nextRenewalDate: null,
+            autoRenew: false,
+            changeType: 'ADMIN_DOWNGRADE_CANCEL',
+            timestamp: now.toISOString()
           })
         }
       }).catch(e => console.error("Telemetry error:", e));
@@ -57,11 +67,20 @@ export async function adminUpdateUserPlan(userId: string, newPlan: string) {
           sourceId: `${oldPlan || 'FREE'} -> ${newPlan}`,
           userId: user.id,
           metadata: JSON.stringify({
+            subscriptionId: user.razorpaySubscriptionId || `MANUAL-${user.id.slice(0, 8)}`,
             from: oldPlan || 'FREE',
             to: newPlan,
+            interval: 'YEARLY',
             country: user.country || 'IN',
             email: user.email,
-            timestamp: new Date().toISOString()
+            amount: 0,
+            prorationCredit: 0,
+            startDate: now.toISOString(),
+            endDate: oneYearFromNow.toISOString(),
+            nextRenewalDate: null,
+            autoRenew: false,
+            changeType: oldPlan === 'FREE' ? 'ADMIN_ACTIVATION' : 'ADMIN_PLAN_CHANGE',
+            timestamp: now.toISOString()
           })
         }
       }).catch(e => console.error("Telemetry error:", e));

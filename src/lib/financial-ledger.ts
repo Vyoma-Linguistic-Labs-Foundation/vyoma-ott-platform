@@ -207,7 +207,7 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
       include: { user: true, bundle: true },
     }),
     prisma.telemetryEvent.findMany({
-      where: { eventType: { in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'GIFT_PURCHASED'] } },
+      where: { eventType: { in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'SUBSCRIPTION_CANCELLED', 'GIFT_PURCHASED'] } },
       orderBy: { createdAt: 'desc' },
     }),
     prisma.gatewaySettlementItem
@@ -298,16 +298,20 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
       } catch {}
       const user = e.userId ? userMap.get(e.userId) : null;
       const isGift = e.eventType === 'GIFT_PURCHASED';
+      const isCancelled = e.eventType === 'SUBSCRIPTION_CANCELLED';
       const orderId = isGift ? `gift-${e.id}` : `sub-${e.id}`;
       const settled = settledFeeMap.get(orderId);
 
       const productName = isGift
         ? `Gift Membership: ${meta.planName || 'PLATINUM'} (${meta.months || 12}M × ${meta.quantity || 1})`
-        : meta.productName ||
-          `Vyoma ${meta.to || meta.plan || user?.plan || 'Membership'} (${meta.interval || user?.planInterval || 'YEARLY'})`;
+        : isCancelled
+          ? `Subscription Change: ${e.sourceId || `${meta.previousPlan || 'PAID'} -> FREE`} (Cancelled / Downgraded)`
+          : meta.productName ||
+            `Vyoma ${meta.to || meta.plan || user?.plan || 'Membership'} (${meta.interval || user?.planInterval || 'YEARLY'})`;
 
-      const fallbackSubAmount =
-        typeof meta.amount === 'number'
+      const fallbackSubAmount = isCancelled
+        ? 0
+        : typeof meta.amount === 'number'
           ? meta.amount
           : meta.plan === 'PLATINUM' || meta.to === 'PLATINUM'
             ? meta.interval === 'YEARLY' ? 490 : 49

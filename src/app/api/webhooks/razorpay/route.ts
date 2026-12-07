@@ -218,6 +218,12 @@ export async function POST(req: Request) {
               inrAmount: fx.inrAmount,
               fxSource: fx.fxSource,
               taxCountry: fx.taxCountry,
+              startDate: now.toISOString(),
+              endDate: newExpiry.toISOString(),
+              nextRenewalDate: razorpaySubscriptionId?.startsWith('sub_') ? newExpiry.toISOString() : null,
+              autoRenew: Boolean(razorpaySubscriptionId?.startsWith('sub_')),
+              prorationCredit: 0,
+              changeType: 'AUTO_RENEWAL',
               placeOfSupply: billing.placeOfSupply,
               stateCode: billing.stateCode,
               customerGstin: billing.customerGstin,
@@ -275,6 +281,7 @@ export async function POST(req: Request) {
         syncContact(user.id);
         trackEvent(user.email, 'subscription_cancelled', { plan: user.plan, reason: event.event });
 
+        const cancelDate = new Date();
         await prisma.telemetryEvent.create({
           data: {
             eventType: 'SUBSCRIPTION_CANCELLED',
@@ -283,10 +290,19 @@ export async function POST(req: Request) {
             metadata: JSON.stringify({
               subscriptionId: razorpaySubscriptionId,
               email: user.email,
-              plan: user.plan,
+              previousPlan: user.plan,
+              plan: 'FREE',
+              interval: user.planInterval,
               country: user.country || 'IN',
+              amount: 0,
+              prorationCredit: 0,
+              startDate: user.planStartedAt ? new Date(user.planStartedAt).toISOString() : cancelDate.toISOString(),
+              endDate: cancelDate.toISOString(),
+              nextRenewalDate: null,
+              autoRenew: false,
+              changeType: event.event === 'subscription.halted' ? 'HALTED' : 'CANCELLED',
               reason: subscriptionEntity?.cancel_reason || 'Mandate Halted / Cancelled',
-              timestamp: new Date().toISOString()
+              timestamp: cancelDate.toISOString()
             })
           }
         }).catch(e => console.error("Telemetry error:", e));

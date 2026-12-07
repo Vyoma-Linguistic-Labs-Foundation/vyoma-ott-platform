@@ -7,7 +7,7 @@ import {
   Home, Video, MessageSquare, Tv, Package, FileText, Star, File, 
   Palette, Settings, Folder, Handshake, Coins, ShoppingCart, Landmark, Globe, BarChart2, 
   TrendingUp, Target, CreditCard, Ticket, Megaphone, Mail, Search, 
-  Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw
+  Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw, RefreshCw
 } from 'lucide-react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
 
@@ -260,6 +260,15 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
                 glow="rgba(248, 113, 113, 0.4)" 
               />
               Refunds &amp; Credit Notes
+            </Link>
+
+            <Link href="/admin/subscription-lifecycle" className={pathname.includes('/subscription-lifecycle') ? 'active' : ''}>
+              <RealisticBadge 
+                icon={RefreshCw} 
+                gradient="linear-gradient(135deg, #a78bfa 0%, #5b21b6 100%)" 
+                glow="rgba(167, 139, 250, 0.4)" 
+              />
+              Subscription Lifecycle
             </Link>
 
             <Link href="/admin/reports" className={pathname.includes('/reports') ? 'active' : ''}>
