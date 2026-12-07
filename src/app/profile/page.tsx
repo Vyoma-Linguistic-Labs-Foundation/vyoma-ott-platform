@@ -386,7 +386,7 @@ export default async function ProfilePage() {
       type: 'COURSE',
       amount: p.amount || 0,
       date: p.createdAt,
-      status: 'Paid'
+      status: p.accessRevoked ? 'Refunded' : 'Paid'
     });
   }
 

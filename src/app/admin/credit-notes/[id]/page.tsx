@@ -1,0 +1,281 @@
+import { notFound } from 'next/navigation';
+import Link from 'next/link';
+import prisma from '@/lib/prisma';
+import PrintInvoiceButton from '@/components/PrintInvoiceButton';
+import { amountToWords, VYOMA_COMPANY_INFO } from '@/lib/invoice';
+
+export const dynamic = 'force-dynamic';
+
+export default async function AdminCreditNotePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const note = await prisma.creditNote.findFirst({
+    where: { OR: [{ id }, { creditNoteNumber: id }] },
+  });
+
+  if (!note) {
+    return notFound();
+  }
+
+  const totalTaxReversed =
+    note.cgstReversed + note.sgstReversed + note.igstReversed;
+  const words = amountToWords(note.inrRefundAmount, 'INR');
+
+  return (
+    <div style={{ minHeight: '100vh', backgroundColor: '#f4f4f4', padding: '40px 20px' }}>
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+        @media print {
+          .no-print { display: none !important; }
+          body { background-color: #fff !important; }
+          .cn-card { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; }
+        }
+        .cn-card {
+          max-width: 860px;
+          margin: 0 auto;
+          background: white;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+          border: 1px solid #e5e7eb;
+          padding: 46px;
+          color: #1f2937;
+          font-family: 'Segoe UI', Roboto, Helvetica, sans-serif;
+        }
+        .tax-table th, .tax-table td {
+          padding: 9px 10px;
+          border: 1px solid #e5e7eb;
+          vertical-align: top;
+        }
+      `,
+        }}
+      />
+
+      <div
+        className="no-print"
+        style={{
+          maxWidth: '860px',
+          margin: '0 auto 20px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
+        <Link
+          href="/admin/refunds"
+          style={{
+            background: '#fff',
+            border: '1px solid #d1d5db',
+            padding: '10px 16px',
+            borderRadius: '8px',
+            color: '#111',
+            textDecoration: 'none',
+            fontWeight: 600,
+          }}
+        >
+          ← Back to Refunds &amp; Credit Notes
+        </Link>
+        <PrintInvoiceButton variant="blue" />
+      </div>
+
+      <div className="cn-card">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            marginBottom: '28px',
+            gap: '20px',
+          }}
+        >
+          <div>
+            <img
+              src="/assets/logo-200-x-70-px.png"
+              alt="Vyoma"
+              style={{ height: '52px', objectFit: 'contain', marginBottom: '10px' }}
+            />
+            <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#111' }}>
+              {VYOMA_COMPANY_INFO.name}
+            </div>
+            <div style={{ fontSize: '13px', color: '#4b5563', lineHeight: '1.45', marginTop: '4px' }}>
+              {VYOMA_COMPANY_INFO.addressLine1}
+              <br />
+              {VYOMA_COMPANY_INFO.addressLine2}
+              <br />
+              <strong>Company GSTIN:</strong> {VYOMA_COMPANY_INFO.gstin} &nbsp;|&nbsp;{' '}
+              <strong>State / Code:</strong> {VYOMA_COMPANY_INFO.stateName} ({VYOMA_COMPANY_INFO.stateCode})
+            </div>
+          </div>
+
+          <div style={{ textAlign: 'right', fontSize: '13px', color: '#374151', minWidth: '270px' }}>
+            <h2 style={{ fontSize: '21px', color: '#b91c1c', margin: '0 0 6px', fontWeight: 900, textTransform: 'uppercase' }}>
+              GST Credit Note
+            </h2>
+            <div style={{ fontSize: '11px', fontWeight: 700, color: '#6b7280', marginBottom: '10px' }}>
+              Issued under Section 34 of the CGST Act, 2017
+            </div>
+            <div style={{ lineHeight: '1.65' }}>
+              <div>
+                <strong>Credit Note No:</strong>{' '}
+                <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#111' }}>
+                  {note.creditNoteNumber}
+                </span>
+              </div>
+              <div>
+                <strong>Refund Date:</strong> {new Date(note.refundDate).toLocaleDateString('en-GB')}
+              </div>
+              <div>
+                <strong>Original Invoice:</strong>{' '}
+                <span style={{ fontFamily: 'monospace' }}>
+                  {note.originalInvoiceNumber || note.originalOrderId}
+                </span>
+              </div>
+              <div>
+                <strong>Place of Supply:</strong> {note.placeOfSupply || 'Karnataka (29)'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: '24px',
+            borderTop: '2px solid #e5e7eb',
+            borderBottom: '1px solid #e5e7eb',
+            padding: '16px 0',
+            marginBottom: '24px',
+            fontSize: '13px',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '11px', textTransform: 'uppercase', color: '#6b7280', fontWeight: 700, marginBottom: '6px' }}>
+              Issued To (Customer)
+            </div>
+            <div style={{ fontWeight: 700, color: '#111' }}>{note.customerName || 'Valued Learner'}</div>
+            <div style={{ color: '#4b5563' }}>{note.customerEmail || '-'}</div>
+            <div style={{ marginTop: '4px' }}>
+              <strong>Customer GSTIN:</strong>{' '}
+              <span style={{ fontFamily: 'monospace' }}>
+                {note.customerGstin || 'Unregistered (B2C / Export)'}
+              </span>
+            </div>
+          </div>
+
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: '11px', textTransform: 'uppercase', color: '#6b7280', fontWeight: 700, marginBottom: '6px' }}>
+              Refund &amp; Gateway Reference
+            </div>
+            <div>
+              <strong>Refund ID:</strong>{' '}
+              <span style={{ fontFamily: 'monospace' }}>{note.id}</span>
+            </div>
+            <div>
+              <strong>Original Order ID:</strong>{' '}
+              <span style={{ fontFamily: 'monospace' }}>{note.originalOrderId}</span>
+            </div>
+            <div>
+              <strong>Gateway Refund Ref:</strong>{' '}
+              <span style={{ fontFamily: 'monospace' }}>{note.gatewayRefundId || '-'}</span>
+            </div>
+            {note.acquirerRrn && (
+              <div>
+                <strong>ARN / RRN:</strong> <span style={{ fontFamily: 'monospace' }}>{note.acquirerRrn}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div
+          style={{
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            padding: '12px 14px',
+            borderRadius: '6px',
+            fontSize: '13px',
+            marginBottom: '20px',
+            color: '#7f1d1d',
+          }}
+        >
+          <strong>Reason for Credit Note / Refund:</strong> {note.reason}
+        </div>
+
+        <table className="tax-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', marginBottom: '22px' }}>
+          <thead style={{ background: '#f9fafb', color: '#374151' }}>
+            <tr>
+              <th style={{ textAlign: 'left' }}>Description</th>
+              <th style={{ textAlign: 'center', width: '95px' }}>SAC Code</th>
+              <th style={{ textAlign: 'right', width: '120px' }}>Taxable Reversed</th>
+              <th style={{ textAlign: 'right', width: '100px' }}>CGST Reversed</th>
+              <th style={{ textAlign: 'right', width: '100px' }}>SGST Reversed</th>
+              <th style={{ textAlign: 'right', width: '100px' }}>IGST Reversed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div style={{ fontWeight: 700, color: '#111' }}>
+                  Refund / Reversal of Digital Service ({note.originalOrderType})
+                </div>
+                <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '3px' }}>
+                  Ref Order: {note.originalOrderId} • Billed Currency: {note.currency} {note.refundAmount.toFixed(2)}
+                </div>
+              </td>
+              <td style={{ textAlign: 'center', fontFamily: 'monospace' }}>{note.sacCode}</td>
+              <td style={{ textAlign: 'right' }}>₹{note.taxableReversed.toFixed(2)}</td>
+              <td style={{ textAlign: 'right' }}>
+                {note.cgstRate.toFixed(2)}%
+                <br />₹{note.cgstReversed.toFixed(2)}
+              </td>
+              <td style={{ textAlign: 'right' }}>
+                {note.sgstRate.toFixed(2)}%
+                <br />₹{note.sgstReversed.toFixed(2)}
+              </td>
+              <td style={{ textAlign: 'right' }}>
+                {note.igstRate.toFixed(2)}%
+                <br />₹{note.igstReversed.toFixed(2)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '24px' }}>
+          <div style={{ flex: 1, fontSize: '12px', color: '#374151', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '12px 14px' }}>
+            <div style={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', fontSize: '11px', marginBottom: '4px' }}>
+              Total Credit Note Value (In Words)
+            </div>
+            <div style={{ fontWeight: 700, color: '#111', fontSize: '13px' }}>{words}</div>
+          </div>
+
+          <div style={{ width: '320px', fontSize: '13px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
+              <span>Taxable Value Reversed:</span>
+              <span>₹{note.taxableReversed.toFixed(2)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
+              <span>Total GST Reversed:</span>
+              <span>₹{totalTaxReversed.toFixed(2)}</span>
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                padding: '10px 0 4px',
+                borderTop: '2px solid #111',
+                fontWeight: 900,
+                fontSize: '16px',
+                color: '#111',
+              }}
+            >
+              <span>Total Refund Value:</span>
+              <span>₹{note.inrRefundAmount.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

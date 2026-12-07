@@ -8,9 +8,13 @@ export interface AccessUser {
   planInterval?: string | null;
   planStartedAt?: Date | string | null;
   planExpiresAt?: Date | string | null;
-  purchases?: { courseId: string | null }[] | null;
+  purchases?: { courseId: string | null; accessRevoked?: boolean | null }[] | null;
   /** Bundles the user bought, with the courses they contain */
-  bundlePurchases?: { expiresAt?: Date | string | null; bundle?: { courses?: { id: string }[] | null } | null }[] | null;
+  bundlePurchases?: {
+    expiresAt?: Date | string | null;
+    accessRevoked?: boolean | null;
+    bundle?: { courses?: { id: string }[] | null } | null;
+  }[] | null;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,9 +37,10 @@ export function effectiveInterval(user: AccessUser | null | undefined): 'MONTHLY
 /** True when the user owns the course outright: an individual purchase or a valid bundle containing it. */
 export function ownsCourse(user: AccessUser | null | undefined, courseId?: string | null): boolean {
   if (!courseId || !user) return false;
-  if (user.purchases?.some(p => p.courseId === courseId)) return true;
+  if (user.purchases?.some(p => p.courseId === courseId && !p.accessRevoked)) return true;
   const now = Date.now();
   return Boolean(user.bundlePurchases?.some(bp =>
+    !bp.accessRevoked &&
     (!bp.expiresAt || new Date(bp.expiresAt).getTime() > now) &&
     bp.bundle?.courses?.some(c => c.id === courseId)
   ));

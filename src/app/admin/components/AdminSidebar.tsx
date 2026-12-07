@@ -7,7 +7,7 @@ import {
   Home, Video, MessageSquare, Tv, Package, FileText, Star, File, 
   Palette, Settings, Folder, Handshake, Coins, ShoppingCart, Landmark, Globe, BarChart2, 
   TrendingUp, Target, CreditCard, Ticket, Megaphone, Mail, Search, 
-  Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles
+  Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw
 } from 'lucide-react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
 
@@ -251,6 +251,15 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
                 glow="rgba(245, 158, 11, 0.4)" 
               />
               GST &amp; Tax Summary
+            </Link>
+
+            <Link href="/admin/refunds" className={pathname.includes('/refunds') || pathname.includes('/credit-notes') ? 'active' : ''}>
+              <RealisticBadge 
+                icon={RotateCcw} 
+                gradient="linear-gradient(135deg, #f87171 0%, #b91c1c 100%)" 
+                glow="rgba(248, 113, 113, 0.4)" 
+              />
+              Refunds &amp; Credit Notes
             </Link>
 
             <Link href="/admin/reports" className={pathname.includes('/reports') ? 'active' : ''}>

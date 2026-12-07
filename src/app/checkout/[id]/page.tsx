@@ -55,7 +55,7 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
     const purchaseId = await withPaymentLock(paid.paymentId, async (tx) => {
       const used = await tx.purchase.findFirst({ where: { razorpayPaymentId: paid.paymentId } });
       if (used) return null;
-      const owned = await tx.purchase.findFirst({ where: { userId: user!.id, courseId: course!.id } });
+      const owned = await tx.purchase.findFirst({ where: { userId: user!.id, courseId: course!.id, accessRevoked: false } });
       if (owned) return null;
 
       const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');

@@ -929,7 +929,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               marginBottom: '40px'
             }}>
               {paidCourses.map((course) => {
-                const isOwned = currentUser?.purchases?.some((p: any) => p.courseId === course.id) || false;
+                const isOwned = currentUser?.purchases?.some((p: any) => p.courseId === course.id && !p.accessRevoked) || false;
                 const price = course.price || 299;
                 const priceStr = region === 'INDIA' ? `₹${price}` : `$${(price / 80).toFixed(0)}`;
 

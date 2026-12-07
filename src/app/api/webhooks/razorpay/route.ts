@@ -298,39 +298,44 @@ export async function POST(req: Request) {
       const orderId = paymentEntity?.order_id;
       const email = paymentEntity?.email;
 
-      // 1. Revoke individual Course purchase if refunded
-      if (paymentId || orderId) {
-        const purchase = await prisma.purchase.findFirst({
-          where: {
-            OR: [
-              ...(paymentId ? [{ razorpayPaymentId: paymentId }] : []),
-              ...(orderId ? [{ razorpayOrderId: orderId }] : [])
-            ]
-          }
-        });
+      const { processRefundAndIssueCreditNote } = await import('@/lib/refunds');
+      const rawRefundSubunits =
+        typeof refundEntity?.amount === 'number'
+          ? refundEntity.amount
+          : typeof paymentEntity?.amount_refunded === 'number'
+            ? paymentEntity.amount_refunded
+            : 0;
+      const refundMajor = rawRefundSubunits > 0 ? rawRefundSubunits / 100 : null;
+      const refundDate =
+        typeof refundEntity?.created_at === 'number'
+          ? new Date(refundEntity.created_at * 1000)
+          : new Date();
+      const reason =
+        refundEntity?.notes?.reason ||
+        refundEntity?.notes?.comment ||
+        refundEntity?.speed_processed ||
+        'Gateway Refund Processed';
+      const acquirerRrn =
+        refundEntity?.acquirer_data?.arn ||
+        refundEntity?.acquirer_data?.rrn ||
+        null;
 
-        if (purchase) {
-          await prisma.purchase.delete({ where: { id: purchase.id } });
-          console.log(`[Razorpay Webhook] Revoked course purchase ${purchase.courseId} for user ${purchase.userId} due to refund.`);
-        }
-      }
+      const creditNote = await processRefundAndIssueCreditNote({
+        gatewayRefundId: refundEntity?.id || null,
+        gatewayPaymentId: paymentId || null,
+        gatewayOrderId: orderId || null,
+        email: email || null,
+        refundAmount: refundMajor,
+        refundDate,
+        reason,
+        acquirerRrn,
+        status: 'PROCESSED',
+        revokeAccess: true,
+      });
 
-      // 2. Revert user subscription to FREE if membership was refunded
-      if (email) {
-        const refundedUser = await prisma.user.findUnique({ where: { email } });
-        if (refundedUser && refundedUser.plan !== 'FREE') {
-          await prisma.user.update({
-            where: { id: refundedUser.id },
-            data: {
-              plan: 'FREE',
-              planInterval: null,
-              razorpaySubscriptionId: null,
-              planExpiresAt: new Date()
-            }
-          });
-          console.log(`[Razorpay Webhook] Reverted user ${refundedUser.email} to FREE due to processed refund.`);
-        }
-      }
+      console.log(
+        `[Razorpay Webhook] Processed refund ${creditNote.gatewayRefundId} and issued Credit Note ${creditNote.creditNoteNumber} for order ${creditNote.originalOrderId}.`
+      );
     } else if (event.event === 'payment.failed' || event.event === 'subscription.pending') {
       const paymentEntity = event.payload?.payment?.entity;
       const subscriptionId = paymentEntity?.subscription_id || event.payload?.subscription?.entity?.id;

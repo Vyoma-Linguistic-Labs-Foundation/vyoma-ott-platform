@@ -184,13 +184,15 @@ model Purchase {
   stateCode        String?  // 2-digit Indian GST State Code
   customerGstin    String?  // B2B Customer GSTIN snapshot
   billingAddress   String?
+  accessRevoked    Boolean  @default(false) // Set true on refund without deleting GST audit trail
+  refundedAt       DateTime?
   
   createdAt        DateTime @default(now())
   
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, courseId])
+  @@index([userId, courseId])
 }
 
 model Plan {
@@ -389,19 +391,64 @@ model BundlePurchase {
   
   // Validation tracking
   expiresAt        DateTime? 
+  accessRevoked    Boolean   @default(false)
+  refundedAt       DateTime?
   
   createdAt        DateTime @default(now())
   
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   bundle    Bundle   @relation(fields: [bundleId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, bundleId])
+  @@index([userId, bundleId])
 }
 
 model InvoiceSequence {
   financialYear String   @id // e.g. "26-27"
   lastNumber    Int      @default(0)
   updatedAt     DateTime @updatedAt
+}
+
+model CreditNoteSequence {
+  financialYear String   @id // e.g. "26-27"
+  lastNumber    Int      @default(0)
+  updatedAt     DateTime @updatedAt
+}
+
+model CreditNote {
+  id                    String   @id @default(cuid())
+  creditNoteNumber      String   @unique // Unbroken continuous sequence: CN/26-27/00001
+  refundDate            DateTime @default(now())
+  originalOrderId       String
+  originalOrderType     String   // COURSE, BUNDLE, SUBSCRIPTION, GIFT
+  originalInvoiceNumber String?
+  userId                String?
+  customerName          String?
+  customerEmail         String?
+  customerGstin         String?
+  placeOfSupply         String?
+  sacCode               String   @default("998439")
+  currency              String   @default("INR")
+  exchangeRate          Float    @default(1)
+  refundAmount          Float
+  inrRefundAmount       Float
+  taxableReversed       Float
+  cgstRate              Float    @default(0)
+  cgstReversed          Float    @default(0)
+  sgstRate              Float    @default(0)
+  sgstReversed          Float    @default(0)
+  igstRate              Float    @default(0)
+  igstReversed          Float    @default(0)
+  reason                String
+  gatewayRefundId       String?  @unique // Razorpay rfnd_... or MANUAL_RFND_...
+  gatewayPaymentId      String?
+  acquirerRrn           String?
+  status                String   @default("PROCESSED") // PROCESSED, PENDING, FAILED
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([originalOrderId])
+  @@index([refundDate])
+  @@index([gatewayPaymentId])
 }
 
 model GatewaySettlement {
