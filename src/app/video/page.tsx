@@ -6,7 +6,7 @@ export default function VideoGenrePage() {
   return (
     <GenreShowcase 
       contentType="VIDEO" 
-      title="📺 Premium Video Library" 
+      title="📺 Popular Videos" 
       description="Explore our extensive catalog of cinematic masterclasses, multi-part video series, and structured learning curriculum."
     />
   );
