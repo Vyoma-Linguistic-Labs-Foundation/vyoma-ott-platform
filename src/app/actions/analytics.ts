@@ -8,8 +8,8 @@ import {
   escapeRegex,
   expandMultilingualQueryTerms,
   matchesLanguageFilter,
-  matchesMultilingualQuery,
   resolveSearchFilterSpec,
+  scoreMultilingualDocument,
   splitCategoryList,
 } from '@/lib/multilingual-search';
 
@@ -187,9 +187,9 @@ export async function searchContent(
       }
     };
 
-    // 1. Try Meilisearch query first if configured & enabled (skip strict Meilisearch if cross-script translation needs full DB phonetic pass and yields 0)
+    // 1. Try Meilisearch query first if configured & enabled (skip strict Meilisearch if cross-script translation needs full DB phonetic pass)
     const meiliClient = await getMeilisearchClient();
-    if (meiliClient && !hasLanguageFilter) {
+    if (meiliClient && !hasLanguageFilter && cleanQuery.length >= 2 && !hasNonAscii) {
       try {
         const index = meiliClient.index('ott_content');
 
@@ -209,7 +209,7 @@ export async function searchContent(
         }
 
         const searchOptions: any = {
-          limit: contentSearch ? 24 : 16,
+          limit: contentSearch ? 24 : 18,
           attributesToHighlight: ['title', 'description'],
           highlightPreTag: '<mark>',
           highlightPostTag: '</mark>',
@@ -219,44 +219,57 @@ export async function searchContent(
           searchOptions.filter = filterClauses.join(' AND ');
         }
 
-        // Try phonetic query when non-ASCII script is entered
-        const meiliQuery = hasNonAscii && expanded.phoneticTerms.length > 0
-          ? expanded.phoneticTerms[0]
-          : cleanQuery;
-
-        const searchResult = await index.search(meiliQuery || '', searchOptions);
+        const searchResult = await index.search(cleanQuery, searchOptions);
 
         if (searchResult.hits && searchResult.hits.length > 0) {
-          const hits = searchResult.hits.map((hit: any) => {
-            const isEpisode = hit.type === 'episode';
-            let badge = 'MODULE';
-            let badgeColor = '#aaa';
+          const hits = searchResult.hits
+            .map((hit: any) => {
+              const isEpisode = hit.type === 'episode';
+              let badge = 'MODULE';
+              let badgeColor = '#aaa';
 
-            if (isEpisode) {
-              if (hit.hasVideo || !!hit.videoUrl) { badge = 'VIDEO'; badgeColor = '#e50914'; }
-              else if (hit.hasAudio || !!hit.audioUrl) { badge = 'AUDIO'; badgeColor = '#1db954'; }
-            } else {
-              badge = (hit.contentType || hit.category || 'COURSE').toUpperCase();
-              badgeColor = '#0055a5';
-            }
+              if (isEpisode) {
+                if (hit.hasVideo || !!hit.videoUrl) { badge = 'VIDEO'; badgeColor = '#e50914'; }
+                else if (hit.hasAudio || !!hit.audioUrl) { badge = 'AUDIO'; badgeColor = '#1db954'; }
+              } else {
+                badge = (hit.contentType || hit.category || 'COURSE').toUpperCase();
+                badgeColor = '#0055a5';
+              }
 
-            const formatted = hit._formatted || hit;
+              const formatted = hit._formatted || hit;
+              const scored = scoreMultilingualDocument(
+                {
+                  title: hit.title,
+                  description: hit.description,
+                  category: hit.category,
+                  contentType: hit.contentType,
+                  seoKeywords: hit.seoKeywords,
+                  secondaryTitle: hit.courseTitle,
+                },
+                cleanQuery,
+                aiSynonyms
+              );
 
-            return {
-              id: hit.dbId,
-              title: formatted.title,
-              description: formatted.description || '',
-              subTitle: isEpisode ? `In: ${hit.courseTitle || 'Course'}` : (hit.category || 'Course'),
-              thumbnail: hit.thumbnailUrl || 'https://placehold.co/60x35',
-              url: isEpisode ? `/watch/${hit.courseId}?ep=${hit.dbId}` : `/watch/${hit.dbId}`,
-              badge,
-              badgeColor,
-              type: hit.type,
-              contentType: hit.contentType || 'VIDEO',
-            };
-          });
+              return {
+                _score: scored.score + (isEpisode ? 0 : 25),
+                id: hit.dbId,
+                title: formatted.title,
+                description: formatted.description || '',
+                subTitle: isEpisode ? `In: ${hit.courseTitle || 'Course'}` : (hit.category || 'Course'),
+                thumbnail: hit.thumbnailUrl || 'https://placehold.co/60x35',
+                url: isEpisode ? `/watch/${hit.courseId}?ep=${hit.dbId}` : `/watch/${hit.dbId}`,
+                badge,
+                badgeColor,
+                type: hit.type,
+                contentType: hit.contentType || 'VIDEO',
+              };
+            })
+            .sort((a: any, b: any) => b._score - a._score)
+            .map(({ _score: _ignored, ...rest }: any) => rest);
+
           return {
             hits,
+            totalMatches: hits.length,
             engine: 'meilisearch',
             detectedLanguage: expanded.detectedLanguageCode,
           };
@@ -266,7 +279,7 @@ export async function searchContent(
       }
     }
 
-    // 2. POSTGRES DATABASE SEARCH WITH CATEGORY, CONTENT-TYPE & MULTILINGUAL MATCHING
+    // 2. POSTGRES DATABASE SEARCH WITH WEIGHTED RELEVANCE RANKING & MULTILINGUAL PRECISION
     const specToWhereClause = (spec: ReturnType<typeof resolveSearchFilterSpec>) => {
       if (!spec) return null;
       const orClauses: any[] = [];
@@ -289,7 +302,6 @@ export async function searchContent(
 
     const courseFilterWhere = buildCourseFilterWhere();
 
-    // Load courses matching structural filter (or all courses if no filter, catalog size is small/moderate so multilingual phonetic matching is comprehensive & 100% accurate)
     const candidateCourses = await prisma.course.findMany({
       where: courseFilterWhere,
       orderBy: [{ views: 'desc' }, { createdAt: 'desc' }],
@@ -305,46 +317,68 @@ export async function searchContent(
         metaTitle: true,
         metaDescription: true,
         imageAlt: true,
+        views: true,
       },
     });
 
-    const filteredCourses = candidateCourses.filter((c) => {
+    interface ScoredCandidate {
+      item: any;
+      score: number;
+      isStrict: boolean;
+      matchedGroupCount: number;
+      views: number;
+    }
+
+    const scoredCourses: ScoredCandidate[] = [];
+    for (const c of candidateCourses) {
       const textFields = [
         c.title,
         c.description,
         c.category,
         c.contentType,
-        ...(contentSearch ? [c.seoKeywords, c.metaTitle, c.metaDescription, c.imageAlt] : [c.seoKeywords]),
+        c.seoKeywords,
+        c.metaTitle,
+        c.metaDescription,
+        c.imageAlt,
       ];
 
       if (hasLanguageFilter && !matchesLanguageFilter(textFields, filterLanguage)) {
-        return false;
+        continue;
       }
 
-      if (!cleanQuery) return true;
-      if (matchesMultilingualQuery(textFields, cleanQuery)) return true;
-      return aiSynonyms.some((syn) =>
-        textFields.some((f) => decodeHtmlEntities(f).toLowerCase().includes(syn))
+      if (!cleanQuery) {
+        scoredCourses.push({ item: c, score: 100, isStrict: true, matchedGroupCount: 1, views: c.views || 0 });
+        continue;
+      }
+
+      const scored = scoreMultilingualDocument(
+        {
+          title: c.title,
+          category: c.category,
+          contentType: c.contentType,
+          seoKeywords: [c.seoKeywords, c.metaTitle, c.imageAlt].filter(Boolean).join(' '),
+          description: [c.description, ...(contentSearch ? [c.metaDescription] : [])].filter(Boolean).join(' '),
+        },
+        cleanQuery,
+        aiSynonyms
       );
-    });
 
-    // Episode lookup when text query or deep content search is active
-    let matchedEpisodes: Array<{
-      id: string;
-      title: string;
-      description: string | null;
-      thumbnailUrl: string | null;
-      videoUrl: string | null;
-      audioUrl: string | null;
-      courseId: string;
-      course: { title: string; category: string | null; contentType: string };
-    }> = [];
+      if (scored.score > 0) {
+        scoredCourses.push({
+          item: c,
+          score: scored.score + 25, // prioritize course overview over individual episode when equally matched
+          isStrict: scored.isStrictAllGroups,
+          matchedGroupCount: scored.matchedGroupCount,
+          views: c.views || 0,
+        });
+      }
+    }
 
+    const scoredEpisodes: ScoredCandidate[] = [];
     if (cleanQuery.length >= 2) {
       const episodeFilterWhere: any = courseFilterWhere ? { course: courseFilterWhere } : undefined;
       const candidateEpisodes = await prisma.episode.findMany({
         where: episodeFilterWhere,
-        take: contentSearch ? 400 : 180,
         orderBy: { order: 'asc' },
         select: {
           id: true,
@@ -355,55 +389,84 @@ export async function searchContent(
           audioUrl: true,
           courseId: true,
           course: {
-            select: { title: true, category: true, contentType: true },
+            select: { title: true, category: true, contentType: true, seoKeywords: true },
           },
         },
       });
 
-      matchedEpisodes = candidateEpisodes
-        .filter((e) => {
-          const epFields = [
-            e.title,
-            e.description,
-            e.course?.title,
-            e.course?.category,
-            e.course?.contentType,
-          ];
-          if (hasLanguageFilter && !matchesLanguageFilter(epFields, filterLanguage)) {
-            return false;
-          }
-          if (matchesMultilingualQuery(epFields, cleanQuery)) return true;
-          return aiSynonyms.some((syn) =>
-            epFields.some((f) => decodeHtmlEntities(f).toLowerCase().includes(syn))
-          );
-        })
-        .slice(0, contentSearch ? 12 : 6);
+      for (const e of candidateEpisodes) {
+        const epFields = [
+          e.title,
+          e.description,
+          e.course?.title,
+          e.course?.category,
+          e.course?.contentType,
+          e.course?.seoKeywords,
+        ];
+        if (hasLanguageFilter && !matchesLanguageFilter(epFields, filterLanguage)) {
+          continue;
+        }
+
+        const scored = scoreMultilingualDocument(
+          {
+            title: e.title,
+            category: e.course?.category,
+            contentType: e.course?.contentType,
+            seoKeywords: e.course?.seoKeywords,
+            secondaryTitle: e.course?.title,
+            description: e.description,
+          },
+          cleanQuery,
+          aiSynonyms
+        );
+
+        if (scored.score > 0) {
+          scoredEpisodes.push({
+            item: e,
+            score: scored.score,
+            isStrict: scored.isStrictAllGroups,
+            matchedGroupCount: scored.matchedGroupCount,
+            views: 0,
+          });
+        }
+      }
     }
 
-    const courseLimit = contentSearch ? 24 : 16;
-    const normalizedCourses = filteredCourses.slice(0, courseLimit).map((c) => {
-      const primaryCat = splitCategoryList(c.category)[0] || c.contentType || 'COURSE';
-      const typeLabel = c.contentType ? `${c.contentType}` : 'COURSE';
-      const badge =
-        c.contentType && primaryCat.toUpperCase() !== c.contentType
-          ? `${typeLabel} • ${primaryCat.toUpperCase()}`
-          : primaryCat.toUpperCase();
+    const combinedCandidates = [...scoredCourses, ...scoredEpisodes];
+    const strictHits = combinedCandidates.filter((x) => x.isStrict);
+    const activePool =
+      strictHits.length > 0
+        ? strictHits
+        : combinedCandidates.sort((a, b) => b.matchedGroupCount - a.matchedGroupCount || b.score - a.score);
 
-      return {
-        id: c.id,
-        title: highlight(c.title),
-        description: highlight(c.description),
-        subTitle: decodeHtmlEntities(c.category) || 'Course',
-        thumbnail: c.thumbnailUrl || 'https://placehold.co/60x35',
-        url: `/watch/${c.id}`,
-        badge,
-        badgeColor: '#0055a5',
-        type: 'course',
-        contentType: c.contentType,
-      };
-    });
+    activePool.sort((a, b) => b.score - a.score || b.views - a.views);
 
-    const normalizedEpisodes = matchedEpisodes.map((e) => {
+    const totalLimit = contentSearch ? 28 : 20;
+    const topResults = activePool.slice(0, totalLimit).map((entry) => {
+      if ('accessLevel' in entry.item) {
+        const c = entry.item;
+        const primaryCat = splitCategoryList(c.category)[0] || c.contentType || 'COURSE';
+        const typeLabel = c.contentType ? `${c.contentType}` : 'COURSE';
+        const badge =
+          c.contentType && primaryCat.toUpperCase() !== c.contentType
+            ? `${typeLabel} • ${primaryCat.toUpperCase()}`
+            : primaryCat.toUpperCase();
+
+        return {
+          id: c.id,
+          title: highlight(c.title),
+          description: highlight(c.description),
+          subTitle: decodeHtmlEntities(c.category) || 'Course',
+          thumbnail: c.thumbnailUrl || 'https://placehold.co/60x35',
+          url: `/watch/${c.id}`,
+          badge,
+          badgeColor: '#0055a5',
+          type: 'course',
+          contentType: c.contentType,
+        };
+      }
+
+      const e = entry.item;
       let badge = 'MODULE';
       let badgeColor = '#aaa';
       if (e.videoUrl) { badge = 'VIDEO'; badgeColor = '#e50914'; }
@@ -424,8 +487,8 @@ export async function searchContent(
     });
 
     return {
-      hits: [...normalizedCourses, ...normalizedEpisodes],
-      totalMatches: filteredCourses.length + matchedEpisodes.length,
+      hits: topResults,
+      totalMatches: activePool.length,
       engine: 'postgres-multilingual',
       detectedLanguage: expanded.detectedLanguageCode,
     };

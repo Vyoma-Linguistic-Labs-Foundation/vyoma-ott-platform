@@ -8,7 +8,7 @@ import {
   SEARCH_LANGUAGES,
   decodeHtmlEntities,
   matchesLanguageFilter,
-  matchesMultilingualQuery,
+  scoreMultilingualDocument,
   splitCategoryList,
 } from '@/lib/multilingual-search';
 
@@ -68,7 +68,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
 
   const accessLevels = ['All', 'FREE', 'PAID', 'GOLD', 'PLATINUM'];
   const contentTypes = ['All', 'VIDEO', 'AUDIOBOOK', 'PODCAST', 'GAME', 'EBOOK', 'PROGRAM'];
-  const sortOptions = ['Newest', 'Oldest', 'Most Viewed', 'Alphabetical', 'Price Low to High'];
+  const sortOptions = ['Most Relevant', 'Newest', 'Oldest', 'Most Viewed', 'Alphabetical', 'Price Low to High'];
 
   useEffect(() => {
     if (initialFilter) {
@@ -121,7 +121,8 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
   }, [initialCourses]);
 
   const filteredCourses = useMemo(() => {
-    const result = initialCourses.filter(c => {
+    const trimmedQuery = searchQuery.trim();
+    const baseFiltered = initialCourses.filter(c => {
       if (selectedCategory !== 'All') {
         const courseCats = splitCategoryList(c.category).map(cat => cat.toLowerCase());
         const target = selectedCategory.toLowerCase();
@@ -148,11 +149,40 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
       if (selectedLanguage !== 'All' && !matchesLanguageFilter(searchFields, selectedLanguage)) {
         return false;
       }
-      if (searchQuery.trim() !== '' && !matchesMultilingualQuery(searchFields, searchQuery)) {
-        return false;
-      }
       return true;
     });
+
+    let result: any[];
+    if (trimmedQuery !== '') {
+      const scored = baseFiltered
+        .map(c => ({
+          course: c,
+          res: scoreMultilingualDocument(
+            {
+              title: c.title,
+              description: c.description,
+              category: c.category,
+              seoKeywords: [c.seoKeywords, c.imageAlt].filter(Boolean).join(' '),
+              contentType: c.contentType,
+            },
+            trimmedQuery
+          ),
+        }))
+        .filter(x => x.res.score > 0);
+
+      const strict = scored.filter(x => x.res.isStrictAllGroups);
+      const activeScored = strict.length > 0 ? strict : scored;
+
+      activeScored.sort(
+        (a, b) =>
+          b.res.matchedGroupCount - a.res.matchedGroupCount ||
+          b.res.score - a.res.score ||
+          (b.course.views || 0) - (a.course.views || 0)
+      );
+      result = activeScored.map(x => x.course);
+    } else {
+      result = [...baseFiltered];
+    }
 
     if (selectedSort === 'Oldest') {
       result.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
@@ -162,6 +192,8 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
       result.sort((a, b) => (b.views || 0) - (a.views || 0));
     } else if (selectedSort === 'Price Low to High') {
       result.sort((a, b) => (a.price || 0) - (b.price || 0));
+    } else if (selectedSort === 'Most Relevant' || (selectedSort === 'Newest' && trimmedQuery !== '')) {
+      // Keep relevance ranking intact when a search query is active unless user explicitly overrides sort
     } else { // Newest
       result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     }

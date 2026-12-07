@@ -7,6 +7,7 @@ import {
   matchesLanguageFilter,
   matchesMultilingualQuery,
   resolveSearchFilterSpec,
+  scoreMultilingualDocument,
   splitCategoryList,
   transliterateIndicToLatin,
 } from '../src/lib/multilingual-search.ts';
@@ -49,13 +50,15 @@ test('transliterateIndicToLatin converts Sanskrit/Hindi, Kannada, Tamil, and Tel
   assert.match(transliterateIndicToLatin('రామాయణం').toLowerCase(), /ramayan/);
 });
 
-test('matchesMultilingualQuery supports Sanskrit, English, Kannada, Tamil, Telugu, and Hindi queries', () => {
+test('matchesMultilingualQuery supports Sanskrit, English, Kannada, Tamil, Telugu, and Hindi queries cleanly', () => {
   const ramayanaFields = [
     'English Discourse on Balakanda of Srimad-Valmiki-Ramayana',
+    'Structured Ramayana lectures',
     'Ramayana-English-Upanyasa-Video, Evergreen Epics & Puranas',
   ];
-  const gitaFields = ['Srimad Bhagavad Gita Chanting & Meanings', 'Gita, World of Chants'];
-  const devanagariCourseFields = ['सरलसंस्कृतम् - पठतु लिखतु', 'Grammar Simplified'];
+  const gitaFields = ['Srimadbhagavadgita (E-book)', 'Complete chanting and verses', 'Gita, World of Chants'];
+  const unrelatedDigitalFields = ['The Puzzle of Work-Joy-Evolution - Vol 1 (E-book)', 'A digital guide to focus', 'E-books'];
+  const devanagariCourseFields = ['सरलसंस्कृतम् - पठतु लिखतु', 'Devanagari primer', 'Grammar Simplified'];
 
   // Cross-script direct transliteration matching
   assert.equal(matchesMultilingualQuery(ramayanaFields, 'रामायणम्'), true); // Sanskrit Devanagari
@@ -65,15 +68,51 @@ test('matchesMultilingualQuery supports Sanskrit, English, Kannada, Tamil, Telug
   assert.equal(matchesMultilingualQuery(ramayanaFields, 'राम'), true);       // Rama matches Ramayana
   assert.equal(matchesMultilingualQuery(ramayanaFields, 'व्याकरण'), false);  // Unrelated concept does not match
 
-  // Concept synonym expansion
+  // Precision boundary checks: 'gita' must match Sanskrit compounds ('Srimadbhagavadgita') WITHOUT matching 'digital'
+  assert.equal(matchesMultilingualQuery(gitaFields, 'gita'), true);
   assert.equal(matchesMultilingualQuery(gitaFields, 'ಭಗವದ್ಗೀತೆ'), true); // Kannada Bhagavadgita
   assert.equal(matchesMultilingualQuery(gitaFields, 'கீதை'), true);      // Tamil Geethai
   assert.equal(matchesMultilingualQuery(gitaFields, 'గీత'), true);       // Telugu Gita
   assert.equal(matchesMultilingualQuery(gitaFields, 'गीता'), true);      // Hindi/Sanskrit Gita
+  assert.equal(matchesMultilingualQuery(unrelatedDigitalFields, 'gita'), false);
+  assert.equal(matchesMultilingualQuery(['Grammar Simplified', 'English'], 'rama'), false);
 
   // Reverse direction: Romanized English query matching Devanagari course title
   assert.equal(matchesMultilingualQuery(devanagariCourseFields, 'pathatu'), true);
   assert.equal(matchesMultilingualQuery(devanagariCourseFields, 'sarala'), true);
+});
+
+test('multi-word AND precision and typo-tolerant ranking score exact matches highest', () => {
+  const ebookRamayana = {
+    title: 'Balakanda of Srimad-Valmiki-Ramayana (E-book)',
+    category: 'E-books, Evergreen Epics & Puranas',
+    contentType: 'EBOOK',
+    description: 'Sanskrit Ramayana text.',
+  };
+  const videoSanskrit = {
+    title: "Starter's Kit to Indian Culture",
+    category: 'Kids, Stories & Subhashitas',
+    contentType: 'VIDEO',
+    description: 'Learn Sanskrit basics in video format.',
+  };
+
+  // Strict multi-word AND: 'Sanskrit Ebook' matches E-book, NOT unrelated Video!
+  assert.equal(scoreMultilingualDocument(ebookRamayana, 'Sanskrit Ebook').isStrictAllGroups, true);
+  assert.equal(scoreMultilingualDocument(videoSanskrit, 'Sanskrit Ebook').isStrictAllGroups, false);
+
+  // Typo tolerance: 'ramyana' or 'bhagvad' still resolves accurately
+  assert.ok(scoreMultilingualDocument(ebookRamayana, 'ramyana').score > 0);
+  assert.ok(
+    scoreMultilingualDocument({ title: 'Srimadbhagavadgita (E-book)', contentType: 'EBOOK' }, 'bhagvadgita').score > 0
+  );
+
+  // Exact title match outranks partial description mention
+  const titleMatch = scoreMultilingualDocument(ebookRamayana, 'Balakanda');
+  const descOnly = scoreMultilingualDocument(
+    { title: 'General Sanskrit Overview', description: 'Touches briefly on Balakanda stories.', contentType: 'VIDEO' },
+    'Balakanda'
+  );
+  assert.ok(titleMatch.score > descOnly.score);
 });
 
 test('expandMultilingualQueryTerms detects Indic script language codes and escapes regex cleanly', () => {

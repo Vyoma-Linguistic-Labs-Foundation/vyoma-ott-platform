@@ -1,5 +1,5 @@
 /**
- * Multilingual Search, Cross-Script Indic Transliteration & Category Filter Engine
+ * Multilingual Search, Cross-Script Indic Transliteration, Relevance Scoring & Filter Engine
  *
  * Supports Sanskrit (Devanagari & IAST), English, Kannada, Tamil, Telugu, Hindi,
  * Malayalam, Marathi, Bengali, Gujarati, and Romanized phonetic queries with zero
@@ -28,7 +28,11 @@ export const SEARCH_LANGUAGES: SearchLanguageOption[] = [
     label: 'Sanskrit',
     nativeLabel: 'संस्कृतम् (Sanskrit)',
     samplePlaceholder: 'उदा. रामायणम्, भगवद्गीता, अमरकोशः, सुभाषितम्...',
-    keywords: ['sanskrit', 'samskritam', 'samskrita', 'devanagari', 'sloka', 'shloka', 'stotra', 'veda', 'upanishad', 'purana', 'panini', 'amarakosha', 'ramayana', 'gita', 'subhashita', 'sanskritam'],
+    keywords: [
+      'sanskrit', 'samskritam', 'samskrita', 'devanagari', 'sloka', 'shloka',
+      'stotra', 'veda', 'upanishad', 'purana', 'panini', 'amarakosha', 'ramayana',
+      'gita', 'subhashita', 'sanskritam',
+    ],
     unicodeRange: /[\u0900-\u097F]/,
   },
   {
@@ -114,6 +118,7 @@ export function decodeHtmlEntities(value: string | null | undefined): string {
   return value
     .replace(/&amp;/g, '&')
     .replace(/&#038;/g, '&')
+    .replace(/&nbsp;/g, ' ')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .trim();
@@ -188,17 +193,9 @@ export function resolveSearchFilterSpec(filterCategory: string | null | undefine
 
 // ---------------------------------------------------------------------------
 // Brahmic / Indic Script -> Phonetic Latin Transliterator (No Dependencies)
-// Covers: Devanagari (U+0900..097F), Bengali (U+0980..09FF),
-//         Gujarati (U+0A80..0AFF), Tamil (U+0B80..0BFF),
-//         Telugu (U+0C00..0C7F), Kannada (U+0C80..0CFF),
-//         Malayalam (U+0D00..0D7F)
 // ---------------------------------------------------------------------------
 
-interface IndicScriptBase {
-  base: number;
-}
-
-const INDIC_SCRIPTS: IndicScriptBase[] = [
+const INDIC_SCRIPTS = [
   { base: 0x0900 }, // Devanagari (Sanskrit, Hindi, Marathi)
   { base: 0x0980 }, // Bengali
   { base: 0x0a80 }, // Gujarati
@@ -209,87 +206,32 @@ const INDIC_SCRIPTS: IndicScriptBase[] = [
 ];
 
 const INDEP_VOWELS: Record<number, string> = {
-  0x05: 'a',
-  0x06: 'a',
-  0x07: 'i',
-  0x08: 'i',
-  0x09: 'u',
-  0x0a: 'u',
-  0x0b: 'ri',
-  0x0c: 'li',
-  0x0d: 'e',
-  0x0e: 'e',
-  0x0f: 'e',
-  0x10: 'ai',
-  0x11: 'o',
-  0x12: 'o',
-  0x13: 'o',
-  0x14: 'au',
+  0x05: 'a', 0x06: 'a', 0x07: 'i', 0x08: 'i', 0x09: 'u', 0x0a: 'u',
+  0x0b: 'ri', 0x0c: 'li', 0x0d: 'e', 0x0e: 'e', 0x0f: 'e', 0x10: 'ai',
+  0x11: 'o', 0x12: 'o', 0x13: 'o', 0x14: 'au',
 };
 
 const MATRA_VOWELS: Record<number, string> = {
-  0x3e: 'a',
-  0x3f: 'i',
-  0x40: 'i',
-  0x41: 'u',
-  0x42: 'u',
-  0x43: 'ri',
-  0x44: 'ri',
-  0x45: 'e',
-  0x46: 'e',
-  0x47: 'e',
-  0x48: 'ai',
-  0x49: 'o',
-  0x4a: 'o',
-  0x4b: 'o',
-  0x4c: 'au',
+  0x3e: 'a', 0x3f: 'i', 0x40: 'i', 0x41: 'u', 0x42: 'u',
+  0x43: 'ri', 0x44: 'ri', 0x45: 'e', 0x46: 'e', 0x47: 'e', 0x48: 'ai',
+  0x49: 'o', 0x4a: 'o', 0x4b: 'o', 0x4c: 'au',
 };
 
 const CONSONANTS: Record<number, string> = {
-  0x15: 'k',
-  0x16: 'kh',
-  0x17: 'g',
-  0x18: 'gh',
-  0x19: 'ng',
-  0x1a: 'ch',
-  0x1b: 'chh',
-  0x1c: 'j',
-  0x1d: 'jh',
-  0x1e: 'ny',
-  0x1f: 't',
-  0x20: 'th',
-  0x21: 'd',
-  0x22: 'dh',
-  0x23: 'n',
-  0x24: 't',
-  0x25: 'th',
-  0x26: 'd',
-  0x27: 'dh',
-  0x28: 'n',
-  0x29: 'n',
-  0x2a: 'p',
-  0x2b: 'ph',
-  0x2c: 'b',
-  0x2d: 'bh',
-  0x2e: 'm',
-  0x2f: 'y',
-  0x30: 'r',
-  0x31: 'r',
-  0x32: 'l',
-  0x33: 'l',
-  0x34: 'l',
-  0x35: 'v',
-  0x36: 'sh',
-  0x37: 'sh',
-  0x38: 's',
-  0x39: 'h',
+  0x15: 'k', 0x16: 'kh', 0x17: 'g', 0x18: 'gh', 0x19: 'ng',
+  0x1a: 'ch', 0x1b: 'chh', 0x1c: 'j', 0x1d: 'jh', 0x1e: 'ny',
+  0x1f: 't', 0x20: 'th', 0x21: 'd', 0x22: 'dh', 0x23: 'n',
+  0x24: 't', 0x25: 'th', 0x26: 'd', 0x27: 'dh', 0x28: 'n', 0x29: 'n',
+  0x2a: 'p', 0x2b: 'ph', 0x2c: 'b', 0x2d: 'bh', 0x2e: 'm',
+  0x2f: 'y', 0x30: 'r', 0x31: 'r', 0x32: 'l', 0x33: 'l', 0x34: 'l',
+  0x35: 'v', 0x36: 'sh', 0x37: 'sh', 0x38: 's', 0x39: 'h',
 };
 
 const SPECIAL_OFFSET_MAP: Record<number, string> = {
   0x01: 'n',
-  0x02: 'm', // anusvara -> m/n normalized below
-  0x03: 'h', // visarga
-  0x3d: 'a', // avagraha
+  0x02: 'm',
+  0x03: 'h',
+  0x3d: 'a',
   0x50: 'om',
 };
 
@@ -302,10 +244,6 @@ function findIndicOffset(code: number): { base: number; offset: number } | null 
   return null;
 }
 
-/**
- * Transliterates Indic script characters inside a string into plain phonetic Latin.
- * Non-Indic characters and English words are preserved cleanly.
- */
 export function transliterateIndicToLatin(input: string): string {
   if (!input) return '';
   let out = '';
@@ -330,29 +268,22 @@ export function transliterateIndicToLatin(input: string): string {
       out += String(offset - 0x66);
       continue;
     }
-    if (offset === 0x3c) {
-      // nukta
-      continue;
-    }
+    if (offset === 0x3c) continue;
+
     if (offset in CONSONANTS) {
       let cons = CONSONANTS[offset];
-      const nextCode = i + 1 < input.length ? input.charCodeAt(i + 1) : -1;
-      const nextInfo = nextCode >= 0 ? findIndicOffset(nextCode) : null;
-
-      // Skip nukta if present
       let lookAheadIdx = i + 1;
-      let lookAheadInfo = nextInfo;
+      let lookAheadInfo = lookAheadIdx < input.length ? findIndicOffset(input.charCodeAt(lookAheadIdx)) : null;
+
       if (lookAheadInfo && lookAheadInfo.offset === 0x3c) {
         if (offset === 0x1c) cons = 'z';
         else if (offset === 0x2b) cons = 'f';
         lookAheadIdx++;
-        const afterNukta = lookAheadIdx < input.length ? input.charCodeAt(lookAheadIdx) : -1;
-        lookAheadInfo = afterNukta >= 0 ? findIndicOffset(afterNukta) : null;
+        lookAheadInfo = lookAheadIdx < input.length ? findIndicOffset(input.charCodeAt(lookAheadIdx)) : null;
         i++;
       }
 
       if (lookAheadInfo && lookAheadInfo.offset === 0x4d) {
-        // Virama / Halant suppresses inherent vowel
         out += cons;
         i = lookAheadIdx;
       } else if (lookAheadInfo && lookAheadInfo.offset in MATRA_VOWELS) {
@@ -365,27 +296,17 @@ export function transliterateIndicToLatin(input: string): string {
     }
     if (offset in MATRA_VOWELS) {
       out += MATRA_VOWELS[offset];
-      continue;
     }
-    // Skip virama or miscellaneous combining marks
   }
   return out;
 }
 
-/**
- * Strips IAST diacritics and collapses common phonetic spelling variations
- * (e.g. `shri`/`sri`, `bhagavad`/`bhagavat`, trailing `-am`/`-um` neuter endings)
- * so cross-script & cross-language spelling variants match reliably.
- */
 export function canonicalizePhoneticLatin(input: string): string {
   if (!input) return '';
-  let text = transliterateIndicToLatin(decodeHtmlEntities(input))
+  return transliterateIndicToLatin(decodeHtmlEntities(input))
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
-  // Common Sanskrit/Indic romanization equivalents
-  text = text
+    .toLowerCase()
     .replace(/sh/g, 's')
     .replace(/chh?/g, 'c')
     .replace(/ph/g, 'f')
@@ -403,8 +324,74 @@ export function canonicalizePhoneticLatin(input: string): string {
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
 
-  return text;
+const SANSKRIT_COMPOUND_PREFIXES = [
+  'srimad',
+  'sriman',
+  'shrimad',
+  'shriman',
+  'sri',
+  'shri',
+  'maha',
+  'bhagavad',
+  'bhagavat',
+  'valmiki',
+  'sanskrit',
+  'samskrita',
+  'bala',
+  'sundara',
+  'aranya',
+  'ayodhya',
+  'kishkindha',
+  'yuddha',
+  'uttara',
+];
+
+const PHONETIC_COMPOUND_PREFIXES = SANSKRIT_COMPOUND_PREFIXES.map(canonicalizePhoneticLatin);
+
+const STOPWORDS = new Set([
+  'in', 'on', 'of', 'the', 'for', 'and', 'with', 'a', 'an', 'to', 'by', 'or', 'at', 'from', 'is', 'are',
+]);
+
+/**
+ * Splits a text into tokens AND injects de-compounded Sanskrit sub-tokens
+ * (e.g. `Srimadbhagavadgita` -> `['srimadbhagavadgita', 'bhagavadgita', 'gita']`)
+ * without polluting unrelated English words like `'digital'`.
+ */
+function extractSearchTokens(text: string): { rawTokens: string[]; phoneticTokens: string[] } {
+  const decoded = decodeHtmlEntities(text).toLowerCase();
+  const rawTokens = decoded
+    .split(/[^a-z0-9\u0900-\u0D7F]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2);
+
+  const phoneticStr = canonicalizePhoneticLatin(decoded);
+  const basePhonetic = phoneticStr
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2);
+
+  const phoneticSet = new Set<string>(basePhonetic);
+  for (const tok of basePhonetic) {
+    let rem = tok;
+    // Iteratively peel well-known Sanskrit compound honorific/epic prefixes
+    for (let pass = 0; pass < 3; pass++) {
+      let stripped = false;
+      for (const prefix of PHONETIC_COMPOUND_PREFIXES) {
+        if (rem.length > prefix.length + 2 && rem.startsWith(prefix)) {
+          phoneticSet.add(prefix);
+          rem = rem.slice(prefix.length);
+          phoneticSet.add(rem);
+          stripped = true;
+          break;
+        }
+      }
+      if (!stripped) break;
+    }
+  }
+
+  return { rawTokens, phoneticTokens: Array.from(phoneticSet) };
 }
 
 /**
@@ -413,11 +400,11 @@ export function canonicalizePhoneticLatin(input: string): string {
  * English + Sanskrit catalog keywords.
  */
 const MULTILINGUAL_CONCEPT_GROUPS: string[][] = [
-  ['ramayana', 'रामायण', 'रामायणम्', 'ರಾಮಾಯಣ', 'ராமாயணம்', 'రామాయణం', 'രാമായണം', 'রামায়ণ', 'રામાયણ', 'valmiki', 'बालकाण्ड', 'balakanda', 'sundarakanda', 'ayodhyakanda', 'aranyakanda', 'kishkindha', 'yuddhakanda'],
+  ['ramayana', 'रामायण', 'रामायणम्', 'ರಾಮಾಯಣ', 'ராமாயணம்', 'రామాయణం', 'രാമായണം', 'রামায়ণ', 'રામાયણ', 'valmiki', 'balakanda', 'sundarakanda', 'ayodhyakanda', 'aranyakanda', 'kishkindha', 'yuddhakanda'],
   ['mahabharata', 'महाभारत', 'महाभारतम्', 'ಮಹಾಭಾರತ', 'மகாபாரதம்', 'మహాభారతం', 'മഹാഭാരതം', 'মহাভারত', 'મહાભારત'],
-  ['gita', 'geeta', 'bhagavad', 'bhagavat', 'गीता', 'भगवद्गीता', 'ಗೀತೆ', 'ಭಗವದ್ಗೀತೆ', 'கீதை', 'பகவத் கீதை', 'గీత', 'భగవద్గీత', 'ഗീത', 'ഭഗവദ്ഗീത', 'গীতা', 'ગીતા', 'krishna', 'कृष्ण', 'ಕೃಷ್ಣ', 'கிருஷ்ணன்', 'కృష్ణ'],
+  ['gita', 'geeta', 'bhagavadgita', 'bhagavad', 'bhagavat', 'गीता', 'भगवद्गीता', 'ಗೀತೆ', 'ಭಗವದ್ಗೀತೆ', 'கீதை', 'பகவத்', 'గీత', 'భగవద్గీత', 'ഗീത', 'ഭഗവദ്ഗീത', 'গীতা', 'ગીતા'],
   ['ebook', 'ebooks', 'e-book', 'book', 'books', 'पुस्तक', 'पुस्तकम्', 'ग्रन्थ', 'ಪುಸ್ತಕ', 'புத்தகம்', 'நூல்', 'పుస్తకం', 'പുസ്തകം', 'বই', 'પુસ્તક'],
-  ['audiobook', 'audio', 'podcast', 'podcasts', 'श्रवण', 'ध्वनि', 'ಆಡಿಯೋ', 'ಶ್ರವಣ', 'ஒலி', 'ఆడియో', 'ശ്രവണം', 'অডিও', 'ઓડિયો'],
+  ['audiobook', 'audiobooks', 'audio', 'podcast', 'podcasts', 'श्रवण', 'ध्वनि', 'ಆಡಿಯೋ', 'ಶ್ರವಣ', 'ஒலி', 'ఆడియో', 'ശ്രവണം', 'অডিও', 'ઓડિયો'],
   ['video', 'videos', 'lecture', 'discourse', 'upanyasa', 'दृश्य', 'प्रवचन', 'ವೀಡಿಯೋ', 'ಉಪನ್ಯಾಸ', 'காணொளி', 'వీడియో', 'വീഡിയോ', 'ভিডিও', 'વિડિઓ'],
   ['story', 'stories', 'katha', 'कथा', 'कहानी', 'ಕಥೆ', 'கதை', 'కథ', 'കഥ', 'গল্প', 'વાર્તા'],
   ['kids', 'children', 'child', 'bala', 'बाल', 'बच्चे', 'शिशु', 'ಮಕ್ಕಳು', 'ಬಾಲ', 'குழந்தை', 'பிள்ளை', 'పిల్లలు', 'കുട്ടികൾ', 'শিশু', 'બાળકો'],
@@ -450,25 +437,45 @@ const TOKEN_TO_SYNONYMS = (() => {
 })();
 
 function stripIndicEndings(phoneticWord: string): string {
-  // Handle Sanskrit/Dravidian nominal suffixes like ramayanam -> ramayana, ramayanamu -> ramayana, gitai -> gita
   return phoneticWord
     .replace(/(am|um|an|ai|amu|avu|galu|kal)$/i, '')
     .trim();
 }
 
-/**
- * Generates expanded multilingual search tokens (original words, transliterated phonetic
- * forms, suffix-normalized stems, and cross-lingual concept synonyms) for a query.
- */
-export function expandMultilingualQueryTerms(query: string): {
-  rawQuery: string;
-  normalizedTerms: string[];
+function damerauLevenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > 2) return 99;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, dp[i - 2][j - 2] + cost);
+      }
+      dp[i][j] = val;
+    }
+  }
+  return dp[m][n];
+}
+
+export interface QueryWordGroup {
+  rawWord: string;
+  exactTerms: string[];
   phoneticTerms: string[];
+}
+
+export function buildExpandedQueryPlan(query: string, extraTerms: string[] = []): {
+  rawQuery: string;
+  groups: QueryWordGroup[];
   detectedLanguageCode: string | null;
 } {
   const rawQuery = decodeHtmlEntities(query).trim();
   if (!rawQuery) {
-    return { rawQuery: '', normalizedTerms: [], phoneticTerms: [], detectedLanguageCode: null };
+    return { rawQuery: '', groups: [], detectedLanguageCode: null };
   }
 
   let detectedLanguageCode: string | null = null;
@@ -479,31 +486,19 @@ export function expandMultilingualQueryTerms(query: string): {
     }
   }
 
-  const normalizedSet = new Set<string>([rawQuery.toLowerCase()]);
-  const phoneticSet = new Set<string>();
-
-  const fullPhonetic = canonicalizePhoneticLatin(rawQuery);
-  if (fullPhonetic.length >= 2) {
-    phoneticSet.add(fullPhonetic);
-  }
-
-  const rawWords = rawQuery
+  const tokens = rawQuery
     .toLowerCase()
-    .split(/[\s,;:|/\\+()]+/)
+    .split(/[\s,;:|/\\+()\-]+/)
     .map((w) => w.trim())
     .filter((w) => w.length >= 2);
 
-  for (const word of rawWords) {
-    normalizedSet.add(word);
+  // Drop noise stopwords only if meaningful terms remain
+  const nonStop = tokens.filter((t) => !STOPWORDS.has(t));
+  const activeTokens = nonStop.length > 0 ? nonStop : tokens;
 
-    const directSynonyms = TOKEN_TO_SYNONYMS.get(word);
-    if (directSynonyms) {
-      for (const s of directSynonyms) {
-        normalizedSet.add(s);
-        const sPhon = canonicalizePhoneticLatin(s);
-        if (sPhon.length >= 2) phoneticSet.add(sPhon);
-      }
-    }
+  const groups: QueryWordGroup[] = activeTokens.map((word) => {
+    const exactSet = new Set<string>([word]);
+    const phoneticSet = new Set<string>();
 
     const pWord = canonicalizePhoneticLatin(word);
     if (pWord.length >= 2) {
@@ -512,60 +507,243 @@ export function expandMultilingualQueryTerms(query: string): {
       if (stem.length >= 3) {
         phoneticSet.add(stem);
       }
-
-      for (const candidate of [pWord, stem]) {
+      for (const candidate of [word, pWord, stem]) {
         const syn = candidate ? TOKEN_TO_SYNONYMS.get(candidate) : undefined;
         if (syn) {
           for (const s of syn) {
-            normalizedSet.add(s);
+            exactSet.add(s);
             const sp = canonicalizePhoneticLatin(s);
             if (sp.length >= 2) phoneticSet.add(sp);
           }
         }
       }
     }
+
+    return {
+      rawWord: word,
+      exactTerms: Array.from(exactSet).filter((t) => t.length >= 2),
+      phoneticTerms: Array.from(phoneticSet).filter((t) => t.length >= 2),
+    };
+  });
+
+  // Incorporate optional external (e.g. Gemini) cross-lingual keywords into a supplementary OR boost on the first group if needed
+  if (extraTerms.length > 0 && groups.length > 0) {
+    for (const extra of extraTerms) {
+      const cleanExtra = extra.trim().toLowerCase();
+      if (cleanExtra.length >= 2) {
+        groups[0].exactTerms.push(cleanExtra);
+        const pe = canonicalizePhoneticLatin(cleanExtra);
+        if (pe.length >= 2) groups[0].phoneticTerms.push(pe);
+      }
+    }
   }
 
-  // Prune noisy ultra-short terms (must be >= 2 chars)
+  return { rawQuery, groups, detectedLanguageCode };
+}
+
+/**
+ * Checks whether a single token set matches a QueryWordGroup accurately without
+ * spurious mid-word English false positives (e.g. 'gita' must NOT match 'digital').
+ * Returns match quality: 3 = exact token match, 2 = word prefix / compound match, 1 = typo fuzzy match, 0 = no match.
+ */
+function scoreGroupAgainstTokens(
+  group: QueryWordGroup,
+  targetRawTokens: string[],
+  targetPhoneticTokens: string[],
+  allowFuzzy: boolean
+): number {
+  let best = 0;
+
+  // 1. Direct raw token match
+  for (const term of group.exactTerms) {
+    for (const rt of targetRawTokens) {
+      if (rt === term) return 3;
+      if (rt.startsWith(term) && (term.length >= 3 || rt.length <= term.length + 3)) {
+        best = Math.max(best, 2);
+      } else if (term.length >= 6 && rt.includes(term)) {
+        best = Math.max(best, 2);
+      }
+    }
+  }
+
+  // 2. Phonetic token match (respecting Sanskrit compound splits & word boundaries)
+  for (const pTerm of group.phoneticTerms) {
+    for (const pt of targetPhoneticTokens) {
+      if (pt === pTerm) {
+        best = Math.max(best, 3);
+        continue;
+      }
+      // Word starts with phonetic query (e.g. 'ramayan' -> 'ramayana', 'rama' -> 'ramacharit', 'vyakaran' -> 'vyakarana')
+      if (pt.startsWith(pTerm) && pTerm.length >= 3) {
+        best = Math.max(best, 2);
+        continue;
+      }
+      // Long Sanskrit compound match (e.g. 'bhagavadgita' inside 'srimadbhagavadgita' already split, or len >= 6)
+      if (pTerm.length >= 6 && pt.includes(pTerm)) {
+        best = Math.max(best, 2);
+        continue;
+      }
+      // Reverse stem (query is longer inflected form e.g. 'ramayanam' vs 'ramayana')
+      if (pTerm.startsWith(pt) && pt.length >= 4) {
+        best = Math.max(best, 2);
+        continue;
+      }
+      // Fuzzy typo tolerance for words >= 5 chars (e.g. 'bhagvad', 'ramyana', 'sanskirt', 'amarkosa')
+      if (allowFuzzy && pTerm.length >= 5 && Math.abs(pt.length - pTerm.length) <= (pTerm.length >= 9 ? 2 : 1)) {
+        const dist = damerauLevenshtein(pTerm, pt);
+        const maxDist = pTerm.length >= 9 ? 2 : 1;
+        if (dist <= maxDist) {
+          best = Math.max(best, 1);
+        }
+      }
+    }
+  }
+
+  return best;
+}
+
+export interface DocumentScoreInput {
+  title?: string | null;
+  category?: string | null;
+  contentType?: string | null;
+  seoKeywords?: string | null;
+  description?: string | null;
+  secondaryTitle?: string | null; // e.g. episode's parent course title
+}
+
+export interface DocumentScoreResult {
+  score: number;
+  matchedGroupCount: number;
+  totalGroups: number;
+  isStrictAllGroups: boolean;
+}
+
+/**
+ * Precision scorer: ranks exact title matches > title word/compound matches > category/keywords > description > fuzzy typo.
+ * Multi-word queries require ALL meaningful word groups to match (`isStrictAllGroups: true`).
+ */
+export function scoreMultilingualDocument(
+  doc: DocumentScoreInput,
+  query: string,
+  extraTerms: string[] = []
+): DocumentScoreResult {
+  const { rawQuery, groups } = buildExpandedQueryPlan(query, extraTerms);
+  if (!rawQuery || groups.length === 0) {
+    return { score: 1, matchedGroupCount: 0, totalGroups: 0, isStrictAllGroups: true };
+  }
+
+  const titleClean = decodeHtmlEntities(doc.title).toLowerCase();
+  const catClean = decodeHtmlEntities(doc.category).toLowerCase();
+  const typeClean = decodeHtmlEntities(doc.contentType).toLowerCase();
+  const seoClean = decodeHtmlEntities(doc.seoKeywords).toLowerCase();
+  const descClean = decodeHtmlEntities(doc.description).toLowerCase();
+  const secondaryClean = decodeHtmlEntities(doc.secondaryTitle).toLowerCase();
+
+  const titleToks = extractSearchTokens(titleClean);
+  const metaToks = extractSearchTokens([catClean, typeClean, seoClean, secondaryClean].filter(Boolean).join(' '));
+  const descToks = extractSearchTokens(descClean);
+
+  let matchedGroupCount = 0;
+  let score = 0;
+
+  for (const group of groups) {
+    const titleQuality = scoreGroupAgainstTokens(group, titleToks.rawTokens, titleToks.phoneticTokens, true);
+    const metaQuality = scoreGroupAgainstTokens(group, metaToks.rawTokens, metaToks.phoneticTokens, true);
+    const descQuality = scoreGroupAgainstTokens(group, descToks.rawTokens, descToks.phoneticTokens, false); // keep description strict against typo noise
+
+    const bestGroupQuality = Math.max(titleQuality, metaQuality, descQuality);
+    if (bestGroupQuality > 0) {
+      matchedGroupCount++;
+      if (titleQuality === 3) score += 70;
+      else if (titleQuality === 2) score += 50;
+      else if (titleQuality === 1) score += 28;
+
+      if (metaQuality === 3) score += 35;
+      else if (metaQuality === 2) score += 24;
+      else if (metaQuality === 1) score += 12;
+
+      if (descQuality === 3) score += 18;
+      else if (descQuality === 2) score += 12;
+    }
+  }
+
+  if (matchedGroupCount === 0) {
+    return { score: 0, matchedGroupCount: 0, totalGroups: groups.length, isStrictAllGroups: false };
+  }
+
+  // Bonus for exact phrase match or title prefix
+  const cleanPhrase = rawQuery.toLowerCase();
+  const phoneticPhrase = canonicalizePhoneticLatin(rawQuery);
+  const titlePhonetic = canonicalizePhoneticLatin(titleClean);
+
+  if (titleClean.includes(cleanPhrase)) {
+    score += 120;
+    if (titleClean.startsWith(cleanPhrase)) score += 40;
+  } else if (phoneticPhrase.length >= 4 && titlePhonetic.includes(phoneticPhrase)) {
+    score += 95;
+  } else if (metaToks.rawTokens.length > 0 && catClean.includes(cleanPhrase)) {
+    score += 55;
+  } else if (descClean.includes(cleanPhrase)) {
+    score += 20;
+  }
+
+  const isStrictAllGroups = matchedGroupCount === groups.length;
+  if (isStrictAllGroups) {
+    score += 100;
+  } else {
+    // Penalize partial multi-word matches so full matches always dominate
+    score = Math.round(score * (matchedGroupCount / groups.length) * 0.45);
+  }
+
   return {
-    rawQuery,
-    normalizedTerms: Array.from(normalizedSet).filter((t) => t.length >= 2).slice(0, 32),
-    phoneticTerms: Array.from(phoneticSet).filter((t) => t.length >= 2).slice(0, 32),
-    detectedLanguageCode,
+    score,
+    matchedGroupCount,
+    totalGroups: groups.length,
+    isStrictAllGroups,
   };
 }
 
 /**
- * Checks whether a target document matches a multilingual query across its fields,
- * including cross-script transliteration and concept translation.
+ * Generates expanded multilingual search terms (used for HTML `<mark>` highlighting and Meilisearch hints).
+ */
+export function expandMultilingualQueryTerms(query: string): {
+  rawQuery: string;
+  normalizedTerms: string[];
+  phoneticTerms: string[];
+  detectedLanguageCode: string | null;
+} {
+  const plan = buildExpandedQueryPlan(query);
+  const normalizedSet = new Set<string>();
+  const phoneticSet = new Set<string>();
+  if (plan.rawQuery) normalizedSet.add(plan.rawQuery.toLowerCase());
+
+  for (const g of plan.groups) {
+    g.exactTerms.forEach((t) => normalizedSet.add(t));
+    g.phoneticTerms.forEach((p) => phoneticSet.add(p));
+  }
+
+  return {
+    rawQuery: plan.rawQuery,
+    normalizedTerms: Array.from(normalizedSet).slice(0, 32),
+    phoneticTerms: Array.from(phoneticSet).slice(0, 32),
+    detectedLanguageCode: plan.detectedLanguageCode,
+  };
+}
+
+/**
+ * High-precision boolean check across arbitrary field list (`ExploreClient` / quick checks).
+ * Enforces strict multi-word group `AND` matching and word-boundary safety.
  */
 export function matchesMultilingualQuery(
   fields: Array<string | null | undefined>,
   query: string
 ): boolean {
-  const { rawQuery, normalizedTerms, phoneticTerms } = expandMultilingualQueryTerms(query);
-  if (!rawQuery) return true;
-
-  const combinedRaw = fields
-    .map((f) => decodeHtmlEntities(f).toLowerCase())
-    .filter(Boolean)
-    .join(' ');
-  if (!combinedRaw) return false;
-
-  if (combinedRaw.includes(rawQuery.toLowerCase())) return true;
-
-  for (const term of normalizedTerms) {
-    if (combinedRaw.includes(term)) return true;
-  }
-
-  const combinedPhonetic = canonicalizePhoneticLatin(combinedRaw);
-  if (!combinedPhonetic) return false;
-
-  for (const pTerm of phoneticTerms) {
-    if (combinedPhonetic.includes(pTerm)) return true;
-  }
-
-  return false;
+  const [title = '', description = '', category = '', seoKeywords = '', contentType = ''] = fields;
+  const res = scoreMultilingualDocument(
+    { title, description, category, seoKeywords, contentType },
+    query
+  );
+  return res.isStrictAllGroups && res.score > 0;
 }
 
 /**
@@ -589,15 +767,11 @@ export function matchesLanguageFilter(
     return true;
   }
 
-  // If ENGLISH is selected, exclude explicitly non-English single-language courses only if they don't mention English,
-  // or match explicit English keywords/Latin catalog items cleanly
   if (code === 'ENGLISH') {
     if (lang.keywords.some((kw) => lower.includes(kw))) return true;
-    // Also match English-titled courses that don't exclusively mark another spoken language
     return /[a-zA-Z]{3,}/.test(combined) && !/\bkannada\b|\btamil\b|\btelugu\b|\bhindi\b|\bmalayalam\b/.test(lower);
   }
 
-  // For Sanskrit, match explicit Devanagari or Sanskrit/stotra/veda/purana/grammar keywords
   return lang.keywords.some((kw) => lower.includes(kw));
 }
 
