@@ -90,7 +90,7 @@ async function seedSafeSections() {
        { id: 'row1', title: 'Must Read E-Books', category: 'E-books', order: 10, active: 1 },
 
        { id: 'row2', title: 'Evergreen Epics & Puranas', category: 'Evergreen Epics & Puranas', order: 20, active: 1 },
-       { id: 'row3', title: 'Featured Podcasts', category: 'Devotional', order: 30, active: 1 },
+       { id: 'row3', title: 'Audiobooks & Podcasts', category: 'Devotional', order: 30, active: 1 },
        { id: 'row4', title: 'Popular Videos', category: 'Bhakti Bhava Lahari', order: 40, active: 1 },
        { id: 'row5', title: 'Interactive Games', category: 'Games & Activities', order: 50, active: 1 },
        { id: 'row6', title: 'Sanskrit Kids Academy', category: 'Kids', order: 60, active: 1 }
@@ -347,7 +347,11 @@ export default async function HomePage() {
           
           if (matching.length === 0 && allCourses.length > 5) return null;
           
-          const cleanTitle = (section.title || '').replace(/📖|🌟|🎙️|📽️|🎮|👶|🌸/g, '').trim();
+          const rawCleanTitle = (section.title || '').replace(/📖|🌟|🎙️|📽️|🎮|👶|🌸/g, '').trim();
+          const cleanTitle =
+            section.id === 'row3' && rawCleanTitle === 'Featured Podcasts'
+              ? 'Audiobooks & Podcasts'
+              : rawCleanTitle;
           let IconToUse = LayoutTemplate;
           let rowViewAllHref = `/genre/${encodeURIComponent(cleanTitle.replace(/\s+/g, '-'))}`;
           

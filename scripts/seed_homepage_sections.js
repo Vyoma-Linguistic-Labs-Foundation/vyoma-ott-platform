@@ -19,7 +19,7 @@ async function main() {
   const shelves = [
     ['row1', '📖 Must Read E-Books', 'EBOOK', 10, 1, now],
     ['row2', '🌟 Evergreen Epics & Puranas', 'Evergreen Epics &amp; Puranas', 20, 1, now],
-    ['row3', '🎙️ Featured Podcasts', 'Devotional', 30, 1, now],
+    ['row3', '🎙️ Audiobooks & Podcasts', 'Devotional', 30, 1, now],
     ['row4', '📽️ Popular Videos', 'Bhakti Bhava Lahari', 40, 1, now],
     ['row5', '🎮 Interactive Games', 'Games &amp; Activities', 50, 1, now],
     ['row6', '👶 Sanskrit Kids Academy', 'Kids', 60, 1, now]
