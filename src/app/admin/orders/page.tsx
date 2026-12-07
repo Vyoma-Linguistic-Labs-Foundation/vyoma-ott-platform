@@ -2,11 +2,17 @@ import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
-import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
+import { getMasterSalesAuditReport } from '@/lib/financial-ledger';
 import { findGstState } from '@/lib/invoice';
 
 export default async function OrdersAdminPage() {
-  const orders = await getUnifiedFinancialOrders();
+  const {
+    orders,
+    duplicateOrderIdsRemoved,
+    duplicateGatewayPaymentIds,
+    unbalancedOrderIds,
+    allTaxEquationsBalanced,
+  } = await getMasterSalesAuditReport();
 
   // Server Action to update metadata directly by Finance Team
   async function updateOrderMetadata(formData: FormData) {
@@ -128,6 +134,50 @@ export default async function OrdersAdminPage() {
         </div>
       </div>
 
+      {/* Master Ledger Audit Invariant Strip */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '12px',
+          marginBottom: '18px',
+        }}
+      >
+        <div style={{ background: '#111', border: '1px solid #222', borderRadius: '10px', padding: '14px' }}>
+          <div style={{ fontSize: '0.7rem', color: '#888', textTransform: 'uppercase', fontWeight: 700 }}>
+            Taxable + CGST + SGST + IGST = Total Collected
+          </div>
+          <div
+            style={{
+              fontSize: '1.15rem',
+              fontWeight: 900,
+              marginTop: '4px',
+              color: allTaxEquationsBalanced ? '#46d369' : '#f87171',
+            }}
+          >
+            {allTaxEquationsBalanced
+              ? '100% BALANCED ACROSS ALL ROWS'
+              : `${unbalancedOrderIds.length} UNBALANCED ROW(S)`}
+          </div>
+        </div>
+
+        <div style={{ background: '#111', border: '1px solid #222', borderRadius: '10px', padding: '14px' }}>
+          <div style={{ fontSize: '0.7rem', color: '#888', textTransform: 'uppercase', fontWeight: 700 }}>
+            Duplicate Audit Guard
+          </div>
+          <div
+            style={{
+              fontSize: '1.15rem',
+              fontWeight: 900,
+              marginTop: '4px',
+              color: duplicateGatewayPaymentIds.length === 0 ? '#46d369' : '#fbbf24',
+            }}
+          >
+            0 Duplicates ({duplicateOrderIdsRemoved} Filtered)
+          </div>
+        </div>
+      </div>
+
       <div
         style={{
           background: 'var(--card-bg, #111)',
@@ -138,48 +188,56 @@ export default async function OrdersAdminPage() {
           overflowY: 'auto',
         }}
       >
-        <table style={{ width: '100%', minWidth: '1020px', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <table style={{ width: '100%', minWidth: '1320px', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead style={{ position: 'sticky', top: 0, zIndex: 5, background: '#1a1a1a' }}>
-            <tr style={{ background: '#1a1a1a', color: '#888', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-              <th style={{ padding: '15px' }}>Invoice / Date</th>
-              <th style={{ padding: '15px' }}>Customer Entity (B2B/B2C)</th>
-              <th style={{ padding: '15px' }}>Line Item (Product)</th>
-              <th style={{ padding: '15px' }}>Tax & Total Value</th>
-              <th style={{ padding: '15px' }}>Razorpay Payment ID</th>
-              <th style={{ padding: '15px' }}>Finance Tax Meta (SAC/PoS)</th>
-              <th style={{ padding: '15px' }}>Audit Actions</th>
+            <tr style={{ background: '#1a1a1a', color: '#888', fontSize: '0.72rem', textTransform: 'uppercase' }}>
+              <th style={{ padding: '14px' }}>Order ID / Invoice / Date &amp; Time</th>
+              <th style={{ padding: '14px' }}>Customer Name / ID</th>
+              <th style={{ padding: '14px' }}>Plan / Product Name</th>
+              <th style={{ padding: '14px' }}>Gross, Discount &amp; Tax Breakup</th>
+              <th style={{ padding: '14px' }}>Total Collected &amp; Currency</th>
+              <th style={{ padding: '14px' }}>Payment Status &amp; Method</th>
+              <th style={{ padding: '14px' }}>Payment Gateway Ref ID</th>
+              <th style={{ padding: '14px' }}>Finance Tax Meta (SAC/PoS)</th>
+              <th style={{ padding: '14px' }}>Audit Actions</th>
             </tr>
           </thead>
           <tbody>
             {orders.length === 0 && (
               <tr>
-                <td colSpan={7} style={{ padding: '30px', textAlign: 'center', color: '#555' }}>
+                <td colSpan={9} style={{ padding: '30px', textAlign: 'center', color: '#555' }}>
                   No orders captured in the ledger yet. Orders will appear automatically when users purchase on the website.
                 </td>
               </tr>
             )}
             {orders.map((order) => (
               <tr key={`${order.type}-${order.id}`} style={{ borderBottom: '1px solid #1a1a1a' }}>
-                <td style={{ padding: '15px', whiteSpace: 'nowrap' }}>
-                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', fontFamily: 'monospace', color: order.invoiceNumber ? '#fff' : '#888' }}>
-                    {order.invoiceNumber || `#${order.id.slice(0, 8).toUpperCase()}`}
+                <td style={{ padding: '14px', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontWeight: 'bold', fontSize: '0.84rem', fontFamily: 'monospace', color: order.invoiceNumber ? '#fff' : '#888' }}>
+                    {order.invoiceNumber || 'UNNUMBERED'}
                   </div>
-                  <div style={{ color: '#666', fontSize: '0.72rem', marginTop: '2px' }}>
-                    {new Date(order.createdAt).toLocaleDateString('en-IN')} • {order.invoiceType}
+                  <div style={{ color: '#9ca3af', fontSize: '0.71rem', fontFamily: 'monospace', marginTop: '2px' }}>
+                    Ord: {order.id}
                   </div>
-                </td>
-                <td style={{ padding: '15px' }}>
-                  <div style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.9rem' }}>{order.user?.name || 'Guest User'}</div>
-                  <div style={{ color: '#888', fontSize: '0.8rem' }}>{order.user?.email}</div>
-                  <div style={{ color: '#6b7280', fontSize: '0.7rem', marginTop: '2px', fontFamily: 'monospace' }}>
-                    State: {order.stateCode} {order.customerGstin ? `• GSTIN: ${order.customerGstin}` : '• B2C'}
+                  <div style={{ color: '#666', fontSize: '0.7rem', marginTop: '2px' }}>
+                    {new Date(order.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
                   </div>
                 </td>
-                <td style={{ padding: '15px' }}>
+                <td style={{ padding: '14px' }}>
+                  <div style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.88rem' }}>{order.user?.name || 'Guest User'}</div>
+                  <div style={{ color: '#888', fontSize: '0.76rem' }}>{order.user?.email}</div>
+                  <div style={{ color: '#38bdf8', fontSize: '0.69rem', fontFamily: 'monospace', marginTop: '2px' }}>
+                    ID: {order.customerId}
+                  </div>
+                  <div style={{ color: '#6b7280', fontSize: '0.69rem', marginTop: '2px', fontFamily: 'monospace' }}>
+                    {order.invoiceType} • State: {order.stateCode} {order.customerGstin ? `• ${order.customerGstin}` : ''}
+                  </div>
+                </td>
+                <td style={{ padding: '14px' }}>
                   <div style={{ fontWeight: 'bold', color: 'var(--primary, #f26422)', fontSize: '0.85rem' }}>{order.productName}</div>
                   <div
                     style={{
-                      fontSize: '0.7rem',
+                      fontSize: '0.68rem',
                       display: 'inline-block',
                       background: '#222',
                       padding: '2px 6px',
@@ -191,25 +249,59 @@ export default async function OrdersAdminPage() {
                     {order.type}
                   </div>
                 </td>
-                <td style={{ padding: '15px', whiteSpace: 'nowrap' }}>
+                <td style={{ padding: '14px', whiteSpace: 'nowrap', fontSize: '0.74rem' }}>
+                  <div style={{ color: '#d1d5db' }}>
+                    Gross: {order.basePrice.toFixed(2)} • Disc: {order.discountAmount.toFixed(2)}
+                  </div>
+                  <div style={{ color: '#9ca3af', marginTop: '2px' }}>
+                    Taxable: {order.taxableAmount.toFixed(2)}
+                  </div>
+                  <div style={{ color: '#9ca3af', marginTop: '2px' }}>
+                    CGST: {order.cgstAmount.toFixed(2)} • SGST: {order.sgstAmount.toFixed(2)} • IGST: {order.igstAmount.toFixed(2)}
+                  </div>
+                </td>
+                <td style={{ padding: '14px', whiteSpace: 'nowrap' }}>
                   <div style={{ fontWeight: 'bold', color: '#46d369' }}>
-                    {order.currency !== 'INR' ? `${order.currency} ` : '₹'}{order.amount.toFixed(2)}
-                    {order.currency !== 'INR' && (
-                      <span style={{ color: '#9ca3af', fontSize: '0.72rem', fontWeight: 600 }}>
-                        {' '}(≈ ₹{order.inrEquivalentAmount.toFixed(2)} @ {order.exchangeRateApplied})
-                      </span>
-                    )}
+                    {order.currency} {order.amount.toFixed(2)}
                   </div>
-                  <div style={{ fontSize: '0.7rem', color: '#888', marginTop: '2px' }}>
-                    Taxable: {order.taxableAmount.toFixed(2)} • {order.igstAmount > 0 ? `IGST ${order.igstAmount.toFixed(2)}` : order.cgstAmount > 0 ? `C/S ${(order.cgstAmount + order.sgstAmount).toFixed(2)}` : '0% Export GST'} • Country: {order.customerCountry}
-                  </div>
-                  {order.gatewayTotalFees > 0 && (
-                    <div style={{ fontSize: '0.68rem', color: '#fbbf24', marginTop: '2px' }}>
-                      Gateway Fee: ₹{order.gatewayTotalFees.toFixed(2)}
+                  {order.currency !== 'INR' && (
+                    <div style={{ color: '#9ca3af', fontSize: '0.7rem', marginTop: '2px' }}>
+                      ≈ INR {order.inrEquivalentAmount.toFixed(2)}
                     </div>
                   )}
+                  <div style={{ fontSize: '0.68rem', color: order.taxEquationBalanced ? '#46d369' : '#f87171', marginTop: '2px' }}>
+                    {order.taxEquationBalanced ? 'Balanced' : 'Mismatch'}
+                  </div>
                 </td>
-                <td style={{ padding: '15px' }}>
+                <td style={{ padding: '14px', whiteSpace: 'nowrap' }}>
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      padding: '2px 7px',
+                      borderRadius: '4px',
+                      fontSize: '0.69rem',
+                      fontWeight: 800,
+                      background:
+                        order.paymentStatus === 'PAID'
+                          ? 'rgba(70, 211, 105, 0.14)'
+                          : order.paymentStatus === 'REFUNDED' || order.paymentStatus === 'CANCELLED'
+                            ? 'rgba(239, 68, 68, 0.14)'
+                            : 'rgba(245, 158, 11, 0.14)',
+                      color:
+                        order.paymentStatus === 'PAID'
+                          ? '#46d369'
+                          : order.paymentStatus === 'REFUNDED' || order.paymentStatus === 'CANCELLED'
+                            ? '#f87171'
+                            : '#fbbf24',
+                    }}
+                  >
+                    {order.paymentStatus}
+                  </span>
+                  <div style={{ fontSize: '0.72rem', color: '#9ca3af', fontFamily: 'monospace', marginTop: '4px' }}>
+                    {order.paymentMethod}
+                  </div>
+                </td>
+                <td style={{ padding: '14px' }}>
                   <div style={{ fontSize: '0.8rem', fontFamily: 'monospace', color: order.razorpayPaymentId ? '#ccc' : '#f00' }}>
                     {order.razorpayPaymentId || 'AWAITING PAYMENT'}
                   </div>

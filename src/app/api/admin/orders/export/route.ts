@@ -17,9 +17,12 @@ export async function GET() {
     const headers = [
       'Invoice Number',
       'Order ID',
-      'Date',
+      'Payment Gateway Ref ID',
+      'Razorpay Order ID',
+      'Date & Time',
       'Order Type',
       'Supply Type (B2B/B2C/EXPORT)',
+      'Customer ID',
       'Customer Name',
       'Customer Email',
       'Customer Country',
@@ -29,14 +32,14 @@ export async function GET() {
       'Place of Supply',
       'Tax Country Applied',
       'Billing Address',
-      'Product / Service Description',
+      'Plan / Product Name',
       'SAC / HSN Code',
-      'Currency Billed',
+      'Currency',
       'Amount Billed (Foreign)',
       'Exchange Rate Applied',
       'INR Equivalent Amount',
-      'Base Price',
-      'Discount',
+      'Gross Price',
+      'Discount Given',
       'Taxable Amount',
       'CGST %',
       'CGST Amount',
@@ -44,20 +47,24 @@ export async function GET() {
       'SGST Amount',
       'IGST %',
       'IGST Amount',
-      'Total Invoice Value',
+      'Total Collected',
+      'Tax Equation Verified',
+      'Payment Status',
+      'Payment Method',
       'Gateway Commission Fee',
       'GST on Commission',
       'Gateway Fees Charged',
-      'Razorpay Order ID',
-      'Razorpay Payment ID',
     ];
 
     const rows = orders.map((order) => [
       order.invoiceNumber || 'UNNUMBERED',
       order.id,
-      new Date(order.createdAt).toISOString(),
+      order.razorpayPaymentId || 'AWAITING PAYMENT',
+      order.razorpayOrderId || '',
+      new Date(order.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
       order.type,
       order.invoiceType,
+      order.customerId,
       order.user?.name || 'Guest User',
       order.user?.email || 'N/A',
       order.customerCountry,
@@ -83,15 +90,16 @@ export async function GET() {
       order.igstRate.toFixed(2),
       order.igstAmount.toFixed(2),
       order.amount.toFixed(2),
+      order.taxEquationBalanced ? 'BALANCED' : 'MISMATCH',
+      order.paymentStatus,
+      order.paymentMethod,
       order.gatewayFee.toFixed(2),
       order.gatewayTax.toFixed(2),
       order.gatewayTotalFees.toFixed(2),
-      order.razorpayOrderId || '',
-      order.razorpayPaymentId || 'AWAITING PAYMENT',
     ]);
 
     const stamp = new Date().toISOString().slice(0, 10);
-    return buildCsvResponse(headers, rows, `vyoma-gst-financial-ledger-${stamp}.csv`);
+    return buildCsvResponse(headers, rows, `vyoma-master-sales-ledger-${stamp}.csv`);
   } catch (err) {
     console.error('Financial orders export error:', err);
     return NextResponse.json({ error: 'Failed to export orders' }, { status: 500 });

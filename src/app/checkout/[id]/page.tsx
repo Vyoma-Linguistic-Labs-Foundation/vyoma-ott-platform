@@ -85,6 +85,8 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
           hsnCode: '998439',
           razorpayOrderId: paid.orderId,
           razorpayPaymentId: paid.paymentId,
+          paymentMethod: paid.paymentMethod,
+          paymentStatus: 'PAID',
           gatewayFee: paid.gatewayFee,
           gatewayTax: paid.gatewayTax,
           billingAddress: billing.billingAddress,

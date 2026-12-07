@@ -94,6 +94,7 @@ export async function POST(req: Request) {
             fxSource: fx.fxSource,
             gatewayFee: feeInfo.commissionFee,
             gatewayTax: feeInfo.gstOnCommission,
+            paymentMethod: typeof paymentEntity?.method === 'string' ? paymentEntity.method.toUpperCase() : null,
             notes,
           });
           console.log(`[Razorpay Webhook] ${event.event}: activated ${notes.planName} ${notes.interval} for user ${owner.id} from ${razorpaySubscriptionId}.`);
@@ -208,6 +209,8 @@ export async function POST(req: Request) {
               plan: renewedPlan || user.plan,
               interval,
               paymentId: paymentEntity?.id,
+              paymentMethod: typeof paymentEntity?.method === 'string' ? paymentEntity.method.toUpperCase() : null,
+              paymentStatus: 'PAID',
               gatewayFee: feeInfo.commissionFee,
               gatewayTax: feeInfo.gstOnCommission,
               invoiceNumber,

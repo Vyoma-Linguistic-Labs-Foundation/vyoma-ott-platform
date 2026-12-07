@@ -130,6 +130,7 @@ export async function activateSubscription(verification: {
       fxSource: paid.fxSource,
       gatewayFee: paid.gatewayFee,
       gatewayTax: paid.gatewayTax,
+      paymentMethod: paid.paymentMethod,
       notes: paid.notes,
     });
 

@@ -31,6 +31,8 @@ export interface VerifiedOrder {
   fxSource: string;
   gatewayFee: number;
   gatewayTax: number;
+  paymentMethod: string | null;
+  paymentStatus: string;
   notes: Record<string, string>;
 }
 
@@ -96,6 +98,8 @@ export async function verifyOrderPayment(input: {
     fxSource: forex.fxSource,
     gatewayFee: feeBreakdown.commissionFee,
     gatewayTax: feeBreakdown.gstOnCommission,
+    paymentMethod: typeof payment?.method === 'string' ? payment.method.toUpperCase() : null,
+    paymentStatus: 'PAID',
     notes,
   };
 }
@@ -110,6 +114,8 @@ export interface VerifiedSubscription {
   fxSource: string;
   gatewayFee: number;
   gatewayTax: number;
+  paymentMethod: string | null;
+  paymentStatus: string;
   notes: Record<string, string>;
 }
 
@@ -167,6 +173,8 @@ export async function verifySubscriptionPayment(input: {
     fxSource: forex.fxSource,
     gatewayFee: feeBreakdown.commissionFee,
     gatewayTax: feeBreakdown.gstOnCommission,
+    paymentMethod: typeof payment?.method === 'string' ? payment.method.toUpperCase() : null,
+    paymentStatus: 'PAID',
     notes,
   };
 }

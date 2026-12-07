@@ -8,6 +8,14 @@ import {
   resolvePlaceOfSupply,
 } from '@/lib/invoice';
 import { computeForexFromConversion, roundInr2 } from '@/lib/forex';
+import { auditAndDedupeLedgerRows, isTaxEquationBalanced } from '@/lib/ledger-audit';
+
+export type OrderPaymentStatus =
+  | 'PAID'
+  | 'REFUNDED'
+  | 'PARTIAL_REFUND'
+  | 'CANCELLED'
+  | 'PENDING';
 
 export interface UnifiedOrderRow {
   id: string;
@@ -16,6 +24,7 @@ export interface UnifiedOrderRow {
   type: 'COURSE' | 'BUNDLE' | 'SUBSCRIPTION' | 'GIFT';
   financialYear: string;
   productName: string;
+  customerId: string;
   customerCountry: string;
   currency: string;
   amountBilledForeign: number;
@@ -38,11 +47,15 @@ export interface UnifiedOrderRow {
   igstAmount: number;
   totalTaxAmount: number;
   amount: number;
+  taxEquationBalanced: boolean;
+  paymentStatus: OrderPaymentStatus;
+  paymentMethod: string;
   gatewayFee: number;
   gatewayTax: number;
   gatewayTotalFees: number;
   createdAt: Date;
   user: {
+    id?: string | null;
     name?: string | null;
     email?: string | null;
     state?: string | null;
@@ -62,6 +75,24 @@ export interface UnifiedOrderRow {
   razorpayPaymentId: string | null;
 }
 
+function inferPaymentMethod(params: {
+  explicit?: string | null;
+  settledMethod?: string | null;
+  razorpayPaymentId?: string | null;
+  razorpayOrderId?: string | null;
+  amount: number;
+}): string {
+  const raw = (params.explicit || params.settledMethod || '').trim();
+  if (raw) return raw.toUpperCase();
+  const payId = (params.razorpayPaymentId || '').trim();
+  const ordId = (params.razorpayOrderId || '').trim();
+  if (payId.startsWith('pay_')) return 'RAZORPAY';
+  if (ordId.startsWith('sub_') || payId.startsWith('sub_')) return 'RAZORPAY_MANDATE';
+  if (payId.startsWith('WP-') || ordId.startsWith('WP-')) return 'LEGACY_WP';
+  if (params.amount === 0) return 'ADMIN_SYSTEM';
+  return 'RAZORPAY';
+}
+
 function buildOrderRow(params: {
   id: string;
   invoiceNumber?: string | null;
@@ -78,6 +109,9 @@ function buildOrderRow(params: {
   country?: string | null;
   gatewayFee?: number | null;
   gatewayTax?: number | null;
+  paymentStatus?: OrderPaymentStatus;
+  paymentMethod?: string | null;
+  settledMethod?: string | null;
   createdAt: Date;
   user?: UnifiedOrderRow['user'] | null;
   hsnCode?: string | null;
@@ -88,7 +122,7 @@ function buildOrderRow(params: {
   razorpayOrderId?: string | null;
   razorpayPaymentId?: string | null;
 }): UnifiedOrderRow {
-  const user = params.user || { name: 'Guest User', email: 'N/A' };
+  const user = params.user || { id: null, name: 'Guest User', email: 'N/A' };
   const cleanGstin = normalizeGstin(params.customerGstin || user.gstin);
   const validGstin = isValidIndianGstin(cleanGstin) ? cleanGstin : null;
   const resolvedCountry = params.country || user.country || 'IN';
@@ -146,6 +180,14 @@ function buildOrderRow(params: {
       ? gst.taxableAmount
       : roundInr2(gst.taxableAmount * fx.exchangeRate);
 
+  const taxEquationBalanced = isTaxEquationBalanced({
+    taxableAmount: gst.taxableAmount,
+    cgstAmount: gst.cgstAmount,
+    sgstAmount: gst.sgstAmount,
+    igstAmount: gst.igstAmount,
+    amount: gst.totalAmount,
+  });
+
   return {
     id: params.id,
     invoiceNumber: params.invoiceNumber || null,
@@ -153,6 +195,7 @@ function buildOrderRow(params: {
     type: params.type,
     financialYear: getIndianFinancialYear(params.createdAt),
     productName: params.productName,
+    customerId: user.id || 'GUEST',
     customerCountry: fx.customerCountry,
     currency: fx.currency,
     amountBilledForeign: fx.amountForeign,
@@ -175,6 +218,15 @@ function buildOrderRow(params: {
     igstAmount: gst.igstAmount,
     totalTaxAmount: gst.totalTax,
     amount: gst.totalAmount,
+    taxEquationBalanced,
+    paymentStatus: params.paymentStatus || 'PAID',
+    paymentMethod: inferPaymentMethod({
+      explicit: params.paymentMethod,
+      settledMethod: params.settledMethod,
+      razorpayPaymentId: params.razorpayPaymentId,
+      razorpayOrderId: params.razorpayOrderId,
+      amount: gst.totalAmount,
+    }),
     gatewayFee,
     gatewayTax,
     gatewayTotalFees: roundInr2(gatewayFee + gatewayTax),
@@ -193,39 +245,65 @@ function buildOrderRow(params: {
 }
 
 /**
- * Loads and normalizes all Course purchases, Bundle purchases, Subscription ledger events,
- * and Gift voucher purchases sorted newest-first for Finance dashboards and CSV exports.
+ * Loads, deduplicates, and audits all Course, Bundle, Subscription, and Gift orders
+ * sorted newest-first along with integrity check metrics.
  */
-export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
-  const [standardPurchases, bundlePurchases, telemetryOrders, settlementItems] = await Promise.all([
-    prisma.purchase.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: { user: true, course: true },
-    }),
-    prisma.bundlePurchase.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: { user: true, bundle: true },
-    }),
-    prisma.telemetryEvent.findMany({
-      where: { eventType: { in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'SUBSCRIPTION_CANCELLED', 'GIFT_PURCHASED'] } },
-      orderBy: { createdAt: 'desc' },
-    }),
-    prisma.gatewaySettlementItem
-      .findMany({
-        where: { platformOrderId: { not: null } },
-        select: { platformOrderId: true, gatewayFee: true, gstOnFee: true },
-      })
-      .catch(() => []),
-  ]);
+export async function getMasterSalesAuditReport(): Promise<{
+  orders: UnifiedOrderRow[];
+  duplicateOrderIdsRemoved: number;
+  duplicateGatewayPaymentIds: string[];
+  unbalancedOrderIds: string[];
+  allTaxEquationsBalanced: boolean;
+}> {
+  const [standardPurchases, bundlePurchases, telemetryOrders, settlementItems, creditNotes] =
+    await Promise.all([
+      prisma.purchase.findMany({
+        orderBy: { createdAt: 'desc' },
+        include: { user: true, course: true },
+      }),
+      prisma.bundlePurchase.findMany({
+        orderBy: { createdAt: 'desc' },
+        include: { user: true, bundle: true },
+      }),
+      prisma.telemetryEvent.findMany({
+        where: {
+          eventType: {
+            in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'SUBSCRIPTION_CANCELLED', 'GIFT_PURCHASED'],
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.gatewaySettlementItem
+        .findMany({
+          where: { platformOrderId: { not: null } },
+          select: { platformOrderId: true, gatewayFee: true, gstOnFee: true, method: true },
+        })
+        .catch(() => []),
+      prisma.creditNote
+        .findMany({
+          where: { status: { not: 'FAILED' } },
+          select: { originalOrderId: true, refundAmount: true },
+        })
+        .catch(() => []),
+    ]);
 
-  const settledFeeMap = new Map<string, { fee: number; tax: number }>();
+  const settledMap = new Map<string, { fee: number; tax: number; method: string | null }>();
   for (const si of settlementItems) {
     if (!si.platformOrderId) continue;
-    const prev = settledFeeMap.get(si.platformOrderId) || { fee: 0, tax: 0 };
-    settledFeeMap.set(si.platformOrderId, {
+    const prev = settledMap.get(si.platformOrderId) || { fee: 0, tax: 0, method: null };
+    settledMap.set(si.platformOrderId, {
       fee: roundInr2(prev.fee + si.gatewayFee),
       tax: roundInr2(prev.tax + si.gstOnFee),
+      method: prev.method || si.method || null,
     });
+  }
+
+  const refundedByOrder = new Map<string, number>();
+  for (const cn of creditNotes) {
+    refundedByOrder.set(
+      cn.originalOrderId,
+      roundInr2((refundedByOrder.get(cn.originalOrderId) || 0) + cn.refundAmount)
+    );
   }
 
   const userIds = [...new Set(telemetryOrders.map((e) => e.userId).filter(Boolean))] as string[];
@@ -234,15 +312,33 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
     : [];
   const userMap = new Map(telemetryUsers.map((u) => [u.id, u]));
 
+  const resolveStatus = (
+    orderId: string,
+    paidAmount: number,
+    explicitRevoked?: boolean,
+    explicitStatus?: string | null,
+    isCancelled?: boolean
+  ): OrderPaymentStatus => {
+    if (isCancelled) return 'CANCELLED';
+    const refundedAmt = refundedByOrder.get(orderId) || 0;
+    if (explicitRevoked || explicitStatus === 'REFUNDED' || (paidAmount > 0 && refundedAmt >= paidAmount - 0.01)) {
+      return 'REFUNDED';
+    }
+    if (refundedAmt > 0) return 'PARTIAL_REFUND';
+    if (explicitStatus === 'PENDING') return 'PENDING';
+    return 'PAID';
+  };
+
   const rawLedger: UnifiedOrderRow[] = [
     ...standardPurchases.map((p) => {
-      const settled = settledFeeMap.get(p.id);
+      const settled = settledMap.get(p.id);
+      const amt = Number(p.amount ?? p.course?.price ?? 0);
       return buildOrderRow({
         id: p.id,
         invoiceNumber: p.invoiceNumber,
         type: 'COURSE',
         productName: p.course?.title || 'Unknown Course',
-        amount: Number(p.amount ?? p.course?.price ?? 0),
+        amount: amt,
         basePriceGross: p.basePrice ?? p.course?.price ?? null,
         discountGross: p.discountAmount ?? 0,
         currency: p.currency,
@@ -252,6 +348,9 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
         country: p.user?.country,
         gatewayFee: p.gatewayFee ?? settled?.fee ?? 0,
         gatewayTax: p.gatewayTax ?? settled?.tax ?? 0,
+        paymentMethod: p.paymentMethod,
+        settledMethod: settled?.method,
+        paymentStatus: resolveStatus(p.id, amt, p.accessRevoked, p.paymentStatus),
         createdAt: p.createdAt,
         user: p.user,
         hsnCode: p.hsnCode,
@@ -264,13 +363,14 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
       });
     }),
     ...bundlePurchases.map((p) => {
-      const settled = settledFeeMap.get(p.id);
+      const settled = settledMap.get(p.id);
+      const amt = Number(p.amount ?? p.bundle?.price ?? 0);
       return buildOrderRow({
         id: p.id,
         invoiceNumber: p.invoiceNumber,
         type: 'BUNDLE',
         productName: p.bundle?.title || 'Unknown Bundle',
-        amount: Number(p.amount ?? p.bundle?.price ?? 0),
+        amount: amt,
         basePriceGross: p.basePrice ?? p.bundle?.price ?? null,
         discountGross: p.discountAmount ?? 0,
         currency: p.currency,
@@ -280,6 +380,9 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
         country: p.user?.country,
         gatewayFee: p.gatewayFee ?? settled?.fee ?? 0,
         gatewayTax: p.gatewayTax ?? settled?.tax ?? 0,
+        paymentMethod: p.paymentMethod,
+        settledMethod: settled?.method,
+        paymentStatus: resolveStatus(p.id, amt, p.accessRevoked, p.paymentStatus),
         createdAt: p.createdAt,
         user: p.user,
         hsnCode: p.hsnCode,
@@ -300,7 +403,7 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
       const isGift = e.eventType === 'GIFT_PURCHASED';
       const isCancelled = e.eventType === 'SUBSCRIPTION_CANCELLED';
       const orderId = isGift ? `gift-${e.id}` : `sub-${e.id}`;
-      const settled = settledFeeMap.get(orderId);
+      const settled = settledMap.get(orderId);
 
       const productName = isGift
         ? `Gift Membership: ${meta.planName || 'PLATINUM'} (${meta.months || 12}M × ${meta.quantity || 1})`
@@ -317,6 +420,7 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
             ? meta.interval === 'YEARLY' ? 490 : 49
             : 390;
 
+      const amt = isGift ? Number(meta.amount || 0) : Number(fallbackSubAmount);
       const country = meta.country || user?.country || 'IN';
       const isCountryIndia = String(country).trim().toUpperCase() === 'IN';
       const currency =
@@ -331,7 +435,7 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
         invoiceNumber: typeof meta.invoiceNumber === 'string' ? meta.invoiceNumber : null,
         type: isGift ? 'GIFT' : 'SUBSCRIPTION',
         productName,
-        amount: isGift ? Number(meta.amount || 0) : Number(fallbackSubAmount),
+        amount: amt,
         basePriceGross: typeof meta.basePriceGross === 'number' ? meta.basePriceGross : null,
         discountGross: typeof meta.discountGross === 'number' ? meta.discountGross : 0,
         currency,
@@ -342,8 +446,22 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
         country,
         gatewayFee: typeof meta.gatewayFee === 'number' ? meta.gatewayFee : settled?.fee ?? 0,
         gatewayTax: typeof meta.gatewayTax === 'number' ? meta.gatewayTax : settled?.tax ?? 0,
+        paymentMethod: typeof meta.paymentMethod === 'string' ? meta.paymentMethod : null,
+        settledMethod: settled?.method,
+        paymentStatus: resolveStatus(
+          orderId,
+          amt,
+          false,
+          typeof meta.paymentStatus === 'string' ? meta.paymentStatus : null,
+          isCancelled
+        ),
         createdAt: e.createdAt,
-        user: user || { name: meta.senderName || 'Subscriber', email: meta.email || 'N/A', country },
+        user: user || {
+          id: e.userId || null,
+          name: meta.senderName || 'Subscriber',
+          email: meta.email || 'N/A',
+          country,
+        },
         hsnCode: meta.sacCode || meta.hsnCode || '998439',
         placeOfSupply: meta.placeOfSupply,
         stateCode: meta.stateCode,
@@ -355,7 +473,19 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
     }),
   ];
 
-  return rawLedger.sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
+  rawLedger.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const audited = auditAndDedupeLedgerRows(rawLedger);
+
+  return {
+    orders: audited.rows,
+    duplicateOrderIdsRemoved: audited.duplicateOrderIdsRemoved,
+    duplicateGatewayPaymentIds: audited.duplicateGatewayPaymentIds,
+    unbalancedOrderIds: audited.unbalancedOrderIds,
+    allTaxEquationsBalanced: audited.allTaxEquationsBalanced,
+  };
+}
+
+export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
+  const { orders } = await getMasterSalesAuditReport();
+  return orders;
 }

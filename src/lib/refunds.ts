@@ -347,14 +347,14 @@ export async function processRefundAndIssueCreditNote(input: {
         await tx.purchase
           .update({
             where: { id: original.originalOrderId },
-            data: { accessRevoked: true, refundedAt: refundDate },
+            data: { accessRevoked: true, paymentStatus: 'REFUNDED', refundedAt: refundDate },
           })
           .catch(() => null);
       } else if (original.originalOrderType === 'BUNDLE') {
         await tx.bundlePurchase
           .update({
             where: { id: original.originalOrderId },
-            data: { accessRevoked: true, refundedAt: refundDate },
+            data: { accessRevoked: true, paymentStatus: 'REFUNDED', refundedAt: refundDate },
           })
           .catch(() => null);
       } else if (original.originalOrderType === 'SUBSCRIPTION' && original.userId) {

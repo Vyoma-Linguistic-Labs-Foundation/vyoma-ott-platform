@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  isTaxEquationBalanced,
+  auditAndDedupeLedgerRows,
+} from '../src/lib/ledger-audit.ts';
+import { computeGstBreakup } from '../src/lib/invoice.ts';
+
+test('isTaxEquationBalanced verifies Taxable + CGST + SGST + IGST === Total Collected', () => {
+  const intra = computeGstBreakup({ paidAmount: 490, isIntraState: true, isExport: false });
+  assert.equal(
+    isTaxEquationBalanced({
+      taxableAmount: intra.taxableAmount,
+      cgstAmount: intra.cgstAmount,
+      sgstAmount: intra.sgstAmount,
+      igstAmount: intra.igstAmount,
+      amount: intra.totalAmount,
+    }),
+    true
+  );
+
+  const inter = computeGstBreakup({ paidAmount: 399, isIntraState: false, isExport: false });
+  assert.equal(
+    isTaxEquationBalanced({
+      taxableAmount: inter.taxableAmount,
+      cgstAmount: inter.cgstAmount,
+      sgstAmount: inter.sgstAmount,
+      igstAmount: inter.igstAmount,
+      amount: inter.totalAmount,
+    }),
+    true
+  );
+
+  assert.equal(
+    isTaxEquationBalanced({
+      taxableAmount: 100,
+      cgstAmount: 9,
+      sgstAmount: 9,
+      igstAmount: 0,
+      amount: 120,
+    }),
+    false
+  );
+});
+
+test('auditAndDedupeLedgerRows enforces zero duplicates and validates all equations', () => {
+  const result = auditAndDedupeLedgerRows([
+    {
+      id: 'ord_1',
+      razorpayPaymentId: 'pay_ABC1',
+      taxableAmount: 1000,
+      cgstAmount: 90,
+      sgstAmount: 90,
+      igstAmount: 0,
+      amount: 1180,
+      basePrice: 1000,
+      discountAmount: 0,
+    },
+    {
+      id: 'ord_1', // Duplicate order ID
+      razorpayPaymentId: 'pay_ABC1',
+      taxableAmount: 1000,
+      cgstAmount: 90,
+      sgstAmount: 90,
+      igstAmount: 0,
+      amount: 1180,
+      basePrice: 1000,
+      discountAmount: 0,
+    },
+    {
+      id: 'ord_2',
+      razorpayPaymentId: 'pay_ABC1', // Colliding Razorpay payment ID
+      taxableAmount: 1000,
+      cgstAmount: 90,
+      sgstAmount: 90,
+      igstAmount: 0,
+      amount: 1180,
+      basePrice: 1000,
+      discountAmount: 0,
+    },
+  ]);
+
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.duplicateOrderIdsRemoved, 2);
+  assert.deepEqual(result.duplicateGatewayPaymentIds, ['pay_ABC1']);
+  assert.equal(result.allTaxEquationsBalanced, true);
+});

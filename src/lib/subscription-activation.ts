@@ -27,6 +27,7 @@ export async function applyVerifiedSubscription(input: {
   fxSource?: string;
   gatewayFee?: number;
   gatewayTax?: number;
+  paymentMethod?: string | null;
   notes: Record<string, string>;
 }): Promise<boolean> {
   const { userId, subscriptionId: razorpaySubscriptionId, notes } = input;
@@ -146,6 +147,8 @@ export async function applyVerifiedSubscription(input: {
           interval: interval,
           subscriptionId: razorpaySubscriptionId,
           paymentId: input.paymentId,
+          paymentMethod: input.paymentMethod || null,
+          paymentStatus: 'PAID',
           gatewayFee: input.gatewayFee ?? 0,
           gatewayTax: input.gatewayTax ?? 0,
           invoiceNumber,

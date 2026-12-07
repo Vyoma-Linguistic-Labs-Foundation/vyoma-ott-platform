@@ -145,6 +145,8 @@ export async function purchaseGiftVoucher(params: GiftParams) {
             billingAddress: billing.billingAddress,
             razorpayOrderId: paid.orderId,
             razorpayPaymentId: paid.paymentId,
+            paymentMethod: paid.paymentMethod,
+            paymentStatus: 'PAID',
             cardTheme: theme,
             timestamp: now.toISOString()
           })

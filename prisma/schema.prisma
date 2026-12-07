@@ -169,6 +169,8 @@ model Purchase {
   discountAmount   Float?   @default(0)
   razorpayOrderId  String?
   razorpayPaymentId String?
+  paymentMethod    String?  // UPI, CARD, NETBANKING, WALLET, etc.
+  paymentStatus    String   @default("PAID") // PAID, REFUNDED, FAILED, PENDING
   currency         String   @default("INR")
   exchangeRate     Float    @default(1)
   inrAmount        Float?
@@ -375,6 +377,8 @@ model BundlePurchase {
   discountAmount   Float?   @default(0)
   razorpayOrderId  String?
   razorpayPaymentId String?
+  paymentMethod    String?  // UPI, CARD, NETBANKING, WALLET, etc.
+  paymentStatus    String   @default("PAID") // PAID, REFUNDED, FAILED, PENDING
   currency         String   @default("INR")
   exchangeRate     Float    @default(1)
   inrAmount        Float?
