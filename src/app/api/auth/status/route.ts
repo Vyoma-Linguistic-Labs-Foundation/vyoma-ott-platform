@@ -42,7 +42,8 @@ export async function GET() {
         daysRemaining: daysRemaining,
         country: user.country || 'IN',
         coins: user.coins || 0,
-        forcePasswordChange: Boolean(user.forcePasswordChange)
+        forcePasswordChange: Boolean(user.forcePasswordChange),
+        pushOffers: user.pushOffers !== false
       }
     });
   } catch (e) {

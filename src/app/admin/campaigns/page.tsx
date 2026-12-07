@@ -3,6 +3,9 @@ import { revalidatePath } from 'next/cache';
 import { sendPromotionalCampaignEmail } from '@/lib/mail';
 import EmailCampaignForge from '../components/EmailCampaignForge';
 import { requireStaff } from '@/lib/auth';
+import { sendPushBlast } from '@/lib/push';
+import { invalidateSettingsCache } from '@/lib/settings';
+import { redirect } from 'next/navigation';
 
 async function getSetting(key: string) {
   try {
@@ -11,7 +14,8 @@ async function getSetting(key: string) {
   } catch (e) { return ""; }
 }
 
-export default async function CampaignsPage() {
+export default async function CampaignsPage({ searchParams }: { searchParams: Promise<{ push?: string }> }) {
+  const pushStatus = (await searchParams).push || '';
   const appId = await getSetting('ONESIGNAL_APP_ID');
   // The saved REST API key never goes to the browser; the form only shows whether one is set.
   const apiKeySet = Boolean(await getSetting('ONESIGNAL_API_KEY'));
@@ -65,44 +69,21 @@ export default async function CampaignsPage() {
       });
     }
     
+    invalidateSettingsCache();
     revalidatePath('/admin/campaigns');
   }
 
   async function dispatchBlast(fd: FormData) {
     "use server";
     await requireStaff('content');
-    const title = fd.get('title') as string;
-    const message = fd.get('message') as string;
-    const url = fd.get('url') as string;
+    const title = String(fd.get('title') || '').trim();
+    const message = String(fd.get('message') || '').trim();
+    const url = String(fd.get('url') || '').trim();
 
-    const aid = await getSetting('ONESIGNAL_APP_ID');
-    const akey = await getSetting('ONESIGNAL_API_KEY');
-
-    if (!aid || !akey) {
-      console.error("OneSignal creds missing.");
-      return;
-    }
-
-    try {
-      const res = await fetch('https://onesignal.com/api/v1/notifications', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Basic ${akey}`
-        },
-        body: JSON.stringify({
-          app_id: aid,
-          included_segments: ["All"],
-          headings: { "en": title },
-          contents: { "en": message },
-          url: url || undefined
-        })
-      });
-      const json = await res.json();
-      console.log("Blast payload:", json);
-    } catch (e) {
-      console.error(e);
-    }
+    // Goes to every subscribed browser with offers on (tag promotions = on)
+    const result = await sendPushBlast({ title, body: message, url: url || undefined });
+    const status = result.success ? `sent-${result.recipients ?? 0}` : 'failed';
+    redirect(`/admin/campaigns?push=${status}`);
   }
 
   return (
@@ -136,7 +117,17 @@ export default async function CampaignsPage() {
 
         {/* RIGHT: Creator */}
         <div style={{ background: 'var(--card-bg)', borderRadius: '12px', padding: '25px', border: '1px solid rgba(255,255,255,0.05)' }}>
-           <h3 style={{ marginBottom: '20px', fontSize: '1.2rem', fontWeight: 800 }}>🚀 Spawn Instant Campaign</h3>
+           <h3 style={{ marginBottom: '8px', fontSize: '1.2rem', fontWeight: 800 }}>🚀 Spawn Instant Campaign</h3>
+           <p style={{ fontSize: '0.75rem', color: '#777', marginBottom: '20px' }}>Browser push to everyone who allowed notifications and has offers on. Scheduled and segmented pushes can be sent from the OneSignal dashboard.</p>
+           {pushStatus && (
+             <div role="status" style={{ marginBottom: '20px', padding: '12px 16px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 700,
+               background: pushStatus.startsWith('sent') ? 'rgba(70,211,105,0.1)' : 'rgba(255,107,107,0.1)',
+               color: pushStatus.startsWith('sent') ? '#46d369' : '#ff6b6b' }}>
+               {pushStatus.startsWith('sent')
+                 ? `Push sent to ${pushStatus.slice(5)} subscribed browsers.`
+                 : 'Push failed. Check the OneSignal keys and the app log.'}
+             </div>
+           )}
            
            <form action={dispatchBlast} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div>

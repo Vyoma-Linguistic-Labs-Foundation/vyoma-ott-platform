@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { sendTemplatedEmail } from '@/lib/mail';
-import { sendWebPush } from '@/lib/push';
+import { sendPushToUser } from '@/lib/push';
 import { getCurrentUser } from '@/lib/auth';
 
 export async function GET(req: Request) {
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
       });
       for (const u of inactiveUsers) {
         await sendTemplatedEmail(u.email, 'WINBACK', { name: u.name || 'Seeker', platform_url: platformUrl }).catch(console.error);
-        await sendWebPush(u.id, 'We miss you!', 'Come back and continue your learning journey.').catch(console.error);
+        await sendPushToUser(u, { title: 'We miss you!', body: 'Come back and continue your learning journey.', url: '/' }, 'promo');
         winbackCount++;
       }
 
@@ -52,7 +52,7 @@ export async function GET(req: Request) {
       });
       for (const u of renewalTargets) {
         await sendTemplatedEmail(u.email, 'RENEWAL', { name: u.name || 'Seeker', platform_url: platformUrl }).catch(console.error);
-        await sendWebPush(u.id, 'Subscription Expiring', 'Your Vyoma OTT plan expires soon! Tap to renew now.').catch(console.error);
+        await sendPushToUser(u, { title: 'Subscription expiring', body: 'Your Vyoma OTT plan expires soon. Tap to renew.', url: '/subscribe' }, 'account', `renewal:${u.id}:${now.toISOString().slice(0, 10)}`);
         renewalCount++;
       }
 
@@ -75,7 +75,7 @@ export async function GET(req: Request) {
       });
       for (const u of inactiveUsers) {
         await sendTemplatedEmail(u.email, 'WINBACK', { name: u.name || 'Seeker', platform_url: platformUrl }).catch(console.error);
-        await sendWebPush(u.id, 'We miss you!', 'Come back and continue your learning journey.').catch(console.error);
+        await sendPushToUser(u, { title: 'We miss you!', body: 'Come back and continue your learning journey.', url: '/' }, 'promo');
         winbackCount++;
       }
 
@@ -94,7 +94,7 @@ export async function GET(req: Request) {
       });
       for (const u of renewalTargets) {
         await sendTemplatedEmail(u.email, 'RENEWAL', { name: u.name || 'Seeker', platform_url: platformUrl }).catch(console.error);
-        await sendWebPush(u.id, 'Subscription Expiring', 'Your Vyoma OTT plan expires soon! Tap to renew now.').catch(console.error);
+        await sendPushToUser(u, { title: 'Subscription expiring', body: 'Your Vyoma OTT plan expires soon. Tap to renew.', url: '/subscribe' }, 'account', `renewal:${u.id}:${now.toISOString().slice(0, 10)}`);
         renewalCount++;
       }
 

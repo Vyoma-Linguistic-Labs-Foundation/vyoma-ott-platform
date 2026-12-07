@@ -2,7 +2,8 @@ import prisma from '@/lib/prisma';
 import NavBar from '@/app/components/NavBar';
 import AvatarUploader from '@/app/components/AvatarUploader';
 import ReferralLinkBox from '@/app/components/ReferralLinkBox';
-import PushManager from '@/app/components/PushManager';
+import ProfileNotifications from './ProfileNotifications';
+import { getSystemSetting } from '@/lib/settings';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -25,6 +26,9 @@ export default async function ProfilePage() {
   if (!user) {
     redirect('/login');
   }
+
+  // Push notifications are available once OneSignal keys are saved (Admin → Campaigns)
+  const pushAvailable = Boolean(await getSystemSetting('ONESIGNAL_APP_ID')) && Boolean(await getSystemSetting('ONESIGNAL_API_KEY'));
 
   // Fetch gamification configurations for UI
   let uiCoinsNameReward = 1;
@@ -573,7 +577,7 @@ export default async function ProfilePage() {
              <ReferralLinkBox userId={user.id} />
              
              <div style={{ marginTop: '20px' }}>
-                <PushManager />
+                <ProfileNotifications available={pushAvailable} initialOffers={user.pushOffers !== false} />
              </div>
           </div>
 

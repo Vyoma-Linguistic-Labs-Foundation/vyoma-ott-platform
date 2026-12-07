@@ -289,7 +289,15 @@ export async function broadcastNewCourse(courseId: string) {
       });
     }
 
-    return { success: true, count: users.length };
+    // Browser push to everyone who has offers on (OneSignal; skipped until it is configured)
+    const { sendPushBlast } = await import('@/lib/push');
+    const push = await sendPushBlast({
+      title: 'New course launched 🎉',
+      body: `"${course.title}" is now live. Tap to start watching.`,
+      url: `/watch/${course.id}`,
+    });
+
+    return { success: true, count: users.length, pushRecipients: push.recipients ?? 0 };
   } catch (err: any) {
     console.error("Broadcast failed:", err);
     return { error: "Failed to broadcast notification." };
