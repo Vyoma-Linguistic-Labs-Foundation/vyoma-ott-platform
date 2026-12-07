@@ -37,6 +37,8 @@ model User {
   address                 String?
   city                    String?
   state                   String?  // Used as "Place of Supply"
+  stateCode               String?  // 2-digit Indian GST State Code (e.g. "29")
+  gstin                   String?  // Optional 15-char B2B Customer GSTIN
   zipCode                 String?
   country                 String   @default("IN")
   
@@ -161,12 +163,17 @@ model Purchase {
   userId    String
   courseId  String
   amount           Float?
+  basePrice        Float?
+  discountAmount   Float?   @default(0)
   razorpayOrderId  String?
   razorpayPaymentId String?
   
   // Captured fields at moment of purchase for static Invoice integrity
+  invoiceNumber    String?  @unique
   hsnCode          String   @default("998439")
   placeOfSupply    String?  // Captured snapshot from User State
+  stateCode        String?  // 2-digit Indian GST State Code
+  customerGstin    String?  // B2B Customer GSTIN snapshot
   billingAddress   String?
   
   createdAt        DateTime @default(now())
@@ -353,8 +360,16 @@ model BundlePurchase {
   userId    String
   bundleId  String
   amount           Float?
+  basePrice        Float?
+  discountAmount   Float?   @default(0)
   razorpayOrderId  String?
   razorpayPaymentId String?
+  invoiceNumber    String?  @unique
+  hsnCode          String   @default("998439")
+  placeOfSupply    String?
+  stateCode        String?
+  customerGstin    String?
+  billingAddress   String?
   
   // Validation tracking
   expiresAt        DateTime? 
@@ -365,6 +380,12 @@ model BundlePurchase {
   bundle    Bundle   @relation(fields: [bundleId], references: [id], onDelete: Cascade)
 
   @@unique([userId, bundleId])
+}
+
+model InvoiceSequence {
+  financialYear String   @id // e.g. "26-27"
+  lastNumber    Int      @default(0)
+  updatedAt     DateTime @updatedAt
 }
 
 model Sponsor {

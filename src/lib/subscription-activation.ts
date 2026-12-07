@@ -102,6 +102,17 @@ export async function applyVerifiedSubscription(input: {
     // Telemetry for the orders/analytics screens, with the amount actually paid.
     // The webhook's "initial cycle already activated" guard looks for this event by subscription id.
     // Its id is also the invoice id: /invoices/sub-<id>
+    const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
+    const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
+    const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
+    const billing = buildInvoiceBillingSnapshot(user);
+    const catalogPrice =
+      input.currency === 'INR'
+        ? (planRecord?.priceINR ?? input.amount)
+        : (planRecord?.priceUSD ?? input.amount);
+    const basePriceGross = Math.max(catalogPrice, input.amount);
+    const discountGross = Math.max(0, Number((basePriceGross - input.amount).toFixed(2)));
+
     const upgradeEvent = await tx.telemetryEvent.create({
       data: {
         eventType: 'PLAN_UPGRADE',
@@ -113,13 +124,21 @@ export async function applyVerifiedSubscription(input: {
           interval: interval,
           subscriptionId: razorpaySubscriptionId,
           paymentId: input.paymentId,
+          invoiceNumber,
+          sacCode: '998439',
           amount: input.amount,
+          basePriceGross,
+          discountGross,
           currency: input.currency,
           prorated: isUpgradeTransition,
           pricingMode: isUpgradeTransition ? pricingMode : 'FULL',
           country: user.country || 'IN',
+          placeOfSupply: billing.placeOfSupply,
+          stateCode: billing.stateCode,
+          customerGstin: billing.customerGstin,
+          billingAddress: billing.billingAddress,
           email: user.email,
-          timestamp: new Date().toISOString()
+          timestamp: now.toISOString()
         })
       }
     });

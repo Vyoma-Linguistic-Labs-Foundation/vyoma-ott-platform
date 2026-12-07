@@ -146,40 +146,60 @@ export async function POST(req: Request) {
       }
       const newExpiry = new Date(baseTime + daysToAdd * 24 * 60 * 60 * 1000);
 
-      await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          ...(renewedPlan ? { plan: renewedPlan } : {}),
-          planInterval: interval,
-          planStartedAt: now,
-          planExpiresAt: newExpiry,
-          coins: { increment: 200 }
-        }
-      });
-
-      // Dispatch auto-renewal confirmation email to user & admin
+      // Dispatch auto-renewal confirmation values & persist renewal + monotonic invoice atomically
       const rawSubunits = typeof paymentEntity?.amount === 'number' ? paymentEntity.amount : 0;
       const chargeAmount = rawSubunits > 0 ? rawSubunits / 100 : (user.plan === 'PLATINUM' ? 490 : 390);
-      sendPurchaseSuccess(user.email, `${renewedPlan || user.plan || 'PREMIUM'} (Auto-Renewed)`, chargeAmount).catch(e => {});
+      const chargeCurrency = paymentEntity?.currency === 'USD' ? 'USD' : 'INR';
+      const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
+      const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
+      const billing = buildInvoiceBillingSnapshot(user);
 
-      // Log AUTO_RENEWAL telemetry event (its id is also the invoice id: /invoices/sub-<id>)
-      const renewalEvent = await prisma.telemetryEvent.create({
-        data: {
-          eventType: 'AUTO_RENEWAL',
-          sourceId: renewedPlan || user.plan || 'MEMBER',
-          userId: user.id,
-          metadata: JSON.stringify({
-            subscriptionId: razorpaySubscriptionId,
-            email: user.email,
-            plan: renewedPlan || user.plan,
-            interval,
-            paymentId: paymentEntity?.id,
-            country: user.country || 'IN',
-            chargeDate: new Date().toISOString(),
-            amount: chargeAmount
-          })
-        }
-      }).catch(e => console.error("Telemetry error:", e));
+      const renewalEvent = await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            ...(renewedPlan ? { plan: renewedPlan } : {}),
+            planInterval: interval,
+            planStartedAt: now,
+            planExpiresAt: newExpiry,
+            coins: { increment: 200 }
+          }
+        });
+
+        const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
+
+        return tx.telemetryEvent.create({
+          data: {
+            eventType: 'AUTO_RENEWAL',
+            sourceId: renewedPlan || user.plan || 'MEMBER',
+            userId: user.id,
+            metadata: JSON.stringify({
+              subscriptionId: razorpaySubscriptionId,
+              email: user.email,
+              plan: renewedPlan || user.plan,
+              interval,
+              paymentId: paymentEntity?.id,
+              invoiceNumber,
+              sacCode: '998439',
+              country: user.country || 'IN',
+              currency: chargeCurrency,
+              placeOfSupply: billing.placeOfSupply,
+              stateCode: billing.stateCode,
+              customerGstin: billing.customerGstin,
+              billingAddress: billing.billingAddress,
+              chargeDate: now.toISOString(),
+              amount: chargeAmount,
+              basePriceGross: chargeAmount,
+              discountGross: 0,
+            })
+          }
+        });
+      }).catch(e => {
+        console.error("Renewal transaction error:", e);
+        return null;
+      });
+
+      sendPurchaseSuccess(user.email, `${renewedPlan || user.plan || 'PREMIUM'} (Auto-Renewed)`, chargeAmount).catch(e => {});
 
       // 💬 WhatsApp order confirmation for the charge. Not awaited: the webhook must finish (and write
       // its idempotency record) without waiting on WhatsApp, so Razorpay never retries because of it.

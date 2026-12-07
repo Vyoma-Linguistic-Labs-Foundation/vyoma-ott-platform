@@ -174,6 +174,10 @@ export default async function ProfilePage() {
     const name = fd.get('name') as string;
     const phone = fd.get('phone') as string;
     const address = fd.get('address') as string;
+    const city = ((fd.get('city') as string) || '').trim() || null;
+    const rawStateCode = ((fd.get('stateCode') as string) || '').trim();
+    const zipCode = ((fd.get('zipCode') as string) || '').trim() || null;
+    const rawGstin = ((fd.get('gstin') as string) || '').trim();
     const gender = fd.get('gender') as string;
     const age = parseInt(fd.get('age') as string) || null;
     const interests = fd.get('interests') as string;
@@ -186,6 +190,18 @@ export default async function ProfilePage() {
     }
     const validatedPhone = phoneCheck.normalized;
     const isPhoneValid = validatedPhone !== null;
+
+    const { isValidIndianGstin, normalizeGstin, extractStateFromGstin, findGstState } = await import('@/lib/invoice');
+    const cleanGstin = normalizeGstin(rawGstin);
+    if (cleanGstin && !isValidIndianGstin(cleanGstin)) {
+      return {
+        success: false,
+        error: 'Invalid GSTIN format. Must be 15 characters (e.g. 29AAECV2657F1Z4).',
+      };
+    }
+    const matchedState =
+      extractStateFromGstin(cleanGstin) ||
+      findGstState(rawStateCode);
 
     const freshUser = await prisma.user.findUnique({ where: { id: user!.id } });
     if (!freshUser) return { success: false, error: 'User account not found. Please log in again.' };
@@ -231,7 +247,12 @@ export default async function ProfilePage() {
       data: { 
         name, 
         phone: validatedPhone || (freshUser.phone ?? null),
-        address, 
+        address,
+        city,
+        zipCode,
+        state: matchedState ? matchedState.name : null,
+        stateCode: matchedState ? matchedState.code : null,
+        gstin: cleanGstin || null,
         gender, 
         age, 
         interests, 

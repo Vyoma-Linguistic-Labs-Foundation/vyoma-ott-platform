@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
 import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
+import { findGstState } from '@/lib/invoice';
 
 export default async function OrdersAdminPage() {
   const orders = await getUnifiedFinancialOrders();
@@ -13,27 +14,44 @@ export default async function OrdersAdminPage() {
     await requireStaff('billing');
     const orderId = formData.get('orderId') as string;
     const type = formData.get('type') as string;
-    const hsnCode = formData.get('hsnCode') as string;
-    const placeOfSupply = formData.get('placeOfSupply') as string;
+    const hsnCode = ((formData.get('hsnCode') as string) || '998439').trim();
+    const placeOfSupply = ((formData.get('placeOfSupply') as string) || '').trim();
+    const derivedStateCode = findGstState(placeOfSupply)?.code;
 
     if (type === 'COURSE') {
       await prisma.purchase.update({
         where: { id: orderId },
-        data: { hsnCode, placeOfSupply } as any,
+        data: {
+          hsnCode,
+          placeOfSupply: placeOfSupply || undefined,
+          ...(derivedStateCode ? { stateCode: derivedStateCode } : {}),
+        },
       });
-    } else if (type === 'SUBSCRIPTION') {
-      const cleanId = orderId.replace('sub-', '');
+    } else if (type === 'BUNDLE') {
+      await prisma.bundlePurchase.update({
+        where: { id: orderId },
+        data: {
+          hsnCode,
+          placeOfSupply: placeOfSupply || undefined,
+          ...(derivedStateCode ? { stateCode: derivedStateCode } : {}),
+        },
+      });
+    } else if (type === 'SUBSCRIPTION' || type === 'GIFT') {
+      const cleanId = orderId.replace(/^(sub-|gift-)/, '');
       const event = await prisma.telemetryEvent.findUnique({ where: { id: cleanId } });
-      if (event && event.metadata) {
+      if (event) {
+        let meta: Record<string, unknown> = {};
         try {
-          const meta = JSON.parse(event.metadata);
-          meta.hsnCode = hsnCode;
-          meta.placeOfSupply = placeOfSupply;
-          await prisma.telemetryEvent.update({
-            where: { id: cleanId },
-            data: { metadata: JSON.stringify(meta) },
-          });
+          meta = event.metadata ? JSON.parse(event.metadata) : {};
         } catch {}
+        meta.sacCode = hsnCode;
+        meta.hsnCode = hsnCode;
+        if (placeOfSupply) meta.placeOfSupply = placeOfSupply;
+        if (derivedStateCode) meta.stateCode = derivedStateCode;
+        await prisma.telemetryEvent.update({
+          where: { id: cleanId },
+          data: { metadata: JSON.stringify(meta) },
+        });
       }
     }
     revalidatePath('/admin/orders');
@@ -50,8 +68,8 @@ export default async function OrdersAdminPage() {
       await prisma.purchase.delete({ where: { id: orderId } });
     } else if (type === 'BUNDLE') {
       await prisma.bundlePurchase.delete({ where: { id: orderId } });
-    } else if (type === 'SUBSCRIPTION') {
-      const cleanId = orderId.replace('sub-', '');
+    } else if (type === 'SUBSCRIPTION' || type === 'GIFT') {
+      const cleanId = orderId.replace(/^(sub-|gift-)/, '');
       await prisma.telemetryEvent.delete({ where: { id: cleanId } }).catch(() => null);
     }
 
@@ -123,12 +141,12 @@ export default async function OrdersAdminPage() {
         <table style={{ width: '100%', minWidth: '1020px', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead style={{ position: 'sticky', top: 0, zIndex: 5, background: '#1a1a1a' }}>
             <tr style={{ background: '#1a1a1a', color: '#888', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-              <th style={{ padding: '15px' }}>Order Ref / Date</th>
-              <th style={{ padding: '15px' }}>Customer Entity</th>
+              <th style={{ padding: '15px' }}>Invoice / Date</th>
+              <th style={{ padding: '15px' }}>Customer Entity (B2B/B2C)</th>
               <th style={{ padding: '15px' }}>Line Item (Product)</th>
-              <th style={{ padding: '15px' }}>Gross Amount</th>
+              <th style={{ padding: '15px' }}>Tax & Total Value</th>
               <th style={{ padding: '15px' }}>Razorpay Payment ID</th>
-              <th style={{ padding: '15px' }}>Finance Tax Meta (HSN/PoS)</th>
+              <th style={{ padding: '15px' }}>Finance Tax Meta (SAC/PoS)</th>
               <th style={{ padding: '15px' }}>Audit Actions</th>
             </tr>
           </thead>
@@ -143,12 +161,19 @@ export default async function OrdersAdminPage() {
             {orders.map((order) => (
               <tr key={`${order.type}-${order.id}`} style={{ borderBottom: '1px solid #1a1a1a' }}>
                 <td style={{ padding: '15px', whiteSpace: 'nowrap' }}>
-                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>#{order.id.slice(0, 8).toUpperCase()}</div>
-                  <div style={{ color: '#666', fontSize: '0.75rem' }}>{new Date(order.createdAt).toLocaleDateString()}</div>
+                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', fontFamily: 'monospace', color: order.invoiceNumber ? '#fff' : '#888' }}>
+                    {order.invoiceNumber || `#${order.id.slice(0, 8).toUpperCase()}`}
+                  </div>
+                  <div style={{ color: '#666', fontSize: '0.72rem', marginTop: '2px' }}>
+                    {new Date(order.createdAt).toLocaleDateString('en-IN')} • {order.invoiceType}
+                  </div>
                 </td>
                 <td style={{ padding: '15px' }}>
                   <div style={{ fontWeight: 'bold', color: '#fff', fontSize: '0.9rem' }}>{order.user?.name || 'Guest User'}</div>
                   <div style={{ color: '#888', fontSize: '0.8rem' }}>{order.user?.email}</div>
+                  <div style={{ color: '#6b7280', fontSize: '0.7rem', marginTop: '2px', fontFamily: 'monospace' }}>
+                    State: {order.stateCode} {order.customerGstin ? `• GSTIN: ${order.customerGstin}` : '• B2C'}
+                  </div>
                 </td>
                 <td style={{ padding: '15px' }}>
                   <div style={{ fontWeight: 'bold', color: 'var(--primary, #f26422)', fontSize: '0.85rem' }}>{order.productName}</div>
@@ -166,8 +191,13 @@ export default async function OrdersAdminPage() {
                     {order.type}
                   </div>
                 </td>
-                <td style={{ padding: '15px', fontWeight: 'bold', color: '#46d369', whiteSpace: 'nowrap' }}>
-                  ₹{order.amount || '0'}
+                <td style={{ padding: '15px', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontWeight: 'bold', color: '#46d369' }}>
+                    {order.currency === 'USD' ? '$' : '₹'}{order.amount.toFixed(2)}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: '#888', marginTop: '2px' }}>
+                    Taxable: {order.taxableAmount.toFixed(2)} • {order.igstAmount > 0 ? `IGST ${order.igstAmount.toFixed(2)}` : order.cgstAmount > 0 ? `C/S ${(order.cgstAmount + order.sgstAmount).toFixed(2)}` : '0 Tax'}
+                  </div>
                 </td>
                 <td style={{ padding: '15px' }}>
                   <div style={{ fontSize: '0.8rem', fontFamily: 'monospace', color: order.razorpayPaymentId ? '#ccc' : '#f00' }}>
@@ -182,7 +212,7 @@ export default async function OrdersAdminPage() {
                     <input type="hidden" name="orderId" value={order.id} />
                     <input type="hidden" name="type" value={order.type} />
                     <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.7rem', color: '#888', width: '35px' }}>HSN:</span>
+                      <span style={{ fontSize: '0.7rem', color: '#888', width: '35px' }}>SAC:</span>
                       <input
                         type="text"
                         name="hsnCode"
@@ -215,23 +245,21 @@ export default async function OrdersAdminPage() {
                         }}
                       />
                     </div>
-                    {(order.type === 'COURSE' || order.type === 'SUBSCRIPTION') && (
-                      <button
-                        type="submit"
-                        style={{
-                          background: 'rgba(255,255,255,0.05)',
-                          border: 'none',
-                          color: '#fff',
-                          fontSize: '0.7rem',
-                          padding: '4px',
-                          cursor: 'pointer',
-                          borderRadius: '4px',
-                          marginTop: '2px',
-                        }}
-                      >
-                        Update Meta
-                      </button>
-                    )}
+                    <button
+                      type="submit"
+                      style={{
+                        background: 'rgba(255,255,255,0.05)',
+                        border: 'none',
+                        color: '#fff',
+                        fontSize: '0.7rem',
+                        padding: '4px',
+                        cursor: 'pointer',
+                        borderRadius: '4px',
+                        marginTop: '2px',
+                      }}
+                    >
+                      Update Meta
+                    </button>
                   </form>
                 </td>
                 <td style={{ padding: '15px', whiteSpace: 'nowrap' }}>
