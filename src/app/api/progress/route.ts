@@ -118,6 +118,14 @@ export async function POST(request: Request) {
                 linkUrl: validLink
               }
             });
+            if (!existingCert) {
+              const { sendPushToUser } = await import('@/lib/push');
+              sendPushToUser(user, {
+                title: '🎓 Certificate earned!',
+                body: `You completed "${course?.title || 'a course'}". Your certificate is ready.`,
+                url: validLink,
+              }, 'account', `certificate:${certCode}`).catch(() => {});
+            }
           } catch (certErr) {
             console.error("Auto-cert generation failed:", certErr);
           }

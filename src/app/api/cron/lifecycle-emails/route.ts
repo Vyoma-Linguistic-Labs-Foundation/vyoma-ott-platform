@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { sendTemplatedEmail } from '@/lib/mail';
 import { sendPromotionalNudge } from '@/lib/promotions';
-import { sendWebPush } from '@/lib/push';
+import { sendPushToUser } from '@/lib/push';
 import { getCurrentUser } from '@/lib/auth';
 
 export async function GET(req: Request) {
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
       });
       for (const u of inactiveUsers) {
         if (await sendPromotionalNudge(u, 'WINBACK') !== 'skipped') winbackCount++;
-        await sendWebPush(u.id, 'We miss you!', 'Come back and continue your learning journey.').catch(console.error);
+        await sendPushToUser(u, { title: 'We miss you!', body: 'Come back and continue your learning journey.', url: '/' }, 'promo');
       }
 
       // 2. Renewal targets: Premium users whose plans expire in the next 3 days OR are already expired
@@ -52,7 +52,7 @@ export async function GET(req: Request) {
       });
       for (const u of renewalTargets) {
         await sendTemplatedEmail(u.email, 'RENEWAL', { name: u.name || 'Seeker', platform_url: platformUrl }).catch(console.error);
-        await sendWebPush(u.id, 'Subscription Expiring', 'Your Vyoma OTT plan expires soon! Tap to renew now.').catch(console.error);
+        await sendPushToUser(u, { title: 'Subscription expiring', body: 'Your Vyoma OTT plan expires soon. Tap to renew.', url: '/subscribe' }, 'account', `renewal:${u.id}:${now.toISOString().slice(0, 10)}`);
         renewalCount++;
       }
 
@@ -74,7 +74,7 @@ export async function GET(req: Request) {
       });
       for (const u of inactiveUsers) {
         if (await sendPromotionalNudge(u, 'WINBACK') !== 'skipped') winbackCount++;
-        await sendWebPush(u.id, 'We miss you!', 'Come back and continue your learning journey.').catch(console.error);
+        await sendPushToUser(u, { title: 'We miss you!', body: 'Come back and continue your learning journey.', url: '/' }, 'promo');
       }
 
       // 2. Renewal: Expires in exactly 2 to 3 days OR expired in the last 24 hours
@@ -92,7 +92,7 @@ export async function GET(req: Request) {
       });
       for (const u of renewalTargets) {
         await sendTemplatedEmail(u.email, 'RENEWAL', { name: u.name || 'Seeker', platform_url: platformUrl }).catch(console.error);
-        await sendWebPush(u.id, 'Subscription Expiring', 'Your Vyoma OTT plan expires soon! Tap to renew now.').catch(console.error);
+        await sendPushToUser(u, { title: 'Subscription expiring', body: 'Your Vyoma OTT plan expires soon. Tap to renew.', url: '/subscribe' }, 'account', `renewal:${u.id}:${now.toISOString().slice(0, 10)}`);
         renewalCount++;
       }
 

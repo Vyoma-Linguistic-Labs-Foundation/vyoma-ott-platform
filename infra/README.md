@@ -49,7 +49,8 @@ ECR if you no longer need it; nothing else blocks a retry.
 ## 2. Third-party keys
 
 The stack creates a secret (output `AppConfigSecretArn`) with empty values for `RAZORPAY_*`,
-`GEMINI_API_KEY`, `SMTP_*`, `GMAIL_*` and `VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`. The app uses them when
+`GEMINI_API_KEY`, `SMTP_*`, `GMAIL_*` and `VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (VAPID is no longer used:
+push goes through OneSignal, keys in the admin settings; see `docs/PUSH_NOTIFICATIONS.md`). The app uses them when
 the same setting is not stored in the admin settings (database). Fill in the ones you need:
 Secrets Manager → the secret → Retrieve secret value → Edit. Running tasks read secrets at start,
 so redeploy (or force a new deployment of the ECS service) after editing.
@@ -74,7 +75,6 @@ TAG=$(git rev-parse --short HEAD)-$(date +%Y%m%d%H%M)
 aws ecr get-login-password | docker login --username AWS --password-stdin ${REPO%%/*}
 docker build --platform linux/amd64 \
   --build-arg NEXT_PUBLIC_BASE_URL=$BASE_URL \
-  --build-arg NEXT_PUBLIC_VAPID_PUBLIC_KEY=<web push public key, optional> \
   -t $REPO:$TAG .
 docker push $REPO:$TAG
 echo $TAG

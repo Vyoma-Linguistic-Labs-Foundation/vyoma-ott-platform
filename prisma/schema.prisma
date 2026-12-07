@@ -48,6 +48,7 @@ model User {
   
   coins               Int      @default(0) // Gamification wallet
   totalWatchSeconds   Int      @default(0) // Total curriculum interaction telemetry
+  pushOffers          Boolean  @default(true) // Promotional push (OneSignal tag promotions); account notices ignore it
   nameRewardGiven     Boolean  @default(false)
   profileRewardGiven  Boolean  @default(false)
   streakDays          Int      @default(1)
@@ -563,6 +564,7 @@ model BlogPost {
 }
 
 
+// Legacy self-hosted web push (VAPID). No longer written or read: push goes through OneSignal.
 model PushSubscription {
   id        String   @id @default(cuid())
   userId    String
