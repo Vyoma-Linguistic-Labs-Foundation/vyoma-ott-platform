@@ -244,6 +244,15 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
               International &amp; Forex
             </Link>
 
+            <Link href="/admin/gst-report" className={pathname.includes('/gst-report') ? 'active' : ''}>
+              <RealisticBadge 
+                icon={FileText} 
+                gradient="linear-gradient(135deg, #f59e0b 0%, #b45309 100%)" 
+                glow="rgba(245, 158, 11, 0.4)" 
+              />
+              GST &amp; Tax Summary
+            </Link>
+
             <Link href="/admin/reports" className={pathname.includes('/reports') ? 'active' : ''}>
               <RealisticBadge 
                 icon={BarChart2} 

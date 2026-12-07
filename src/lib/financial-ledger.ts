@@ -1,6 +1,8 @@
 import prisma from '@/lib/prisma';
 import {
   computeGstBreakup,
+  findGstState,
+  getIndianFinancialYear,
   normalizeGstin,
   isValidIndianGstin,
   resolvePlaceOfSupply,
@@ -12,6 +14,7 @@ export interface UnifiedOrderRow {
   invoiceNumber: string | null;
   invoiceType: 'B2B' | 'B2C' | 'EXPORT';
   type: 'COURSE' | 'BUNDLE' | 'SUBSCRIPTION' | 'GIFT';
+  financialYear: string;
   productName: string;
   customerCountry: string;
   currency: string;
@@ -21,10 +24,12 @@ export interface UnifiedOrderRow {
   fxSource: string;
   taxCountryApplied: string;
   isOverseas: boolean;
+  isIntraState: boolean;
   zeroRatedGstVerified: boolean;
   basePrice: number;
   discountAmount: number;
   taxableAmount: number;
+  taxableValueInr: number;
   cgstRate: number;
   cgstAmount: number;
   sgstRate: number;
@@ -47,7 +52,9 @@ export interface UnifiedOrderRow {
     country?: string | null;
   };
   hsnCode: string;
+  billingState: string;
   placeOfSupply: string;
+  placeOfSupplyState: string;
   stateCode: string;
   customerGstin: string | null;
   billingAddress: string;
@@ -126,12 +133,25 @@ function buildOrderRow(params: {
 
   const gatewayFee = roundInr2(Number(params.gatewayFee) || 0);
   const gatewayTax = roundInr2(Number(params.gatewayTax) || 0);
+  const billingMatched = findGstState(user.state) || findGstState(user.stateCode);
+  const billingState = pos.isExport
+    ? `Foreign (${fx.customerCountry})`
+    : billingMatched
+      ? `${billingMatched.name} (${billingMatched.code})`
+      : (user.state || '').trim() || pos.placeOfSupplyLabel;
+  const placeOfSupplyState = pos.placeOfSupplyLabel;
+  const taxableValueInr = pos.isExport
+    ? fx.inrAmount
+    : billedCurrency === 'INR'
+      ? gst.taxableAmount
+      : roundInr2(gst.taxableAmount * fx.exchangeRate);
 
   return {
     id: params.id,
     invoiceNumber: params.invoiceNumber || null,
     invoiceType,
     type: params.type,
+    financialYear: getIndianFinancialYear(params.createdAt),
     productName: params.productName,
     customerCountry: fx.customerCountry,
     currency: fx.currency,
@@ -141,10 +161,12 @@ function buildOrderRow(params: {
     fxSource: fx.fxSource,
     taxCountryApplied: params.taxCountry || fx.taxCountry,
     isOverseas: fx.isOverseasZeroRated,
+    isIntraState: pos.isIntraState,
     zeroRatedGstVerified: fx.isOverseasZeroRated ? gst.totalTax === 0 : true,
     basePrice: gst.basePrice,
     discountAmount: gst.discount,
     taxableAmount: gst.taxableAmount,
+    taxableValueInr,
     cgstRate: gst.cgstRate,
     cgstAmount: gst.cgstAmount,
     sgstRate: gst.sgstRate,
@@ -159,7 +181,9 @@ function buildOrderRow(params: {
     createdAt: params.createdAt,
     user,
     hsnCode: (params.hsnCode || '998439').trim(),
+    billingState,
     placeOfSupply: params.placeOfSupply || pos.placeOfSupplyLabel,
+    placeOfSupplyState,
     stateCode: params.stateCode || pos.stateCode,
     customerGstin: validGstin,
     billingAddress: params.billingAddress || user.address || 'Registered Account Address',
