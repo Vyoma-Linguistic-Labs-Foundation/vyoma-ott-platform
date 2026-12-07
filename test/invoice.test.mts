@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  amountToWords,
+  computeGstBreakup,
+  extractStateFromGstin,
+  formatInvoiceNumber,
+  getIndianFinancialYear,
+  isValidIndianGstin,
+  resolvePlaceOfSupply,
+} from '../src/lib/invoice.ts';
+
+test('financial year and sequential invoice formatting', () => {
+  assert.equal(getIndianFinancialYear(new Date('2026-04-01T10:00:00Z')), '26-27');
+  assert.equal(getIndianFinancialYear(new Date('2027-03-31T10:00:00Z')), '26-27');
+  assert.equal(getIndianFinancialYear(new Date('2026-01-29T06:29:35Z')), '25-26');
+  assert.equal(formatInvoiceNumber('26-27', 1), 'OTT/26-27/00001');
+  assert.equal(formatInvoiceNumber('26-27', 42), 'OTT/26-27/00042');
+  assert.equal(formatInvoiceNumber('26-27', 123456), 'OTT/26-27/123456');
+});
+
+test('GSTIN validation and state extraction', () => {
+  assert.equal(isValidIndianGstin('29AAECV2657F1Z4'), true);
+  assert.equal(isValidIndianGstin('27AAPFU0939F1ZV'), true);
+  assert.equal(isValidIndianGstin('INVALIDGSTIN'), false);
+  const st = extractStateFromGstin('27AAPFU0939F1ZV');
+  assert.equal(st?.code, '27');
+  assert.equal(st?.name, 'Maharashtra');
+});
+
+test('place of supply resolves B2B GSTIN state, intra-state Karnataka, and exports', () => {
+  const b2bInter = resolvePlaceOfSupply({
+    userState: 'Karnataka',
+    customerGstin: '27AAPFU0939F1ZV',
+    country: 'IN',
+  });
+  assert.equal(b2bInter.stateCode, '27');
+  assert.equal(b2bInter.isIntraState, false);
+  assert.equal(b2bInter.isExport, false);
+
+  const intra = resolvePlaceOfSupply({
+    placeOfSupply: 'Karnataka',
+    country: 'IN',
+  });
+  assert.equal(intra.stateCode, '29');
+  assert.equal(intra.isIntraState, true);
+
+  const exp = resolvePlaceOfSupply({ country: 'US' });
+  assert.equal(exp.stateCode, '96');
+  assert.equal(exp.isExport, true);
+  assert.equal(exp.isIntraState, false);
+});
+
+test('GST breakup balances exactly for intra-state, inter-state, discount, and export', () => {
+  const intra = computeGstBreakup({ paidAmount: 490, isIntraState: true, isExport: false });
+  assert.equal(intra.cgstRate, 9);
+  assert.equal(intra.sgstRate, 9);
+  assert.equal(intra.igstRate, 0);
+  assert.equal(
+    Number((intra.taxableAmount + intra.cgstAmount + intra.sgstAmount + intra.igstAmount).toFixed(2)),
+    490
+  );
+
+  const inter = computeGstBreakup({
+    paidAmount: 390,
+    basePriceGross: 490,
+    isIntraState: false,
+    isExport: false,
+  });
+  assert.equal(inter.cgstAmount, 0);
+  assert.equal(inter.sgstAmount, 0);
+  assert.equal(inter.igstRate, 18);
+  assert.ok(inter.discount > 0);
+  assert.equal(Number((inter.basePrice - inter.discount).toFixed(2)), inter.taxableAmount);
+  assert.equal(Number((inter.taxableAmount + inter.igstAmount).toFixed(2)), 390);
+
+  const exp = computeGstBreakup({ paidAmount: 50, isIntraState: false, isExport: true });
+  assert.equal(exp.totalTax, 0);
+  assert.equal(exp.taxableAmount, 50);
+});
+
+test('amountToWords formats Indian Rupees and Paise cleanly', () => {
+  assert.equal(amountToWords(490, 'INR'), 'Indian Rupees Four Hundred Ninety Only');
+  assert.equal(amountToWords(125490.5, 'INR'), 'Indian Rupees One Lakh Twenty Five Thousand Four Hundred Ninety and Fifty Paise Only');
+  assert.equal(amountToWords(50, 'USD'), 'US Dollars Fifty Only');
+});

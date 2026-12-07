@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import AvatarUploader from '@/app/components/AvatarUploader';
 import { validatePhone } from '@/lib/phoneValidation';
+import { INDIAN_GST_STATES, findGstState, isValidIndianGstin, normalizeGstin } from '@/lib/invoice';
 
 interface ProfileDossierFormProps {
   user: {
@@ -12,6 +13,12 @@ interface ProfileDossierFormProps {
     email: string;
     phone: string | null;
     address: string | null;
+    city?: string | null;
+    state?: string | null;
+    stateCode?: string | null;
+    gstin?: string | null;
+    zipCode?: string | null;
+    country?: string | null;
     gender: string | null;
     age: number | null;
     interests: string | null;
@@ -35,6 +42,9 @@ export default function ProfileDossierForm({
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [gstinError, setGstinError] = useState<string | null>(null);
+
+  const initialStateCode = findGstState(user.stateCode || user.state)?.code || '';
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -50,6 +60,15 @@ export default function ProfileDossierForm({
       return;
     }
     setPhoneError(null);
+
+    const cleanGstin = normalizeGstin(formData.get('gstin') as string);
+    if (cleanGstin && !isValidIndianGstin(cleanGstin)) {
+      const msg = 'Invalid GSTIN format. Must be 15 characters (e.g. 29AAECV2657F1Z4).';
+      setGstinError(msg);
+      setStatusMsg({ type: 'error', text: msg });
+      return;
+    }
+    setGstinError(null);
     
     startTransition(async () => {
       try {
@@ -174,8 +193,66 @@ export default function ProfileDossierForm({
         </div>
 
         <div>
-          <label style={labelStyle}>Geographic Address</label>
-          <input type="text" name="address" defaultValue={user.address || ''} placeholder="City, State" style={inputStyle} />
+          <label style={labelStyle}>Billing Street Address</label>
+          <input type="text" name="address" defaultValue={user.address || ''} placeholder="House / Flat, Street / Area" style={inputStyle} />
+        </div>
+
+        <div>
+          <label style={labelStyle}>Billing City</label>
+          <input type="text" name="city" defaultValue={user.city || ''} placeholder="e.g. Bengaluru" style={inputStyle} />
+        </div>
+
+        <div>
+          <label style={labelStyle}>Billing State / UT (Place of Supply)</label>
+          <select name="stateCode" defaultValue={initialStateCode} style={inputStyle}>
+            <option value="">Select State / UT...</option>
+            {INDIAN_GST_STATES.map((st) => (
+              <option key={st.code} value={st.code}>
+                {st.name} ({st.code})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label style={labelStyle}>PIN / ZIP Code</label>
+          <input type="text" name="zipCode" defaultValue={user.zipCode || ''} placeholder="e.g. 560061" style={inputStyle} />
+        </div>
+
+        <div style={{ gridColumn: 'span 2' }}>
+          <label style={labelStyle}>Customer GSTIN (Optional — For B2B Tax Invoice)</label>
+          <input
+            type="text"
+            name="gstin"
+            defaultValue={user.gstin || ''}
+            maxLength={15}
+            placeholder="e.g. 29AAECV2657F1Z4 (Leave blank for B2C)"
+            aria-invalid={gstinError ? true : undefined}
+            onBlur={(e) => {
+              const clean = normalizeGstin(e.currentTarget.value);
+              e.currentTarget.value = clean;
+              if (clean && !isValidIndianGstin(clean)) {
+                setGstinError('Invalid GSTIN format. Must be 15 characters (e.g. 29AAECV2657F1Z4).');
+              } else {
+                setGstinError(null);
+              }
+            }}
+            onChange={() => { if (gstinError) setGstinError(null); }}
+            style={
+              gstinError
+                ? { ...inputStyle, border: '1px solid #ef4444', textTransform: 'uppercase' }
+                : { ...inputStyle, textTransform: 'uppercase' }
+            }
+          />
+          {gstinError ? (
+            <span role="alert" style={{ color: '#ef4444', fontSize: '0.72rem', marginTop: '4px', display: 'block', fontWeight: 600 }}>
+              {gstinError}
+            </span>
+          ) : (
+            <span style={{ color: '#777', fontSize: '0.72rem', marginTop: '4px', display: 'block' }}>
+              Provide a valid 15-character Indian GSTIN to receive B2B GST Tax Invoices with GSTIN &amp; State Code.
+            </span>
+          )}
         </div>
 
         <div>

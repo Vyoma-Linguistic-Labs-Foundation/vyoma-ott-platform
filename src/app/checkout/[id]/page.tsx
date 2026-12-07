@@ -58,15 +58,29 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
       const owned = await tx.purchase.findFirst({ where: { userId: user!.id, courseId: course!.id } });
       if (owned) return null;
 
+      const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
+      const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
+      const invoiceNumber = await allocateNextInvoiceNumber(tx);
+      const billing = buildInvoiceBillingSnapshot(user!);
+      const listPrice = course!.price ?? paid.amount;
+      const basePrice = Math.max(listPrice, paid.amount);
+      const discountAmount = Math.max(0, Number((basePrice - paid.amount).toFixed(2)));
+
       const newPurchase = await tx.purchase.create({
         data: {
           userId: user!.id,
           courseId: course!.id,
           amount: paid.amount,
+          basePrice,
+          discountAmount,
+          invoiceNumber,
+          hsnCode: '998439',
           razorpayOrderId: paid.orderId,
           razorpayPaymentId: paid.paymentId,
-          billingAddress: user!.address || 'Registered Profile Address',
-          placeOfSupply: user!.state || 'Karnataka'
+          billingAddress: billing.billingAddress,
+          placeOfSupply: billing.placeOfSupply,
+          stateCode: billing.stateCode,
+          customerGstin: billing.customerGstin,
         }
       });
       await tx.user.update({

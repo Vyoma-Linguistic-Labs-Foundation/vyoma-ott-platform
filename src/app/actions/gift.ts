@@ -100,6 +100,12 @@ export async function purchaseGiftVoucher(params: GiftParams) {
 
       // 2. Telemetry for gift tracking, orders and invoices (amount = what was actually paid)
       // Its id is also the invoice id: /invoices/gift-<id>
+      const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
+      const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
+      const now = new Date();
+      const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
+      const billing = buildInvoiceBillingSnapshot(buyer);
+
       const giftEvent = await tx.telemetryEvent.create({
         data: {
           eventType: 'GIFT_PURCHASED',
@@ -118,12 +124,20 @@ export async function purchaseGiftVoucher(params: GiftParams) {
             months,
             quantity,
             codes: codes,
+            invoiceNumber,
+            sacCode: '998439',
             amount: paid.amount,
+            basePriceGross: paid.amount,
+            discountGross: 0,
             currency: paid.currency,
+            placeOfSupply: billing.placeOfSupply,
+            stateCode: billing.stateCode,
+            customerGstin: billing.customerGstin,
+            billingAddress: billing.billingAddress,
             razorpayOrderId: paid.orderId,
             razorpayPaymentId: paid.paymentId,
             cardTheme: theme,
-            timestamp: new Date().toISOString()
+            timestamp: now.toISOString()
           })
         }
       });
