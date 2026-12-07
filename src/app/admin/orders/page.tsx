@@ -193,11 +193,21 @@ export default async function OrdersAdminPage() {
                 </td>
                 <td style={{ padding: '15px', whiteSpace: 'nowrap' }}>
                   <div style={{ fontWeight: 'bold', color: '#46d369' }}>
-                    {order.currency === 'USD' ? '$' : '₹'}{order.amount.toFixed(2)}
+                    {order.currency !== 'INR' ? `${order.currency} ` : '₹'}{order.amount.toFixed(2)}
+                    {order.currency !== 'INR' && (
+                      <span style={{ color: '#9ca3af', fontSize: '0.72rem', fontWeight: 600 }}>
+                        {' '}(≈ ₹{order.inrEquivalentAmount.toFixed(2)} @ {order.exchangeRateApplied})
+                      </span>
+                    )}
                   </div>
                   <div style={{ fontSize: '0.7rem', color: '#888', marginTop: '2px' }}>
-                    Taxable: {order.taxableAmount.toFixed(2)} • {order.igstAmount > 0 ? `IGST ${order.igstAmount.toFixed(2)}` : order.cgstAmount > 0 ? `C/S ${(order.cgstAmount + order.sgstAmount).toFixed(2)}` : '0 Tax'}
+                    Taxable: {order.taxableAmount.toFixed(2)} • {order.igstAmount > 0 ? `IGST ${order.igstAmount.toFixed(2)}` : order.cgstAmount > 0 ? `C/S ${(order.cgstAmount + order.sgstAmount).toFixed(2)}` : '0% Export GST'} • Country: {order.customerCountry}
                   </div>
+                  {order.gatewayTotalFees > 0 && (
+                    <div style={{ fontSize: '0.68rem', color: '#fbbf24', marginTop: '2px' }}>
+                      Gateway Fee: ₹{order.gatewayTotalFees.toFixed(2)}
+                    </div>
+                  )}
                 </td>
                 <td style={{ padding: '15px' }}>
                   <div style={{ fontSize: '0.8rem', fontFamily: 'monospace', color: order.razorpayPaymentId ? '#ccc' : '#f00' }}>

@@ -22,6 +22,9 @@ export async function applyVerifiedSubscription(input: {
   /** Major units actually paid */
   amount: number;
   currency: string;
+  exchangeRate?: number;
+  inrAmount?: number;
+  fxSource?: string;
   gatewayFee?: number;
   gatewayTax?: number;
   notes: Record<string, string>;
@@ -107,8 +110,24 @@ export async function applyVerifiedSubscription(input: {
     // Its id is also the invoice id: /invoices/sub-<id>
     const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
     const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
+    const { resolvePurchaseForex, resolveTaxCountryLabel, normalizeCountryCode } = await import('@/lib/forex');
     const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
     const billing = buildInvoiceBillingSnapshot(user);
+    const customerCountry = normalizeCountryCode(user.country);
+    const fx =
+      typeof input.exchangeRate === 'number' && input.exchangeRate > 0 && typeof input.inrAmount === 'number'
+        ? {
+            exchangeRate: input.exchangeRate,
+            inrAmount: input.inrAmount,
+            fxSource: input.fxSource || 'RECORDED_FX',
+            taxCountry: resolveTaxCountryLabel(customerCountry),
+          }
+        : await resolvePurchaseForex({
+            currency: input.currency,
+            majorAmount: input.amount,
+            country: customerCountry,
+            date: now,
+          });
     const catalogPrice =
       input.currency === 'INR'
         ? (planRecord?.priceINR ?? input.amount)
@@ -135,9 +154,13 @@ export async function applyVerifiedSubscription(input: {
           basePriceGross,
           discountGross,
           currency: input.currency,
+          exchangeRate: fx.exchangeRate,
+          inrAmount: fx.inrAmount,
+          fxSource: fx.fxSource,
+          taxCountry: fx.taxCountry,
           prorated: isUpgradeTransition,
           pricingMode: isUpgradeTransition ? pricingMode : 'FULL',
-          country: user.country || 'IN',
+          country: customerCountry,
           placeOfSupply: billing.placeOfSupply,
           stateCode: billing.stateCode,
           customerGstin: billing.customerGstin,

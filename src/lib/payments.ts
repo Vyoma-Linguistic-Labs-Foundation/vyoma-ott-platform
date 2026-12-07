@@ -1,6 +1,7 @@
 import prisma from './prisma';
 import { getRazorpayClient, verifyRazorpayOrderSignature, verifyRazorpaySubscriptionSignature } from './razorpay';
 import { normalizeRazorpayFeeAndTax } from './reconciliation';
+import { resolvePurchaseForex } from './forex';
 
 /**
  * Payment-linked access, decided on the server only.
@@ -22,9 +23,12 @@ export class PaymentVerificationError extends Error {}
 export interface VerifiedOrder {
   orderId: string;
   paymentId: string;
-  /** Major units (e.g. rupees) actually paid */
+  /** Major units (e.g. rupees or USD) actually paid */
   amount: number;
   currency: string;
+  exchangeRate: number;
+  inrAmount: number;
+  fxSource: string;
   gatewayFee: number;
   gatewayTax: number;
   notes: Record<string, string>;
@@ -75,11 +79,21 @@ export async function verifyOrderPayment(input: {
   }
 
   const feeBreakdown = normalizeRazorpayFeeAndTax(payment?.fee, payment?.tax);
+  const forex = await resolvePurchaseForex({
+    currency: order.currency,
+    majorAmount: order.amount / 100,
+    baseAmountSubunits: typeof payment?.base_amount === 'number' ? payment.base_amount : null,
+    baseCurrency: payment?.base_currency,
+  });
+
   return {
     orderId,
     paymentId,
     amount: order.amount / 100,
     currency: order.currency,
+    exchangeRate: forex.exchangeRate,
+    inrAmount: forex.inrAmount,
+    fxSource: forex.fxSource,
     gatewayFee: feeBreakdown.commissionFee,
     gatewayTax: feeBreakdown.gstOnCommission,
     notes,
@@ -91,6 +105,9 @@ export interface VerifiedSubscription {
   paymentId: string;
   amount: number;
   currency: string;
+  exchangeRate: number;
+  inrAmount: number;
+  fxSource: string;
   gatewayFee: number;
   gatewayTax: number;
   notes: Record<string, string>;
@@ -133,11 +150,21 @@ export async function verifySubscriptionPayment(input: {
   }
 
   const feeBreakdown = normalizeRazorpayFeeAndTax(payment?.fee, payment?.tax);
+  const forex = await resolvePurchaseForex({
+    currency: payment.currency,
+    majorAmount: payment.amount / 100,
+    baseAmountSubunits: typeof payment?.base_amount === 'number' ? payment.base_amount : null,
+    baseCurrency: payment?.base_currency,
+  });
+
   return {
     subscriptionId,
     paymentId,
     amount: payment.amount / 100,
     currency: payment.currency,
+    exchangeRate: forex.exchangeRate,
+    inrAmount: forex.inrAmount,
+    fxSource: forex.fxSource,
     gatewayFee: feeBreakdown.commissionFee,
     gatewayTax: feeBreakdown.gstOnCommission,
     notes,

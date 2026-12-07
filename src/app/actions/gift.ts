@@ -102,9 +102,11 @@ export async function purchaseGiftVoucher(params: GiftParams) {
       // Its id is also the invoice id: /invoices/gift-<id>
       const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
       const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
+      const { resolveTaxCountryLabel, normalizeCountryCode } = await import('@/lib/forex');
       const now = new Date();
       const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
       const billing = buildInvoiceBillingSnapshot(buyer);
+      const customerCountry = normalizeCountryCode(buyer.country);
 
       const giftEvent = await tx.telemetryEvent.create({
         data: {
@@ -132,6 +134,11 @@ export async function purchaseGiftVoucher(params: GiftParams) {
             gatewayFee: paid.gatewayFee,
             gatewayTax: paid.gatewayTax,
             currency: paid.currency,
+            exchangeRate: paid.exchangeRate,
+            inrAmount: paid.inrAmount,
+            fxSource: paid.fxSource,
+            taxCountry: resolveTaxCountryLabel(customerCountry),
+            country: customerCountry,
             placeOfSupply: billing.placeOfSupply,
             stateCode: billing.stateCode,
             customerGstin: billing.customerGstin,

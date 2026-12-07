@@ -72,13 +72,26 @@ export async function POST(req: Request) {
           const firstCharge = Number(notes.firstChargeSubunits) || 0;
           const paidSubunits = typeof paymentEntity?.amount === 'number' ? paymentEntity.amount : firstCharge;
           const { normalizeRazorpayFeeAndTax } = await import('@/lib/reconciliation');
+          const { resolvePurchaseForex } = await import('@/lib/forex');
           const feeInfo = normalizeRazorpayFeeAndTax(paymentEntity?.fee, paymentEntity?.tax);
+          const paidCurrency = paymentEntity?.currency || notes.currency || 'INR';
+          const paidMajor = paidSubunits / 100;
+          const fx = await resolvePurchaseForex({
+            currency: paidCurrency,
+            majorAmount: paidMajor,
+            baseAmountSubunits: typeof paymentEntity?.base_amount === 'number' ? paymentEntity.base_amount : null,
+            baseCurrency: paymentEntity?.base_currency,
+            country: owner.country,
+          });
           await applyVerifiedSubscription({
             userId: owner.id,
             subscriptionId: razorpaySubscriptionId,
             paymentId: paymentEntity?.id || `${razorpaySubscriptionId}_first`,
-            amount: paidSubunits / 100,
-            currency: paymentEntity?.currency || notes.currency || 'INR',
+            amount: paidMajor,
+            currency: paidCurrency,
+            exchangeRate: fx.exchangeRate,
+            inrAmount: fx.inrAmount,
+            fxSource: fx.fxSource,
             gatewayFee: feeInfo.commissionFee,
             gatewayTax: feeInfo.gstOnCommission,
             notes,
@@ -157,7 +170,16 @@ export async function POST(req: Request) {
       const chargeCurrency = paymentEntity?.currency === 'USD' ? 'USD' : 'INR';
       const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
       const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
+      const { resolvePurchaseForex } = await import('@/lib/forex');
       const billing = buildInvoiceBillingSnapshot(user);
+      const fx = await resolvePurchaseForex({
+        currency: chargeCurrency,
+        majorAmount: chargeAmount,
+        baseAmountSubunits: typeof paymentEntity?.base_amount === 'number' ? paymentEntity.base_amount : null,
+        baseCurrency: paymentEntity?.base_currency,
+        country: user.country,
+        date: now,
+      });
 
       const renewalEvent = await prisma.$transaction(async (tx) => {
         await tx.user.update({
@@ -190,8 +212,12 @@ export async function POST(req: Request) {
               gatewayTax: feeInfo.gstOnCommission,
               invoiceNumber,
               sacCode: '998439',
-              country: user.country || 'IN',
+              country: fx.customerCountry,
               currency: chargeCurrency,
+              exchangeRate: fx.exchangeRate,
+              inrAmount: fx.inrAmount,
+              fxSource: fx.fxSource,
+              taxCountry: fx.taxCountry,
               placeOfSupply: billing.placeOfSupply,
               stateCode: billing.stateCode,
               customerGstin: billing.customerGstin,

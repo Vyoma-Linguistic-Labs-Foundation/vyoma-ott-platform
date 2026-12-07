@@ -60,9 +60,13 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
 
       const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
       const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
+      const { resolveTaxCountryLabel } = await import('@/lib/forex');
       const invoiceNumber = await allocateNextInvoiceNumber(tx);
       const billing = buildInvoiceBillingSnapshot(user!);
-      const listPrice = course!.price ?? paid.amount;
+      const listPrice =
+        paid.currency === 'USD'
+          ? (course!.priceUSD ?? paid.amount)
+          : (course!.price ?? paid.amount);
       const basePrice = Math.max(listPrice, paid.amount);
       const discountAmount = Math.max(0, Number((basePrice - paid.amount).toFixed(2)));
 
@@ -71,6 +75,10 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
           userId: user!.id,
           courseId: course!.id,
           amount: paid.amount,
+          currency: paid.currency,
+          exchangeRate: paid.exchangeRate,
+          inrAmount: paid.inrAmount,
+          taxCountry: resolveTaxCountryLabel(user!.country),
           basePrice,
           discountAmount,
           invoiceNumber,

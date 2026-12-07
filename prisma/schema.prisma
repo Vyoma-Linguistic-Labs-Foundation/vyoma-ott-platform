@@ -169,6 +169,10 @@ model Purchase {
   discountAmount   Float?   @default(0)
   razorpayOrderId  String?
   razorpayPaymentId String?
+  currency         String   @default("INR")
+  exchangeRate     Float    @default(1)
+  inrAmount        Float?
+  taxCountry       String?
   gatewayFee       Float?   // Razorpay commission fee excl. GST
   gatewayTax       Float?   // GST on gateway commission fee
   settlementId     String?  // Razorpay setl_... settlement ID once settled
@@ -369,6 +373,10 @@ model BundlePurchase {
   discountAmount   Float?   @default(0)
   razorpayOrderId  String?
   razorpayPaymentId String?
+  currency         String   @default("INR")
+  exchangeRate     Float    @default(1)
+  inrAmount        Float?
+  taxCountry       String?
   gatewayFee       Float?
   gatewayTax       Float?
   settlementId     String?

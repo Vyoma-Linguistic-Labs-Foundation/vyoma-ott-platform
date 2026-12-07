@@ -5,6 +5,7 @@ import {
   isValidIndianGstin,
   resolvePlaceOfSupply,
 } from '@/lib/invoice';
+import { computeForexFromConversion, roundInr2 } from '@/lib/forex';
 
 export interface UnifiedOrderRow {
   id: string;
@@ -12,7 +13,15 @@ export interface UnifiedOrderRow {
   invoiceType: 'B2B' | 'B2C' | 'EXPORT';
   type: 'COURSE' | 'BUNDLE' | 'SUBSCRIPTION' | 'GIFT';
   productName: string;
-  currency: 'INR' | 'USD';
+  customerCountry: string;
+  currency: string;
+  amountBilledForeign: number;
+  exchangeRateApplied: number;
+  inrEquivalentAmount: number;
+  fxSource: string;
+  taxCountryApplied: string;
+  isOverseas: boolean;
+  zeroRatedGstVerified: boolean;
   basePrice: number;
   discountAmount: number;
   taxableAmount: number;
@@ -22,7 +31,11 @@ export interface UnifiedOrderRow {
   sgstAmount: number;
   igstRate: number;
   igstAmount: number;
+  totalTaxAmount: number;
   amount: number;
+  gatewayFee: number;
+  gatewayTax: number;
+  gatewayTotalFees: number;
   createdAt: Date;
   user: {
     name?: string | null;
@@ -50,7 +63,14 @@ function buildOrderRow(params: {
   amount: number;
   basePriceGross?: number | null;
   discountGross?: number | null;
-  currency?: 'INR' | 'USD';
+  currency?: string | null;
+  exchangeRate?: number | null;
+  inrAmount?: number | null;
+  fxSource?: string | null;
+  taxCountry?: string | null;
+  country?: string | null;
+  gatewayFee?: number | null;
+  gatewayTax?: number | null;
   createdAt: Date;
   user?: UnifiedOrderRow['user'] | null;
   hsnCode?: string | null;
@@ -64,13 +84,14 @@ function buildOrderRow(params: {
   const user = params.user || { name: 'Guest User', email: 'N/A' };
   const cleanGstin = normalizeGstin(params.customerGstin || user.gstin);
   const validGstin = isValidIndianGstin(cleanGstin) ? cleanGstin : null;
+  const resolvedCountry = params.country || user.country || 'IN';
 
   const pos = resolvePlaceOfSupply({
     placeOfSupply: params.placeOfSupply,
     userState: user.state,
     userStateCode: params.stateCode || user.stateCode,
     customerGstin: validGstin,
-    country: user.country,
+    country: resolvedCountry,
   });
 
   const gst = computeGstBreakup({
@@ -81,11 +102,30 @@ function buildOrderRow(params: {
     isExport: pos.isExport,
   });
 
+  const billedCurrency =
+    params.currency && params.currency.trim()
+      ? params.currency.trim().toUpperCase()
+      : pos.isExport
+        ? 'USD'
+        : 'INR';
+
+  const fx = computeForexFromConversion({
+    currency: billedCurrency,
+    majorAmount: gst.totalAmount,
+    explicitRate: params.exchangeRate,
+    explicitInrAmount: params.inrAmount,
+    fxSource: params.fxSource,
+    country: resolvedCountry,
+  });
+
   const invoiceType: UnifiedOrderRow['invoiceType'] = pos.isExport
     ? 'EXPORT'
     : validGstin
       ? 'B2B'
       : 'B2C';
+
+  const gatewayFee = roundInr2(Number(params.gatewayFee) || 0);
+  const gatewayTax = roundInr2(Number(params.gatewayTax) || 0);
 
   return {
     id: params.id,
@@ -93,7 +133,15 @@ function buildOrderRow(params: {
     invoiceType,
     type: params.type,
     productName: params.productName,
-    currency: params.currency || (pos.isExport ? 'USD' : 'INR'),
+    customerCountry: fx.customerCountry,
+    currency: fx.currency,
+    amountBilledForeign: fx.amountForeign,
+    exchangeRateApplied: fx.exchangeRate,
+    inrEquivalentAmount: fx.inrAmount,
+    fxSource: fx.fxSource,
+    taxCountryApplied: params.taxCountry || fx.taxCountry,
+    isOverseas: fx.isOverseasZeroRated,
+    zeroRatedGstVerified: fx.isOverseasZeroRated ? gst.totalTax === 0 : true,
     basePrice: gst.basePrice,
     discountAmount: gst.discount,
     taxableAmount: gst.taxableAmount,
@@ -103,7 +151,11 @@ function buildOrderRow(params: {
     sgstAmount: gst.sgstAmount,
     igstRate: gst.igstRate,
     igstAmount: gst.igstAmount,
+    totalTaxAmount: gst.totalTax,
     amount: gst.totalAmount,
+    gatewayFee,
+    gatewayTax,
+    gatewayTotalFees: roundInr2(gatewayFee + gatewayTax),
     createdAt: params.createdAt,
     user,
     hsnCode: (params.hsnCode || '998439').trim(),
@@ -118,10 +170,10 @@ function buildOrderRow(params: {
 
 /**
  * Loads and normalizes all Course purchases, Bundle purchases, Subscription ledger events,
- * and Gift voucher purchases sorted newest-first for the Finance dashboard and CSV export.
+ * and Gift voucher purchases sorted newest-first for Finance dashboards and CSV exports.
  */
 export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
-  const [standardPurchases, bundlePurchases, telemetryOrders] = await Promise.all([
+  const [standardPurchases, bundlePurchases, telemetryOrders, settlementItems] = await Promise.all([
     prisma.purchase.findMany({
       orderBy: { createdAt: 'desc' },
       include: { user: true, course: true },
@@ -134,7 +186,23 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
       where: { eventType: { in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'GIFT_PURCHASED'] } },
       orderBy: { createdAt: 'desc' },
     }),
+    prisma.gatewaySettlementItem
+      .findMany({
+        where: { platformOrderId: { not: null } },
+        select: { platformOrderId: true, gatewayFee: true, gstOnFee: true },
+      })
+      .catch(() => []),
   ]);
+
+  const settledFeeMap = new Map<string, { fee: number; tax: number }>();
+  for (const si of settlementItems) {
+    if (!si.platformOrderId) continue;
+    const prev = settledFeeMap.get(si.platformOrderId) || { fee: 0, tax: 0 };
+    settledFeeMap.set(si.platformOrderId, {
+      fee: roundInr2(prev.fee + si.gatewayFee),
+      tax: roundInr2(prev.tax + si.gstOnFee),
+    });
+  }
 
   const userIds = [...new Set(telemetryOrders.map((e) => e.userId).filter(Boolean))] as string[];
   const telemetryUsers = userIds.length
@@ -143,8 +211,9 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
   const userMap = new Map(telemetryUsers.map((u) => [u.id, u]));
 
   const rawLedger: UnifiedOrderRow[] = [
-    ...standardPurchases.map((p) =>
-      buildOrderRow({
+    ...standardPurchases.map((p) => {
+      const settled = settledFeeMap.get(p.id);
+      return buildOrderRow({
         id: p.id,
         invoiceNumber: p.invoiceNumber,
         type: 'COURSE',
@@ -152,6 +221,13 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
         amount: Number(p.amount ?? p.course?.price ?? 0),
         basePriceGross: p.basePrice ?? p.course?.price ?? null,
         discountGross: p.discountAmount ?? 0,
+        currency: p.currency,
+        exchangeRate: p.exchangeRate,
+        inrAmount: p.inrAmount,
+        taxCountry: p.taxCountry,
+        country: p.user?.country,
+        gatewayFee: p.gatewayFee ?? settled?.fee ?? 0,
+        gatewayTax: p.gatewayTax ?? settled?.tax ?? 0,
         createdAt: p.createdAt,
         user: p.user,
         hsnCode: p.hsnCode,
@@ -161,10 +237,11 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
         billingAddress: p.billingAddress,
         razorpayOrderId: p.razorpayOrderId,
         razorpayPaymentId: p.razorpayPaymentId,
-      })
-    ),
-    ...bundlePurchases.map((p) =>
-      buildOrderRow({
+      });
+    }),
+    ...bundlePurchases.map((p) => {
+      const settled = settledFeeMap.get(p.id);
+      return buildOrderRow({
         id: p.id,
         invoiceNumber: p.invoiceNumber,
         type: 'BUNDLE',
@@ -172,6 +249,13 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
         amount: Number(p.amount ?? p.bundle?.price ?? 0),
         basePriceGross: p.basePrice ?? p.bundle?.price ?? null,
         discountGross: p.discountAmount ?? 0,
+        currency: p.currency,
+        exchangeRate: p.exchangeRate,
+        inrAmount: p.inrAmount,
+        taxCountry: p.taxCountry,
+        country: p.user?.country,
+        gatewayFee: p.gatewayFee ?? settled?.fee ?? 0,
+        gatewayTax: p.gatewayTax ?? settled?.tax ?? 0,
         createdAt: p.createdAt,
         user: p.user,
         hsnCode: p.hsnCode,
@@ -181,8 +265,8 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
         billingAddress: p.billingAddress,
         razorpayOrderId: p.razorpayOrderId,
         razorpayPaymentId: p.razorpayPaymentId,
-      })
-    ),
+      });
+    }),
     ...telemetryOrders.map((e) => {
       let meta: Record<string, any> = {};
       try {
@@ -190,6 +274,8 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
       } catch {}
       const user = e.userId ? userMap.get(e.userId) : null;
       const isGift = e.eventType === 'GIFT_PURCHASED';
+      const orderId = isGift ? `gift-${e.id}` : `sub-${e.id}`;
+      const settled = settledFeeMap.get(orderId);
 
       const productName = isGift
         ? `Gift Membership: ${meta.planName || 'PLATINUM'} (${meta.months || 12}M × ${meta.quantity || 1})`
@@ -203,11 +289,17 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
             ? meta.interval === 'YEARLY' ? 490 : 49
             : 390;
 
-      const currency: 'INR' | 'USD' =
-        meta.currency === 'USD' ? 'USD' : 'INR';
+      const country = meta.country || user?.country || 'IN';
+      const isCountryIndia = String(country).trim().toUpperCase() === 'IN';
+      const currency =
+        typeof meta.currency === 'string' && meta.currency.trim()
+          ? meta.currency.trim().toUpperCase()
+          : isCountryIndia
+            ? 'INR'
+            : 'USD';
 
       return buildOrderRow({
-        id: isGift ? `gift-${e.id}` : `sub-${e.id}`,
+        id: orderId,
         invoiceNumber: typeof meta.invoiceNumber === 'string' ? meta.invoiceNumber : null,
         type: isGift ? 'GIFT' : 'SUBSCRIPTION',
         productName,
@@ -215,8 +307,15 @@ export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
         basePriceGross: typeof meta.basePriceGross === 'number' ? meta.basePriceGross : null,
         discountGross: typeof meta.discountGross === 'number' ? meta.discountGross : 0,
         currency,
+        exchangeRate: typeof meta.exchangeRate === 'number' ? meta.exchangeRate : null,
+        inrAmount: typeof meta.inrAmount === 'number' ? meta.inrAmount : null,
+        fxSource: typeof meta.fxSource === 'string' ? meta.fxSource : null,
+        taxCountry: typeof meta.taxCountry === 'string' ? meta.taxCountry : null,
+        country,
+        gatewayFee: typeof meta.gatewayFee === 'number' ? meta.gatewayFee : settled?.fee ?? 0,
+        gatewayTax: typeof meta.gatewayTax === 'number' ? meta.gatewayTax : settled?.tax ?? 0,
         createdAt: e.createdAt,
-        user: user || { name: meta.senderName || 'Subscriber', email: meta.email || 'N/A', country: meta.country || 'IN' },
+        user: user || { name: meta.senderName || 'Subscriber', email: meta.email || 'N/A', country },
         hsnCode: meta.sacCode || meta.hsnCode || '998439',
         placeOfSupply: meta.placeOfSupply,
         stateCode: meta.stateCode,
