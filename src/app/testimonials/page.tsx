@@ -33,7 +33,7 @@ export default async function TestimonialsPage() {
             <Link href="/submit-testimonial" className="btn btn-primary" style={{ textDecoration: 'none', padding: '10px 24px', borderRadius: '12px' }}>Be the first to share!</Link>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '25px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '25px' }}>
             {testimonials.map(t => (
               <div key={t.id} style={{ 
                 background: 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)', 

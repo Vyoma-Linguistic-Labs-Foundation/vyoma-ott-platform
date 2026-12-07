@@ -557,7 +557,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
         {/* Pricing Cards Grid */}
         <div style={{ 
           display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', 
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', 
           gap: '30px', 
           alignItems: 'stretch',
           marginBottom: '80px'

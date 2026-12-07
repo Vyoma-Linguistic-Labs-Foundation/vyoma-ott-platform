@@ -129,12 +129,23 @@ export default function TaxInvoiceDocument({
           font-family: 'Segoe UI', Roboto, Helvetica, sans-serif;
         }
         .flex-row { display: flex; justify-content: space-between; align-items: center; }
+        .invoice-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 28px; }
+        .invoice-meta-col { text-align: right; font-size: 13px; color: #374151; min-width: 250px; }
+        .invoice-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+        .invoice-totals-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: flex-start; }
+        .invoice-table-scroll { width: 100%; overflow-x: auto; margin-bottom: 26px; }
         .text-sm { font-size: 0.875rem; }
         .font-bold { font-weight: 700; }
         .tax-table th, .tax-table td {
           padding: 9px 10px;
           border: 1px solid #e5e7eb;
           vertical-align: top;
+        }
+        @media screen and (max-width: 768px) {
+          .invoice-card { padding: 20px 16px; }
+          .invoice-header-row { flex-direction: column; gap: 16px; }
+          .invoice-meta-col { text-align: left; min-width: 0; width: 100%; }
+          .invoice-grid-2, .invoice-totals-grid { grid-template-columns: 1fr; gap: 18px; }
         }
       `,
         }}
@@ -173,7 +184,7 @@ export default function TaxInvoiceDocument({
 
       <div className="invoice-card">
         {/* 1. Company Details & 3. Invoice Metadata Header */}
-        <div className="flex-row" style={{ marginBottom: '28px', alignItems: 'flex-start', gap: '20px' }}>
+        <div className="invoice-header-row">
           <div>
             <img
               src="/assets/logo-200-x-70-px.png"
@@ -191,7 +202,7 @@ export default function TaxInvoiceDocument({
             </div>
           </div>
 
-          <div style={{ textAlign: 'right', fontSize: '13px', color: '#374151', minWidth: '250px' }}>
+          <div className="invoice-meta-col">
             <h2 style={{ fontSize: '21px', color: '#111', margin: '0 0 6px', fontWeight: 900, textTransform: 'uppercase' }}>
               Tax Invoice
             </h2>
@@ -220,10 +231,8 @@ export default function TaxInvoiceDocument({
 
         {/* 2. Customer Details & Supplier Summary */}
         <div
+          className="invoice-grid-2"
           style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: '32px',
             marginBottom: '28px',
             borderTop: '2px solid #e5e7eb',
             borderBottom: '1px solid #e5e7eb',
@@ -269,9 +278,10 @@ export default function TaxInvoiceDocument({
         </div>
 
         {/* 4. Itemized Details Table */}
+        <div className="invoice-table-scroll">
         <table
           className="tax-table"
-          style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px', marginBottom: '26px', textAlign: 'left' }}
+          style={{ width: '100%', minWidth: '580px', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left' }}
         >
           <thead>
             <tr style={{ background: '#f9fafb', fontWeight: 'bold', color: '#111' }}>
@@ -303,9 +313,10 @@ export default function TaxInvoiceDocument({
             </tr>
           </tbody>
         </table>
+        </div>
 
         {/* 5. Tax Breakup & Total in Figures & Words */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: '28px', alignItems: 'flex-start', marginBottom: '32px' }}>
+        <div className="invoice-totals-grid" style={{ marginBottom: '32px' }}>
           <div style={{ fontSize: '12.5px', color: '#374151', background: '#f9fafb', padding: '14px 16px', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
             <div style={{ fontSize: '11px', textTransform: 'uppercase', color: '#6b7280', fontWeight: 700, marginBottom: '6px' }}>
               Total Invoice Value (In Words)

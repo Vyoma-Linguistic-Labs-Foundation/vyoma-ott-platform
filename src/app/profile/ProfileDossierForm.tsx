@@ -106,7 +106,7 @@ export default function ProfileDossierForm({
         )}
       </div>
 
-      <form onSubmit={handleSubmit} style={{ padding: '30px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      <form className="responsive-form-grid" onSubmit={handleSubmit} style={{ padding: '30px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
         {statusMsg && (
           <div style={{
             gridColumn: 'span 2',
@@ -138,7 +138,7 @@ export default function ProfileDossierForm({
             <span style={{ fontSize: '1.4rem' }}>🏆</span>
             <strong style={{ color: '#fff', fontSize: '0.95rem' }}>Profile Gamification Quests</strong>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', fontSize: '0.8rem', marginTop: '5px' }}>
+          <div className="responsive-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', fontSize: '0.8rem', marginTop: '5px' }}>
             <div style={{ background: 'rgba(0,0,0,0.3)', padding: '10px 15px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid rgba(255,255,255,0.03)' }}>
               <span style={{ color: '#aaa' }}>✏️ Add Display Name</span>
               <strong style={{ color: user.nameRewardGiven ? '#46d369' : '#ffd700' }}>

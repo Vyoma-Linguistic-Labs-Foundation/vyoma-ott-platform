@@ -630,7 +630,7 @@ export default async function ProfilePage() {
                      <Link href="/" style={{ background: 'var(--primary)', color: '#fff', padding: '10px 25px', borderRadius: '30px', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem' }}>EXPLORE CATALOG</Link>
                   </div>
                ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '25px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '25px' }}>
                      {recentSyllabi.map(item => (
                         <div key={item.course.id} style={{
                            background: '#111', border: '1px solid #222', borderRadius: '16px', overflow: 'hidden',
@@ -686,7 +686,7 @@ export default async function ProfilePage() {
          </div>
 
          {/* 4. SECONDARY BODY MATRIX SPLIT */}
-         <div style={{ display: 'grid', gridTemplateColumns: '1.8fr 1fr', gap: '40px' }}>
+         <div className="responsive-split" style={{ display: 'grid', gridTemplateColumns: '1.8fr 1fr', gap: '40px' }}>
             
             {/* EDITABLE BIO SETTINGS */}
              <ProfileDossierForm 

@@ -221,7 +221,7 @@ export default async function SubscriptionManagementPage() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         {plans.map((plan) => (
-          <div key={plan.id} style={{ background: 'var(--card-bg)', padding: '25px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div key={plan.id} style={{ background: 'var(--card-bg)', padding: '25px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <h2 style={{ fontSize: '1.2rem', fontWeight: '700', color: plan.name === 'PLATINUM' ? '#e50914' : '#f26422' }}>
@@ -232,20 +232,20 @@ export default async function SubscriptionManagementPage() {
               <p style={{ color: '#666', fontSize: '0.9rem', marginTop: '5px' }}>Last updated: {new Date(plan.updatedAt).toLocaleDateString()}</p>
             </div>
 
-            <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-end' }}>
-              <form action={updatePlanPrice} style={{ display: 'flex', gap: '20px', alignItems: 'flex-end' }}>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+              <form action={updatePlanPrice} style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
                 <input type="hidden" name="planId" value={plan.id} />
                 <div>
                   <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '5px' }}>Domestic (INR ₹)</label>
                   <input type="number" step="0.01" name="inr" defaultValue={plan.priceINR} style={{ background: '#0f1014', border: '1px solid #333', color: 'white', padding: '10px', borderRadius: '4px', width: '120px', fontSize: '1rem', fontWeight: 'bold' }} />
                 </div>
-                <div style={{ borderLeft: '1px solid rgba(255,255,255,0.1)', paddingLeft: '20px' }}>
+                <div>
                   <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '5px' }}>Abroad (USD $)</label>
                   <input type="number" step="0.01" name="usd" defaultValue={plan.priceUSD} style={{ background: '#0f1014', border: '1px solid #333', color: '#46d369', padding: '10px', borderRadius: '4px', width: '120px', fontSize: '1rem', fontWeight: 'bold' }} />
                 </div>
                 <button type="submit" style={{ background: 'var(--primary)', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', height: '42px' }}>Save Plan</button>
               </form>
-              <form action={deletePlan} style={{ borderLeft: '1px solid rgba(255,255,255,0.1)', paddingLeft: '15px' }}>
+              <form action={deletePlan}>
                 <input type="hidden" name="planId" value={plan.id} />
                 <button type="submit" style={{ background: 'transparent', color: '#ff4d4f', border: '1px solid rgba(255,77,79,0.3)', padding: '10px 15px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', height: '42px' }}>
                   Delete

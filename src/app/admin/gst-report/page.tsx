@@ -223,7 +223,7 @@ export default async function AdminGstReportPage({
       </div>
 
       {/* State-Wise Place of Supply Summary + SAC Summary */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '18px', marginBottom: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: '18px', marginBottom: '24px' }}>
         <div style={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', overflowX: 'auto' }}>
           <div style={{ padding: '14px 16px', borderBottom: '1px solid #222', fontWeight: 800, fontSize: '0.92rem' }}>
             Place of Supply State Rollup ({summary.byPlaceOfSupply.length} state(s))

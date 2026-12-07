@@ -113,12 +113,12 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
   }
 
   return (
-    <main style={{ minHeight: '100vh', background: '#050505', color: '#fff', fontFamily: 'system-ui, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '140px 40px 40px 40px' }}>
+    <main className="responsive-checkout-main" style={{ minHeight: '100vh', background: '#050505', color: '#fff', fontFamily: 'system-ui, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '140px 40px 40px 40px' }}>
        
-       <div style={{ maxWidth: '900px', width: '100%', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '40px', background: '#111', border: '1px solid #222', borderRadius: '24px', overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}>
+       <div className="responsive-split-even" style={{ maxWidth: '900px', width: '100%', display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '40px', background: '#111', border: '1px solid #222', borderRadius: '24px', overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}>
           
           {/* INVOICE DECK */}
-          <div style={{ padding: '40px', borderRight: '1px solid #222' }}>
+          <div className="responsive-checkout-left" style={{ padding: '40px', borderRight: '1px solid #222' }}>
              <Link href={`/watch/${courseId}`} style={{ textDecoration: 'none', color: '#777', fontSize: '0.85rem', fontWeight: 800 }}>← RETURN TO PREVIEW</Link>
              <h1 style={{ marginTop: '20px', fontSize: '2rem', fontWeight: 900 }}>🛒 Checkout & Unlock</h1>
              <p style={{ color: '#666', fontSize: '0.9rem' }}>Complete secure micro-transaction to bind this course to your profile permanently.</p>

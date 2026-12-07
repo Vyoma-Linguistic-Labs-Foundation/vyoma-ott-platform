@@ -1423,8 +1423,11 @@ footer h3 {
 
 .admin-content {
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
   padding: 40px;
   overflow-y: auto;
+  overflow-x: hidden;
   background: transparent;
 }
 
@@ -1441,6 +1444,8 @@ footer h3 {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 35px !important;
   box-shadow: 0 4px 20px rgba(0,0,0,0.15);
 }
@@ -2839,4 +2844,141 @@ img, video, iframe {
 .profile-metric-link:focus-visible {
   border-color: rgba(242, 100, 34, 0.5) !important;
   transform: translateY(-2px);
+}
+
+/* ========================================================
+   UNIVERSAL RESPONSIVE UTILITIES (PUBLIC & ADMIN)
+   ======================================================== */
+.responsive-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.responsive-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.responsive-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.responsive-split {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 40px;
+}
+.responsive-split-even {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 40px;
+}
+.responsive-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.responsive-progress-card {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.responsive-progress-thumb {
+  width: 180px;
+  height: 102px;
+  flex-shrink: 0;
+}
+.responsive-checkout-main {
+  padding: 140px 40px 40px 40px;
+}
+.responsive-checkout-left {
+  padding: 40px;
+  border-right: 1px solid #222;
+}
+
+@media (max-width: 991px) {
+  .responsive-split,
+  .responsive-split-even {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+  }
+  .responsive-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+  .responsive-checkout-left {
+    border-right: none !important;
+    border-bottom: 1px solid #222 !important;
+    padding: 24px !important;
+  }
+  .admin-layout .admin-content {
+    padding: 24px 20px !important;
+  }
+  .admin-layout div[style*="grid-template-columns: 2.2fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: 2fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: 1.8fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: 1.2fr 1.8fr"],
+  .admin-layout div[style*="grid-template-columns: 1.2fr 0.8fr"],
+  .admin-layout div[style*="grid-template-columns: 1.2fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: 1fr 2fr"] {
+    grid-template-columns: 1fr !important;
+    gap: 20px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .responsive-grid-2,
+  .responsive-grid-3,
+  .responsive-grid-4,
+  .responsive-form-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+  .responsive-form-grid {
+    padding: 18px !important;
+  }
+  .responsive-form-grid > [style*="grid-column"],
+  .responsive-form-grid > .span-all {
+    grid-column: 1 / -1 !important;
+  }
+  .responsive-progress-card {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .responsive-progress-thumb {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 16 / 9;
+  }
+  .responsive-checkout-main {
+    padding: 96px 14px 32px 14px !important;
+  }
+  .responsive-checkout-left {
+    padding: 20px 16px !important;
+  }
+  .admin-layout .admin-content {
+    padding: 16px !important;
+  }
+  .admin-layout .admin-card {
+    padding: 18px !important;
+    border-radius: 14px !important;
+  }
+  .admin-layout .admin-context-banner {
+    padding: 10px 14px !important;
+    margin-bottom: 20px !important;
+  }
+  .admin-layout form[style*="grid-template-columns"],
+  .admin-layout div[style*="grid-template-columns: 1fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: 1fr 1fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: repeat(3, 1fr)"],
+  .admin-layout div[style*="grid-template-columns: repeat(4, 1fr)"],
+  .admin-layout div[style*="grid-template-columns: 2fr 1fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: 2fr 1fr 2fr"] {
+    grid-template-columns: 1fr !important;
+  }
+  .admin-layout form[style*="grid-template-columns"] > * {
+    grid-column: 1 / -1 !important;
+    min-width: 0 !important;
+  }
 }

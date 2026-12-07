@@ -179,7 +179,7 @@ export default async function ProgressTrackerPage() {
         </div>
 
         {/* METRICS DASHBOARD GRID */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '45px' }}>
+        <div className="responsive-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '45px' }}>
           <div style={metricCardStyle}>
             <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(242,100,34,0.4))' }}>📚</span>
             <div>
@@ -285,7 +285,7 @@ export default async function ProgressTrackerPage() {
         )}
 
         {/* PROGRESS DETAILS & BADGES */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.7fr 1fr', gap: '40px' }}>
+        <div className="responsive-split" style={{ display: 'grid', gridTemplateColumns: '1.7fr 1fr', gap: '40px' }}>
           
           {/* LEFT COLUMN: ACTIVE & COMPLETED COURSES */}
           <div>
@@ -310,8 +310,8 @@ export default async function ProgressTrackerPage() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   {activeTracks.map(item => (
-                    <div key={item.course.id} style={courseProgressCardStyle}>
-                      <div style={{ width: '180px', height: '102px', position: 'relative', borderRadius: '8px', overflow: 'hidden', flexShrink: 0, background: '#000' }}>
+                    <div key={item.course.id} className="responsive-progress-card" style={courseProgressCardStyle}>
+                      <div className="responsive-progress-thumb" style={{ width: '180px', height: '102px', position: 'relative', borderRadius: '8px', overflow: 'hidden', flexShrink: 0, background: '#000' }}>
                         {item.course.thumbnailUrl && (
                           <img src={item.course.thumbnailUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.85 }} />
                         )}
@@ -365,7 +365,7 @@ export default async function ProgressTrackerPage() {
                   </p>
                 </div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                <div className="responsive-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                   {completedTracks.map(item => (
                     <div key={item.course.id} style={{ ...courseProgressCardStyle, flexDirection: 'column', gap: '15px' }}>
                       <div style={{ width: '100%', height: '150px', position: 'relative', borderRadius: '8px', overflow: 'hidden', background: '#000' }}>
