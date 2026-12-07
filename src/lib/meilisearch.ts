@@ -1,5 +1,10 @@
 import { Meilisearch } from 'meilisearch';
 import prisma from '@/lib/prisma';
+import {
+  canonicalizePhoneticLatin,
+  decodeHtmlEntities,
+  splitCategoryList,
+} from '@/lib/multilingual-search';
 
 export async function getMeilisearchSettings() {
   const settings = await prisma.systemSetting.findMany({
@@ -58,7 +63,9 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
       category: true,
       thumbnailUrl: true,
       accessLevel: true,
-      contentType: true
+      contentType: true,
+      seoKeywords: true,
+      imageAlt: true,
     }
   });
 
@@ -66,7 +73,9 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
     include: {
       course: {
         select: {
-          title: true
+          title: true,
+          category: true,
+          contentType: true,
         }
       }
     }
@@ -74,36 +83,53 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
 
   // 2. Format to Meilisearch document structure
   // Document IDs in Meilisearch must be a string containing only alphanumeric characters, hyphens, and underscores.
-  // cuids / default ids in next apps are safe. Let's make sure we clean them.
   const cleanId = (id: string) => id.replace(/[^a-zA-Z0-9-_]/g, '');
 
-  const courseDocs = courses.map(c => ({
-    id: `course_${cleanId(c.id)}`,
-    dbId: c.id,
-    type: 'course',
-    title: c.title,
-    description: c.description || '',
-    category: c.category || 'Course',
-    thumbnailUrl: c.thumbnailUrl || '',
-    accessLevel: c.accessLevel,
-    contentType: c.contentType
-  }));
+  const courseDocs = courses.map(c => {
+    const cleanCategory = decodeHtmlEntities(c.category || 'Course');
+    const categories = splitCategoryList(c.category);
+    return {
+      id: `course_${cleanId(c.id)}`,
+      dbId: c.id,
+      type: 'course',
+      title: decodeHtmlEntities(c.title),
+      description: decodeHtmlEntities(c.description || ''),
+      category: cleanCategory,
+      categories,
+      seoKeywords: decodeHtmlEntities(c.seoKeywords || ''),
+      phoneticSearchText: canonicalizePhoneticLatin(
+        [c.title, c.description, cleanCategory, c.seoKeywords, c.imageAlt].filter(Boolean).join(' ')
+      ),
+      thumbnailUrl: c.thumbnailUrl || '',
+      accessLevel: c.accessLevel,
+      contentType: c.contentType,
+    };
+  });
 
-  const episodeDocs = episodes.map(e => ({
-    id: `episode_${cleanId(e.id)}`,
-    dbId: e.id,
-    type: 'episode',
-    title: e.title,
-    description: e.description || '',
-    category: 'Episode',
-    thumbnailUrl: e.thumbnailUrl || '',
-    accessLevel: e.accessLevel,
-    // Only whether media exists (for the search badge): media URLs stay out of the search index
-    hasVideo: Boolean(e.videoUrl),
-    hasAudio: Boolean(e.audioUrl),
-    courseId: e.courseId,
-    courseTitle: e.course?.title || ''
-  }));
+  const episodeDocs = episodes.map(e => {
+    const parentCategory = decodeHtmlEntities(e.course?.category || 'Episode');
+    const categories = splitCategoryList(e.course?.category);
+    return {
+      id: `episode_${cleanId(e.id)}`,
+      dbId: e.id,
+      type: 'episode',
+      title: decodeHtmlEntities(e.title),
+      description: decodeHtmlEntities(e.description || ''),
+      category: parentCategory,
+      categories,
+      phoneticSearchText: canonicalizePhoneticLatin(
+        [e.title, e.description, e.course?.title, parentCategory].filter(Boolean).join(' ')
+      ),
+      thumbnailUrl: e.thumbnailUrl || '',
+      accessLevel: e.accessLevel,
+      contentType: e.course?.contentType || 'VIDEO',
+      // Only whether media exists (for the search badge): media URLs stay out of the search index
+      hasVideo: Boolean(e.videoUrl),
+      hasAudio: Boolean(e.audioUrl),
+      courseId: e.courseId,
+      courseTitle: decodeHtmlEntities(e.course?.title || ''),
+    };
+  });
 
   const documents = [...courseDocs, ...episodeDocs];
 
@@ -112,9 +138,32 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
   
   // Set index search settings (like searchable attributes, filterable attributes, etc.)
   await index.updateSettings({
-    searchableAttributes: ['title', 'description', 'category', 'courseTitle'],
-    filterableAttributes: ['type', 'category', 'accessLevel', 'contentType'],
-    displayedAttributes: ['id', 'dbId', 'type', 'title', 'description', 'category', 'thumbnailUrl', 'accessLevel', 'hasVideo', 'hasAudio', 'courseId', 'courseTitle']
+    searchableAttributes: [
+      'title',
+      'description',
+      'category',
+      'categories',
+      'courseTitle',
+      'seoKeywords',
+      'phoneticSearchText',
+    ],
+    filterableAttributes: ['type', 'category', 'categories', 'accessLevel', 'contentType'],
+    displayedAttributes: [
+      'id',
+      'dbId',
+      'type',
+      'title',
+      'description',
+      'category',
+      'categories',
+      'thumbnailUrl',
+      'accessLevel',
+      'contentType',
+      'hasVideo',
+      'hasAudio',
+      'courseId',
+      'courseTitle',
+    ],
   });
 
   // Upload documents (replaces index if already present, or creates if not)

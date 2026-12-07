@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  decodeHtmlEntities,
+  escapeRegex,
+  expandMultilingualQueryTerms,
+  matchesLanguageFilter,
+  matchesMultilingualQuery,
+  resolveSearchFilterSpec,
+  splitCategoryList,
+  transliterateIndicToLatin,
+} from '../src/lib/multilingual-search.ts';
+
+test('splitCategoryList splits, decodes HTML entities, and deduplicates categories', () => {
+  const cats = splitCategoryList(
+    'Games & Activities, Kids, Language Learning, Games &amp; Activities, kids'
+  );
+  assert.deepEqual(cats, ['Games & Activities', 'Kids', 'Language Learning']);
+  assert.equal(decodeHtmlEntities('Evergreen Epics &amp; Puranas'), 'Evergreen Epics & Puranas');
+});
+
+test('resolveSearchFilterSpec maps Ebooks, Audios, Videos, Podcasts, Games, Courses cleanly', () => {
+  const ebooks = resolveSearchFilterSpec('Ebooks');
+  assert.ok(ebooks);
+  assert.deepEqual(ebooks.contentTypes, ['EBOOK']);
+  assert.ok(ebooks.categoryTerms.includes('E-books'));
+
+  const audios = resolveSearchFilterSpec('Audios');
+  assert.ok(audios);
+  assert.deepEqual(audios.contentTypes, ['AUDIOBOOK', 'PODCAST']);
+
+  const courses = resolveSearchFilterSpec('Courses');
+  assert.ok(courses);
+  assert.deepEqual(courses.contentTypes, ['VIDEO', 'PROGRAM']);
+
+  const topic = resolveSearchFilterSpec('Evergreen Epics & Puranas');
+  assert.ok(topic);
+  assert.deepEqual(topic.contentTypes, []);
+  assert.ok(topic.categoryTerms.includes('Evergreen Epics & Puranas'));
+  assert.ok(topic.categoryTerms.includes('Evergreen Epics &amp; Puranas'));
+
+  assert.equal(resolveSearchFilterSpec('All'), null);
+});
+
+test('transliterateIndicToLatin converts Sanskrit/Hindi, Kannada, Tamil, and Telugu scripts accurately', () => {
+  assert.match(transliterateIndicToLatin('रामायण').toLowerCase(), /ramayan/);
+  assert.match(transliterateIndicToLatin('ರಾಮಾಯಣ').toLowerCase(), /ramayan/);
+  assert.match(transliterateIndicToLatin('ராமாயணம்').toLowerCase(), /ramayan/);
+  assert.match(transliterateIndicToLatin('రామాయణం').toLowerCase(), /ramayan/);
+});
+
+test('matchesMultilingualQuery supports Sanskrit, English, Kannada, Tamil, Telugu, and Hindi queries', () => {
+  const ramayanaFields = [
+    'English Discourse on Balakanda of Srimad-Valmiki-Ramayana',
+    'Ramayana-English-Upanyasa-Video, Evergreen Epics & Puranas',
+  ];
+  const gitaFields = ['Srimad Bhagavad Gita Chanting & Meanings', 'Gita, World of Chants'];
+  const devanagariCourseFields = ['सरलसंस्कृतम् - पठतु लिखतु', 'Grammar Simplified'];
+
+  // Cross-script direct transliteration matching
+  assert.equal(matchesMultilingualQuery(ramayanaFields, 'रामायणम्'), true); // Sanskrit Devanagari
+  assert.equal(matchesMultilingualQuery(ramayanaFields, 'ರಾಮಾಯಣ'), true);   // Kannada
+  assert.equal(matchesMultilingualQuery(ramayanaFields, 'ராமாயணம்'), true); // Tamil
+  assert.equal(matchesMultilingualQuery(ramayanaFields, 'రామాయణం'), true);  // Telugu
+  assert.equal(matchesMultilingualQuery(ramayanaFields, 'राम'), true);       // Rama matches Ramayana
+  assert.equal(matchesMultilingualQuery(ramayanaFields, 'व्याकरण'), false);  // Unrelated concept does not match
+
+  // Concept synonym expansion
+  assert.equal(matchesMultilingualQuery(gitaFields, 'ಭಗವದ್ಗೀತೆ'), true); // Kannada Bhagavadgita
+  assert.equal(matchesMultilingualQuery(gitaFields, 'கீதை'), true);      // Tamil Geethai
+  assert.equal(matchesMultilingualQuery(gitaFields, 'గీత'), true);       // Telugu Gita
+  assert.equal(matchesMultilingualQuery(gitaFields, 'गीता'), true);      // Hindi/Sanskrit Gita
+
+  // Reverse direction: Romanized English query matching Devanagari course title
+  assert.equal(matchesMultilingualQuery(devanagariCourseFields, 'pathatu'), true);
+  assert.equal(matchesMultilingualQuery(devanagariCourseFields, 'sarala'), true);
+});
+
+test('expandMultilingualQueryTerms detects Indic script language codes and escapes regex cleanly', () => {
+  assert.equal(expandMultilingualQueryTerms('ರಾಮಾಯಣ').detectedLanguageCode, 'KANNADA');
+  assert.equal(expandMultilingualQueryTerms('கீதை').detectedLanguageCode, 'TAMIL');
+  assert.equal(expandMultilingualQueryTerms('రామాయణం').detectedLanguageCode, 'TELUGU');
+  assert.equal(expandMultilingualQueryTerms('रामायण').detectedLanguageCode, 'SANSKRIT');
+  assert.equal(escapeRegex('c++ (audio) [1]'), 'c\\+\\+ \\(audio\\) \\[1\\]');
+});
+
+test('matchesLanguageFilter identifies language script and explicit metadata accurately', () => {
+  assert.equal(matchesLanguageFilter(['English Discourse on Ramayana', 'VIDEO'], 'ENGLISH'), true);
+  assert.equal(matchesLanguageFilter(['रामायणम्', 'Stotra Companion'], 'SANSKRIT'), true);
+  assert.equal(matchesLanguageFilter(['Kannada Bhagavad Gita Commentary'], 'KANNADA'), true);
+  assert.equal(matchesLanguageFilter(['தமிழ் திருப்பாவை'], 'TAMIL'), true);
+  assert.equal(matchesLanguageFilter(['English Discourse on Ramayana'], 'TAMIL'), false);
+});

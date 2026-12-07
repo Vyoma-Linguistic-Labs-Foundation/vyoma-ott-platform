@@ -29,6 +29,9 @@ async function loadCourses() {
     select: {
       id: true,
       title: true,
+      description: true,
+      seoKeywords: true,
+      imageAlt: true,
       thumbnailUrl: true,
       accessLevel: true,
       category: true,

@@ -4,6 +4,13 @@ import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Compass, Video, BookOpen, Headphones, Gamepad2, Sparkles } from 'lucide-react';
+import {
+  SEARCH_LANGUAGES,
+  decodeHtmlEntities,
+  matchesLanguageFilter,
+  matchesMultilingualQuery,
+  splitCategoryList,
+} from '@/lib/multilingual-search';
 
 function AnimatedCounter({ target, duration = 1200 }: { target: number; duration?: number }) {
   const [count, setCount] = useState(0);
@@ -42,12 +49,21 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedAccess, setSelectedAccess] = useState<string>('All');
   const [selectedContentType, setSelectedContentType] = useState<string>('All');
+  const [selectedLanguage, setSelectedLanguage] = useState<string>('All');
   const [selectedSort, setSelectedSort] = useState<string>('Newest');
   const [searchQuery, setSearchQuery] = useState<string>('');
   
   const categories = useMemo(() => {
-    const cats = new Set(initialCourses.map(c => c.category).filter(Boolean));
-    return ['All', ...Array.from(cats)];
+    const unique = new Map<string, string>();
+    for (const c of initialCourses) {
+      for (const token of splitCategoryList(c.category)) {
+        const key = token.toLowerCase();
+        if (!unique.has(key)) {
+          unique.set(key, token);
+        }
+      }
+    }
+    return ['All', ...Array.from(unique.values()).sort((a, b) => a.localeCompare(b))];
   }, [initialCourses]);
 
   const accessLevels = ['All', 'FREE', 'PAID', 'GOLD', 'PLATINUM'];
@@ -105,26 +121,35 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
   }, [initialCourses]);
 
   const filteredCourses = useMemo(() => {
-    let result = initialCourses.filter(c => {
-      if (selectedCategory !== 'All' && c.category !== selectedCategory) return false;
-      if (selectedAccess !== 'All' && c.accessLevel !== selectedAccess) return false;
+    const result = initialCourses.filter(c => {
+      if (selectedCategory !== 'All') {
+        const courseCats = splitCategoryList(c.category).map(cat => cat.toLowerCase());
+        const target = selectedCategory.toLowerCase();
+        const matchesCat = courseCats.some(cat => cat === target || cat.includes(target));
+        if (!matchesCat) return false;
+      }
+      if (selectedAccess !== 'All' && (c.accessLevel || '').toUpperCase() !== selectedAccess) return false;
       if (selectedContentType !== 'All') {
+        const courseCt = (c.contentType || '').toUpperCase();
+        const lowerCats = decodeHtmlEntities(c.category).toLowerCase();
         if (selectedContentType === 'AUDIOBOOK') {
-           if (c.contentType !== 'AUDIOBOOK' && !(c.category || '').toLowerCase().includes('audiobook')) return false;
+          if (courseCt !== 'AUDIOBOOK' && !lowerCats.includes('audiobook')) return false;
+        } else if (selectedContentType === 'EBOOK') {
+          if (courseCt !== 'EBOOK' && !lowerCats.includes('ebook') && !lowerCats.includes('e-book')) return false;
+        } else if (selectedContentType === 'PODCAST') {
+          if (courseCt !== 'PODCAST' && !lowerCats.includes('podcast')) return false;
+        } else if (selectedContentType === 'GAME') {
+          if (courseCt !== 'GAME' && !lowerCats.includes('game')) return false;
         } else {
-           if (c.contentType !== selectedContentType) return false;
+          if (courseCt !== selectedContentType) return false;
         }
       }
-      if (searchQuery.trim() !== '') {
-        const query = searchQuery.toLowerCase().replace(/&amp;/g, '&');
-        const titleClean = (c.title || '').toLowerCase().replace(/&amp;/g, '&');
-        const descClean = (c.description || '').toLowerCase().replace(/&amp;/g, '&');
-        const catClean = (c.category || '').toLowerCase().replace(/&amp;/g, '&');
-        
-        const titleMatch = titleClean.includes(query);
-        const descMatch = descClean.includes(query);
-        const catMatch = catClean.includes(query);
-        if (!titleMatch && !descMatch && !catMatch) return false;
+      const searchFields = [c.title, c.description, c.category, c.seoKeywords, c.imageAlt, c.contentType];
+      if (selectedLanguage !== 'All' && !matchesLanguageFilter(searchFields, selectedLanguage)) {
+        return false;
+      }
+      if (searchQuery.trim() !== '' && !matchesMultilingualQuery(searchFields, searchQuery)) {
+        return false;
       }
       return true;
     });
@@ -142,7 +167,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
     }
     
     return result;
-  }, [initialCourses, selectedCategory, selectedAccess, selectedContentType, selectedSort, searchQuery]);
+  }, [initialCourses, selectedCategory, selectedAccess, selectedContentType, selectedLanguage, selectedSort, searchQuery]);
 
   return (
     <div style={{ padding: '160px 5% 80px', display: 'flex', gap: '40px', flexDirection: 'column', minHeight: '100vh', background: 'var(--background)' }}>
@@ -354,9 +379,9 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
              <h3 style={{ fontSize: '1.15rem', fontWeight: 600, margin: 0, letterSpacing: '0.5px' }}>
                Filters
              </h3>
-             {(selectedCategory !== 'All' || selectedAccess !== 'All' || selectedContentType !== 'All' || selectedSort !== 'Newest' || searchQuery.trim() !== '') && (
+             {(selectedCategory !== 'All' || selectedAccess !== 'All' || selectedContentType !== 'All' || selectedLanguage !== 'All' || selectedSort !== 'Newest' || searchQuery.trim() !== '') && (
                 <button 
-                  onClick={() => { setSelectedCategory('All'); setSelectedAccess('All'); setSelectedContentType('All'); setSelectedSort('Newest'); setSearchQuery(''); }}
+                  onClick={() => { setSelectedCategory('All'); setSelectedAccess('All'); setSelectedContentType('All'); setSelectedLanguage('All'); setSelectedSort('Newest'); setSearchQuery(''); }}
                   style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', opacity: 0.8 }}
                   onMouseEnter={e => e.currentTarget.style.opacity = '1'}
                   onMouseLeave={e => e.currentTarget.style.opacity = '0.8'}
@@ -367,12 +392,12 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
           </div>
           
           {/* SEARCH INPUT */}
-          <div style={{ marginBottom: '30px' }}>
-            <h4 style={{ fontSize: '0.9rem', color: '#888', marginBottom: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>Search</h4>
+          <div style={{ marginBottom: '26px' }}>
+            <h4 style={{ fontSize: '0.9rem', color: '#888', marginBottom: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>Multilingual Search</h4>
             <div style={{ position: 'relative' }}>
               <input 
                 type="text" 
-                placeholder="Search titles, descriptions..." 
+                placeholder="Search (English, संस्कृतम्, ಕನ್ನಡ, தமிழ், తెలుగు, हिन्दी)..." 
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 style={{
@@ -510,17 +535,44 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
             </div>
           </div>
 
+          {/* LANGUAGE FILTER */}
+          <div>
+            <h4 style={{ fontSize: '0.9rem', color: '#888', marginBottom: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>Language</h4>
+            <select
+              aria-label="Filter by language"
+              value={selectedLanguage}
+              onChange={e => setSelectedLanguage(e.target.value)}
+              style={{
+                width: '100%',
+                background: 'rgba(0,0,0,0.35)',
+                color: '#fff',
+                border: '1px solid rgba(255,255,255,0.14)',
+                borderRadius: '10px',
+                padding: '10px 12px',
+                fontSize: '0.9rem',
+                cursor: 'pointer',
+              }}
+            >
+              {SEARCH_LANGUAGES.map(lang => (
+                <option key={lang.code} value={lang.code} style={{ background: '#121214' }}>
+                  {lang.nativeLabel}
+                </option>
+              ))}
+            </select>
+          </div>
+
         </aside>
 
         {/* RESULTS GRID */}
         <section>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', background: 'rgba(255,255,255,0.02)', padding: '15px 25px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', background: 'rgba(255,255,255,0.02)', padding: '15px 25px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', flexWrap: 'wrap', gap: '12px' }}>
             <h2 style={{ fontSize: 'clamp(1.25rem, 1.8vw, 1.5rem)', fontWeight: 700, margin: 0, color: '#fff' }}>
               {selectedCategory === 'All' ? 'All Content' : (selectedCategory ? selectedCategory.replace(/&amp;/g, '&') : '')}
               {selectedAccess !== 'All' && <span style={{ opacity: 0.5, fontSize: '1rem', marginLeft: '10px', fontWeight: 500 }}>| {selectedAccess}</span>}
               {selectedContentType !== 'All' && <span style={{ opacity: 0.5, fontSize: '1rem', marginLeft: '10px', fontWeight: 500 }}>| {selectedContentType}</span>}
+              {selectedLanguage !== 'All' && <span style={{ opacity: 0.5, fontSize: '1rem', marginLeft: '10px', fontWeight: 500 }}>| {selectedLanguage}</span>}
             </h2>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }}>
               <select 
                 value={selectedSort}
                 onChange={e => setSelectedSort(e.target.value)}
@@ -549,7 +601,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                 <h3 style={{ fontSize: '1.5rem', marginBottom: '10px', fontWeight: 600 }}>No matches found</h3>
                 <p style={{ color: '#aaa', fontSize: '1rem', maxWidth: '400px', margin: '0 auto', fontWeight: 300 }}>Try adjusting your filters to discover more content from our library.</p>
                 <button 
-                  onClick={() => { setSelectedCategory('All'); setSelectedAccess('All'); setSearchQuery(''); }}
+                  onClick={() => { setSelectedCategory('All'); setSelectedAccess('All'); setSelectedContentType('All'); setSelectedLanguage('All'); setSearchQuery(''); }}
                   style={{ marginTop: '30px', padding: '12px 30px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '30px', cursor: 'pointer', fontWeight: 600, fontSize: '0.95rem', boxShadow: '0 5px 20px rgba(242,100,34,0.4)', transition: 'transform 0.2s' }}
                   onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'}
                   onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
