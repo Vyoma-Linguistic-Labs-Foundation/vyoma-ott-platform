@@ -47,7 +47,7 @@ export default function EmailCampaignForge({
   dispatchEmailCampaign
 }: {
   totalUsersCount: number;
-  dispatchEmailCampaign: (fd: FormData) => Promise<{ success: boolean; dispatched: number; error?: string }>
+  dispatchEmailCampaign: (fd: FormData) => Promise<{ success: boolean; dispatched: number; via?: 'mailmodo' | 'smtp'; error?: string }>
 }) {
   const [selectedTheme, setSelectedTheme] = useState<TemplateKey>("FESTIVAL_VASANTO");
   const [subject, setSubject] = useState(CAMPAIGN_TEMPLATES.FESTIVAL_VASANTO.subject);
@@ -80,10 +80,12 @@ export default function EmailCampaignForge({
     try {
       const res = await dispatchEmailCampaign(fd);
       if (res.success) {
-        setStatusMessage(`🎉 Success! Broadcast dispatched to ${res.dispatched} registered users.`);
+        setStatusMessage(res.via === 'mailmodo'
+          ? `🎉 Queued in Mailmodo for ${res.dispatched} opted-in users. Track delivery in the Mailmodo campaign dashboard.`
+          : `🎉 Success! Broadcast dispatched to ${res.dispatched} opted-in users.`);
         setStatusType("success");
       } else {
-        setStatusMessage(`⚠️ Dispatch incomplete: ${res.error || 'SMTP Connection Error'}`);
+        setStatusMessage(`⚠️ Dispatch incomplete: ${res.error || 'Mail gateway error'}`);
         setStatusType("error");
       }
     } catch (err: any) {
@@ -102,7 +104,7 @@ export default function EmailCampaignForge({
           <p style={{ color: '#666', fontSize: '0.8rem', marginTop: '2px' }}>Send gorgeous, prebuilt templates or custom HTML campaigns to your entire community.</p>
         </div>
         <div style={{ background: 'rgba(70, 211, 105, 0.1)', border: '1px solid rgba(70, 211, 105, 0.2)', color: '#46d369', padding: '8px 15px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 'bold' }}>
-          👥 {totalUsersCount} Target Seeker Recipients
+          👥 {totalUsersCount} Opted-in Recipients
         </div>
       </div>
 

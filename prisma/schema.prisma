@@ -32,6 +32,7 @@ model User {
   
   // Communication
   phone                   String?  // For WhatsApp Integration
+  marketingEmails         Boolean  @default(true) // Promotional email opt-in (Mailmodo); transactional mail ignores it
   
   // Billing Profile for Invoices
   address                 String?

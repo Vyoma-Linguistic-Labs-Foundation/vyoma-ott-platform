@@ -113,7 +113,7 @@ Parameters:
     Default: ''
     AllowedPattern: '^[a-z,-]*$'
     Description: >-
-      Daily jobs the app runs itself, comma-separated: lifecycle-emails, whatsapp-reminders
+      Daily jobs the app runs itself, comma-separated: lifecycle-emails, whatsapp-reminders, mailmodo-sync
       (see src/lib/scheduled-jobs.ts). Empty = none. These message real users: enable on prod
       only once their content and consent rules are approved.
   AppErrorsPerFiveMinutes:

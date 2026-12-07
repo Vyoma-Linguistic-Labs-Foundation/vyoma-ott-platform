@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-import { sendPromotionalCampaignEmail } from '@/lib/mail';
+import { sendPromotionalBlast } from '@/lib/promotions';
 import EmailCampaignForge from '../components/EmailCampaignForge';
 import { requireStaff } from '@/lib/auth';
 import { sendPushBlast } from '@/lib/push';
@@ -19,7 +19,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const appId = await getSetting('ONESIGNAL_APP_ID');
   // The saved REST API key never goes to the browser; the form only shows whether one is set.
   const apiKeySet = Boolean(await getSetting('ONESIGNAL_API_KEY'));
-  const totalUsersCount = await prisma.user.count();
+  // Promotional mail goes to opted-in users only
+  const totalUsersCount = await prisma.user.count({ where: { marketingEmails: true } });
 
   // Server Action: Loop over users and dispatch email blast
   async function dispatchEmailCampaign(fd: FormData) {
@@ -31,21 +32,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
     const ctaText = fd.get('ctaText') as string;
     const ctaUrl = fd.get('ctaUrl') as string;
 
-    const users = await prisma.user.findMany({
-      select: { email: true, name: true }
-    });
-
-    let dispatchedCount = 0;
-    for (const u of users) {
-      try {
-        await sendPromotionalCampaignEmail(u.email, u.name || "", subject, bannerUrl, body, ctaText, ctaUrl);
-        dispatchedCount++;
-      } catch (err) {
-        console.error(`Failed to send campaign mail to ${u.email}`, err);
-      }
-    }
-
-    return { success: true, dispatched: dispatchedCount };
+    // Opted-in users only; through Mailmodo once it is enabled, otherwise SMTP
+    return sendPromotionalBlast({ subject, bannerUrl, body, ctaText, ctaUrl });
   }
 
   async function saveConfig(fd: FormData) {

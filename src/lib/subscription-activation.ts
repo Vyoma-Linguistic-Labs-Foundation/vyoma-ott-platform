@@ -2,6 +2,7 @@ import { getRazorpayClient } from './razorpay';
 import { withPaymentLock } from './payments';
 import { computePlanProration, type UpgradePricingMode } from './proration';
 import { sendPurchaseSuccess } from './mail';
+import { syncContact, trackEvent } from './mailmodo';
 
 /**
  * Applies a VERIFIED first payment of a plan subscription to the user it was created for.
@@ -163,6 +164,8 @@ export async function applyVerifiedSubscription(input: {
 
   // Email confirmation with the amount actually paid
   sendPurchaseSuccess(user.email, `${newPlan} (${interval})`, input.amount).catch(() => {});
+  syncContact(user.id);
+  trackEvent(user.email, 'subscription_purchased', { plan: newPlan, interval, amount: input.amount, currency: input.currency || 'INR' });
 
   // 💬 WhatsApp order confirmation. Keyed on the payment id, so it is never sent twice.
   const { queueOrderConfirmation, planLabel } = await import('./whatsapp');

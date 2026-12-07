@@ -46,3 +46,50 @@ export async function sendTestEmailAction(toEmail: string, templateKey: string, 
     platform_url: platformUrl
   });
 }
+
+/* ---------- Mailmodo (promotional email) ---------- */
+
+const MAILMODO_FIELDS = ['MAILMODO_LIST_NAME', 'MAILMODO_CAMPAIGN_BLAST', 'MAILMODO_CAMPAIGN_WINBACK', 'MAILMODO_CAMPAIGN_UPGRADE'] as const;
+
+export async function saveMailmodoSettingsAction(fd: FormData) {
+  await requireAdmin();
+  const { invalidateSettingsCache } = await import('@/lib/settings');
+  const updates: { k: string; v: string }[] = [
+    { k: 'MAILMODO_ENABLED', v: fd.get('enabled') === 'on' ? 'true' : 'false' },
+    ...MAILMODO_FIELDS.map(k => ({ k, v: String(fd.get(k) || '').trim() })),
+  ];
+  // Blank key field = keep the saved one. The saved key is never sent back to the browser.
+  const apiKey = String(fd.get('MAILMODO_API_KEY') || '').trim();
+  if (apiKey) updates.push({ k: 'MAILMODO_API_KEY', v: apiKey });
+
+  const listName = updates.find(u => u.k === 'MAILMODO_LIST_NAME')!.v || 'ott-users';
+  const previousList = await prisma.systemSetting.findUnique({ where: { key: 'MAILMODO_LIST_NAME' } });
+  for (const { k, v } of updates) {
+    await prisma.systemSetting.upsert({ where: { key: k }, update: { value: v }, create: { key: k, value: v } });
+  }
+  // A different list starts empty: forget its id and resync everyone into it
+  if ((previousList?.value || 'ott-users') !== listName) {
+    await prisma.systemSetting.deleteMany({ where: { key: { in: ['MAILMODO_LIST_ID', 'MAILMODO_SYNC_CURSOR'] } } });
+  }
+  invalidateSettingsCache();
+  revalidatePath('/admin/email-settings');
+  return { success: true };
+}
+
+export async function checkMailmodoAction() {
+  await requireAdmin();
+  const { getMailmodoConfig, checkMailmodoKey } = await import('@/lib/mailmodo');
+  const cfg = await getMailmodoConfig();
+  if (!cfg.apiKey) return { success: false, reason: 'No API key saved.' };
+  return checkMailmodoKey(cfg.apiKey);
+}
+
+/** Starts a sync in the background; the page shows the result under "Last sync" when it finishes. */
+export async function syncMailmodoNowAction(full: boolean) {
+  await requireAdmin();
+  const { getMailmodoConfig, runContactSync } = await import('@/lib/mailmodo');
+  const cfg = await getMailmodoConfig();
+  if (!cfg.enabled) return { success: false, error: 'Enable Mailmodo and save an API key first.' };
+  void runContactSync({ full }).catch(e => console.error('[mailmodo] manual sync failed', e));
+  return { success: true };
+}
