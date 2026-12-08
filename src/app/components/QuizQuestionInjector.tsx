@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 interface QuizQuestionInjectorProps {
   onSubmitAction: (formData: FormData) => void;
@@ -33,9 +34,9 @@ export default function QuizQuestionInjector({ onSubmitAction }: QuizQuestionInj
     e.preventDefault();
     
     const filteredOpts = options.map(o => o.trim()).filter(Boolean);
-    if (!text.trim()) return alert("Please write question text.");
-    if (filteredOpts.length < 2) return alert("Provide at least 2 options.");
-    if (correctIndex === null || !filteredOpts[correctIndex]) return alert("Select a correct answer.");
+    if (!text.trim()) return showVyomaAlert({ title: 'Missing Question', message: 'Please write question text.', variant: 'warning' });
+    if (filteredOpts.length < 2) return showVyomaAlert({ title: 'More Options Needed', message: 'Provide at least 2 options.', variant: 'warning' });
+    if (correctIndex === null || !filteredOpts[correctIndex]) return showVyomaAlert({ title: 'Select Answer', message: 'Select a correct answer.', variant: 'warning' });
 
     const fd = new FormData();
     fd.append('text', text);

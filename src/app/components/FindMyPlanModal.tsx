@@ -8,6 +8,7 @@ import { activateSubscription, getActivePlans } from '@/app/actions/plans';
 import { redeemVoucherCode } from '@/app/actions/gift';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
 import { computePlanProration, type ProrationResult, type UpgradePricingMode } from '@/lib/proration';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 interface FindMyPlanModalProps {
   isOpen: boolean;
@@ -193,10 +194,18 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
           subData: res
         });
       } else {
-        alert(res.error || "Unable to initialize secure session. Please try again.");
+        showVyomaAlert({
+          title: 'Payment Initialization Failed',
+          message: res.error || 'Unable to initialize secure session. Please try again.',
+          variant: 'error',
+        });
       }
     } catch (e: any) {
-      alert(e.message || "Subscription initialization failed.");
+      showVyomaAlert({
+        title: 'Subscription Error',
+        message: e.message || 'Subscription initialization failed.',
+        variant: 'error',
+      });
     } finally {
       setIsInitializing(false);
     }
@@ -211,9 +220,14 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
       razorpay_signature: response.razorpay_signature,
     });
     if (!res?.success) {
-      alert(`Your payment was received but the plan could not be activated yet: ${res?.error || 'unknown error'}. ` +
-        'It will be activated automatically within a few minutes; if not, please contact support with your payment id ' +
-        `${response.razorpay_payment_id || ''}.`);
+      showVyomaAlert({
+        title: 'Activation Pending',
+        message:
+          `Your payment was received but the plan could not be activated yet: ${res?.error || 'unknown error'}. ` +
+          'It will be activated automatically within a few minutes; if not, please contact support with your payment id ' +
+          `${response.razorpay_payment_id || ''}.`,
+        variant: 'warning',
+      });
     }
     setCheckoutData(null);
     window.location.reload();

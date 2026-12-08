@@ -8,6 +8,7 @@ import { getSystemSettingsMap } from "@/lib/settings";
 import OneSignalRegistry from "./components/OneSignalRegistry";
 import { GlobalPlayerProvider } from "./components/GlobalPlayerProvider";
 import SiteWidgets from "./components/SiteWidgets";
+import VyomaDialogHost from "./components/VyomaDialogHost";
 import CookieConsent from "./components/CookieConsent";
 import { buildOrganizationSchema, buildWebSiteSchema, getBaseUrl, serializeJsonLd } from "@/lib/seo-schema";
 
@@ -196,6 +197,7 @@ export default async function RootLayout({
             chatbotCustomEmbedCode={chatbotCustomEmbedCode}
             contactSettings={contactSettings}
           />
+          <VyomaDialogHost />
           {oneSignalAppId && <OneSignalRegistry appId={oneSignalAppId} />}
           <Script id="register-sw" strategy="lazyOnload">
             {`

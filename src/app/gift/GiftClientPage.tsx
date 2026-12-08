@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import NavBar from '@/app/components/NavBar';
 import { purchaseGiftVoucher } from '@/app/actions/gift';
 import { createRazorpayOrder } from '@/app/actions/razorpay';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 interface RealPlan {
   id?: string;
@@ -230,7 +231,11 @@ export default function GiftClientPage({
 
     const finalRel = rel === 'Others' ? customRelInput : rel;
     if (!finalRel || !name || !email) {
-      alert("Please fulfill recipient details before checking out.");
+      showVyomaAlert({
+        title: 'Recipient Details Required',
+        message: 'Please fill in recipient details before checking out.',
+        variant: 'warning',
+      });
       setStep('compose');
       return;
     }
@@ -288,7 +293,11 @@ export default function GiftClientPage({
       
       rzp.on('payment.failed', function (failResponse: any) {
         console.error("Payment failed event:", failResponse);
-        alert(`❌ Payment Refused: ${failResponse.error?.description || 'Transaction was declined.'}`);
+        showVyomaAlert({
+          title: 'Payment Declined',
+          message: failResponse.error?.description || 'Transaction was declined.',
+          variant: 'error',
+        });
         setLoading(false);
         setPaymentCancelled(true);
       });
@@ -297,7 +306,11 @@ export default function GiftClientPage({
 
     } catch (err: any) {
       console.error("Checkout Orchestrator Error:", err);
-      alert(`⚠️ Payment Gateway Notice: ${err.message}`);
+      showVyomaAlert({
+        title: 'Payment Gateway Notice',
+        message: err.message || 'Unable to start payment.',
+        variant: 'warning',
+      });
       setLoading(false);
       setPaymentCancelled(true);
     }
@@ -329,15 +342,27 @@ export default function GiftClientPage({
         setResultCodes(res.codes || []);
         setStep('success');
       } else {
-        alert(`🚨 Database Commit Failure: ${res.error}`);
+        showVyomaAlert({
+          title: 'Voucher Error',
+          message: res.error || 'Failed to issue gift voucher.',
+          variant: 'error',
+        });
       }
     } catch (actionErr: any) {
       if (actionErr?.message?.includes("AUTHENTICATION_REQUIRED")) {
-        alert("Please sign in or register to finalize and track your gift order.");
+        showVyomaAlert({
+          title: 'Sign In Required',
+          message: 'Please sign in or register to finalize and track your gift order.',
+          variant: 'warning',
+        });
         window.location.href = `/login?redirect=${encodeURIComponent('/gift')}`;
         return;
       }
-      alert(`🚨 Session Error: ${actionErr.message}`);
+      showVyomaAlert({
+        title: 'Session Error',
+        message: actionErr.message || 'An unexpected session error occurred.',
+        variant: 'error',
+      });
     } finally {
       setLoading(false);
     }
@@ -588,7 +613,11 @@ export default function GiftClientPage({
                 if (isFormValid) {
                   setStep('checkout');
                 } else {
-                  alert("Please enter Recipient Full Name and Email Address in Step 1 first.");
+                  showVyomaAlert({
+                    title: 'Recipient Info Missing',
+                    message: 'Please enter Recipient Full Name and Email Address in Step 1 first.',
+                    variant: 'warning',
+                  });
                 }
               }}
               className="step-pill"
@@ -1465,8 +1494,8 @@ export default function GiftClientPage({
                         <span style={{ fontSize: '1.25rem', fontFamily: 'monospace', fontWeight: 900, color: '#fff' }}>{code}</span>
                       </div>
                       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                        <button onClick={() => { navigator.clipboard.writeText(code); alert(`Key #${idx + 1} copied!`); }} className="share-btn" style={{ flex: 1, minWidth: '95px', background: 'rgba(255,255,255,0.06)', color: '#fff', border: '1px solid rgba(255,255,255,0.12)' }}>📋 Copy Key</button>
-                        <button onClick={() => { navigator.clipboard.writeText(claimUrl); alert(`Unboxing Claim link copied: ${claimUrl}`); }} className="share-btn" style={{ flex: 1, minWidth: '115px', background: 'rgba(242,100,34,0.15)', color: '#f26422', border: '1px solid rgba(242,100,34,0.3)' }}>🔗 Copy Link</button>
+                        <button onClick={() => { navigator.clipboard.writeText(code); showVyomaAlert({ title: 'Key Copied', message: `Key #${idx + 1} copied to clipboard!`, variant: 'success' }); }} className="share-btn" style={{ flex: 1, minWidth: '95px', background: 'rgba(255,255,255,0.06)', color: '#fff', border: '1px solid rgba(255,255,255,0.12)' }}>📋 Copy Key</button>
+                        <button onClick={() => { navigator.clipboard.writeText(claimUrl); showVyomaAlert({ title: 'Claim Link Copied', message: `Unboxing claim link copied: ${claimUrl}`, variant: 'success' }); }} className="share-btn" style={{ flex: 1, minWidth: '115px', background: 'rgba(242,100,34,0.15)', color: '#f26422', border: '1px solid rgba(242,100,34,0.3)' }}>🔗 Copy Link</button>
                         <a href={indWhatsappUrl} target="_blank" rel="noopener noreferrer" className="share-btn" style={{ flex: 1, minWidth: '110px', background: '#25D366', color: '#fff' }}>💬 WhatsApp</a>
                         <a href={indEmailUrl} className="share-btn" style={{ flex: 1, minWidth: '95px', background: '#3b82f6', color: '#fff' }}>✉️ Email</a>
                         <button onClick={() => triggerPrintModal(code)} className="share-btn" style={{ flex: 1, minWidth: '120px', background: 'rgba(255,215,0,0.15)', color: '#ffd700', border: '1px solid rgba(255,215,0,0.3)' }}>🖨️ Print PDF</button>

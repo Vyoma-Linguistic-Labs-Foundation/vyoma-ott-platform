@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Mic, MicOff, Play, RefreshCw, Sparkles, CheckCircle, Volume2, Award, Activity, AlertCircle, Info, ShieldCheck } from 'lucide-react';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 interface AiPronunciationAssistantProps {
   shlokaText?: string;
@@ -169,7 +170,11 @@ export default function AiPronunciationAssistant({
       drawRealtimeSpectrum();
 
     } catch (err) {
-      alert("Microphone access is required for real-time Sanskrit audio analysis. Please check your browser permissions.");
+      showVyomaAlert({
+        title: 'Microphone Permission Needed',
+        message: 'Microphone access is required for real-time Sanskrit audio analysis. Please check your browser permissions.',
+        variant: 'warning',
+      });
     }
   };
 

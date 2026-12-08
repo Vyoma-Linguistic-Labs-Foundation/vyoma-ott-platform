@@ -5,6 +5,7 @@ import { useGlobalPlayer } from './GlobalPlayerProvider';
 import { askAiAgent } from '@/app/actions/ai-agent';
 import Hls from 'hls.js';
 import { useRouter } from 'next/navigation';
+import { showVyomaAlert } from '@/lib/app-dialog';
 import { 
   addFlashcard, 
   createStudyRoom, 
@@ -1764,7 +1765,11 @@ export default function CinematicPlayer({
                             window.history.pushState({ path: newUrl }, '', newUrl);
                           }
                         } catch (err) {
-                          alert("Please log in to start a Study Room session.");
+                          showVyomaAlert({
+                            title: 'Sign In Required',
+                            message: 'Please log in to start a Study Room session.',
+                            variant: 'warning',
+                          });
                           console.error("Failed to create study room", err);
                         }
                       }
@@ -2400,7 +2405,11 @@ export default function CinematicPlayer({
               onClick={() => {
                 if (typeof window !== 'undefined') {
                   navigator.clipboard.writeText(window.location.href);
-                  alert("Invite link copied to clipboard!");
+                  showVyomaAlert({
+                    title: 'Invite Link Copied',
+                    message: 'Invite link copied to clipboard!',
+                    variant: 'success',
+                  });
                 }
               }}
               style={{

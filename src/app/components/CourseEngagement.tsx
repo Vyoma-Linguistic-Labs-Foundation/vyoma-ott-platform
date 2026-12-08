@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 export default function CourseEngagement({ courseId, children }: { courseId: string, initialNote?: string, children?: React.ReactNode }) {
   const [liked, setLiked] = useState(false);
@@ -35,15 +36,32 @@ export default function CourseEngagement({ courseId, children }: { courseId: str
         });
       } catch (e) {}
     } else {
-      alert("Direct device sharing not supported on this browser. Use listed channels!");
+      showVyomaAlert({
+        title: 'Share Not Supported',
+        message: 'Direct device sharing is not supported on this browser. Use one of the listed share options.',
+        variant: 'info',
+      });
     }
   }
 
   function handleCopy() {
-    navigator.clipboard.writeText(shareUrl).then(() => {
-      alert('Link Copied successfully!');
-      setShowDropdown(false);
-    });
+    navigator.clipboard
+      .writeText(shareUrl)
+      .then(() => {
+        setShowDropdown(false);
+        showVyomaAlert({
+          title: 'Link Copied',
+          message: 'Link Copied successfully!',
+          variant: 'success',
+        });
+      })
+      .catch(() => {
+        showVyomaAlert({
+          title: 'Copy Failed',
+          message: 'Could not copy link automatically. Please copy the URL from the address bar.',
+          variant: 'warning',
+        });
+      });
   }
 
   return (

@@ -6,6 +6,7 @@ import { createRazorpaySubscription } from '@/app/actions/razorpay';
 import { activateSubscription } from '@/app/actions/plans';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
 import { computePlanProration, getDaysForInterval, type UpgradePricingMode } from '@/lib/proration';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 interface Plan {
   id?: string;
@@ -181,7 +182,11 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
     });
     
     if (res && !res.success && res.error) {
-      alert(res.error);
+      showVyomaAlert({
+        title: 'Payment Initialization Failed',
+        message: res.error,
+        variant: 'error',
+      });
     }
     setSubData(res);
     setIsInitializing(false);
@@ -196,9 +201,14 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
        razorpay_signature: response.razorpay_signature,
      });
      if (!res?.success) {
-       alert(`Your payment was received but the plan could not be activated yet: ${res?.error || 'unknown error'}. ` +
-         'It will be activated automatically within a few minutes; if not, please contact support with your payment id ' +
-         `${response.razorpay_payment_id || ''}.`);
+       showVyomaAlert({
+         title: 'Activation Pending',
+         message:
+           `Your payment was received but the plan could not be activated yet: ${res?.error || 'unknown error'}. ` +
+           'It will be activated automatically within a few minutes; if not, please contact support with your payment id ' +
+           `${response.razorpay_payment_id || ''}.`,
+         variant: 'warning',
+       });
      }
      window.location.href='/profile';
   };

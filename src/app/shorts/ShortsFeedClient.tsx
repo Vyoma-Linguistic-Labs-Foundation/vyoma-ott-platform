@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from 'react';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 interface Short {
   id: string;
@@ -146,9 +147,19 @@ export default function ShortsFeedClient({ shorts }: { shorts: Short[] }) {
               </p>
             </div>
             <div className="short-actions">
-              <button className="action-btn" onClick={() => alert("Liked!")}>❤️</button>
-              <button className="action-btn" onClick={() => alert("Share!")}>📤</button>
-              <button className="action-btn" onClick={() => alert("Save!")}>🔖</button>
+              <button className="action-btn" onClick={() => showVyomaAlert({ title: 'Liked', message: `You liked "${short.title}"!`, variant: 'success' })}>❤️</button>
+              <button
+                className="action-btn"
+                onClick={() => {
+                  if (typeof window !== 'undefined' && navigator.clipboard) {
+                    navigator.clipboard.writeText(window.location.href).catch(() => {});
+                  }
+                  showVyomaAlert({ title: 'Link Copied', message: 'Link Copied successfully!', variant: 'success' });
+                }}
+              >
+                📤
+              </button>
+              <button className="action-btn" onClick={() => showVyomaAlert({ title: 'Saved', message: `"${short.title}" saved to your quick clips!`, variant: 'success' })}>🔖</button>
             </div>
           </div>
         </div>

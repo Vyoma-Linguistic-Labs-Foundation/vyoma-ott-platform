@@ -10,6 +10,7 @@ import {
 } from '@/lib/offlineStorage';
 import { isNonDownloadableMedia, withoutSignature } from '@/lib/mediaTypes';
 import OfflineClearModal, { singleClearMessage } from '@/app/components/OfflineClearModal';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 interface DownloadButtonProps {
   videoUrl: string | null | undefined;
@@ -62,7 +63,11 @@ export default function DownloadButton({
     e.stopPropagation();
 
     if (!videoUrl || isNonDownloadableMedia(videoUrl)) {
-      alert('Interactive games and HTML5 modules are played live in the browser and cannot be downloaded as offline video files.');
+      showVyomaAlert({
+        title: 'Online Only Module',
+        message: 'Interactive games and HTML5 modules are played live in the browser and cannot be downloaded as offline video files.',
+        variant: 'info',
+      });
       return;
     }
 
@@ -107,7 +112,11 @@ export default function DownloadButton({
       }
       
       if (response.status === 401) {
-        alert('Authentication required: Please log in to download videos for offline viewing.');
+        showVyomaAlert({
+          title: 'Authentication Required',
+          message: 'Please log in to download videos for offline viewing.',
+          variant: 'warning',
+        });
         window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
         setStatus('IDLE');
         setProgress(0);
