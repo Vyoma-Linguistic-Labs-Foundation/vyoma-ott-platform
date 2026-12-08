@@ -74,7 +74,10 @@ export default async function UserManagementPage({
              </span>
            </p>
         </div>
-        <div>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <a href="/admin/users/sources" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: '#111', color: '#fff', border: '1px solid #333', padding: '10px 20px', borderRadius: '6px', textDecoration: 'none', fontWeight: 'bold', fontSize: '0.95rem' }}>
+            📈 Sign-ups by Source
+          </a>
           <a href="/admin/users/import" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'var(--primary)', color: '#fff', padding: '10px 20px', borderRadius: '6px', textDecoration: 'none', fontWeight: 'bold', fontSize: '0.95rem', boxShadow: '0 4px 15px rgba(242,100,34,0.3)' }}>
             📥 Bulk Import / Ingestion
           </a>
@@ -167,6 +170,13 @@ export default async function UserManagementPage({
                       <div>
                         <div style={{ fontWeight: 'bold', color: '#fff' }}>{u.name || 'Anonymous'}</div>
                         <div style={{ fontSize: '0.9rem', color: '#aaa' }}>{u.email}</div>
+                        {u.signupSource && (
+                          <div style={{ fontSize: '0.75rem', color: '#777', marginTop: '3px' }}>
+                            Signed up via <span style={{ color: '#ccc' }}>{u.signupSource}</span>
+                            {u.signupMedium && u.signupMedium !== 'none' ? ` / ${u.signupMedium}` : ''}
+                            {u.signupCampaign ? ` · ${u.signupCampaign}` : ''}
+                          </div>
+                        )}
                       </div>
                       {u.country && u.country !== 'IN' && (
                         <span style={{ 

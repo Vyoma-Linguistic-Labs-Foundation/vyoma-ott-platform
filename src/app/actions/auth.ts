@@ -2,12 +2,14 @@
 
 import { validatePassword } from '@/lib/passwordValidation';
 import { validatePhone } from '@/lib/phoneValidation';
+import { ATTRIBUTION_COOKIE, decodeAttribution, attributionToUserData } from '@/lib/attribution';
 
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mail';
 import { syncContact, trackEvent } from '@/lib/mailmodo';
 import { setSessionUser, getCurrentUser, clearSession } from '@/lib/auth';
+import { cookies } from 'next/headers';
 import { validateSpamVectors } from '@/lib/spam-guard';
 import { hashPassword, verifyPassword } from '@/lib/hash';
 import { checkDistributedRateLimit, clearDistributedRateLimit } from '@/lib/rate-limit';
@@ -15,6 +17,16 @@ import crypto from 'crypto';
 
 const LOGIN_RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const LOGIN_MAX_ATTEMPTS = 7;
+
+/** Sign-up source recorded on the visitor's first visit (see src/lib/attribution.ts). Never throws. */
+async function readSignupAttribution() {
+  try {
+    const store = await cookies();
+    return attributionToUserData(decodeAttribution(store.get(ATTRIBUTION_COOKIE)?.value));
+  } catch {
+    return {};
+  }
+}
 
 export async function logoutUser() {
   await clearSession();
@@ -73,9 +85,11 @@ export async function registerUser(formData: FormData) {
     }
     
     const hashedPassword = password ? hashPassword(password) : null;
+    const signupAttribution = await readSignupAttribution();
 
     const createdUser = await prisma.user.create({
       data: {
+        ...signupAttribution,
         email: normalizedEmail,
         name: name || normalizedEmail.split('@')[0],
         phone: phoneCheck.normalized,
@@ -345,8 +359,10 @@ export async function loginWithGoogleAction(idToken: string, referrerId?: string
     let user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
       // Auto-register the Google user
+      const signupAttribution = await readSignupAttribution();
       user = await prisma.user.create({
         data: {
+          ...signupAttribution,
           email,
           name,
           plan: 'FREE',

@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import {
+  ATTRIBUTION_COOKIE,
+  ATTRIBUTION_MAX_AGE_SECONDS,
+  buildAttribution,
+  encodeAttribution,
+} from '@/lib/attribution';
 
 /**
  * Enterprise request interceptor (Next.js 16 proxy convention).
@@ -21,11 +27,36 @@ export function proxy(request: NextRequest) {
   const currency = country === 'IN' ? 'INR' : 'USD';
   requestHeaders.set('x-user-currency', currency);
 
-  return NextResponse.next({
+  const response = NextResponse.next({
     request: {
       headers: requestHeaders,
     },
   });
+
+  // Sign-up source tracking: remember where a visitor first came from (first visit wins).
+  // Only real page loads count, not Next.js prefetches/RSC requests or admin pages.
+  const isPrefetchOrRsc =
+    request.headers.has('rsc') ||
+    request.headers.has('next-router-prefetch') ||
+    request.headers.get('purpose') === 'prefetch' ||
+    request.headers.get('sec-purpose')?.includes('prefetch');
+  if (
+    request.method === 'GET' &&
+    !isPrefetchOrRsc &&
+    !request.nextUrl.pathname.startsWith('/admin') &&
+    !request.cookies.has(ATTRIBUTION_COOKIE)
+  ) {
+    const attribution = buildAttribution(request.nextUrl, request.headers.get('referer'));
+    response.cookies.set(ATTRIBUTION_COOKIE, encodeAttribution(attribution), {
+      maxAge: ATTRIBUTION_MAX_AGE_SECONDS,
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: request.nextUrl.protocol === 'https:',
+      path: '/',
+    });
+  }
+
+  return response;
 }
 
 export const config = {
