@@ -1,6 +1,41 @@
 // Vyoma OTT Service Worker - Push Notifications, Offline App Shell & Offline Video Caching
-const OFFLINE_APP_CACHE = 'vyoma-offline-app-v10';
+const OFFLINE_APP_CACHE = 'vyoma-offline-app-v11';
 const OFFLINE_VIDEO_CACHE = 'vyoma-offline-video-v1';
+// Script/style/font files of the /offline page. Without them the cached page opens offline but
+// fails with "ChunkLoadError" and shows "Something went wrong".
+const OFFLINE_ASSETS_CACHE = 'vyoma-offline-assets-v1';
+
+const NEXT_ASSET_RE = /\/_next\/static\/[^"'\\\s)<>]+\.(?:js|css|woff2?)/g;
+
+/**
+ * Saves the /offline page and every build file it references, then drops files from older
+ * builds. Build files have content-hashed names, so a cached copy never goes stale.
+ */
+async function saveOfflinePage(response) {
+  const appCache = await caches.open(OFFLINE_APP_CACHE);
+  await appCache.put('/offline', response.clone());
+  const html = await response.text();
+  const urls = Array.from(new Set(html.match(NEXT_ASSET_RE) || []));
+  if (!urls.length) return;
+  const assets = await caches.open(OFFLINE_ASSETS_CACHE);
+  await Promise.allSettled(urls.map(async (u) => {
+    if (await assets.match(u)) return;
+    const res = await fetch(u);
+    if (res.ok) await assets.put(u, res);
+  }));
+  const keep = new Set(urls.map((u) => new URL(u, self.location.origin).href));
+  for (const key of await assets.keys()) {
+    if (!keep.has(key.url) && !key.url.includes('/_next/static/media/') && !key.url.includes('/_next/static/css/')) {
+      await assets.delete(key);
+    }
+  }
+}
+
+/** Fetches /offline (online) and saves it with its files. */
+async function refreshOfflinePage() {
+  const res = await fetch('/offline', { cache: 'no-store' });
+  if (res.ok) await saveOfflinePage(res);
+}
 
 // 1. INSTALL: Pre-cache the standalone Offline Player application shell
 self.addEventListener('install', (event) => {
@@ -8,12 +43,13 @@ self.addEventListener('install', (event) => {
     caches.open(OFFLINE_APP_CACHE).then((cache) => {
       return cache.addAll([
         '/offline.html',
-        '/offline',
         '/favicon.ico',
       ]).catch((err) => {
         console.warn('[SW] Offline app pre-cache warning:', err);
       });
-    })
+    }).then(() => refreshOfflinePage().catch((err) => {
+      console.warn('[SW] Offline page pre-cache warning:', err);
+    }))
   );
   self.skipWaiting();
 });
@@ -24,7 +60,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== OFFLINE_VIDEO_CACHE && key !== OFFLINE_APP_CACHE) {
+          if (key !== OFFLINE_VIDEO_CACHE && key !== OFFLINE_APP_CACHE && key !== OFFLINE_ASSETS_CACHE) {
             console.log('[SW] Deleting old cache version:', key);
             return caches.delete(key);
           }
@@ -60,6 +96,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Build files (content-hashed): cached copy first. Files the /offline page loads later (lazy
+  // chunks, fonts) are saved too, so the page also works with no connection.
+  if (parsedReqUrl.origin === self.location.origin && parsedReqUrl.pathname.startsWith('/_next/static/')) {
+    event.respondWith(
+      (async () => {
+        const assets = await caches.open(OFFLINE_ASSETS_CACHE);
+        const cached = await assets.match(req, { ignoreSearch: true });
+        if (cached) return cached;
+        const res = await fetch(req);
+        if (res.ok && event.clientId) {
+          const client = await self.clients.get(event.clientId);
+          if (client && new URL(client.url).pathname === '/offline') {
+            assets.put(req, res.clone()).catch(() => {});
+          }
+        }
+        return res;
+      })()
+    );
+    return;
+  }
+
   const isOfflineRoute = parsedReqUrl.pathname === '/offline' || parsedReqUrl.pathname === '/offline.html';
   if (isOfflineRoute && req.mode === 'navigate') {
     event.respondWith(
@@ -74,9 +131,9 @@ self.addEventListener('fetch', (event) => {
         // When online, load from network first to let live Next.js SSR render cleanly without tab freeze
         try {
           const fresh = await fetch(req);
-          if (fresh && fresh.status === 200) {
-            const appCache = await caches.open(OFFLINE_APP_CACHE);
-            appCache.put(req, fresh.clone()).catch(() => {});
+          if (fresh && fresh.status === 200 && parsedReqUrl.pathname === '/offline') {
+            // Keep the saved copy and its script files in step with the current build
+            event.waitUntil(saveOfflinePage(fresh.clone()).catch(() => {}));
           }
           return fresh;
         } catch (err) {
