@@ -106,6 +106,17 @@ type ContactUser = {
   _count: { certificates: number };
 };
 
+/**
+ * Mailmodo refuses malformed addresses and reserved test domains (RFC 2606 / 6761), e.g. the
+ * @vyoma.test QA accounts on dev. Skipping them keeps the sync count equal to the contacts that
+ * actually exist in Mailmodo and avoids error logs for single-contact calls.
+ */
+const RESERVED_DOMAIN = /\.(test|example|invalid|localhost|local)$/i;
+export function isSendableEmail(email: string) {
+  const e = email.trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !RESERVED_DOMAIN.test(e);
+}
+
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');
 
 /** Profile attributes stored on the Mailmodo contact, for segments and personalisation. No secrets, no phone. */
@@ -170,7 +181,7 @@ export function syncContact(userId: string, opts: { preferenceChanged?: boolean 
     const cfg = await getMailmodoConfig();
     if (!cfg.enabled) return;
     const u = await prisma.user.findUnique({ where: { id: userId }, select: contactSelect });
-    if (!u) return;
+    if (!u || !isSendableEmail(u.email)) return;
     const res: any = await mmRequest(cfg.apiKey, 'POST', '/addToList', {
       email: u.email.toLowerCase(),
       listName: cfg.listName,
@@ -189,7 +200,7 @@ export function syncContact(userId: string, opts: { preferenceChanged?: boolean 
 export function trackEvent(email: string, eventName: string, props: Record<string, Primitive> = {}) {
   void (async () => {
     const cfg = await getMailmodoConfig();
-    if (!cfg.enabled) return;
+    if (!cfg.enabled || !isSendableEmail(email)) return;
     await mmRequest(cfg.apiKey, 'POST', '/addEvent', {
       email: email.toLowerCase(),
       event_name: eventName,
@@ -222,6 +233,7 @@ async function syncChangedContacts(full: boolean) {
   const cursorRow = full ? null : await prisma.systemSetting.findUnique({ where: { key: 'MAILMODO_SYNC_CURSOR' } });
   let cursor = cursorRow?.value ? new Date(cursorRow.value) : new Date(0);
   let synced = 0;
+  let skipped = 0;
   let optOuts = 0;
   const failures: string[] = [];
 
@@ -234,19 +246,23 @@ async function syncChangedContacts(full: boolean) {
     });
     if (!users.length) break;
 
-    try {
-      const res: any = await mmRequest(cfg.apiKey, 'POST', '/addToList/batch', {
-        listName: cfg.listName,
-        values: users.map(u => ({ email: u.email.toLowerCase(), data: contactData(u) })),
-      });
-      await rememberListId(res?.listId);
-    } catch (e: any) {
-      log('error', 'batch sync failed', { synced, error: e?.message, body: e?.body });
-      return { success: false, synced, optOuts, error: e?.message || String(e) };
+    const sendable = users.filter(u => isSendableEmail(u.email));
+    skipped += users.length - sendable.length;
+    if (sendable.length) {
+      try {
+        const res: any = await mmRequest(cfg.apiKey, 'POST', '/addToList/batch', {
+          listName: cfg.listName,
+          values: sendable.map(u => ({ email: u.email.toLowerCase(), data: contactData(u) })),
+        });
+        await rememberListId(res?.listId);
+      } catch (e: any) {
+        log('error', 'batch sync failed', { synced, error: e?.message, body: e?.body });
+        return { success: false, synced, skipped, optOuts, error: e?.message || String(e) };
+      }
     }
 
     // Re-apply opt-outs so Mailmodo never holds a stale "subscribed" for someone who opted out
-    for (const u of users.filter(x => !x.marketingEmails)) {
+    for (const u of sendable.filter(x => !x.marketingEmails)) {
       try {
         await applyPromotionalPreference(cfg.apiKey, u.email.toLowerCase(), false);
         optOuts++;
@@ -256,7 +272,7 @@ async function syncChangedContacts(full: boolean) {
       }
     }
 
-    synced += users.length;
+    synced += sendable.length;
     cursor = users[users.length - 1].updatedAt;
     await prisma.systemSetting.upsert({
       where: { key: 'MAILMODO_SYNC_CURSOR' },
@@ -269,12 +285,12 @@ async function syncChangedContacts(full: boolean) {
   const finishedAt = new Date().toISOString();
   await prisma.systemSetting.upsert({
     where: { key: 'MAILMODO_LAST_SYNC' },
-    update: { value: JSON.stringify({ at: finishedAt, synced, optOuts, full }) },
-    create: { key: 'MAILMODO_LAST_SYNC', value: JSON.stringify({ at: finishedAt, synced, optOuts, full }) },
+    update: { value: JSON.stringify({ at: finishedAt, synced, skipped, optOuts, full }) },
+    create: { key: 'MAILMODO_LAST_SYNC', value: JSON.stringify({ at: finishedAt, synced, skipped, optOuts, full }) },
   });
   invalidateSettingsCache();
-  log('info', 'contact sync done', { synced, optOuts, failures: failures.length, full });
-  return { success: failures.length === 0, synced, optOuts, failedOptOuts: failures.length };
+  log('info', 'contact sync done', { synced, skipped, optOuts, failures: failures.length, full });
+  return { success: failures.length === 0, synced, skipped, optOuts, failedOptOuts: failures.length };
 }
 
 /* ---------- Sending ---------- */
