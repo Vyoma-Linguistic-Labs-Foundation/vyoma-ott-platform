@@ -1431,6 +1431,27 @@ footer h3 {
   background: transparent;
 }
 
+/*
+ * Desktop: pin the sidebar to the viewport with position: fixed.
+ * position: sticky (above) does not work here because `html, body { overflow-x: hidden }`
+ * turns <body> into its own scroll container, so the sidebar scrolled away with the page and its
+ * background ended part-way down. Fixed positioning does not depend on ancestor overflow.
+ * Below 992px the sidebar becomes a top bar (see the max-width: 991px block) and this does not apply.
+ */
+@media (min-width: 992px) {
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 20;
+  }
+  .admin-content {
+    margin-left: 280px; /* same as .admin-sidebar width */
+  }
+}
+
 /* Operational Context Banner Styling */
 .admin-context-banner {
   background: rgba(15, 22, 36, 0.45) !important;
