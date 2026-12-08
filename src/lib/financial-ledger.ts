@@ -248,7 +248,11 @@ function buildOrderRow(params: {
  * Loads, deduplicates, and audits all Course, Bundle, Subscription, and Gift orders
  * sorted newest-first along with integrity check metrics.
  */
-export async function getMasterSalesAuditReport(): Promise<{
+/**
+ * @param options.since  Optional: only orders created on/after this date. Leave it out (as every
+ *                       existing caller does) to load the full ledger.
+ */
+export async function getMasterSalesAuditReport(options: { since?: Date | null } = {}): Promise<{
   orders: UnifiedOrderRow[];
   duplicateOrderIdsRemoved: number;
   duplicateGatewayPaymentIds: string[];
@@ -258,10 +262,12 @@ export async function getMasterSalesAuditReport(): Promise<{
   const [standardPurchases, bundlePurchases, telemetryOrders, settlementItems, creditNotes] =
     await Promise.all([
       prisma.purchase.findMany({
+        ...(options.since && { where: { createdAt: { gte: options.since } } }),
         orderBy: { createdAt: 'desc' },
         include: { user: true, course: true },
       }),
       prisma.bundlePurchase.findMany({
+        ...(options.since && { where: { createdAt: { gte: options.since } } }),
         orderBy: { createdAt: 'desc' },
         include: { user: true, bundle: true },
       }),
@@ -270,6 +276,7 @@ export async function getMasterSalesAuditReport(): Promise<{
           eventType: {
             in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'SUBSCRIPTION_CANCELLED', 'GIFT_PURCHASED'],
           },
+          ...(options.since && { createdAt: { gte: options.since } }),
         },
         orderBy: { createdAt: 'desc' },
       }),
@@ -485,7 +492,7 @@ export async function getMasterSalesAuditReport(): Promise<{
   };
 }
 
-export async function getUnifiedFinancialOrders(): Promise<UnifiedOrderRow[]> {
-  const { orders } = await getMasterSalesAuditReport();
+export async function getUnifiedFinancialOrders(options: { since?: Date | null } = {}): Promise<UnifiedOrderRow[]> {
+  const { orders } = await getMasterSalesAuditReport(options);
   return orders;
 }

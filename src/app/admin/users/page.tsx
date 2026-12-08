@@ -1,11 +1,23 @@
 import prisma from '@/lib/prisma';
+import { NOT_TRACKED_PARAM, periodLabel, signupSourceWhere } from '@/lib/signup-source-filters';
 
 const PAGE_SIZE = 100;
 
 export default async function UserManagementPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string; role?: string; q?: string; region?: string; page?: string }>;
+  searchParams: Promise<{
+    plan?: string;
+    role?: string;
+    q?: string;
+    region?: string;
+    page?: string;
+    // Sign-up source filters (set by the Sign-ups by Source report, or the Source box below)
+    source?: string;
+    medium?: string;
+    campaign?: string;
+    joined?: string;
+  }>;
 }) {
   const sp = await searchParams;
 
@@ -14,8 +26,15 @@ export default async function UserManagementPage({
   const searchQuery = (sp.q || '').trim();
   const filterRegion = sp.region || '';
   const currentPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
+  const filterSource = (sp.source || '').trim();
+  const filterMedium = sp.medium ?? '';
+  const filterCampaign = sp.campaign ?? '';
+  const filterJoined = sp.joined || '';
+  const hasSourceFilter = !!(filterSource || filterMedium || filterCampaign || filterJoined);
 
-  const whereClause: any = {};
+  const whereClause: any = {
+    ...signupSourceWhere({ source: filterSource, medium: filterMedium, campaign: filterCampaign, joined: filterJoined }),
+  };
 
   if (filterPlan) {
     whereClause.plan = filterPlan;
@@ -58,6 +77,10 @@ export default async function UserManagementPage({
     if (filterRole) params.set('role', filterRole);
     if (searchQuery) params.set('q', searchQuery);
     if (filterRegion) params.set('region', filterRegion);
+    if (filterSource) params.set('source', filterSource);
+    if (filterMedium) params.set('medium', filterMedium);
+    if (filterCampaign) params.set('campaign', filterCampaign);
+    if (filterJoined) params.set('joined', filterJoined);
     params.set('page', String(pageNum));
     return `/admin/users?${params.toString()}`;
   };
@@ -83,6 +106,32 @@ export default async function UserManagementPage({
           </a>
         </div>
       </div>
+
+      {/* Active sign-up source filter (e.g. opened from Sign-ups by Source) */}
+      {hasSourceFilter && (() => {
+        const show = (v: string) => (v === NOT_TRACKED_PARAM ? '(none)' : v);
+        const clearParams = new URLSearchParams();
+        if (filterPlan) clearParams.set('plan', filterPlan);
+        if (filterRole) clearParams.set('role', filterRole);
+        if (searchQuery) clearParams.set('q', searchQuery);
+        if (filterRegion) clearParams.set('region', filterRegion);
+        const clearHref = `/admin/users${clearParams.toString() ? `?${clearParams.toString()}` : ''}`;
+        return (
+          <div style={{ background: 'rgba(242,100,34,0.08)', border: '1px solid rgba(242,100,34,0.3)', borderRadius: '10px', padding: '12px 16px', marginBottom: '15px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '0.9rem' }}>
+            <span style={{ color: '#ddd' }}>
+              Showing users who signed up via{' '}
+              <b style={{ color: '#fff' }}>{filterSource === NOT_TRACKED_PARAM ? '(not tracked)' : filterSource || 'any source'}</b>
+              {filterMedium && <> · medium <b style={{ color: '#fff' }}>{show(filterMedium)}</b></>}
+              {filterCampaign && <> · campaign <b style={{ color: '#fff' }}>{show(filterCampaign)}</b></>}
+              {filterJoined && periodLabel(filterJoined) && <> · joined in the last <b style={{ color: '#fff' }}>{periodLabel(filterJoined)}</b></>}
+            </span>
+            <span style={{ display: 'flex', gap: '12px' }}>
+              <a href={`/admin/users/sources${filterJoined ? `?period=${filterJoined}` : '?period=all'}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 700 }}>← Back to report</a>
+              <a href={clearHref} style={{ color: '#aaa', textDecoration: 'none', fontWeight: 700 }}>Clear source filter ✕</a>
+            </span>
+          </div>
+        );
+      })()}
 
       {/* QUICK DISCOVERY & FILTER CONSOLE */}
       <div style={{ background: 'var(--card-bg)', padding: '20px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)', marginBottom: '25px' }}>
@@ -130,11 +179,28 @@ export default async function UserManagementPage({
                </select>
             </div>
 
+            <div>
+               <label style={{ display: 'block', color: '#aaa', fontSize: '0.7rem', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '6px' }}>Sign-up Source</label>
+               {filterSource === NOT_TRACKED_PARAM && <input type="hidden" name="source" value={NOT_TRACKED_PARAM} />}
+               <input
+                 type="text"
+                 name={filterSource === NOT_TRACKED_PARAM ? undefined : 'source'}
+                 defaultValue={filterSource === NOT_TRACKED_PARAM ? '(not tracked)' : filterSource}
+                 disabled={filterSource === NOT_TRACKED_PARAM}
+                 placeholder="e.g. instagram"
+                 style={{ background: '#000', border: '1px solid #333', color: '#fff', padding: '10px 12px', borderRadius: '6px', outline: 'none', width: '150px' }}
+               />
+               {/* Keep the report's exact medium / campaign / period while other filters change */}
+               {filterMedium && <input type="hidden" name="medium" value={filterMedium} />}
+               {filterCampaign && <input type="hidden" name="campaign" value={filterCampaign} />}
+               {filterJoined && <input type="hidden" name="joined" value={filterJoined} />}
+            </div>
+
             <div style={{ display: 'flex', gap: '8px' }}>
                <button type="submit" style={{ background: 'var(--primary)', color: '#fff', padding: '10px 20px', borderRadius: '6px', border: 'none', fontWeight: 900, cursor: 'pointer' }}>
                   🔍 Search
                </button>
-               {(filterPlan || filterRole || searchQuery || filterRegion) && (
+               {(filterPlan || filterRole || searchQuery || filterRegion || hasSourceFilter) && (
                   <a href="/admin/users" style={{ background: '#222', color: '#999', padding: '10px 15px', borderRadius: '6px', textDecoration: 'none', fontSize: '0.9rem', display: 'flex', alignItems: 'center' }}>
                      Clear
                   </a>
