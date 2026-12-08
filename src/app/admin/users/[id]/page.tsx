@@ -224,6 +224,36 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
             </div>
           </div>
 
+          {/* Sign-up source (first-touch attribution) */}
+          <div style={{ marginTop: '25px', background: 'var(--card-bg)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', overflow: 'hidden' }}>
+            <div style={{ padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.1)', fontWeight: 'bold' }}>
+              📈 Sign-up Source
+            </div>
+            <div style={{ padding: '20px', lineHeight: '1.6', fontSize: '0.9rem' }}>
+              {user.signupSource ? (
+                [
+                  ['Source', user.signupSource],
+                  ['Medium', user.signupMedium],
+                  ['Campaign', user.signupCampaign],
+                  ['Term', user.signupTerm],
+                  ['Content', user.signupContent],
+                  ['Referring website', user.signupReferrer],
+                  ['First page visited', user.signupLandingPath],
+                  ['First visit', user.signupFirstSeenAt ? user.signupFirstSeenAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : null],
+                ]
+                  .filter(([, value]) => value)
+                  .map(([label, value]) => (
+                    <div key={label as string} style={{ marginBottom: '8px' }}>
+                      <label style={{ fontSize: '0.75rem', color: '#888' }}>{label}</label>
+                      <div style={{ wordBreak: 'break-word' }}>{value}</div>
+                    </div>
+                  ))
+              ) : (
+                <div style={{ fontStyle: 'italic', color: '#666' }}>Not tracked (account created before sign-up source tracking, or imported).</div>
+              )}
+            </div>
+          </div>
+
           {/* 💥 DANGER ZONE: Account Revocation & Erasure */}
           <div style={{ 
             marginTop: '25px',

@@ -43,6 +43,15 @@ model User {
   zipCode                 String?
   country                 String   @default("IN")
   
+  // Sign-up source (first-touch attribution, see src/lib/attribution.ts). Null for accounts created before tracking.
+  signupSource      String?   // utm_source, referring website, or "direct"
+  signupMedium      String?   // utm_medium, "referral" or "none"
+  signupCampaign    String?
+  signupTerm        String?
+  signupContent     String?
+  signupReferrer    String?   // referring website host
+  signupLandingPath String?   // first page visited
+  signupFirstSeenAt DateTime? // first visit time
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   
