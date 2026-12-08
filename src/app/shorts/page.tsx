@@ -10,7 +10,7 @@ import { playableMediaUrl } from '@/lib/cloudfront-signing';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Vyoma Shorts | Bite-Sized Learning',
+  title: 'Vyoma Micro Learning | Bite-Sized Learning',
   description: 'Quick, 60-second vertical videos to learn Sanskrit and ancient wisdom.',
 };
 
@@ -52,7 +52,7 @@ export default async function ShortsPage() {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#666' }}>
             <span style={{ fontSize: '4rem', marginBottom: '20px' }}>📱</span>
-            <h2>No Shorts Available Yet</h2>
+            <h2>No Micro Learning Clips Available Yet</h2>
             <p>Check back later for bite-sized learning!</p>
           </div>
         )}

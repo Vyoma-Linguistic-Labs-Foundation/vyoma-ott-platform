@@ -186,7 +186,7 @@ export default function Footer({ userPlanData }: FooterProps) {
                 <Gamepad2 size={14} color="#22c55e" /> Interactive Games
               </Link>
               <Link href="/shorts" style={footerLinkStyle}>
-                <PlaySquare size={14} color="#ff4d4d" /> Shorts Clips
+                <PlaySquare size={14} color="#ff4d4d" /> Micro Learning
               </Link>
             </div>
           </div>

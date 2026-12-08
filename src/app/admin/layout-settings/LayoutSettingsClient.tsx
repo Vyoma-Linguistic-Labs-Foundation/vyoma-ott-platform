@@ -117,9 +117,9 @@ export default function LayoutSettingsClient({
         }}>
           <div>
             <h3 style={{ fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <PlaySquare color="var(--primary)" size={20} /> Vyoma Shorts
+              <PlaySquare color="var(--primary)" size={20} /> Vyoma Micro Learning
             </h3>
-            <p style={{ color: '#aaa', fontSize: '0.9rem', marginTop: '5px' }}>Enable the TikTok-style vertical video Shorts module across the platform.</p>
+            <p style={{ color: '#aaa', fontSize: '0.9rem', marginTop: '5px' }}>Enable the TikTok-style vertical video Micro Learning module across the platform.</p>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', gap: '10px' }}>
             <div style={{

@@ -14,7 +14,7 @@ export default function AdminShortsPage() {
     try {
       const formData = new FormData(event.currentTarget);
       await createShort(formData);
-      setMessage('Short successfully uploaded!');
+      setMessage('Micro Learning clip successfully uploaded!');
       (event.target as HTMLFormElement).reset();
     } catch (e: any) {
       setMessage('Error: ' + e.message);
@@ -25,8 +25,8 @@ export default function AdminShortsPage() {
 
   return (
     <div style={{ maxWidth: '800px', padding: '40px', color: 'white', fontFamily: 'system-ui, sans-serif' }}>
-      <h1 style={{ fontSize: '2rem', marginBottom: '10px' }}>Upload a Short (Reel)</h1>
-      <p style={{ color: '#aaa', marginBottom: '30px' }}>Publish vertical 9:16 videos directly to the Shorts feed.</p>
+      <h1 style={{ fontSize: '2rem', marginBottom: '10px' }}>Upload a Micro Learning Clip</h1>
+      <p style={{ color: '#aaa', marginBottom: '30px' }}>Publish vertical 9:16 videos directly to the Micro Learning feed.</p>
       
       {message && (
         <div style={{ padding: '15px', background: message.includes('Error') ? '#3a1111' : '#113a18', border: message.includes('Error') ? '1px solid red' : '1px solid green', borderRadius: '8px', marginBottom: '20px' }}>
@@ -56,7 +56,7 @@ export default function AdminShortsPage() {
         </div>
 
         <button disabled={isPending} type="submit" style={{ padding: '15px', background: 'var(--primary, #f26422)', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '1.1rem', fontWeight: 'bold', cursor: isPending ? 'not-allowed' : 'pointer', opacity: isPending ? 0.7 : 1 }}>
-          {isPending ? 'Publishing...' : 'Publish Short'}
+          {isPending ? 'Publishing...' : 'Publish Micro Learning Clip'}
         </button>
       </form>
     </div>

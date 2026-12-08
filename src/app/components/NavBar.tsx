@@ -97,8 +97,8 @@ export default function NavBar() {
         </button>
 
         {features.shortsEnabled && (
-          <Link href="/shorts" title="Shorts" className="top-utility-bar-item">
-            <span className="icon-wrapper" style={{ marginRight: '5px', color: '#ff4d4d' }}><PlaySquare size={14} /></span> Shorts
+          <Link href="/shorts" title="Micro Learning" className="top-utility-bar-item">
+            <span className="icon-wrapper" style={{ marginRight: '5px', color: '#ff4d4d' }}><PlaySquare size={14} /></span> Micro Learning
           </Link>
         )}
         {features.blogEnabled && (
@@ -333,7 +333,7 @@ export default function NavBar() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '15px', marginBottom: '5px' }}>
             {features.shortsEnabled && (
               <Link href="/shorts" onClick={() => setMobileMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}>
-                <PlaySquare size={18} color="#ff4d4d" /> Shorts
+                <PlaySquare size={18} color="#ff4d4d" /> Micro Learning
               </Link>
             )}
             {features.blogEnabled && (

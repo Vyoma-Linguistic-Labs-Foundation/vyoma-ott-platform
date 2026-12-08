@@ -69,7 +69,7 @@ export async function GET() {
     `- [Audiobooks](${baseUrl}/audiobook): Spoken Sanskrit stories, stotras, and audio courses`,
     `- [Podcasts](${baseUrl}/podcast): Talks and reflective audio discussions`,
     `- [Interactive Sanskrit Games](${baseUrl}/game): Gamified Sanskrit activities and quizzes`,
-    `- [Shorts](${baseUrl}/shorts): Short-form Sanskrit clips and subhashitas`,
+    `- [Micro Learning](${baseUrl}/shorts): Short-form Sanskrit clips and subhashitas`,
     '',
     '## Interactive Practice Tools',
     `- [Sanskrit Grammar Analyzer](${baseUrl}/tools/grammar-analyzer): Interactive Vibhakti, Dhatu, and word grammar explorer`,
