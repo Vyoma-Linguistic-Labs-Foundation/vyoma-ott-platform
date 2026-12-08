@@ -20,7 +20,6 @@ import { getSystemSettingsMap, invalidateSettingsCache } from './settings';
 const BASE_URL = process.env.MAILMODO_BASE_URL || 'https://api.mailmodo.com/api/v1';
 const BATCH_SIZE = 100; // Mailmodo's limit for /addToList/batch
 
-export type PromoCampaign = 'BLAST' | 'WINBACK' | 'UPGRADE';
 type Primitive = string | number | boolean;
 
 export interface MailmodoConfig {
@@ -29,7 +28,8 @@ export interface MailmodoConfig {
   apiKeyFromEnv: boolean;
   listName: string;
   listId: string;
-  campaigns: Record<PromoCampaign, string>;
+  /** One triggered Promotional "shell" campaign: subject {{subject}}, one HTML block {{body_html}}. */
+  campaignId: string;
 }
 
 export async function getMailmodoConfig(): Promise<MailmodoConfig> {
@@ -42,11 +42,7 @@ export async function getMailmodoConfig(): Promise<MailmodoConfig> {
     apiKeyFromEnv: Boolean(envKey),
     listName: s.get('MAILMODO_LIST_NAME') || 'ott-users',
     listId: s.get('MAILMODO_LIST_ID') || '',
-    campaigns: {
-      BLAST: s.get('MAILMODO_CAMPAIGN_BLAST') || '',
-      WINBACK: s.get('MAILMODO_CAMPAIGN_WINBACK') || '',
-      UPGRADE: s.get('MAILMODO_CAMPAIGN_UPGRADE') || '',
-    },
+    campaignId: s.get('MAILMODO_CAMPAIGN_ID') || '',
   };
 }
 
@@ -283,34 +279,32 @@ async function syncChangedContacts(full: boolean) {
 
 /* ---------- Sending ---------- */
 
-/** Sends one promotional trigger campaign to one contact. Throws on failure. */
-export async function triggerPromoCampaign(
-  cfg: MailmodoConfig,
-  campaign: PromoCampaign,
-  email: string,
-  campaignData: Record<string, Primitive>,
-) {
-  const id = cfg.campaigns[campaign];
-  if (!id) throw new MailmodoError(`No Mailmodo campaign ID saved for ${campaign}`);
-  return mmRequest(cfg.apiKey, 'POST', `/triggerCampaign/${encodeURIComponent(id)}`, {
+/**
+ * Every promotional email goes through one "shell" campaign: the content is written in OTT
+ * (Admin → Email Settings templates, or the admin blast form) and passed as subject + body_html.
+ */
+function shellCampaignId(cfg: MailmodoConfig) {
+  if (!cfg.campaignId) throw new MailmodoError('No Mailmodo campaign ID saved (Admin → Email Settings → Mailmodo)');
+  return encodeURIComponent(cfg.campaignId);
+}
+
+/** Sends one promotional email to one contact. Throws on failure. */
+export async function triggerPromoCampaign(cfg: MailmodoConfig, email: string, subject: string, bodyHtml: string) {
+  return mmRequest(cfg.apiKey, 'POST', `/triggerCampaign/${shellCampaignId(cfg)}`, {
     email: email.toLowerCase(),
-    campaign_data: campaignData,
+    campaign_data: { subject, body_html: bodyHtml },
   });
 }
 
-/** Broadcasts the BLAST campaign to the whole synced list. Mailmodo skips promotional opt-outs. */
-export async function broadcastPromoCampaign(
-  cfg: MailmodoConfig,
-  subject: string,
-  campaignData: Record<string, Primitive>,
-) {
-  if (!cfg.campaigns.BLAST) throw new MailmodoError('No Mailmodo campaign ID saved for the email blast');
+/** Broadcasts one promotional email to the whole synced list. Mailmodo skips promotional opt-outs. */
+export async function broadcastPromoCampaign(cfg: MailmodoConfig, subject: string, bodyHtml: string) {
+  const id = shellCampaignId(cfg);
   if (!cfg.listId) throw new MailmodoError('The Mailmodo list is not known yet. Run "Sync all contacts" first.');
-  return mmRequest(cfg.apiKey, 'POST', `/bulktriggerCampaign/${encodeURIComponent(cfg.campaigns.BLAST)}`, {
+  return mmRequest(cfg.apiKey, 'POST', `/bulktriggerCampaign/${id}`, {
     listId: cfg.listId,
     subject,
     idempotencyKey: new Date().toISOString(),
-    campaign_data: campaignData,
+    campaign_data: { subject, body_html: bodyHtml },
   }, { retries: 0 }); // a retried broadcast could mail the list twice
 }
 

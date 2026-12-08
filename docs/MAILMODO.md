@@ -6,10 +6,15 @@ cancellation and renewal notices, gift keys) stays on the Google SMTP gateway in
 | Email | Sent by |
 |---|---|
 | Admin email blast (`/admin/campaigns`) | Mailmodo broadcast to the contact list |
-| Win-back (7 days inactive) | Mailmodo trigger campaign |
-| Upgrade nudge (free users, day 3) | Mailmodo trigger campaign |
+| Win-back (7 days inactive) | Mailmodo, to one contact |
+| Upgrade nudge (free users, day 3) | Mailmodo, to one contact |
 | Journeys built in the Mailmodo dashboard | Mailmodo, from synced contacts and events |
 | Welcome, reset, receipts, renewal, cancel, gift | SMTP (unchanged) |
+
+All three use **one** Mailmodo "shell" campaign. The text is written in OTT, not in Mailmodo:
+the blast comes from the admin's blast form, and win-back / upgrade come from the templates in
+**Admin → Email Settings → Email Templates** (the same ones the SMTP path uses). OTT sends the
+finished `subject` and `body_html` to the campaign; Mailmodo adds its page and unsubscribe footer.
 
 Until an admin enables Mailmodo, promotions keep using SMTP. Either way, users who turned off
 **Profile → Email Preferences → Offers & new courses** (`User.marketingEmails`) get no promotions.
@@ -38,13 +43,11 @@ Contact attributes: `name`, `first_name`, `plan`, `plan_interval`, `plan_status`
 1. **Sender:** Mailmodo → Settings → Sender Settings: add the sender address and put its SPF, DKIM
    and DMARC records in Cloudflare DNS.
 2. **API key:** Settings → API Keys. One key for dev, one for prod.
-3. **Campaigns:** create three **triggered** campaigns with email type **Promotional** (so opt-outs
-   apply) and note their IDs. Template variables must match exactly:
-   - Email blast: `subject`, `banner_url`, `body_html`, `cta_text`, `cta_url`.
-     Put `body_html` in an HTML block so the admin's HTML renders.
-   - Win-back and Upgrade: `name`, `first_name`, `platform_url`, `subscribe_url`.
+3. **Campaign:** create **one triggered** campaign with email type **Promotional** (so opt-outs
+   apply) and sender `noreply@mail.<domain>`. Subject: `{{subject}}`. Body: a single **HTML block**
+   containing `{{body_html}}`, plus Mailmodo's unsubscribe footer. Nothing else. Note its ID.
 4. **Admin → Email Settings → Mailmodo:** paste the API key, the list name (`ott-users` on prod,
-   `ott-users-dev` on dev) and the three campaign IDs, tick *Send promotional email through Mailmodo*,
+   `ott-users-dev` on dev) and the campaign ID, tick *Send promotional email through Mailmodo*,
    Save, then **Check API key** and **Sync all contacts** (this also links the list ID the blast needs).
 5. **Nightly sync:** add `mailmodo-sync` to the stack parameter `ScheduledJobs`.
 

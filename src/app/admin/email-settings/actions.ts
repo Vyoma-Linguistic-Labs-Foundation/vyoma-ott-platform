@@ -49,7 +49,7 @@ export async function sendTestEmailAction(toEmail: string, templateKey: string, 
 
 /* ---------- Mailmodo (promotional email) ---------- */
 
-const MAILMODO_FIELDS = ['MAILMODO_LIST_NAME', 'MAILMODO_CAMPAIGN_BLAST', 'MAILMODO_CAMPAIGN_WINBACK', 'MAILMODO_CAMPAIGN_UPGRADE'] as const;
+const MAILMODO_FIELDS = ['MAILMODO_LIST_NAME', 'MAILMODO_CAMPAIGN_ID'] as const;
 
 export async function saveMailmodoSettingsAction(fd: FormData) {
   await requireAdmin();
