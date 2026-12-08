@@ -127,6 +127,37 @@ export function getDefaultBody(key: string): string {
   }
 }
 
+/**
+ * Subject and body of an admin-editable template (Admin → Email Settings → Email Templates), with
+ * {{variables}} filled in. Values are HTML-escaped in the body (a user's name is user input).
+ */
+export async function renderEmailTemplate(templateKey: string, templateVars: Record<string, string>) {
+  const [sSetting, bSetting] = await Promise.all([
+    prisma.systemSetting.findUnique({ where: { key: `TEMPLATE_${templateKey}_SUBJECT` } }),
+    prisma.systemSetting.findUnique({ where: { key: `TEMPLATE_${templateKey}_BODY` } }),
+  ]);
+  let subject = sSetting?.value || getDefaultSubject(templateKey);
+  let body = bSetting?.value || getDefaultBody(templateKey);
+  for (const [k, v] of Object.entries(templateVars)) {
+    const regex = new RegExp(`{{${k}}}`, 'g');
+    subject = subject.replace(regex, () => v);
+    body = body.replace(regex, () => escapeHtml(v));
+  }
+  return { subject, body };
+}
+
+/** Inner HTML of an admin email blast: banner, greeting, the admin's HTML and the button. */
+export function buildBlastContent(o: { greeting: string; bannerUrl?: string; bodyHtml: string; ctaText?: string; ctaUrl?: string }) {
+  return `
+    ${o.bannerUrl ? `<div style="text-align: center; margin-bottom: 25px;"><img src="${o.bannerUrl}" alt="Campaign Banner" style="max-width: 100%; border-radius: 8px; border: 1px solid #222;" /></div>` : ''}
+    <h1>${escapeHtml(o.greeting)}</h1>
+    <div style="font-size: 16px; line-height: 1.6; margin-top: 15px;">
+      ${o.bodyHtml}
+    </div>
+    ${(o.ctaText && o.ctaUrl) ? `<div style="text-align: center; margin-top: 30px;"><a href="${o.ctaUrl}" class="btn">${o.ctaText}</a></div>` : ''}
+  `;
+}
+
 export async function sendTemplatedEmail(to: string, templateKey: string, templateVars: Record<string, string>) {
   const transporter = await getDynamicTransporter();
   if (!transporter) {
@@ -134,22 +165,7 @@ export async function sendTemplatedEmail(to: string, templateKey: string, templa
     return;
   }
 
-  const subjectKey = `TEMPLATE_${templateKey}_SUBJECT`;
-  const bodyKey = `TEMPLATE_${templateKey}_BODY`;
-
-  const sSetting = await prisma.systemSetting.findUnique({ where: { key: subjectKey } });
-  const bSetting = await prisma.systemSetting.findUnique({ where: { key: bodyKey } });
-
-  let subject = sSetting?.value || getDefaultSubject(templateKey);
-  let body = bSetting?.value || getDefaultBody(templateKey);
-
-  // Substitute variables
-  for (const [k, v] of Object.entries(templateVars)) {
-    const regex = new RegExp(`{{${k}}}`, 'g');
-    subject = subject.replace(regex, v);
-    body = body.replace(regex, v);
-  }
-
+  const { subject, body } = await renderEmailTemplate(templateKey, templateVars);
   const html = getLuxuryWrap(body, subject);
 
   await transporter.sendMail({
@@ -275,14 +291,10 @@ export async function sendPromotionalCampaignEmail(
   const transporter = await getDynamicTransporter();
   if (!transporter) return;
 
-  const html = getLuxuryWrap(`
-    ${bannerUrl ? `<div style="text-align: center; margin-bottom: 25px;"><img src="${bannerUrl}" alt="Campaign Banner" style="max-width: 100%; border-radius: 8px; border: 1px solid #222;" /></div>` : ''}
-    <h1>Salutations, ${name || 'Noble Seeker'}!</h1>
-    <div style="font-size: 16px; color: #ccc; line-height: 1.6; margin-top: 15px;">
-      ${bodyHtml}
-    </div>
-    ${(ctaText && ctaUrl) ? `<div style="text-align: center; margin-top: 30px;"><a href="${ctaUrl}" class="btn">${ctaText}</a></div>` : ''}
-  `, subject);
+  const html = getLuxuryWrap(
+    buildBlastContent({ greeting: `Salutations, ${name || 'Noble Seeker'}!`, bannerUrl, bodyHtml, ctaText, ctaUrl }),
+    subject,
+  );
 
   await transporter.sendMail({
     from: `"Vyoma Campaigns" <${(transporter.options as any).auth?.user}>`,

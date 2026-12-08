@@ -190,7 +190,7 @@ export default async function EmailSettingsPage() {
          apiKeyFromEnv={mm.apiKeyFromEnv}
          listName={mm.listName}
          listId={mm.listId}
-         campaigns={mm.campaigns}
+         campaignId={mm.campaignId}
          lastSync={mmLastSync}
          optedIn={optedIn}
          optedOut={optedOut}
