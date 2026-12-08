@@ -6,6 +6,8 @@ import { requireStaff } from '@/lib/auth';
 import { sendPushBlast } from '@/lib/push';
 import { invalidateSettingsCache } from '@/lib/settings';
 import { redirect } from 'next/navigation';
+import { getMailmodoConfig } from '@/lib/mailmodo';
+import { ui, pill, message } from '../components/adminUi';
 
 async function getSetting(key: string) {
   try {
@@ -21,6 +23,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const apiKeySet = Boolean(await getSetting('ONESIGNAL_API_KEY'));
   // Promotional mail goes to opted-in users only
   const totalUsersCount = await prisma.user.count({ where: { marketingEmails: true } });
+  const emailVia = (await getMailmodoConfig()).enabled ? 'mailmodo' : 'gmail';
+  const pushReady = Boolean(appId && apiKeySet);
 
   // Server Action: Loop over users and dispatch email blast
   async function dispatchEmailCampaign(fd: FormData) {
@@ -75,83 +79,94 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   }
 
   return (
-    <div style={{ paddingBottom: '50px' }}>
-      <div className="admin-header" style={{ marginBottom: '30px' }}>
-         <h1 style={{ fontSize: '2rem', fontWeight: 900 }}>Campaign Blast Forge</h1>
-         <p style={{ color: '#888', marginTop: '4px' }}>Commandeer direct broadcast conduits yielding immediate engagement saturation across mobile and desktop surfaces.</p>
+    <div style={{ ...ui.page, paddingBottom: '50px' }}>
+      <div style={{ marginBottom: '24px' }}>
+        <h1 style={ui.h1}>📣 Campaigns</h1>
+        <p style={ui.intro}>
+          Send one message to all users at once, as an email or a browser notification. Only users who allow offers receive them.
+          The automatic emails (welcome, win-back, renewal, upgrade) are edited under Email.
+        </p>
+        <div style={{ display: 'flex', gap: '10px', marginTop: '14px', flexWrap: 'wrap' }}>
+          <a href="#email" style={{ ...ui.secondaryBtn, textDecoration: 'none', padding: '8px 16px' }}>✉️ Email</a>
+          <a href="#push" style={{ ...ui.secondaryBtn, textDecoration: 'none', padding: '8px 16px' }}>🔔 Browser notification</a>
+        </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '30px' }}>
-        
-        {/* LEFT: Integration */}
-        <div style={{ background: 'var(--card-bg)', borderRadius: '12px', padding: '25px', border: '1px solid rgba(255,255,255,0.05)', alignSelf: 'start' }}>
-          <h3 style={{ marginBottom: '15px', fontSize: '1rem', fontWeight: 800 }}>🛰️ OneSignal Conduits</h3>
-          <p style={{ fontSize: '0.75rem', color: '#666', marginBottom: '20px' }}>Map your external app handles powering browser push vectors.</p>
-          
-          <form action={saveConfig} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-             <div>
-               <label style={{ fontSize: '0.7rem', color: '#aaa', display: 'block', marginBottom: '5px' }}>App ID</label>
-               <input type="text" name="appId" defaultValue={appId} placeholder="xxxx-xxxx-xxxx" style={{ width: '100%', background: '#111', border: '1px solid #333', color: '#fff', padding: '10px', borderRadius: '6px' }} />
-             </div>
-             <div>
-               <label style={{ fontSize: '0.7rem', color: '#aaa', display: 'block', marginBottom: '5px' }}>REST API Key (Sensitive)</label>
-               <input type="password" name="apiKey" autoComplete="new-password" placeholder={apiKeySet ? 'Saved. Leave blank to keep it' : 'Not set'} style={{ width: '100%', background: '#111', border: '1px solid #333', color: '#fff', padding: '10px', borderRadius: '6px' }} />
-             </div>
-             <button type="submit" style={{ background: '#444', color: '#fff', padding: '10px', borderRadius: '6px', cursor: 'pointer', border: 'none', fontWeight: 'bold', fontSize: '0.8rem' }}>
-               Save Keys
-             </button>
+      {/* EMAIL */}
+      <div id="email" style={{ scrollMarginTop: '20px' }}>
+        <EmailCampaignForge totalUsersCount={totalUsersCount} via={emailVia} dispatchEmailCampaign={dispatchEmailCampaign} />
+      </div>
+
+      {/* PUSH */}
+      <div id="push" style={{ ...ui.card, marginTop: '30px', scrollMarginTop: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
+          <div>
+            <h2 style={ui.h2}>🔔 Browser notification to all users</h2>
+            <p style={{ ...ui.sectionIntro, marginBottom: 0 }}>
+              Appears on the computer or phone of everyone who turned on notifications and allows offers. Sent through OneSignal.
+              For scheduled or targeted notifications, use the OneSignal dashboard.
+            </p>
+          </div>
+          <span style={pill(pushReady ? 'ok' : 'warn')}>{pushReady ? 'READY' : 'NOT SET UP'}</span>
+        </div>
+
+        {pushStatus && (
+          <div role="status" style={{ ...message(pushStatus.startsWith('sent')), marginTop: '18px' }}>
+            {pushStatus.startsWith('sent')
+              ? `Notification sent to ${pushStatus.slice(5)} browsers.`
+              : 'The notification was not sent. Check the OneSignal settings below.'}
+          </div>
+        )}
+
+        {pushReady ? (
+          <form action={dispatchBlast} style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '20px' }}>
+            <label style={ui.label}>
+              Title
+              <input required type="text" name="title" maxLength={60} placeholder="e.g. New course: Bhagavad Gita chapter 2" style={ui.input} />
+            </label>
+            <label style={ui.label}>
+              Message
+              <textarea required name="message" rows={3} maxLength={160} placeholder="One or two short sentences" style={{ ...ui.input, resize: 'vertical' }} />
+            </label>
+            <label style={ui.label}>
+              Opens this page when clicked (optional)
+              <input type="text" name="url" placeholder="/explore or https://…" style={ui.input} />
+              <span style={ui.hint}>Leave empty to open the home page.</span>
+            </label>
+            <div>
+              <button type="submit" style={ui.primaryBtn}>Send notification</button>
+            </div>
+          </form>
+        ) : (
+          <p style={{ ...message(false), marginTop: '18px' }}>
+            Add the OneSignal App ID and REST API key under &ldquo;Notification settings&rdquo; below to send notifications.
+          </p>
+        )}
+      </div>
+
+      {/* SETTINGS */}
+      <details open={!pushReady} style={{ ...ui.details, marginTop: '30px' }}>
+        <summary style={ui.summary}>
+          <span>Notification settings (OneSignal)</span>
+          <span style={pill(pushReady ? 'ok' : 'warn')}>{pushReady ? 'CONNECTED' : 'NOT CONNECTED'}</span>
+        </summary>
+        <div style={ui.detailsBody}>
+          <form action={saveConfig} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+            <label style={ui.label}>
+              App ID
+              <input type="text" name="appId" defaultValue={appId} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" style={ui.input} />
+              <span style={ui.hint}>OneSignal → Settings → Keys &amp; IDs. Use a separate OneSignal app for dev and for the live site.</span>
+            </label>
+            <label style={ui.label}>
+              REST API key
+              <input type="password" name="apiKey" autoComplete="new-password" placeholder={apiKeySet ? 'Saved. Leave blank to keep it' : 'Not set'} style={ui.input} />
+            </label>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <button type="submit" style={ui.secondaryBtn}>Save notification settings</button>
+            </div>
           </form>
         </div>
-
-        {/* RIGHT: Creator */}
-        <div style={{ background: 'var(--card-bg)', borderRadius: '12px', padding: '25px', border: '1px solid rgba(255,255,255,0.05)' }}>
-           <h3 style={{ marginBottom: '8px', fontSize: '1.2rem', fontWeight: 800 }}>🚀 Spawn Instant Campaign</h3>
-           <p style={{ fontSize: '0.75rem', color: '#777', marginBottom: '20px' }}>Browser push to everyone who allowed notifications and has offers on. Scheduled and segmented pushes can be sent from the OneSignal dashboard.</p>
-           {pushStatus && (
-             <div role="status" style={{ marginBottom: '20px', padding: '12px 16px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 700,
-               background: pushStatus.startsWith('sent') ? 'rgba(70,211,105,0.1)' : 'rgba(255,107,107,0.1)',
-               color: pushStatus.startsWith('sent') ? '#46d369' : '#ff6b6b' }}>
-               {pushStatus.startsWith('sent')
-                 ? `Push sent to ${pushStatus.slice(5)} subscribed browsers.`
-                 : 'Push failed. Check the OneSignal keys and the app log.'}
-             </div>
-           )}
-           
-           <form action={dispatchBlast} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div>
-                <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '8px' }}>Notification Title</label>
-                <input required type="text" name="title" placeholder="e.g., Live Stream Commencing Soon!" style={{ width: '100%', background: '#111', border: '1px solid #333', padding: '15px', borderRadius: '8px', color: '#fff', fontSize: '1rem' }} />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '8px' }}>Push Body Message</label>
-                <textarea required name="message" rows={3} placeholder="Capture immediate user awareness with actionable text segments..." style={{ width: '100%', background: '#111', border: '1px solid #333', padding: '15px', borderRadius: '8px', color: '#fff', fontSize: '0.95rem', fontFamily: 'inherit', resize: 'none' }}></textarea>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '8px' }}>Launch Target URL (Optional)</label>
-                <input type="text" name="url" placeholder="https://..." style={{ width: '100%', background: '#111', border: '1px solid #333', padding: '12px', borderRadius: '8px', color: '#fff' }} />
-              </div>
-
-              <div style={{ marginTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '20px' }}>
-                 {(!appId || !apiKeySet) ? (
-                   <div style={{ color: '#f26422', fontSize: '0.85rem', background: 'rgba(242,100,34,0.1)', padding: '12px', borderRadius: '6px', textAlign: 'center', border: '1px solid rgba(242,100,34,0.2)' }}>
-                     ⚠️ Deployment locked. Resolve OneSignal Conduits configuration to unfreeze ignition triggers.
-                   </div>
-                 ) : (
-                   <button type="submit" style={{ width: '100%', background: 'var(--primary)', color: '#fff', padding: '15px', borderRadius: '8px', border: 'none', fontSize: '1.1rem', fontWeight: 900, cursor: 'pointer', boxShadow: '0 10px 30px rgba(242, 100, 34, 0.2)' }}>
-                     IGNITE PUSH BLAST NOW
-                   </button>
-                 )}
-              </div>
-           </form>
-        </div>
-
-      </div>
-
-      <div style={{ marginTop: '40px' }}>
-        <EmailCampaignForge totalUsersCount={totalUsersCount} dispatchEmailCampaign={dispatchEmailCampaign} />
-      </div>
+      </details>
     </div>
   );
 }

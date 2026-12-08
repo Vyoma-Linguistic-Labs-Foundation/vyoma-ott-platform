@@ -25,9 +25,10 @@ export async function saveEmailTemplateAction(templateKey: string, subject: stri
   revalidatePath('/admin/email-settings');
 }
 
-export async function sendTestEmailAction(toEmail: string, templateKey: string, testUserId: string) {
+/** Sends a test of one template the same way the real email goes. Returns which service sent it. */
+export async function sendTestEmailAction(toEmail: string, templateKey: string, testUserId: string): Promise<'mailmodo' | 'smtp'> {
   await requireAdmin();
-  // Fetch user if specified to substitute name, otherwise use default mock data
+  // Use the chosen user's name when one is picked, otherwise a sample name
   let userName = "Seeker";
   if (testUserId) {
     const user = await prisma.user.findUnique({
@@ -39,12 +40,17 @@ export async function sendTestEmailAction(toEmail: string, templateKey: string, 
     }
   }
 
-  const platformUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+  if (templateKey === 'WINBACK' || templateKey === 'UPGRADE') {
+    const { sendPromotionalTest } = await import('@/lib/promotions');
+    return sendPromotionalTest(toEmail, userName, templateKey);
+  }
 
+  const platformUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
   await sendTemplatedEmail(toEmail, templateKey, {
     name: userName,
     platform_url: platformUrl
   });
+  return 'smtp';
 }
 
 /* ---------- Mailmodo (promotional email) ---------- */

@@ -1,12 +1,22 @@
 "use client";
 
 import { useState } from 'react';
+import { ui, message } from '../components/adminUi';
 
+/** Runs the daily win-back / renewal / upgrade emails by hand. */
 export default function TriggerLifecycleButton() {
   const [isRunning, setIsRunning] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   const handleTrigger = async (force: boolean) => {
+    if (force && !confirm(
+      'Send to EVERYONE who fits, ignoring dates?\n\n' +
+      '• Win-back to every user inactive for 7+ days\n' +
+      '• Renewal reminder to every plan expiring soon\n' +
+      '• Upgrade email to every free user\n\n' +
+      'Users who turned off offers still get no promotional email.'
+    )) return;
+
     setIsRunning(true);
     setResult(null);
     try {
@@ -14,78 +24,29 @@ export default function TriggerLifecycleButton() {
       const data = await res.json();
       if (data.success) {
         setResult({
-          type: 'success',
-          message: `Finished! Sent: ${data.winbackSent} Winbacks, ${data.renewalWarningSent} Renewals, ${data.upgradeUpsellSent} Upgrades.`
+          ok: true,
+          text: `Done. Sent ${data.winbackSent} win-back, ${data.renewalWarningSent} renewal and ${data.upgradeUpsellSent} upgrade emails.`,
         });
       } else {
-        setResult({
-          type: 'error',
-          message: 'Error executing cron: ' + (data.error || 'Unknown error')
-        });
+        setResult({ ok: false, text: 'Could not send: ' + (data.error || 'unknown error') });
       }
     } catch (err: any) {
-      setResult({
-        type: 'error',
-        message: 'Network failure: ' + err.message
-      });
+      setResult({ ok: false, text: 'Could not reach the server: ' + err.message });
     } finally {
       setIsRunning(false);
     }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '20px' }}>
-      <button
-        onClick={() => handleTrigger(false)}
-        disabled={isRunning}
-        style={{
-          width: '100%',
-          background: 'rgba(70, 211, 105, 0.1)',
-          border: '1px solid #46d369',
-          color: '#46d369',
-          padding: '10px 15px',
-          borderRadius: '8px',
-          fontWeight: 800,
-          cursor: isRunning ? 'not-allowed' : 'pointer',
-          fontSize: '0.8rem'
-        }}
-      >
-        {isRunning ? 'RUNNING DAILY SCAN...' : '⏰ RUN DAILY WINDOW SCAN'}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '14px' }}>
+      <button onClick={() => handleTrigger(false)} disabled={isRunning} style={{ ...ui.secondaryBtn, padding: '10px 14px', cursor: isRunning ? 'wait' : 'pointer' }}
+        title="Sends only to users who reached a trigger today (same as the automatic daily run)">
+        {isRunning ? 'Sending…' : "Send today's emails now"}
       </button>
-
-      <button
-        onClick={() => handleTrigger(true)}
-        disabled={isRunning}
-        style={{
-          width: '100%',
-          background: 'rgba(242, 100, 34, 0.1)',
-          border: '1px solid #f26422',
-          color: '#f26422',
-          padding: '10px 15px',
-          borderRadius: '8px',
-          fontWeight: 800,
-          cursor: isRunning ? 'not-allowed' : 'pointer',
-          fontSize: '0.8rem'
-        }}
-        title="Sends winback to all inactive users > 7 days, renewal warning to all expiring soon, upsell to all free accounts"
-      >
-        {isRunning ? 'SENDING LIFECYCLE EMAILS...' : '🚀 FORCE RUN LIFE CYCLE EMAILS NOW'}
+      <button onClick={() => handleTrigger(true)} disabled={isRunning} style={{ background: 'none', border: 'none', color: '#888', fontSize: '0.75rem', textDecoration: 'underline', cursor: isRunning ? 'wait' : 'pointer', padding: 0, alignSelf: 'flex-start' }}>
+        Send to everyone who fits (ignores dates)…
       </button>
-
-      {result && (
-        <div style={{
-          background: result.type === 'success' ? 'rgba(70,211,105,0.05)' : 'rgba(255,107,107,0.05)',
-          border: `1px solid ${result.type === 'success' ? '#46d369' : '#ff6b6b'}`,
-          color: result.type === 'success' ? '#46d369' : '#ff6b6b',
-          padding: '10px',
-          borderRadius: '6px',
-          fontSize: '0.75rem',
-          textAlign: 'center',
-          lineHeight: '1.4'
-        }}>
-          {result.message}
-        </div>
-      )}
+      {result && <div role="status" style={{ ...message(result.ok), fontSize: '0.78rem' }}>{result.text}</div>}
     </div>
   );
 }
