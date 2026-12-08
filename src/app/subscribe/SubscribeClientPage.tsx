@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { createRazorpaySubscription } from '@/app/actions/razorpay';
 import { activateSubscription } from '@/app/actions/plans';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
-import AiSalesBot from '@/app/components/AiSalesBot';
 import { computePlanProration, getDaysForInterval, type UpgradePricingMode } from '@/lib/proration';
 
 interface Plan {
@@ -1226,7 +1225,6 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
         )}
 
       </main>
-      <AiSalesBot />
     </div>
   );
 }
