@@ -9,7 +9,7 @@ interface Props {
   apiKeyFromEnv: boolean;
   listName: string;
   listId: string;
-  campaigns: { BLAST: string; WINBACK: string; UPGRADE: string };
+  campaignId: string;
   lastSync: { at: string; synced: number; optOuts: number; full: boolean } | null;
   optedIn: number;
   optedOut: number;
@@ -75,19 +75,12 @@ export default function MailmodoSettings(p: Props) {
           <span style={hintStyle}>{p.listId ? `List linked (${p.listId.slice(0, 8)}…)` : 'Linked automatically on the first sync'}. Use a separate list for dev.</span>
         </label>
         <label style={labelStyle}>
-          EMAIL BLAST CAMPAIGN ID
-          <input type="text" name="MAILMODO_CAMPAIGN_BLAST" defaultValue={p.campaigns.BLAST} placeholder="Triggered campaign ID" style={inputStyle} />
-          <span style={hintStyle}>Variables: subject, banner_url, body_html, cta_text, cta_url</span>
-        </label>
-        <label style={labelStyle}>
-          WIN-BACK CAMPAIGN ID
-          <input type="text" name="MAILMODO_CAMPAIGN_WINBACK" defaultValue={p.campaigns.WINBACK} placeholder="Triggered campaign ID" style={inputStyle} />
-          <span style={hintStyle}>Variables: name, first_name, platform_url, subscribe_url</span>
-        </label>
-        <label style={labelStyle}>
-          UPGRADE CAMPAIGN ID
-          <input type="text" name="MAILMODO_CAMPAIGN_UPGRADE" defaultValue={p.campaigns.UPGRADE} placeholder="Triggered campaign ID" style={inputStyle} />
-          <span style={hintStyle}>Variables: name, first_name, platform_url, subscribe_url</span>
+          CAMPAIGN ID
+          <input type="text" name="MAILMODO_CAMPAIGN_ID" defaultValue={p.campaignId} placeholder="Triggered campaign ID" style={inputStyle} />
+          <span style={hintStyle}>
+            One triggered campaign, email type Promotional: subject {'{{subject}}'} and a single HTML block {'{{body_html}}'}.
+            The blast, win-back and upgrade emails all use it; their text comes from the templates on this page and the blast form.
+          </span>
         </label>
 
         <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
