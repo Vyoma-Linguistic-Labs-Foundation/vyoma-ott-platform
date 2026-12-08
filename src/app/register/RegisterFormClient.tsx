@@ -207,12 +207,13 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
 
         {/* Password Registration Form */}
         {allowPassword ? (
-          <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <form onSubmit={onSubmit} autoComplete="off" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <input type="hidden" name="referrerId" value={refCode} />
             
             <input 
               type="text" 
               name="name" 
+              autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Full Name" 
@@ -240,6 +241,8 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
             <input 
               type="email" 
               name="email" 
+              // A new account: never pre-fill a saved login (e.g. the user who just logged out)
+              autoComplete="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email Address" 
@@ -287,6 +290,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
                 <input 
                   type={showPassword ? 'text' : 'password'} 
                   name="password" 
+                  autoComplete="new-password"
                   value={password}
                   onKeyDown={(e) => {
                     // Strictly prevent entering a space at starting position or when input is empty
@@ -363,6 +367,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
                 <input 
                   type={showConfirmPassword ? 'text' : 'password'} 
                   name="confirmPassword" 
+                  autoComplete="new-password"
                   value={confirmPassword}
                   onKeyDown={(e) => {
                     if (e.key === ' ' && (e.currentTarget.selectionStart === 0 || confirmPassword.length === 0)) {

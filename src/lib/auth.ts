@@ -190,6 +190,7 @@ export const getCurrentUser = cache(async () => {
 
     return user;
   } catch (e) {
+    console.error('Database Error in getCurrentUser:', e);
     return null;
   }
 });
@@ -295,7 +296,10 @@ export type StaffArea = keyof typeof STAFF_AREA_ROLES;
  * protect them. Call this first in every admin action (including inline "use server" ones).
  */
 export async function requireStaff(area: StaffArea) {
-  const user = await getCurrentUser();
+  // Same lightweight lookup as the admin layout, so an action works whenever its page does.
+  // getCurrentUser also loads purchases/certificates and may write (plan downgrade); any
+  // failure there used to surface as a misleading "Forbidden".
+  const user = await getSessionIdentity();
   const allowed: readonly string[] = STAFF_AREA_ROLES[area];
   if (!user || !allowed.includes(user.role)) {
     throw new Error('Forbidden: you do not have access to this admin action.');
