@@ -25,26 +25,38 @@ ${content}
 </div>`;
 }
 
-/** WINBACK / UPGRADE nudge to one user. Returns how it went ('failed' is still counted as an attempt), never throws. */
-export async function sendPromotionalNudge(user: PromoUser, key: 'WINBACK' | 'UPGRADE') {
-  if (!user.marketingEmails) return 'skipped' as const;
+type NudgeKey = 'WINBACK' | 'UPGRADE';
+
+/** Sends one WINBACK / UPGRADE email: Mailmodo when enabled, otherwise SMTP. Throws on failure. */
+async function deliverNudge(email: string, rawName: string | null, key: NudgeKey) {
   const platformUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
-  const name = user.name || 'Seeker';
+  const name = rawName || 'Seeker';
   const vars = { name, first_name: name.split(/\s+/)[0], platform_url: platformUrl, subscribe_url: `${platformUrl}/subscribe` };
+  const cfg = await getMailmodoConfig();
+  if (cfg.enabled) {
+    // Same admin-editable templates as the SMTP path (Admin → Email → Email wording)
+    const { subject, body } = await renderEmailTemplate(key, vars);
+    await triggerPromoCampaign(cfg, email, subject, mailmodoHtml(body, platformUrl));
+    return 'mailmodo' as const;
+  }
+  await sendTemplatedEmail(email, key, vars);
+  return 'smtp' as const;
+}
+
+/** WINBACK / UPGRADE nudge to one user. Returns how it went ('failed' is still counted as an attempt), never throws. */
+export async function sendPromotionalNudge(user: PromoUser, key: NudgeKey) {
+  if (!user.marketingEmails) return 'skipped' as const;
   try {
-    const cfg = await getMailmodoConfig();
-    if (cfg.enabled) {
-      // Same admin-editable templates as the SMTP path (Admin → Email Settings → Email Templates)
-      const { subject, body } = await renderEmailTemplate(key, vars);
-      await triggerPromoCampaign(cfg, user.email, subject, mailmodoHtml(body, platformUrl));
-      return 'mailmodo' as const;
-    }
-    await sendTemplatedEmail(user.email, key, vars);
-    return 'smtp' as const;
+    return await deliverNudge(user.email, user.name, key);
   } catch (e: any) {
     console.error(JSON.stringify({ level: 'error', event: 'promo_email', msg: `${key} failed`, userId: user.id, error: e?.message }));
     return 'failed' as const;
   }
+}
+
+/** Admin test send: the same route and wording as the real email, to any address. Throws on failure. */
+export async function sendPromotionalTest(email: string, name: string | null, key: NudgeKey) {
+  return deliverNudge(email, name, key);
 }
 
 export interface BlastInput {

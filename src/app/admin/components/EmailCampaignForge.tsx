@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { ui, pill, message } from './adminUi';
 
 // Define pre-populated templates for high-fidelity campaigns
 const CAMPAIGN_TEMPLATES = {
@@ -44,9 +45,11 @@ type TemplateKey = keyof typeof CAMPAIGN_TEMPLATES;
 
 export default function EmailCampaignForge({
   totalUsersCount,
+  via,
   dispatchEmailCampaign
 }: {
   totalUsersCount: number;
+  via: 'mailmodo' | 'gmail';
   dispatchEmailCampaign: (fd: FormData) => Promise<{ success: boolean; dispatched: number; via?: 'mailmodo' | 'smtp'; error?: string }>
 }) {
   const [selectedTheme, setSelectedTheme] = useState<TemplateKey>("FESTIVAL_VASANTO");
@@ -72,8 +75,9 @@ export default function EmailCampaignForge({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!confirm(`Send "${subject}" to ${totalUsersCount} users now? This cannot be undone.`)) return;
     setIsPending(true);
-    setStatusMessage("Broadcasting campaign blast across user database... Please wait.");
+    setStatusMessage("Sending… please keep this page open.");
     setStatusType("");
 
     const fd = new FormData(e.currentTarget);
@@ -81,15 +85,15 @@ export default function EmailCampaignForge({
       const res = await dispatchEmailCampaign(fd);
       if (res.success) {
         setStatusMessage(res.via === 'mailmodo'
-          ? `🎉 Queued in Mailmodo for ${res.dispatched} opted-in users. Track delivery in the Mailmodo campaign dashboard.`
-          : `🎉 Success! Broadcast dispatched to ${res.dispatched} opted-in users.`);
+          ? `Handed to Mailmodo for ${res.dispatched} users. Delivery and opens are shown in the Mailmodo campaign.`
+          : `Sent to ${res.dispatched} users.`);
         setStatusType("success");
       } else {
-        setStatusMessage(`⚠️ Dispatch incomplete: ${res.error || 'Mail gateway error'}`);
+        setStatusMessage(`Not sent: ${res.error || 'the email service returned an error'}`);
         setStatusType("error");
       }
     } catch (err: any) {
-      setStatusMessage(`❌ Error: ${err.message || 'SMTP Connection Failed'}`);
+      setStatusMessage(`Not sent: ${err.message || 'could not reach the email service'}`);
       setStatusType("error");
     } finally {
       setIsPending(false);
@@ -97,130 +101,67 @@ export default function EmailCampaignForge({
   };
 
   return (
-    <div style={{ background: 'var(--card-bg, #111)', borderRadius: '12px', padding: '25px', border: '1px solid rgba(255,255,255,0.05)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '1px solid #222', paddingBottom: '15px' }}>
+    <div style={ui.card}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap', marginBottom: '20px' }}>
         <div>
-          <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#fff' }}>📧 In-built Promotional Email Blast</h3>
-          <p style={{ color: '#666', fontSize: '0.8rem', marginTop: '2px' }}>Send gorgeous, prebuilt templates or custom HTML campaigns to your entire community.</p>
+          <h2 style={ui.h2}>✉️ Email to all users</h2>
+          <p style={{ ...ui.sectionIntro, marginBottom: 0 }}>
+            Goes to the {totalUsersCount} users who allow offers, through {via === 'mailmodo' ? 'Mailmodo' : 'Gmail (Mailmodo is off)'}.
+            The logo, greeting and unsubscribe footer are added for you.
+          </p>
         </div>
-        <div style={{ background: 'rgba(70, 211, 105, 0.1)', border: '1px solid rgba(70, 211, 105, 0.2)', color: '#46d369', padding: '8px 15px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 'bold' }}>
-          👥 {totalUsersCount} Opted-in Recipients
-        </div>
+        <span style={pill('ok')}>👥 {totalUsersCount} recipients</span>
       </div>
 
       {statusMessage && (
-        <div style={{ 
-          marginBottom: '20px', 
-          padding: '12px 16px', 
-          borderRadius: '8px', 
-          fontSize: '0.9rem',
-          fontWeight: 'bold',
-          background: statusType === 'success' ? 'rgba(70, 211, 105, 0.1)' : statusType === 'error' ? 'rgba(242, 100, 34, 0.1)' : 'rgba(255,255,255,0.05)',
-          border: statusType === 'success' ? '1px solid rgba(70, 211, 105, 0.3)' : statusType === 'error' ? '1px solid rgba(242, 100, 34, 0.3)' : '1px solid #333',
-          color: statusType === 'success' ? '#46d369' : statusType === 'error' ? '#f26422' : '#aaa'
-        }}>
+        <div role="status" style={{ ...(statusType ? message(statusType === 'success') : { padding: '10px 14px', borderRadius: '8px', fontSize: '0.85rem', color: '#aaa', background: 'rgba(255,255,255,0.04)', border: '1px solid #333' }), marginBottom: '18px' }}>
           {statusMessage}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div>
-          <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '8px', fontWeight: 'bold', textTransform: 'uppercase' }}>Select Prebuilt Promotional Template</label>
-          <select 
-            value={selectedTheme} 
-            onChange={(e) => handleTemplateChange(e.target.value as TemplateKey)}
-            style={{ width: '100%', background: '#000', border: '1px solid #333', padding: '12px', borderRadius: '8px', color: '#fff', fontSize: '0.95rem', fontWeight: 'bold' }}
-          >
-            <option value="FESTIVAL_VASANTO">Spring Vasantotsava Chants Festival Campaign</option>
-            <option value="NEW_STREAM_LAUNCH">🚀 'Grammar Simplified' New Curricular Stream</option>
-            <option value="WEEKEND_SPRINT">🏆 Seeker's 48h Weekend Learning Sprint</option>
-            <option value="CUSTOM_NEWSLETTER">✍️ Custom HTML Narrative Newsletter</option>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <label style={ui.label}>
+          Start from an example (optional)
+          <select value={selectedTheme} onChange={(e) => handleTemplateChange(e.target.value as TemplateKey)} style={{ ...ui.input, cursor: 'pointer' }}>
+            <option value="FESTIVAL_VASANTO">Festival offer</option>
+            <option value="NEW_STREAM_LAUNCH">New course launch</option>
+            <option value="WEEKEND_SPRINT">Weekend challenge</option>
+            <option value="CUSTOM_NEWSLETTER">Blank newsletter</option>
           </select>
-        </div>
+          <span style={ui.hint}>Fills in the fields below; change anything before sending.</span>
+        </label>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '20px' }}>
-          <div>
-            <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '8px' }}>Email Subject Line</label>
-            <input 
-              required 
-              type="text" 
-              name="subject" 
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="Enter engaging email subject..." 
-              style={{ width: '100%', background: '#000', border: '1px solid #333', padding: '12px', borderRadius: '8px', color: '#fff', fontSize: '0.95rem' }} 
-            />
-          </div>
-          <div>
-            <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '8px' }}>Graphic Banner Image URL</label>
-            <input 
-              type="url" 
-              name="bannerUrl" 
-              value={bannerUrl}
-              onChange={(e) => setBannerUrl(e.target.value)}
-              placeholder="https://image-url.jpg" 
-              style={{ width: '100%', background: '#000', border: '1px solid #333', padding: '12px', borderRadius: '8px', color: '#fff', fontSize: '0.95rem' }} 
-            />
-          </div>
+        <label style={ui.label}>
+          Subject
+          <input required type="text" name="subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="What people see in their inbox" style={ui.input} />
+        </label>
+
+        <label style={ui.label}>
+          Banner image (optional)
+          <input type="url" name="bannerUrl" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} placeholder="https://… full link to an image" style={ui.input} />
+        </label>
+
+        <label style={ui.label}>
+          Message
+          <textarea required name="body" rows={7} value={body} onChange={(e) => setBody(e.target.value)} placeholder="<p>Your message…</p>"
+            style={{ ...ui.input, resize: 'vertical' }} />
+          <span style={ui.hint}>HTML is allowed: wrap paragraphs in &lt;p&gt;…&lt;/p&gt;, bold with &lt;strong&gt;…&lt;/strong&gt;.</span>
+        </label>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+          <label style={ui.label}>
+            Button text (optional)
+            <input type="text" name="ctaText" value={ctaText} onChange={(e) => setCtaText(e.target.value)} placeholder="e.g. See plans" style={ui.input} />
+          </label>
+          <label style={ui.label}>
+            Button link
+            <input type="text" name="ctaUrl" value={ctaUrl} onChange={(e) => setCtaUrl(e.target.value)} placeholder="e.g. /subscribe" style={ui.input} />
+          </label>
         </div>
 
         <div>
-          <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '8px' }}>Promotional Narrative (HTML/Text Content)</label>
-          <textarea 
-            required 
-            name="body" 
-            rows={6} 
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Write dynamic and inspirational email campaign body copy..." 
-            style={{ width: '100%', background: '#000', border: '1px solid #333', padding: '15px', borderRadius: '8px', color: '#fff', fontSize: '0.95rem', fontFamily: 'inherit', resize: 'vertical' }}
-          ></textarea>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.8fr', gap: '20px' }}>
-          <div>
-            <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '8px' }}>CTA Button Label</label>
-            <input 
-              type="text" 
-              name="ctaText" 
-              value={ctaText}
-              onChange={(e) => setCtaText(e.target.value)}
-              placeholder="e.g. Upgrade Now" 
-              style={{ width: '100%', background: '#000', border: '1px solid #333', padding: '12px', borderRadius: '8px', color: '#fff', fontSize: '0.95rem' }} 
-            />
-          </div>
-          <div>
-            <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '8px' }}>CTA Target Link URL</label>
-            <input 
-              type="text" 
-              name="ctaUrl" 
-              value={ctaUrl}
-              onChange={(e) => setCtaUrl(e.target.value)}
-              placeholder="e.g. /subscribe" 
-              style={{ width: '100%', background: '#000', border: '1px solid #333', padding: '12px', borderRadius: '8px', color: '#fff', fontSize: '0.95rem' }} 
-            />
-          </div>
-        </div>
-
-        <div style={{ marginTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '20px' }}>
-          <button 
-            type="submit" 
-            disabled={isPending}
-            style={{ 
-              width: '100%', 
-              background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', 
-              color: '#fff', 
-              padding: '16px', 
-              borderRadius: '8px', 
-              border: 'none', 
-              fontSize: '1.1rem', 
-              fontWeight: 900, 
-              cursor: isPending ? 'not-allowed' : 'pointer', 
-              boxShadow: '0 10px 35px rgba(242, 100, 34, 0.2)',
-              opacity: isPending ? 0.7 : 1
-            }}
-          >
-            {isPending ? '⏳ BROADCASTING EMAIL BLAST TO ALL REGISTERED SEEKERS...' : '🚀 IGNITE PROMOTIONAL EMAIL BLAST NOW'}
+          <button type="submit" disabled={isPending || totalUsersCount === 0} style={{ ...ui.primaryBtn, opacity: isPending ? 0.7 : 1, cursor: isPending ? 'wait' : 'pointer' }}>
+            {isPending ? 'Sending…' : `Send email to ${totalUsersCount} users`}
           </button>
         </div>
       </form>
