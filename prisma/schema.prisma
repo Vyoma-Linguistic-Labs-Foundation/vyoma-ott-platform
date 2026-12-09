@@ -627,8 +627,9 @@ model Subhashita {
   translation     String
   source          String   @default("Unknown")
   wordsJson       String
-  status          String   @default("PUBLISHED") // DRAFT, PUBLISHED
+  status          String   @default("PUBLISHED") // DRAFT, SCHEDULED, PUBLISHED
   scheduledDate   String?  // Optional IST calendar date (YYYY-MM-DD)
+  scheduledTime   String?  // Optional IST publish time (HH:mm, 24h)
   createdAt       DateTime @default(now())
 
   @@index([status, scheduledDate])

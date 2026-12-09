@@ -3,6 +3,13 @@
 import prisma from '@/lib/prisma';
 import { getSessionIdentity } from '@/lib/auth';
 import { extractDocxContent, parseCsvRow } from '@/lib/doc-parser';
+import {
+  normalizeScheduledDate,
+  normalizeScheduledTime,
+  normalizeSubhashitaStatus,
+  selectSubhashitaOfTheDay,
+  type SubhashitaStatus,
+} from '@/lib/subhashita-schedule';
 import { revalidatePath } from 'next/cache';
 
 async function checkAdminAccess() {
@@ -19,7 +26,7 @@ export async function getAllSubhashitas() {
 
   try {
     return await prisma.subhashita.findMany({
-      orderBy: [{ scheduledDate: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ scheduledDate: 'desc' }, { scheduledTime: 'desc' }, { createdAt: 'desc' }],
     });
   } catch (error: any) {
     console.error('Failed to fetch subhashitas:', error);
@@ -47,13 +54,21 @@ export async function createSubhashita(data: {
   translation: string;
   source: string;
   words: { word: string; meaning: string }[];
-  status?: 'DRAFT' | 'PUBLISHED';
+  status?: SubhashitaStatus;
   scheduledDate?: string | null;
+  scheduledTime?: string | null;
 }) {
   await checkAdminAccess();
 
   try {
-    const cleanDate = data.scheduledDate?.trim() ? data.scheduledDate.trim() : null;
+    const cleanDate = normalizeScheduledDate(data.scheduledDate);
+    const cleanTime = cleanDate ? normalizeScheduledTime(data.scheduledTime) : null;
+    const status = normalizeSubhashitaStatus(data.status);
+
+    if (status === 'SCHEDULED' && !cleanDate) {
+      return { success: false, error: 'Please select a publish date when scheduling a Subhashita.' };
+    }
+
     await prisma.subhashita.create({
       data: {
         sanskrit: data.sanskrit.trim(),
@@ -61,8 +76,9 @@ export async function createSubhashita(data: {
         translation: data.translation.trim(),
         source: data.source.trim() || 'Unknown',
         wordsJson: JSON.stringify(data.words.filter((w) => w.word.trim())),
-        status: data.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
+        status,
         scheduledDate: cleanDate,
+        scheduledTime: cleanTime,
       },
     });
     revalidatePath('/');
@@ -82,14 +98,22 @@ export async function updateSubhashita(
     translation: string;
     source: string;
     words: { word: string; meaning: string }[];
-    status: 'DRAFT' | 'PUBLISHED';
+    status: SubhashitaStatus;
     scheduledDate?: string | null;
+    scheduledTime?: string | null;
   }
 ) {
   await checkAdminAccess();
 
   try {
-    const cleanDate = data.scheduledDate?.trim() ? data.scheduledDate.trim() : null;
+    const cleanDate = normalizeScheduledDate(data.scheduledDate);
+    const cleanTime = cleanDate ? normalizeScheduledTime(data.scheduledTime) : null;
+    const status = normalizeSubhashitaStatus(data.status);
+
+    if (status === 'SCHEDULED' && !cleanDate) {
+      return { success: false, error: 'Please select a publish date when scheduling a Subhashita.' };
+    }
+
     await prisma.subhashita.update({
       where: { id },
       data: {
@@ -98,8 +122,9 @@ export async function updateSubhashita(
         translation: data.translation.trim(),
         source: data.source.trim() || 'Unknown',
         wordsJson: JSON.stringify(data.words.filter((w) => w.word.trim())),
-        status: data.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
+        status,
         scheduledDate: cleanDate,
+        scheduledTime: cleanTime,
       },
     });
     revalidatePath('/');
@@ -111,13 +136,61 @@ export async function updateSubhashita(
   }
 }
 
-export async function toggleSubhashitaStatus(id: string, status: 'DRAFT' | 'PUBLISHED') {
+/**
+ * Updates only calendar schedule day, time (IST), and draft/scheduled/published status
+ * from the embedded calendar planner.
+ */
+export async function updateSubhashitaSchedule(
+  id: string,
+  data: {
+    status: SubhashitaStatus;
+    scheduledDate?: string | null;
+    scheduledTime?: string | null;
+  }
+) {
   await checkAdminAccess();
 
   try {
+    const cleanDate = normalizeScheduledDate(data.scheduledDate);
+    const cleanTime = cleanDate ? normalizeScheduledTime(data.scheduledTime) : null;
+    const status = normalizeSubhashitaStatus(data.status);
+
+    if (status === 'SCHEDULED' && !cleanDate) {
+      return { success: false, error: 'Scheduled items require a calendar date (YYYY-MM-DD).' };
+    }
+
     await prisma.subhashita.update({
       where: { id },
-      data: { status: status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED' },
+      data: {
+        status,
+        scheduledDate: cleanDate,
+        scheduledTime: cleanTime,
+      },
+    });
+    revalidatePath('/');
+    revalidatePath('/admin/sanskrit-settings/subhashitas');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Failed to update subhashita schedule:', error);
+    return { success: false, error: error.message || 'Failed to update schedule' };
+  }
+}
+
+export async function toggleSubhashitaStatus(id: string, status: SubhashitaStatus) {
+  await checkAdminAccess();
+
+  try {
+    const normalized = normalizeSubhashitaStatus(status);
+    if (normalized === 'SCHEDULED') {
+      const existing = await prisma.subhashita.findUnique({ where: { id }, select: { scheduledDate: true } });
+      if (!existing?.scheduledDate) {
+        return { success: false, error: 'Assign a calendar date before moving an item to Scheduled.' };
+      }
+    }
+
+    await prisma.subhashita.update({
+      where: { id },
+      data: { status: normalized },
     });
     revalidatePath('/');
     revalidatePath('/admin/sanskrit-settings/subhashitas');
@@ -130,31 +203,17 @@ export async function toggleSubhashitaStatus(id: string, status: 'DRAFT' | 'PUBL
 
 /**
  * Dynamic lookup for the Daily Shloka / Subhashita widget:
- * 1. If a PUBLISHED Subhashita is scheduled for today's IST date (YYYY-MM-DD), show it.
- * 2. Otherwise rotate deterministically across all PUBLISHED entries.
+ * 1. Considers PUBLISHED & SCHEDULED entries whose IST (scheduledDate, scheduledTime) has arrived.
+ * 2. Prioritizes entries scheduled for today's IST date (latest elapsed time if multiple on same day).
+ * 3. Otherwise rotates deterministically across all live entries, excluding DRAFT and future-scheduled items.
  */
 export async function getSubhashitaOfTheDay() {
   try {
-    const todayIst = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-
-    const scheduledToday = await prisma.subhashita.findFirst({
-      where: { status: 'PUBLISHED', scheduledDate: todayIst },
-      orderBy: { createdAt: 'desc' },
+    const candidates = await prisma.subhashita.findMany({
+      where: { status: { in: ['PUBLISHED', 'SCHEDULED'] } },
+      orderBy: [{ createdAt: 'asc' }],
     });
-    if (scheduledToday) return scheduledToday;
-
-    const count = await prisma.subhashita.count({ where: { status: 'PUBLISHED' } });
-    if (count === 0) return null;
-
-    const day = new Date().getDate();
-    const index = day % count;
-    const items = await prisma.subhashita.findMany({
-      where: { status: 'PUBLISHED' },
-      orderBy: { createdAt: 'asc' },
-      skip: index,
-      take: 1,
-    });
-    return items[0] || null;
+    return selectSubhashitaOfTheDay(candidates, new Date());
   } catch (error) {
     console.error('Failed to calculate Subhashita of the Day:', error);
     return null;
@@ -220,7 +279,8 @@ export async function uploadSubhashitasCSV(fd: FormData) {
       (h) => h.includes('words') || h.includes('splits') || h.includes('vocabulary')
     );
     const statusIdx = headers.findIndex((h) => h.includes('status') || h.includes('state'));
-    const dateIdx = headers.findIndex((h) => h.includes('schedule') || h.includes('date'));
+    const dateIdx = headers.findIndex((h) => h.includes('scheduled_date') || h === 'date' || h === 'schedule');
+    const timeIdx = headers.findIndex((h) => h.includes('scheduled_time') || h.includes('publish_time') || h === 'time');
 
     if (sanskritIdx === -1) return { error: 'File must contain a "sanskrit" or "shloka" column.' };
     if (translitIdx === -1) return { error: 'File must contain a "transliteration" column.' };
@@ -245,10 +305,11 @@ export async function uploadSubhashitasCSV(fd: FormData) {
 
         const source = sourceIdx !== -1 && cells[sourceIdx] ? cells[sourceIdx] : 'Unknown';
         const wordsCell = wordsIdx !== -1 && cells[wordsIdx] ? cells[wordsIdx] : '';
-        const rawStatus = statusIdx !== -1 && cells[statusIdx] ? cells[statusIdx].toUpperCase() : 'PUBLISHED';
-        const status = rawStatus === 'DRAFT' ? 'DRAFT' : 'PUBLISHED';
-        const rawDate = dateIdx !== -1 && cells[dateIdx] ? cells[dateIdx].trim() : '';
-        const scheduledDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null;
+        const scheduledDate = dateIdx !== -1 ? normalizeScheduledDate(cells[dateIdx]) : null;
+        const scheduledTime = scheduledDate && timeIdx !== -1 ? normalizeScheduledTime(cells[timeIdx]) : null;
+        const parsedStatus = statusIdx !== -1 ? normalizeSubhashitaStatus(cells[statusIdx]) : 'PUBLISHED';
+        const status: SubhashitaStatus =
+          parsedStatus === 'SCHEDULED' && !scheduledDate ? 'DRAFT' : parsedStatus;
 
         let wordsJsonArray: { word: string; meaning: string }[] = [];
         if (wordsCell) {
@@ -274,6 +335,7 @@ export async function uploadSubhashitasCSV(fd: FormData) {
             wordsJson: JSON.stringify(wordsJsonArray),
             status,
             scheduledDate,
+            scheduledTime,
           },
         });
         count++;

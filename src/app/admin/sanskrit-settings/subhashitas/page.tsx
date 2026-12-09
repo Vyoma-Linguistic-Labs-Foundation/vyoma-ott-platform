@@ -6,9 +6,17 @@ import {
   deleteSubhashita,
   createSubhashita,
   updateSubhashita,
+  updateSubhashitaSchedule,
   toggleSubhashitaStatus,
   uploadSubhashitasCSV,
 } from '@/app/actions/subhashitas';
+import {
+  formatTime12h,
+  isSubhashitaLiveAt,
+  normalizeSubhashitaStatus,
+  type SubhashitaStatus,
+} from '@/lib/subhashita-schedule';
+import SubhashitaCalendar, { type CalendarSubhashitaItem } from './SubhashitaCalendar';
 import Link from 'next/link';
 
 interface SubhashitaWord {
@@ -16,17 +24,7 @@ interface SubhashitaWord {
   meaning: string;
 }
 
-interface SubhashitaType {
-  id: string;
-  sanskrit: string;
-  transliteration: string;
-  translation: string;
-  source: string;
-  wordsJson: string;
-  status?: string;
-  scheduledDate?: string | null;
-  createdAt: any;
-}
+type SubhashitaType = CalendarSubhashitaItem;
 
 export default function SubhashitasPage() {
   const [subhashitas, setSubhashitas] = useState<SubhashitaType[]>([]);
@@ -43,8 +41,9 @@ export default function SubhashitasPage() {
   const [transliteration, setTransliteration] = useState('');
   const [translation, setTranslation] = useState('');
   const [source, setSource] = useState('');
-  const [status, setStatus] = useState<'PUBLISHED' | 'DRAFT'>('PUBLISHED');
+  const [status, setStatus] = useState<SubhashitaStatus>('PUBLISHED');
   const [scheduledDate, setScheduledDate] = useState('');
+  const [scheduledTime, setScheduledTime] = useState('06:00');
   const [words, setWords] = useState<SubhashitaWord[]>([{ word: '', meaning: '' }]);
 
   // Bulk Import State
@@ -86,6 +85,7 @@ export default function SubhashitasPage() {
     setSource('');
     setStatus('PUBLISHED');
     setScheduledDate('');
+    setScheduledTime('06:00');
     setWords([{ word: '', meaning: '' }]);
   };
 
@@ -99,11 +99,51 @@ export default function SubhashitasPage() {
     setTransliteration(shloka.transliteration || '');
     setTranslation(shloka.translation || '');
     setSource(shloka.source || '');
-    setStatus(shloka.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED');
+    setStatus(normalizeSubhashitaStatus(shloka.status));
     setScheduledDate(shloka.scheduledDate || '');
+    setScheduledTime(shloka.scheduledTime || '06:00');
     setWords(parsedWords.length > 0 ? parsedWords : [{ word: '', meaning: '' }]);
     setMessage(null);
     setActiveTab('add');
+  };
+
+  const handleQuickCreateForDate = (
+    dateStr: string,
+    defaultStatus: SubhashitaStatus,
+    defaultTime: string
+  ) => {
+    resetForm();
+    setStatus(defaultStatus);
+    setScheduledDate(dateStr);
+    setScheduledTime(defaultTime || '06:00');
+    setMessage(null);
+    setActiveTab('add');
+  };
+
+  const handleUpdateSchedule = async (
+    id: string,
+    payload: { status: SubhashitaStatus; scheduledDate: string | null; scheduledTime: string | null }
+  ) => {
+    setActionInProgress(id);
+    setMessage(null);
+    try {
+      const res = await updateSubhashitaSchedule(id, payload);
+      if (res.success) {
+        setMessage({
+          type: 'success',
+          text: payload.scheduledDate
+            ? `Saved as ${payload.status} for ${payload.scheduledDate}${payload.scheduledTime ? ` at ${formatTime12h(payload.scheduledTime)} IST` : ''}.`
+            : 'Removed from calendar and moved to Drafts.',
+        });
+        await loadData();
+      } else {
+        setMessage({ type: 'error', text: res.error || 'Failed to update schedule.' });
+      }
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err.message || 'Failed to update schedule.' });
+    } finally {
+      setActionInProgress(null);
+    }
   };
 
   const addWordRow = () => setWords((prev) => [...prev, { word: '', meaning: '' }]);
@@ -119,10 +159,16 @@ export default function SubhashitasPage() {
       return;
     }
 
+    if (status === 'SCHEDULED' && !scheduledDate.trim()) {
+      setMessage({ type: 'error', text: 'Please select a Scheduled Publish Date.' });
+      return;
+    }
+
     setActionInProgress(editingId ? 'edit' : 'add');
     setMessage(null);
 
     try {
+      const cleanDate = scheduledDate.trim() || null;
       const payload = {
         sanskrit,
         transliteration,
@@ -130,7 +176,8 @@ export default function SubhashitasPage() {
         source,
         words: words.filter((w) => w.word.trim()),
         status,
-        scheduledDate: scheduledDate.trim() || null,
+        scheduledDate: cleanDate,
+        scheduledTime: cleanDate ? (scheduledTime.trim() || '06:00') : null,
       };
 
       const res = editingId
@@ -142,7 +189,11 @@ export default function SubhashitasPage() {
           type: 'success',
           text: editingId
             ? 'Shloka updated successfully!'
-            : `Shloka saved as ${status === 'DRAFT' ? 'Draft' : 'Published'}!`,
+            : status === 'DRAFT'
+            ? 'Shloka saved to Drafts!'
+            : status === 'SCHEDULED'
+            ? `Shloka scheduled for ${cleanDate} at ${formatTime12h(scheduledTime)} IST!`
+            : 'Shloka published live!',
         });
         resetForm();
         await loadData();
@@ -234,10 +285,10 @@ export default function SubhashitasPage() {
 
   const filteredShlokas = useMemo(() => {
     return subhashitas.filter((item) => {
-      const itemStatus = item.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED';
+      const itemStatus = normalizeSubhashitaStatus(item.status);
       if (statusFilter === 'PUBLISHED' && itemStatus !== 'PUBLISHED') return false;
       if (statusFilter === 'DRAFT' && itemStatus !== 'DRAFT') return false;
-      if (statusFilter === 'SCHEDULED' && !item.scheduledDate) return false;
+      if (statusFilter === 'SCHEDULED' && itemStatus !== 'SCHEDULED' && !item.scheduledDate) return false;
       if (calendarFilterDate && item.scheduledDate !== calendarFilterDate) return false;
       return true;
     });
@@ -246,13 +297,13 @@ export default function SubhashitasPage() {
   const scheduledItems = useMemo(
     () =>
       subhashitas
-        .filter((s) => Boolean(s.scheduledDate))
+        .filter((s) => normalizeSubhashitaStatus(s.status) === 'SCHEDULED' || Boolean(s.scheduledDate))
         .sort((a, b) => (a.scheduledDate || '').localeCompare(b.scheduledDate || '')),
     [subhashitas]
   );
 
-  const publishedCount = subhashitas.filter((s) => s.status !== 'DRAFT').length;
-  const draftCount = subhashitas.filter((s) => s.status === 'DRAFT').length;
+  const publishedCount = subhashitas.filter((s) => normalizeSubhashitaStatus(s.status) === 'PUBLISHED').length;
+  const draftCount = subhashitas.filter((s) => normalizeSubhashitaStatus(s.status) === 'DRAFT').length;
 
   if (authorized === false) {
     return (
@@ -400,9 +451,20 @@ export default function SubhashitasPage() {
         </button>
       </div>
 
-      {/* TAB CONTENT: LIBRARY LIST & CALENDAR SCHEDULER */}
+      {/* TAB CONTENT: LIBRARY LIST & EMBEDDED CALENDAR SCHEDULER */}
       {activeTab === 'list' && (
         <>
+          <SubhashitaCalendar
+            items={subhashitas}
+            todayIst={todayIst}
+            selectedDateFilter={calendarFilterDate}
+            onSelectDateFilter={setCalendarFilterDate}
+            onQuickCreateForDate={handleQuickCreateForDate}
+            onEditFull={startEdit}
+            onUpdateSchedule={handleUpdateSchedule}
+            busyId={actionInProgress}
+          />
+
           {/* Filter + Calendar Scheduler Controls */}
           <div
             className="admin-card"
@@ -484,66 +546,7 @@ export default function SubhashitasPage() {
             </div>
           </div>
 
-          {/* Upcoming Calendar Schedule Strip */}
-          {scheduledItems.length > 0 && (
-            <div
-              className="admin-card"
-              style={{
-                padding: '16px 20px',
-                marginBottom: '22px',
-                background: 'linear-gradient(135deg, rgba(242,100,34,0.06) 0%, rgba(15,23,42,0.7) 100%)',
-                border: '1px solid rgba(242,100,34,0.2)',
-              }}
-            >
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#ffaf85', marginBottom: '10px' }}>
-                🗓️ Scheduled Daily Display Calendar (IST)
-              </div>
-              <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '4px' }}>
-                {scheduledItems.map((s) => {
-                  const isToday = s.scheduledDate === todayIst;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setCalendarFilterDate(calendarFilterDate === s.scheduledDate ? '' : s.scheduledDate || '')}
-                      style={{
-                        minWidth: '175px',
-                        textAlign: 'left',
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        background: isToday ? 'rgba(70,211,105,0.12)' : 'rgba(0,0,0,0.35)',
-                        border: isToday
-                          ? '1px solid rgba(70,211,105,0.4)'
-                          : '1px solid rgba(255,255,255,0.08)',
-                        color: '#fff',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: isToday ? '#46d369' : '#ffd700' }}>
-                          {s.scheduledDate} {isToday ? '(TODAY)' : ''}
-                        </span>
-                        <span style={{ fontSize: '0.68rem', color: s.status === 'DRAFT' ? '#fbbf24' : '#46d369' }}>
-                          {s.status === 'DRAFT' ? 'DRAFT' : 'LIVE'}
-                        </span>
-                      </div>
-                      <div
-                        style={{
-                          fontSize: '0.78rem',
-                          color: '#cbd5e1',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {s.sanskrit}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          {/* Library Cards */}
 
           {loading ? (
             <div style={{ textAlign: 'center', padding: '40px', color: '#888' }}>⏱ Loading Shloka Library...</div>
@@ -559,7 +562,10 @@ export default function SubhashitasPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {filteredShlokas.map((shloka) => {
                 const isBusy = actionInProgress === shloka.id;
-                const isDraft = shloka.status === 'DRAFT';
+                const itemStatus = normalizeSubhashitaStatus(shloka.status);
+                const isDraft = itemStatus === 'DRAFT';
+                const isScheduled = itemStatus === 'SCHEDULED';
+                const liveNow = isSubhashitaLiveAt(shloka);
                 let parsedWords: SubhashitaWord[] = [];
                 try {
                   parsedWords = JSON.parse(shloka.wordsJson);
@@ -587,14 +593,26 @@ export default function SubhashitasPage() {
                             fontWeight: 800,
                             padding: '4px 10px',
                             borderRadius: '999px',
-                            background: isDraft ? 'rgba(251,191,36,0.14)' : 'rgba(70,211,105,0.14)',
-                            color: isDraft ? '#fbbf24' : '#46d369',
+                            background: isDraft
+                              ? 'rgba(251,191,36,0.14)'
+                              : isScheduled && !liveNow
+                              ? 'rgba(56,189,248,0.14)'
+                              : 'rgba(70,211,105,0.14)',
+                            color: isDraft ? '#fbbf24' : isScheduled && !liveNow ? '#38bdf8' : '#46d369',
                             border: isDraft
                               ? '1px solid rgba(251,191,36,0.35)'
+                              : isScheduled && !liveNow
+                              ? '1px solid rgba(56,189,248,0.35)'
                               : '1px solid rgba(70,211,105,0.35)',
                           }}
                         >
-                          {isDraft ? '📝 DRAFT' : '✅ PUBLISHED'}
+                          {isDraft
+                            ? '📝 DRAFT'
+                            : isScheduled
+                            ? liveNow
+                              ? '✅ SCHEDULED (LIVE)'
+                              : '🕒 SCHEDULED'
+                            : '✅ PUBLISHED'}
                         </span>
                         {shloka.scheduledDate && (
                           <span
@@ -611,7 +629,8 @@ export default function SubhashitasPage() {
                               border: '1px solid rgba(255,255,255,0.12)',
                             }}
                           >
-                            📅 Scheduled: {shloka.scheduledDate}
+                            📅 {shloka.scheduledDate}
+                            {shloka.scheduledTime ? ` at ${formatTime12h(shloka.scheduledTime)} IST` : ''}
                             {shloka.scheduledDate === todayIst ? ' (Today)' : ''}
                           </span>
                         )}
@@ -815,7 +834,7 @@ export default function SubhashitasPage() {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 0.9fr', gap: '16px' }}>
             <div className="admin-form-group">
               <label>Source / Book Reference</label>
               <input
@@ -827,10 +846,10 @@ export default function SubhashitasPage() {
             </div>
 
             <div className="admin-form-group">
-              <label>Publish Status</label>
+              <label>Publish Mode / Status</label>
               <select
                 value={status}
-                onChange={(e) => setStatus(e.target.value === 'DRAFT' ? 'DRAFT' : 'PUBLISHED')}
+                onChange={(e) => setStatus(normalizeSubhashitaStatus(e.target.value))}
                 style={{
                   width: '100%',
                   padding: '11px',
@@ -840,13 +859,14 @@ export default function SubhashitasPage() {
                   color: '#fff',
                 }}
               >
-                <option value="PUBLISHED">✅ Published (Live)</option>
-                <option value="DRAFT">📝 Draft (Hidden)</option>
+                <option value="PUBLISHED">✅ Published (Live Now)</option>
+                <option value="SCHEDULED">🕒 Scheduled (Publish on Day &amp; Time)</option>
+                <option value="DRAFT">📝 Draft (Keep Hidden in Calendar)</option>
               </select>
             </div>
 
             <div className="admin-form-group">
-              <label>📅 Scheduled Display Date (IST)</label>
+              <label>📅 Scheduled Day (IST)</label>
               <div style={{ display: 'flex', gap: '6px' }}>
                 <input
                   type="date"
@@ -871,6 +891,21 @@ export default function SubhashitasPage() {
                   </button>
                 )}
               </div>
+            </div>
+
+            <div className="admin-form-group">
+              <label>⏰ Publish Time (IST)</label>
+              <input
+                type="time"
+                value={scheduledTime}
+                disabled={!scheduledDate}
+                onChange={(e) => setScheduledTime(e.target.value)}
+                style={{
+                  width: '100%',
+                  opacity: scheduledDate ? 1 : 0.45,
+                  cursor: scheduledDate ? 'pointer' : 'not-allowed',
+                }}
+              />
             </div>
           </div>
 
@@ -1048,11 +1083,15 @@ export default function SubhashitasPage() {
                 </tr>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
                   <td style={{ padding: '8px 0', color: '#ffd700', fontWeight: 'bold' }}>status</td>
-                  <td style={{ padding: '8px 0', color: '#94a3b8' }}>PUBLISHED or DRAFT (optional, defaults Published)</td>
+                  <td style={{ padding: '8px 0', color: '#94a3b8' }}>PUBLISHED, SCHEDULED, or DRAFT (optional)</td>
                 </tr>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
                   <td style={{ padding: '8px 0', color: '#ffd700', fontWeight: 'bold' }}>scheduled_date</td>
                   <td style={{ padding: '8px 0', color: '#94a3b8' }}>Calendar date YYYY-MM-DD (optional)</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                  <td style={{ padding: '8px 0', color: '#ffd700', fontWeight: 'bold' }}>scheduled_time</td>
+                  <td style={{ padding: '8px 0', color: '#94a3b8' }}>IST publish time HH:mm 24h (optional, e.g. 06:00)</td>
                 </tr>
                 <tr>
                   <td style={{ padding: '8px 0', color: '#ffd700', fontWeight: 'bold' }}>words</td>

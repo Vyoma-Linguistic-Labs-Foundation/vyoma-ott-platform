@@ -1,0 +1,155 @@
+/**
+ * Subhashita Calendar Scheduling, Draft & IST Time Evaluation Helpers
+ */
+
+export type SubhashitaStatus = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED';
+
+export interface SchedulableSubhashita {
+  id: string;
+  status?: string | null;
+  scheduledDate?: string | null;
+  scheduledTime?: string | null;
+  createdAt?: Date | string | null;
+}
+
+export function normalizeSubhashitaStatus(value: string | null | undefined): SubhashitaStatus {
+  const upper = (value || '').trim().toUpperCase();
+  if (upper === 'DRAFT') return 'DRAFT';
+  if (upper === 'SCHEDULED') return 'SCHEDULED';
+  return 'PUBLISHED';
+}
+
+export function normalizeScheduledDate(value: string | null | undefined): string | null {
+  const clean = (value || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(clean) ? clean : null;
+}
+
+export function normalizeScheduledTime(value: string | null | undefined): string | null {
+  const clean = (value || '').trim();
+  return /^([01]\d|2[0-3]):([0-5]\d)$/.test(clean) ? clean : null;
+}
+
+export function getIstDateAndTime(now: Date = new Date()): { dateIst: string; timeIst: string; dayOfMonth: number } {
+  const dateIst = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  // en-GB 24-hour clock in Asia/Kolkata gives HH:mm reliably
+  const timeIst = now.toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const dayOfMonth = parseInt(dateIst.split('-')[2] || '1', 10) || now.getDate();
+  return { dateIst, timeIst, dayOfMonth };
+}
+
+/**
+ * Returns true if the Subhashita is eligible for live public display at `now`:
+ * - `DRAFT`: never live (hidden in admin drafts / calendar).
+ * - `SCHEDULED`: live ONLY once scheduledDate is set and `(scheduledDate, scheduledTime || '00:00') <= (todayIst, nowTimeIst)`.
+ * - `PUBLISHED`: live immediately unless assigned a future `scheduledDate`/`scheduledTime` slot.
+ */
+export function isSubhashitaLiveAt(item: SchedulableSubhashita, now: Date = new Date()): boolean {
+  const status = normalizeSubhashitaStatus(item.status);
+  if (status === 'DRAFT') return false;
+
+  const schedDate = normalizeScheduledDate(item.scheduledDate);
+  const schedTime = normalizeScheduledTime(item.scheduledTime) || '00:00';
+  const { dateIst, timeIst } = getIstDateAndTime(now);
+
+  if (status === 'SCHEDULED') {
+    if (!schedDate) return false;
+    if (schedDate < dateIst) return true;
+    if (schedDate > dateIst) return false;
+    return schedTime <= timeIst;
+  }
+
+  // status === 'PUBLISHED': if scheduled for a future date/time slot, respect that slot; otherwise live
+  if (schedDate) {
+    if (schedDate > dateIst) return false;
+    if (schedDate === dateIst && schedTime > timeIst) return false;
+  }
+  return true;
+}
+
+/**
+ * Picks the Subhashita of the Day for `now`:
+ * 1. Highest-priority item explicitly scheduled for today whose publish time has arrived (`scheduledTime <= timeIst`).
+ *    (If multiple entries are scheduled on today, picks the one with the latest elapsed `scheduledTime`.)
+ * 2. Otherwise rotates deterministically across all currently live entries (excluding drafts and future-scheduled items).
+ */
+export function selectSubhashitaOfTheDay<T extends SchedulableSubhashita>(
+  items: T[],
+  now: Date = new Date()
+): T | null {
+  if (!items || items.length === 0) return null;
+
+  const { dateIst, dayOfMonth } = getIstDateAndTime(now);
+  const liveItems = items.filter((item) => isSubhashitaLiveAt(item, now));
+  if (liveItems.length === 0) return null;
+
+  const todaysScheduled = liveItems
+    .filter((item) => normalizeScheduledDate(item.scheduledDate) === dateIst)
+    .sort((a, b) => {
+      const timeA = normalizeScheduledTime(a.scheduledTime) || '00:00';
+      const timeB = normalizeScheduledTime(b.scheduledTime) || '00:00';
+      if (timeB !== timeA) return timeB.localeCompare(timeA);
+      const createdA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const createdB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return createdB - createdA;
+    });
+
+  if (todaysScheduled.length > 0) {
+    return todaysScheduled[0];
+  }
+
+  // Exclude unreached or past explicitly date-pinned entries from fallback rotation only if undated items exist;
+  // otherwise rotate cleanly across all live entries.
+  const sortedAsc = [...liveItems].sort((a, b) => {
+    const createdA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const createdB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return createdA - createdB;
+  });
+
+  return sortedAsc[dayOfMonth % sortedAsc.length] || sortedAsc[0];
+}
+
+export function formatTime12h(hhmm: string | null | undefined): string {
+  const norm = normalizeScheduledTime(hhmm);
+  if (!norm) return '12:00 AM';
+  const [hStr, mStr] = norm.split(':');
+  const h = parseInt(hStr, 10);
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${mStr} ${suffix}`;
+}
+
+export interface CalendarCellDay {
+  dateStr: string;
+  dayNumber: number;
+  inCurrentMonth: boolean;
+}
+
+/**
+ * Generates a 35- or 42-cell Sunday-first month matrix for an embedded calendar UI.
+ */
+export function buildMonthCalendarGrid(year: number, monthIndex0: number): CalendarCellDay[] {
+  const firstOfMonth = new Date(Date.UTC(year, monthIndex0, 1));
+  const startWeekday = firstOfMonth.getUTCDay(); // 0 = Sun..6 = Sat
+  const daysInMonth = new Date(Date.UTC(year, monthIndex0 + 1, 0)).getUTCDate();
+  const totalCells = startWeekday + daysInMonth > 35 ? 42 : 35;
+
+  const cells: CalendarCellDay[] = [];
+  for (let i = 0; i < totalCells; i++) {
+    const dayOffset = i - startWeekday + 1;
+    const d = new Date(Date.UTC(year, monthIndex0, dayOffset));
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    cells.push({
+      dateStr: `${y}-${m}-${day}`,
+      dayNumber: d.getUTCDate(),
+      inCurrentMonth: d.getUTCMonth() === (monthIndex0 + 12) % 12,
+    });
+  }
+  return cells;
+}
