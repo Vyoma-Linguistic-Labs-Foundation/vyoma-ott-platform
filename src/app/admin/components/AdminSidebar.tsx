@@ -46,7 +46,8 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
   const isFinance = userRole === 'FINANCE' || isAdmin;
 
   return (
-    <aside className="admin-sidebar">
+    <>
+      <aside className="admin-sidebar">
       <div className="admin-brand">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <span style={{
@@ -522,6 +523,7 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
           Logout Session
         </button>
       </nav>
+      </aside>
 
       <LogoutConfirmationModal
         isOpen={showLogoutModal}
@@ -535,6 +537,6 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
           window.location.href = '/admin/login';
         }}
       />
-    </aside>
+    </>
   );
 }

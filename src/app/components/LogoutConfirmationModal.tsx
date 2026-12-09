@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { LogOut, AlertTriangle, X } from 'lucide-react';
 
 interface LogoutConfirmationModalProps {
@@ -42,7 +43,7 @@ export default function LogoutConfirmationModal({
     }
   };
 
-  return (
+  const modalMarkup = (
     <div 
       style={{
         position: 'fixed',
@@ -195,4 +196,9 @@ export default function LogoutConfirmationModal({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalMarkup, document.body);
+  }
+  return modalMarkup;
 }

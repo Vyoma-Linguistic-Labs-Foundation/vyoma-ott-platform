@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface OfflineClearModalProps {
   open: boolean;
@@ -31,7 +32,7 @@ export default function OfflineClearModal({
     e.stopPropagation();
   };
 
-  return (
+  const modalMarkup = (
     <div
       style={{
         position: 'fixed',
@@ -151,6 +152,11 @@ export default function OfflineClearModal({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalMarkup, document.body);
+  }
+  return modalMarkup;
 }
 
 /** Standard message for clearing a single download, matching the per-video prompt. */
