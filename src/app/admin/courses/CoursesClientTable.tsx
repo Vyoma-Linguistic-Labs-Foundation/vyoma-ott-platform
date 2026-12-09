@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import BroadcastButton from './BroadcastButton';
 import { handleDeleteCourse } from './actions';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 
 interface CourseItem {
   id: string;
@@ -315,10 +316,17 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                         ✎ Edit
                       </Link>
                       
-                      <form action={handleDeleteCourse} onSubmit={(e) => {
-                        if (!confirm(`Are you sure you want to delete "${course.title}"?`)) {
-                          e.preventDefault();
-                        }
+                      <form onSubmit={async (e) => {
+                        e.preventDefault();
+                        const fd = new FormData(e.currentTarget);
+                        const confirmed = await showVyomaConfirm({
+                          title: 'Delete Course',
+                          message: `Are you sure you want to delete "${course.title}"?`,
+                          variant: 'error',
+                          confirmLabel: 'Delete',
+                        });
+                        if (!confirmed) return;
+                        await handleDeleteCourse(fd);
                       }} style={{ margin: 0 }}>
                           <input type="hidden" name="courseId" value={course.id} />
                           <button style={{ background: 'rgba(229,9,20,0.1)', border: '1px solid rgba(229,9,20,0.3)', color: '#e50914', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold', whiteSpace: 'nowrap' }} type="submit">

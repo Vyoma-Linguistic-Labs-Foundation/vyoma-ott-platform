@@ -2,21 +2,28 @@
 
 import { useState } from "react";
 import { broadcastNewCourse } from "./actions";
+import { showVyomaAlert, showVyomaConfirm } from "@/lib/app-dialog";
 
 export default function BroadcastButton({ courseId, courseTitle }: { courseId: string, courseTitle: string }) {
   const [loading, setLoading] = useState(false);
 
   async function handleBroadcast() {
-    if (!confirm(`Are you sure you want to send a notification to ALL users about "${courseTitle}"?`)) return;
+    const confirmed = await showVyomaConfirm({
+      title: 'Broadcast Course Notification',
+      message: `Are you sure you want to send a notification to ALL users about "${courseTitle}"?`,
+      variant: 'warning',
+      confirmLabel: 'Send Broadcast',
+    });
+    if (!confirmed) return;
     
     setLoading(true);
     const res = await broadcastNewCourse(courseId);
     setLoading(false);
 
     if (res.error) {
-      alert(res.error);
+      showVyomaAlert({ title: 'Broadcast Failed', message: res.error, variant: 'error' });
     } else {
-      alert(`Success! Broadcasted notification to ${res.count} users.`);
+      showVyomaAlert({ title: 'Broadcast Sent', message: `Broadcasted notification to ${res.count} users.`, variant: 'success' });
     }
   }
 

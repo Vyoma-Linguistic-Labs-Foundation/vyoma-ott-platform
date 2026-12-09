@@ -12,6 +12,7 @@ import {
   updateContactSettings
 } from '@/app/actions/ai-settings';
 import Link from 'next/link';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 
 interface AiFaqType {
   id: string;
@@ -181,7 +182,13 @@ export default function AiSettingsPage() {
   };
 
   const handleDeleteFaq = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this FAQ from the chatbot\'s knowledge base?')) return;
+    const confirmed = await showVyomaConfirm({
+      title: 'Delete FAQ',
+      message: 'Are you sure you want to delete this FAQ from the chatbot\'s knowledge base?',
+      variant: 'error',
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
     try {
       await deleteAiFaq(id);
       setFaqs(prev => prev.filter(f => f.id !== id));

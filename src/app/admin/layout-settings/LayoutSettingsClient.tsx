@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Settings, Map as MapIcon, PlaySquare, FileText, Star, Languages, Flame, Mic } from 'lucide-react';
 import { updateChannel, addChannel, toggleChannel, addSection, deleteSection, updateSection, toggleKnowledgeRoadmap, toggleShortsFeature, toggleBlogFeature, toggleHotstarChannelsFeature, toggleScriptSwitcherFeature, toggleGamificationStreaksFeature, toggleAiPronunciationFeature } from '@/app/actions/layout-settings';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 
 interface LayoutSettingsClientProps {
   sections: any[];
@@ -541,10 +542,16 @@ export default function LayoutSettingsClient({
                    </button>
                    <form onSubmit={async (e) => {
                      e.preventDefault();
-                     if (!confirm('Are you sure you want to delete this shelf row?')) return;
+                     const fd = new FormData(e.currentTarget);
+                     const confirmed = await showVyomaConfirm({
+                       title: 'Delete Shelf Row',
+                       message: 'Are you sure you want to delete this shelf row?',
+                       variant: 'error',
+                       confirmLabel: 'Delete',
+                     });
+                     if (!confirmed) return;
                      setLoading(true);
                      try {
-                       const fd = new FormData(e.currentTarget);
                        await deleteSection(fd);
                        router.refresh();
                      } finally {

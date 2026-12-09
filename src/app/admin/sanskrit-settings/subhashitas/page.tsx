@@ -17,6 +17,7 @@ import {
   type SubhashitaStatus,
 } from '@/lib/subhashita-schedule';
 import SubhashitaCalendar, { type CalendarSubhashitaItem } from './SubhashitaCalendar';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 import Link from 'next/link';
 
 interface SubhashitaWord {
@@ -266,7 +267,13 @@ export default function SubhashitasPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this Shloka permanently?')) return;
+    const confirmed = await showVyomaConfirm({
+      title: 'Delete Shloka',
+      message: 'Are you sure you want to delete this Shloka permanently?',
+      variant: 'error',
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
     setActionInProgress(id);
     try {
       const res = await deleteSubhashita(id);

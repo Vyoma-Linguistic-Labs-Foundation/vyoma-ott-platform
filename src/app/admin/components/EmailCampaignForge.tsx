@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ui, pill, message } from './adminUi';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 
 // Define pre-populated templates for high-fidelity campaigns
 const CAMPAIGN_TEMPLATES = {
@@ -75,12 +76,19 @@ export default function EmailCampaignForge({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!confirm(`Send "${subject}" to ${totalUsersCount} users now? This cannot be undone.`)) return;
+    const form = e.currentTarget;
+    const confirmed = await showVyomaConfirm({
+      title: 'Send Email Campaign',
+      message: `Send "${subject}" to ${totalUsersCount} users now? This cannot be undone.`,
+      variant: 'warning',
+      confirmLabel: 'Send Now',
+    });
+    if (!confirmed) return;
     setIsPending(true);
     setStatusMessage("Sending… please keep this page open.");
     setStatusType("");
 
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData(form);
     try {
       const res = await dispatchEmailCampaign(fd);
       if (res.success) {

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { addItem, deleteItem, updateItem } from '@/app/actions/navigation-settings';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 
 interface NavigationClientProps {
   initialHeaderMenus: any[];
@@ -163,10 +164,16 @@ export default function NavigationClient({ initialHeaderMenus, initialFooterMenu
                        
                        <form onSubmit={async (e) => {
                          e.preventDefault();
-                         if (!confirm('Are you sure you want to delete this menu?')) return;
+                         const fd = new FormData(e.currentTarget);
+                         const confirmed = await showVyomaConfirm({
+                           title: 'Delete Menu',
+                           message: 'Are you sure you want to delete this menu?',
+                           variant: 'error',
+                           confirmLabel: 'Delete',
+                         });
+                         if (!confirmed) return;
                          setLoading(true);
                          try {
-                           const fd = new FormData(e.currentTarget);
                            await deleteItem(fd);
                            router.refresh();
                          } finally {
@@ -203,10 +210,16 @@ export default function NavigationClient({ initialHeaderMenus, initialFooterMenu
                                 
                                 <form onSubmit={async (e) => {
                                   e.preventDefault();
-                                  if (!confirm('Are you sure?')) return;
+                                  const fd = new FormData(e.currentTarget);
+                                  const confirmed = await showVyomaConfirm({
+                                    title: 'Delete Sub-Menu Item',
+                                    message: 'Are you sure you want to delete this menu item?',
+                                    variant: 'error',
+                                    confirmLabel: 'Delete',
+                                  });
+                                  if (!confirmed) return;
                                   setLoading(true);
                                   try {
-                                    const fd = new FormData(e.currentTarget);
                                     await deleteItem(fd);
                                     router.refresh();
                                   } finally {

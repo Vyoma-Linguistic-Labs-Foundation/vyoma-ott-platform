@@ -12,6 +12,7 @@ import {
   type MemorizerShlokaItem,
 } from '@/app/actions/memorizer';
 import { tokenizeSanskritShloka } from '@/lib/doc-parser';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 
 export default function MemorizerAdminPage() {
   const [items, setItems] = useState<MemorizerShlokaItem[]>([]);
@@ -147,7 +148,13 @@ export default function MemorizerAdminPage() {
   };
 
   const handleDelete = async (item: MemorizerShlokaItem) => {
-    if (!confirm(`Delete "${item.title}" from the Memorizer Game pool?`)) return;
+    const confirmed = await showVyomaConfirm({
+      title: 'Delete Memorizer Shloka',
+      message: `Delete "${item.title}" from the Memorizer Game pool?`,
+      variant: 'error',
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
     setBusyId(item.id);
     try {
       const res = await deleteMemorizerShloka(item.id);

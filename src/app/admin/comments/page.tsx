@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { getAllReviewsForAdmin, approveReview, disapproveReview } from '@/app/actions/comments';
 import Link from 'next/link';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 
 interface ReviewWithUserAndCourse {
   id: string;
@@ -77,7 +78,13 @@ export default function CommentsModerationPage() {
 
   // Handle Disapprove / Delete Action
   const handleDisapprove = async (id: string) => {
-    if (!confirm('Are you sure you want to permanently delete this comment? This action cannot be undone.')) {
+    const confirmed = await showVyomaConfirm({
+      title: 'Delete Comment',
+      message: 'Are you sure you want to permanently delete this comment? This action cannot be undone.',
+      variant: 'error',
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) {
       return;
     }
     if (actioningId) return;

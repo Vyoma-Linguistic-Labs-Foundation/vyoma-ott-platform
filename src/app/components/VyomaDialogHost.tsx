@@ -1,20 +1,11 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
-import { subscribeVyomaDialog, type VyomaDialogVariant } from '@/lib/app-dialog';
-
-interface ActiveDialog {
-  id: number;
-  title: string;
-  message: string;
-  variant: VyomaDialogVariant;
-  confirmLabel: string;
-  compact: boolean;
-}
+import { subscribeVyomaDialog, type InternalDialogEvent } from '@/lib/app-dialog';
 
 export default function VyomaDialogHost() {
-  const [queue, setQueue] = useState<ActiveDialog[]>([]);
+  const [queue, setQueue] = useState<InternalDialogEvent[]>([]);
   const current = queue[0] || null;
 
   useEffect(() => {
@@ -23,21 +14,26 @@ export default function VyomaDialogHost() {
     });
   }, []);
 
-  const dismiss = () => {
+  const closeCurrent = useCallback((confirmed: boolean) => {
+    if (!current) return;
+    current.resolve?.(confirmed);
     setQueue((prev) => prev.slice(1));
-  };
+  }, [current]);
 
   useEffect(() => {
     if (!current) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Enter') {
+      if (e.key === 'Escape') {
         e.preventDefault();
-        dismiss();
+        closeCurrent(false);
+      } else if (e.key === 'Enter' && current.mode === 'alert') {
+        e.preventDefault();
+        closeCurrent(true);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [current]);
+  }, [current, closeCurrent]);
 
   if (!current) return null;
 
@@ -105,7 +101,7 @@ export default function VyomaDialogHost() {
         padding: '20px',
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) dismiss();
+        if (e.target === e.currentTarget) closeCurrent(false);
       }}
     >
       <div
@@ -124,7 +120,7 @@ export default function VyomaDialogHost() {
       >
         <button
           type="button"
-          onClick={dismiss}
+          onClick={() => closeCurrent(false)}
           title="Close modal"
           style={{
             position: 'absolute',
@@ -184,18 +180,40 @@ export default function VyomaDialogHost() {
               color: '#94a3b8',
               lineHeight: '1.5',
               wordBreak: 'break-word',
+              whiteSpace: 'pre-line',
             }}
           >
             {current.message}
           </p>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: isCompact ? '16px' : '24px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: isCompact ? '16px' : '24px' }}>
+          {current.mode === 'confirm' && (
+            <button
+              type="button"
+              autoFocus
+              onClick={() => closeCurrent(false)}
+              style={{
+                flex: 1,
+                background: 'rgba(255, 255, 255, 0.06)',
+                color: '#cbd5e1',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                padding: isCompact ? '10px 16px' : '12px 18px',
+                borderRadius: '12px',
+                fontWeight: 600,
+                fontSize: isCompact ? '0.88rem' : '0.95rem',
+                cursor: 'pointer',
+              }}
+            >
+              {current.cancelLabel}
+            </button>
+          )}
           <button
             type="button"
-            autoFocus
-            onClick={dismiss}
+            autoFocus={current.mode === 'alert'}
+            onClick={() => closeCurrent(true)}
             style={{
+              flex: 1,
               minWidth: '120px',
               width: '100%',
               background: palette.btnBg,

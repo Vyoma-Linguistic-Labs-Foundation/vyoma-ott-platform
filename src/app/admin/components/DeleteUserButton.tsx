@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminDeleteUser } from '@/app/actions/users';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 interface DeleteUserButtonProps {
   userId: string;
@@ -28,12 +29,12 @@ export default function DeleteUserButton({ userId, userEmail }: DeleteUserButton
         router.push('/admin/users?deleted=true');
         router.refresh();
       } else {
-        alert(`🚨 Deletion Refused: ${result.error}`);
+        showVyomaAlert({ title: 'Deletion Refused', message: result.error || 'Unable to delete user.', variant: 'error' });
         setLoading(false);
         setStage('idle');
       }
     } catch (err: any) {
-      alert(`🚨 System Failure: ${err.message || "Server refusal."}`);
+      showVyomaAlert({ title: 'System Failure', message: err.message || "Server refusal.", variant: 'error' });
       setLoading(false);
       setStage('idle');
     }

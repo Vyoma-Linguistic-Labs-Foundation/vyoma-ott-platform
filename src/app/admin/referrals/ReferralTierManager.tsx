@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { saveTierAction, deleteTierAction } from './actions';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 
 interface ReferralTier {
   id: string;
@@ -45,7 +46,13 @@ export default function ReferralTierManager({ tiers }: ReferralTierManagerProps)
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this milestone tier?')) return;
+    const confirmed = await showVyomaConfirm({
+      title: 'Delete Milestone Tier',
+      message: 'Are you sure you want to delete this milestone tier?',
+      variant: 'error',
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
     
     startTransition(async () => {
       await deleteTierAction(id);

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { saveSponsor, deleteSponsor, setHideDummySponsors } from '@/app/actions/sponsors';
+import { showVyomaAlert, showVyomaConfirm } from '@/lib/app-dialog';
 
 interface Sponsor {
   id: string;
@@ -39,13 +40,17 @@ export default function SponsorsClient({
     try {
       const res = await saveSponsor(fd);
       if (res.success) {
-        alert(editingId ? "Sponsor updated successfully!" : "Sponsor added successfully!");
+        await showVyomaAlert({
+          title: editingId ? 'Sponsor Updated' : 'Sponsor Added',
+          message: editingId ? "Sponsor updated successfully!" : "Sponsor added successfully!",
+          variant: 'success',
+        });
         window.location.reload(); // Refresh to load updated DB state
       } else {
-        alert(`Error: ${res.error}`);
+        showVyomaAlert({ title: 'Save Failed', message: res.error || 'Unable to save sponsor.', variant: 'error' });
       }
     } catch (err: any) {
-      alert(`System Error: ${err.message}`);
+      showVyomaAlert({ title: 'System Error', message: err.message || 'System error occurred.', variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -61,18 +66,24 @@ export default function SponsorsClient({
 
   // Delete sponsor
   async function handleDelete(id: string) {
-    if (!confirm("Are you sure you want to delete this sponsor?")) return;
+    const confirmed = await showVyomaConfirm({
+      title: 'Delete Sponsor',
+      message: "Are you sure you want to delete this sponsor?",
+      variant: 'error',
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
     setLoading(true);
     try {
       const res = await deleteSponsor(id);
       if (res.success) {
         setSponsors(sponsors.filter(s => s.id !== id));
-        alert("Sponsor deleted successfully!");
+        showVyomaAlert({ title: 'Sponsor Deleted', message: "Sponsor deleted successfully!", variant: 'success' });
       } else {
-        alert(`Error: ${res.error}`);
+        showVyomaAlert({ title: 'Delete Failed', message: res.error || 'Unable to delete sponsor.', variant: 'error' });
       }
     } catch (err: any) {
-      alert(`System Error: ${err.message}`);
+      showVyomaAlert({ title: 'System Error', message: err.message || 'System error occurred.', variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -84,10 +95,10 @@ export default function SponsorsClient({
     try {
       const res = await setHideDummySponsors(checked);
       if (!res.success) {
-        alert(`Failed to save setting: ${res.error}`);
+        showVyomaAlert({ title: 'Save Failed', message: res.error || 'Failed to save setting.', variant: 'error' });
       }
     } catch (err: any) {
-      alert(`System Error: ${err.message}`);
+      showVyomaAlert({ title: 'System Error', message: err.message || 'System error occurred.', variant: 'error' });
     }
   }
 

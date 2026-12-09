@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ui, message } from '../components/adminUi';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 
 /** Runs the daily win-back / renewal / upgrade emails by hand. */
 export default function TriggerLifecycleButton() {
@@ -9,13 +10,20 @@ export default function TriggerLifecycleButton() {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   const handleTrigger = async (force: boolean) => {
-    if (force && !confirm(
-      'Send to EVERYONE who fits, ignoring dates?\n\n' +
-      '• Win-back to every user inactive for 7+ days\n' +
-      '• Renewal reminder to every plan expiring soon\n' +
-      '• Upgrade email to every free user\n\n' +
-      'Users who turned off offers still get no promotional email.'
-    )) return;
+    if (force) {
+      const confirmed = await showVyomaConfirm({
+        title: 'Send Lifecycle Emails to Everyone',
+        message:
+          'Send to EVERYONE who fits, ignoring dates?\n\n' +
+          '• Win-back to every user inactive for 7+ days\n' +
+          '• Renewal reminder to every plan expiring soon\n' +
+          '• Upgrade email to every free user\n\n' +
+          'Users who turned off offers still get no promotional email.',
+        variant: 'warning',
+        confirmLabel: 'Send Emails',
+      });
+      if (!confirmed) return;
+    }
 
     setIsRunning(true);
     setResult(null);
