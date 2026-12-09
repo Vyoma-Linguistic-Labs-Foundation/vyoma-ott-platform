@@ -1,24 +1,74 @@
 "use client";
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 export default function ReviewSystem({ courseId, reviews }: { courseId: string, reviews: any[] }) {
   const [comment, setComment] = useState('');
   const [rating, setRating] = useState(5);
   const [localReviews, setLocalReviews] = useState(reviews);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [highlightEmpty, setHighlightEmpty] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   async function submitReview() {
-    if(!comment.trim()) return;
+    if (!comment.trim()) {
+      setHighlightEmpty(true);
+      textareaRef.current?.focus();
+      showVyomaAlert({
+        title: 'Description Required',
+        message: 'Please fill in the description area before posting your review.',
+        variant: 'warning',
+        compact: true,
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      await fetch('/api/reviews', {
+      const res = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ courseId, comment, rating })
+        body: JSON.stringify({ courseId, comment: comment.trim(), rating })
       });
-      // Refresh simulate locally
-      setLocalReviews([{ comment, rating, createdAt: new Date(), user: { name: 'You' } }, ...localReviews]);
+      if (res.status === 401) {
+        showVyomaAlert({
+          title: 'Sign In Required',
+          message: 'Please log in to post a review.',
+          variant: 'warning',
+          compact: true,
+        });
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        showVyomaAlert({
+          title: 'Unable to Post Review',
+          message: data?.error || 'Could not submit your review right now. Please try again.',
+          variant: 'error',
+          compact: true,
+        });
+        return;
+      }
+
+      setLocalReviews([{ comment: comment.trim(), rating, createdAt: new Date(), user: { name: 'You' } }, ...localReviews]);
       setComment('');
-    } catch(e) {}
+      showVyomaAlert({
+        title: 'Review Submitted',
+        message: 'Thank you for sharing your feedback!',
+        variant: 'success',
+        compact: true,
+      });
+    } catch {
+      showVyomaAlert({
+        title: 'Network Error',
+        message: 'Unable to post your review right now. Please check your connection.',
+        variant: 'error',
+        compact: true,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -29,17 +79,47 @@ export default function ReviewSystem({ courseId, reviews }: { courseId: string, 
        <div style={{ background: '#111', padding: '20px', borderRadius: '12px', border: '1px solid #333', marginBottom: '30px' }}>
           <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
              {[1,2,3,4,5].map(i => (
-                <button key={i} onClick={() => setRating(i)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', opacity: rating >= i ? 1 : 0.3 }}>⭐</button>
+                <button type="button" key={i} onClick={() => setRating(i)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', opacity: rating >= i ? 1 : 0.3 }}>⭐</button>
              ))}
           </div>
           <textarea 
+            ref={textareaRef}
             value={comment} 
-            onChange={e => setComment(e.target.value)} 
+            onChange={e => {
+              setComment(e.target.value);
+              if (highlightEmpty && e.target.value.trim()) setHighlightEmpty(false);
+            }} 
             placeholder="Add a respectful comment or review..." 
-            style={{ width: '100%', minHeight: '80px', background: '#000', border: '1px solid #444', color: '#fff', padding: '12px', borderRadius: '6px', fontFamily: 'inherit', resize: 'none' }}
+            style={{
+              width: '100%',
+              minHeight: '80px',
+              background: '#000',
+              border: highlightEmpty ? '1px solid #f59e0b' : '1px solid #444',
+              color: '#fff',
+              padding: '12px',
+              borderRadius: '6px',
+              fontFamily: 'inherit',
+              resize: 'none',
+              outline: 'none',
+            }}
           ></textarea>
-          <button onClick={submitReview} style={{ marginTop: '10px', background: 'var(--primary)', color: '#fff', border: 'none', padding: '10px 20px', borderRadius: '6px', fontWeight: 700, cursor: 'pointer' }}>
-             Post Review
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={submitReview}
+            style={{
+              marginTop: '10px',
+              background: 'var(--primary)',
+              color: '#fff',
+              border: 'none',
+              padding: '10px 20px',
+              borderRadius: '6px',
+              fontWeight: 700,
+              cursor: isSubmitting ? 'wait' : 'pointer',
+              opacity: isSubmitting ? 0.7 : 1,
+            }}
+          >
+             {isSubmitting ? 'Posting...' : 'Post Review'}
           </button>
        </div>
 

@@ -10,6 +10,7 @@ interface ActiveDialog {
   message: string;
   variant: VyomaDialogVariant;
   confirmLabel: string;
+  compact: boolean;
 }
 
 export default function VyomaDialogHost() {
@@ -81,6 +82,8 @@ export default function VyomaDialogHost() {
 
   const { Icon } = palette;
 
+  const isCompact = Boolean(current.compact);
+
   return (
     <div
       role="dialog"
@@ -109,10 +112,10 @@ export default function VyomaDialogHost() {
         style={{
           background: 'linear-gradient(180deg, #0f172a 0%, #090d16 100%)',
           border: '1px solid rgba(255, 255, 255, 0.12)',
-          borderRadius: '24px',
+          borderRadius: isCompact ? '18px' : '24px',
           width: '100%',
-          maxWidth: '440px',
-          padding: '28px',
+          maxWidth: isCompact ? '330px' : '440px',
+          padding: isCompact ? '20px 22px' : '28px',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.85), 0 0 30px rgba(242, 100, 34, 0.15)',
           position: 'relative',
           color: '#fff',
@@ -125,13 +128,13 @@ export default function VyomaDialogHost() {
           title="Close modal"
           style={{
             position: 'absolute',
-            top: '20px',
-            right: '20px',
+            top: isCompact ? '14px' : '20px',
+            right: isCompact ? '14px' : '20px',
             background: '#f26422',
             border: '2px solid #ffffff',
             color: '#ffffff',
-            width: '36px',
-            height: '36px',
+            width: isCompact ? '28px' : '36px',
+            height: isCompact ? '28px' : '36px',
             borderRadius: '50%',
             cursor: 'pointer',
             display: 'flex',
@@ -141,15 +144,15 @@ export default function VyomaDialogHost() {
             zIndex: 10,
           }}
         >
-          <X size={18} strokeWidth={3} />
+          <X size={isCompact ? 14 : 18} strokeWidth={3} />
         </button>
 
-        <div style={{ textAlign: 'center', marginBottom: '22px' }}>
+        <div style={{ textAlign: 'center', marginBottom: isCompact ? '16px' : '22px' }}>
           <div
             style={{
-              width: '64px',
-              height: '64px',
-              margin: '0 auto 16px',
+              width: isCompact ? '46px' : '64px',
+              height: isCompact ? '46px' : '64px',
+              margin: isCompact ? '0 auto 12px' : '0 auto 16px',
               borderRadius: '50%',
               background: palette.badgeBg,
               border: `1px solid ${palette.badgeBorder}`,
@@ -159,14 +162,14 @@ export default function VyomaDialogHost() {
               boxShadow: `0 0 20px ${palette.badgeGlow}`,
             }}
           >
-            <Icon size={30} color={palette.accent} />
+            <Icon size={isCompact ? 22 : 30} color={palette.accent} />
           </div>
 
           <h3
             id="vyoma-dialog-title"
             style={{
-              margin: '0 0 8px',
-              fontSize: '1.35rem',
+              margin: '0 0 6px',
+              fontSize: isCompact ? '1.1rem' : '1.35rem',
               fontWeight: 800,
               color: '#fff',
               letterSpacing: '-0.3px',
@@ -177,9 +180,9 @@ export default function VyomaDialogHost() {
           <p
             style={{
               margin: 0,
-              fontSize: '0.92rem',
+              fontSize: isCompact ? '0.86rem' : '0.92rem',
               color: '#94a3b8',
-              lineHeight: '1.55',
+              lineHeight: '1.5',
               wordBreak: 'break-word',
             }}
           >
@@ -187,21 +190,21 @@ export default function VyomaDialogHost() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '24px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: isCompact ? '16px' : '24px' }}>
           <button
             type="button"
             autoFocus
             onClick={dismiss}
             style={{
-              minWidth: '150px',
+              minWidth: '120px',
               width: '100%',
               background: palette.btnBg,
               color: '#fff',
               border: 'none',
-              padding: '12px 18px',
+              padding: isCompact ? '10px 16px' : '12px 18px',
               borderRadius: '12px',
               fontWeight: 800,
-              fontSize: '0.95rem',
+              fontSize: isCompact ? '0.88rem' : '0.95rem',
               cursor: 'pointer',
               boxShadow: palette.btnShadow,
             }}

@@ -5,6 +5,7 @@ export interface VyomaAlertOptions {
   message: string;
   variant?: VyomaDialogVariant;
   confirmLabel?: string;
+  compact?: boolean;
 }
 
 interface InternalDialogEvent {
@@ -13,6 +14,7 @@ interface InternalDialogEvent {
   message: string;
   variant: VyomaDialogVariant;
   confirmLabel: string;
+  compact: boolean;
 }
 
 type DialogListener = (dialog: InternalDialogEvent) => void;
@@ -78,6 +80,7 @@ export function showVyomaAlert(input: string | VyomaAlertOptions) {
     message: cleanMessage,
     variant,
     confirmLabel,
+    compact: Boolean(opts.compact),
   };
   listeners.forEach((fn) => fn(event));
 }
