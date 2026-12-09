@@ -6,9 +6,10 @@ import { requireStaff } from '@/lib/auth';
 import { extractMediaUrl, signMediaUrl } from '@/lib/cloudfront-signing';
 import { getMeta, parseStorylineSlides, saveMeta } from '@/lib/checkpoints';
 
-const SETTING_KEYS = ['CHECKPOINT_PAGE_SECONDS', 'CHECKPOINT_PAGE_PERCENT', 'CHECKPOINT_SECONDS_PER_LEVEL', 'CHECKPOINT_GAME_MIN_SECONDS'] as const;
+const SETTING_KEYS = ['CHECKPOINT_PAGE_SECONDS', 'CHECKPOINT_CHARS_PER_SECOND', 'CHECKPOINT_PAGE_PERCENT', 'CHECKPOINT_SECONDS_PER_LEVEL', 'CHECKPOINT_GAME_MIN_SECONDS'] as const;
 const LIMITS: Record<string, [number, number]> = {
   CHECKPOINT_PAGE_SECONDS: [0, 600],
+  CHECKPOINT_CHARS_PER_SECOND: [1, 200],
   CHECKPOINT_PAGE_PERCENT: [1, 100],
   CHECKPOINT_SECONDS_PER_LEVEL: [0, 3600],
   CHECKPOINT_GAME_MIN_SECONDS: [0, 36000],

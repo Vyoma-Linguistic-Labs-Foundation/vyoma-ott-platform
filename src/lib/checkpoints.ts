@@ -8,8 +8,11 @@ import prisma from '@/lib/prisma';
 // checkpoints, measuring all time itself, and the episode completes (coins, certificate) only when
 // every checkpoint is cleared.
 //
-//   eBook: a page counts as read after CHECKPOINT_PAGE_SECONDS (default 20 s) on screen.
-//          Checkpoints at 25%, 50%, 75% and CHECKPOINT_PAGE_PERCENT (default 80%) of pages read.
+//   eBook: a page counts as read after the time it takes to read it: its letters (from the book's
+//          own page text) / CHECKPOINT_CHARS_PER_SECOND (default 15), between 5 s and 2 min. Pages
+//          without text (scans, pictures) take CHECKPOINT_PAGE_SECONDS (default 20 s). On a two-page
+//          spread the times add up. Checkpoints at 25%, 50%, 75% and CHECKPOINT_PAGE_PERCENT
+//          (default 80%) of pages read.
 //   Game:  each level is a checkpoint. Levels are the slides an admin picked, else slides named like
 //          "level1_complete" / "Results Slide", else the last slide. A level counts once at least
 //          CHECKPOINT_SECONDS_PER_LEVEL (default 30 s) per level has passed since the game was opened,
@@ -29,6 +32,8 @@ export interface SlideInfo { id: string; title: string }
 export interface EpisodeCheckpointMeta {
   kind: 'pages' | 'slides';
   totalPages?: number;
+  /** Letters on each page (index 0 = page 1), from the book's own text; 0 = no text */
+  pageChars?: number[];
   slides?: SlideInfo[];
   /** Slide ids an admin chose as levels, in order. Empty or absent = automatic. */
   chosen?: string[];
@@ -65,13 +70,28 @@ async function numberSetting(key: string, fallback: number, min: number, max: nu
 }
 
 export async function checkpointSettings() {
-  const [pageSeconds, pagePercent, secondsPerLevel, gameMinSeconds] = await Promise.all([
+  const [pageSeconds, charsPerSecond, pagePercent, secondsPerLevel, gameMinSeconds] = await Promise.all([
     numberSetting('CHECKPOINT_PAGE_SECONDS', 20, 0, 600),
+    numberSetting('CHECKPOINT_CHARS_PER_SECOND', 15, 1, 200),
     numberSetting('CHECKPOINT_PAGE_PERCENT', 80, 1, 100),
     numberSetting('CHECKPOINT_SECONDS_PER_LEVEL', 30, 0, 3600),
     numberSetting('CHECKPOINT_GAME_MIN_SECONDS', 120, 0, 36000),
   ]);
-  return { pageSeconds, pagePercent, secondsPerLevel, gameMinSeconds };
+  return { pageSeconds, charsPerSecond, pagePercent, secondsPerLevel, gameMinSeconds };
+}
+
+export const MIN_PAGE_SECONDS = 5;
+export const MAX_PAGE_SECONDS = 120;
+
+/** Seconds a page must stay on screen to count as read. */
+export function secondsForPage(
+  page: number,
+  pageChars: number[] | undefined,
+  settings: { pageSeconds: number; charsPerSecond: number },
+): number {
+  const chars = pageChars?.[page - 1] || 0;
+  if (!chars) return settings.pageSeconds;
+  return Math.min(MAX_PAGE_SECONDS, Math.max(MIN_PAGE_SECONDS, Math.round(chars / settings.charsPerSecond)));
 }
 
 const AUTO_LEVEL = /complete|result|finish|well ?done|congrat/i;
@@ -131,6 +151,7 @@ export interface BridgeReport {
   kind: 'pages' | 'slides';
   pages?: number[];
   totalPages?: number;
+  pageChars?: number[];
   slideId?: string;
   slides?: SlideInfo[];
 }
@@ -142,7 +163,10 @@ export function parseReport(body: any): BridgeReport | null {
     if (!Number.isInteger(totalPages) || totalPages < 1 || totalPages > 5000) return null;
     const pages = Array.isArray(body.pages) ? body.pages.map(Number).filter((p: number) => Number.isInteger(p) && p >= 1 && p <= totalPages) : [];
     if (pages.length < 1 || pages.length > 2) return null;
-    return { kind: 'pages', pages: [...new Set<number>(pages)].sort((a, b) => a - b), totalPages };
+    const pageChars = Array.isArray(body.pageChars) && body.pageChars.length <= totalPages
+      ? body.pageChars.map((n: any) => (Number.isInteger(n) && n >= 0 && n <= 100000 ? n : 0))
+      : undefined;
+    return { kind: 'pages', pages: [...new Set<number>(pages)].sort((a, b) => a - b), totalPages, pageChars };
   }
   if (body?.kind === 'slides') {
     const slideId = typeof body.slideId === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(body.slideId) ? body.slideId : null;
@@ -171,8 +195,17 @@ export async function recordReport(userId: string, episodeId: string, report: Br
   // What the package says about itself. The first report sets it; later ones may only grow the page
   // total or fill a missing slide list, so one learner cannot shrink the book for everyone.
   if (report.kind === 'pages') {
-    if (!meta || meta.kind !== 'pages' || (report.totalPages || 0) > (meta.totalPages || 0)) {
-      meta = { kind: 'pages', totalPages: Math.max(report.totalPages || 0, meta?.kind === 'pages' ? meta.totalPages || 0 : 0) };
+    const known = meta?.kind === 'pages' ? meta : null;
+    const totalPages = Math.max(report.totalPages || 0, known?.totalPages || 0);
+    // Letters per page only ever go up, so a doctored report cannot make pages quicker to read.
+    let pageChars = known?.pageChars;
+    if (report.pageChars?.length) {
+      const merged = Array.from({ length: Math.max(report.pageChars.length, pageChars?.length || 0) },
+        (_, i) => Math.max(report.pageChars![i] || 0, pageChars?.[i] || 0));
+      if (!pageChars || merged.some((n, i) => n !== pageChars![i])) pageChars = merged;
+    }
+    if (!known || totalPages !== known.totalPages || pageChars !== known.pageChars) {
+      meta = { kind: 'pages', totalPages, ...(pageChars ? { pageChars } : {}) };
       await saveMeta(episodeId, meta);
     }
   } else if (!meta || meta.kind !== 'slides' || (!meta.slides?.length && report.slides?.length)) {
@@ -193,15 +226,15 @@ export async function recordReport(userId: string, episodeId: string, report: Br
   const secondsOnView = sameView ? (now - lastView!.createdAt.getTime()) / 1000 : 0;
 
   if (report.kind === 'pages') {
-    // Pages on screen long enough count as read (both pages of a two-page spread).
-    if (secondsOnView >= settings.pageSeconds) {
-      const read = new Set((await events(userId, episodeId, EV_PAGE)).map(e => parseMeta(e.metadata).page));
-      const fresh = (report.pages || []).filter(p => !read.has(p));
-      if (fresh.length) {
-        await prisma.telemetryEvent.createMany({
-          data: fresh.map(page => ({ eventType: EV_PAGE, sourceId: episodeId, userId, metadata: JSON.stringify({ page }) })),
-        });
-      }
+    // Pages on screen long enough to read them count as read. On a two-page spread the reading
+    // times of the pages not yet read add up.
+    const read = new Set((await events(userId, episodeId, EV_PAGE)).map(e => parseMeta(e.metadata).page));
+    const fresh = (report.pages || []).filter(p => !read.has(p));
+    const needed = fresh.reduce((sum, p) => sum + secondsForPage(p, (meta as EpisodeCheckpointMeta).pageChars, settings), 0);
+    if (fresh.length && secondsOnView >= needed) {
+      await prisma.telemetryEvent.createMany({
+        data: fresh.map(page => ({ eventType: EV_PAGE, sourceId: episodeId, userId, metadata: JSON.stringify({ page }) })),
+      });
     }
   } else {
     // A level counts when its slide is on screen and enough time has passed since the game was opened.

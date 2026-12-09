@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { extractMediaUrl } from '@/lib/cloudfront-signing';
-import { checkpointSettings, levelSlides, pageThresholds, type EpisodeCheckpointMeta } from '@/lib/checkpoints';
+import { checkpointSettings, levelSlides, pageThresholds, secondsForPage, type EpisodeCheckpointMeta } from '@/lib/checkpoints';
 import { ui, pill } from '../components/adminUi';
 import CheckpointSettingsForm from './CheckpointSettingsForm';
 import GameLevelPicker from './GameLevelPicker';
@@ -89,6 +89,7 @@ export default async function CheckpointsPage() {
                 <th style={cell}>Lesson</th>
                 <th style={cell}>Course</th>
                 <th style={cell}>Pages</th>
+                <th style={cell}>Reading time for all pages</th>
                 <th style={cell}>Checkpoints (pages read)</th>
               </tr>
             </thead>
@@ -96,11 +97,19 @@ export default async function CheckpointsPage() {
               {books.map(e => {
                 const meta = metas.get(e.id);
                 const total = meta?.kind === 'pages' ? meta.totalPages || 0 : 0;
+                const withText = meta?.kind === 'pages' ? (meta.pageChars || []).filter(n => n > 0).length : 0;
+                const minutes = total
+                  ? Math.round(Array.from({ length: total }, (_, i) => secondsForPage(i + 1, meta?.pageChars, settings)).reduce((a, b) => a + b, 0) / 60)
+                  : 0;
                 return (
                   <tr key={e.id} style={{ borderTop: '1px solid #1c1c24', color: '#ddd' }}>
                     <td style={cell}>{e.title}</td>
                     <td style={{ ...cell, color: '#888' }}>{e.course?.title}</td>
                     <td style={cell}>{total || <span style={{ color: '#666' }}>Not opened yet</span>}</td>
+                    <td style={cell}>
+                      {total ? `about ${minutes} min` : '—'}
+                      {total ? <div style={{ color: '#666', fontSize: '0.75rem' }}>{withText ? `${withText} of ${total} pages have text` : 'No page text: fixed time per page'}</div> : null}
+                    </td>
                     <td style={cell}>
                       {total ? pageThresholds(total, settings.pagePercent).map(t => `${t.label}: ${t.pages}`).join(' · ') : '—'}
                     </td>

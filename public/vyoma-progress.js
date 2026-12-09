@@ -22,6 +22,7 @@
   var lastSent = 0;
   var slides = null; // Storyline slide list [{id,title}], loaded once
   var slidesSent = false;
+  var pageCharsSent = false;
 
   function post(report) {
     var key = JSON.stringify(report);
@@ -32,10 +33,25 @@
     var msg = { source: 'vyoma-progress', v: 1 };
     for (var k in report) msg[k] = report[k];
     if (report.kind === 'slides' && slides && slides.length && !slidesSent) { msg.slides = slides; slidesSent = true; }
+    if (report.kind === 'pages' && !pageCharsSent) {
+      var chars = pageChars();
+      if (chars) msg.pageChars = chars;
+      pageCharsSent = true;
+    }
     try { window.parent.postMessage(msg, siteOrigin); } catch (e) {}
   }
 
   // ---- Flip PDF Professional: page box shows "4-5/144" or "7/144" ----
+  // Letters on each page, from the book's own search text (textForPages), so the server can ask
+  // for longer on a dense page than on a picture. Sent once per visit.
+  function pageChars() {
+    var text = window.textForPages;
+    if (!text || typeof text.length !== 'number' || !text.length) return null;
+    var out = [];
+    for (var i = 0; i < text.length; i++) out.push(String(text[i] || '').replace(/\s+/g, '').length);
+    return out;
+  }
+
   function flipbookReport() {
     if (typeof window.bookConfig === 'undefined') return null;
     var text = '';

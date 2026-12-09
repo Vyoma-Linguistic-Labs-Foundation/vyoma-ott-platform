@@ -5,7 +5,7 @@ import { saveCheckpointSettingsAction } from './actions';
 import { ui, message } from '../components/adminUi';
 
 interface Props {
-  settings: { pageSeconds: number; pagePercent: number; secondsPerLevel: number; gameMinSeconds: number };
+  settings: { pageSeconds: number; charsPerSecond: number; pagePercent: number; secondsPerLevel: number; gameMinSeconds: number };
 }
 
 export default function CheckpointSettingsForm({ settings }: Props) {
@@ -24,9 +24,14 @@ export default function CheckpointSettingsForm({ settings }: Props) {
       style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '18px' }}
     >
       <label style={ui.label}>
-        Seconds on a page before it counts
+        Reading speed (letters per second)
+        <input type="number" name="CHECKPOINT_CHARS_PER_SECOND" min={1} max={200} defaultValue={settings.charsPerSecond} style={ui.input} />
+        <span style={ui.hint}>eBooks. A page counts after its letters ÷ this speed, between 5 s and 2 min. At 15, a 360-letter page needs 24 s.</span>
+      </label>
+      <label style={ui.label}>
+        Seconds for a page without text
         <input type="number" name="CHECKPOINT_PAGE_SECONDS" min={0} max={600} defaultValue={settings.pageSeconds} style={ui.input} />
-        <span style={ui.hint}>eBooks. Both pages of a two-page spread count.</span>
+        <span style={ui.hint}>Scanned or picture pages, where the book has no page text.</span>
       </label>
       <label style={ui.label}>
         % of pages to complete an eBook
