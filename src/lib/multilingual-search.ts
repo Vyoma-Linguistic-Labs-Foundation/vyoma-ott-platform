@@ -139,6 +139,93 @@ export function splitCategoryList(categoryString: string | null | undefined): st
   return Array.from(seen.values());
 }
 
+const FORMAT_ONLY_CATEGORIES = new Set([
+  'e-books',
+  'e-book',
+  'ebook',
+  'ebooks',
+  'audiobooks',
+  'audiobook',
+  'audio',
+  'video',
+  'videos',
+  'podcast',
+  'podcasts',
+]);
+
+/**
+ * Maps cluttered WordPress import slugs and spelling variants to clean topic labels,
+ * returning null for standalone media formats (handled separately by Content Type).
+ */
+export function canonicalizeTopicCategory(rawCategory: string | null | undefined): string | null {
+  const cleaned = decodeHtmlEntities(rawCategory).replace(/📖|🌟|🎙️|📽️|🎮|👶|🌸/g, '').trim();
+  if (!cleaned) return null;
+  const lower = cleaned.toLowerCase();
+
+  if (FORMAT_ONLY_CATEGORIES.has(lower)) return null;
+  if (lower.startsWith('ramayana-') || lower === 'ramayana') return 'Ramayana';
+  if (lower === 'shastra studies' || lower === 'shaastra studies') return 'Shaastra Studies';
+  if (lower === 'game-based learning' || lower === 'games & activities' || lower === 'games') {
+    return 'Games & Activities';
+  }
+  return cleaned;
+}
+
+export interface TopicCategorySummary {
+  name: string;
+  count: number;
+}
+
+/**
+ * Extracts clean, deduplicated topic categories and their course counts sorted by popularity.
+ */
+export function extractTopicCategoriesWithCounts(
+  items: Array<{ category?: string | null }>
+): TopicCategorySummary[] {
+  const counts = new Map<string, { name: string; count: number }>();
+
+  for (const item of items) {
+    const itemTopics = new Set<string>();
+    for (const raw of splitCategoryList(item.category)) {
+      const canonical = canonicalizeTopicCategory(raw);
+      if (canonical) itemTopics.add(canonical);
+    }
+    for (const topic of itemTopics) {
+      const key = topic.toLowerCase();
+      const existing = counts.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        counts.set(key, { name: topic, count: 1 });
+      }
+    }
+  }
+
+  return Array.from(counts.values()).sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name)
+  );
+}
+
+/**
+ * Checks whether a course's raw category string belongs to a selected canonical topic category.
+ */
+export function matchesTopicCategory(
+  rawCategoryString: string | null | undefined,
+  selectedCategory: string
+): boolean {
+  if (!selectedCategory || selectedCategory === 'All') return true;
+  const selectedLower = selectedCategory.toLowerCase();
+  const canonicalSelected = (canonicalizeTopicCategory(selectedCategory) || selectedCategory).toLowerCase();
+
+  const rawTokens = splitCategoryList(rawCategoryString);
+  for (const token of rawTokens) {
+    if (token.toLowerCase() === selectedLower) return true;
+    const canonicalToken = canonicalizeTopicCategory(token);
+    if (canonicalToken && canonicalToken.toLowerCase() === canonicalSelected) return true;
+  }
+  return false;
+}
+
 /**
  * Resolves UI category/format pills ('Ebooks', 'Courses', 'Audios', 'Videos', 'Podcasts', 'Games',
  * or any topic category) to matching DB `contentType` values and `category` substrings.
@@ -176,6 +263,18 @@ export function resolveSearchFilterSpec(filterCategory: string | null | undefine
     return {
       contentTypes: ['GAME'],
       categoryTerms: ['Games & Activities', 'Game-based Learning', 'Games'],
+    };
+  }
+  if (lower === 'ramayana') {
+    return {
+      contentTypes: [],
+      categoryTerms: ['Ramayana', 'Ramayana-English-Upanyasa-Video', 'Ramayana-E-book', 'Ramayana-Video', 'Ramayana-Sanskrit-Video'],
+    };
+  }
+  if (lower === 'shaastra studies' || lower === 'shastra studies') {
+    return {
+      contentTypes: [],
+      categoryTerms: ['Shaastra Studies', 'Shastra Studies'],
     };
   }
   if (lower === 'courses' || lower === 'course' || lower === 'programs' || lower === 'program') {

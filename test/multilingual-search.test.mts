@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  canonicalizeTopicCategory,
   decodeHtmlEntities,
   escapeRegex,
   expandMultilingualQueryTerms,
+  extractTopicCategoriesWithCounts,
   matchesLanguageFilter,
   matchesMultilingualQuery,
+  matchesTopicCategory,
   resolveSearchFilterSpec,
   scoreMultilingualDocument,
   splitCategoryList,
@@ -18,6 +21,26 @@ test('splitCategoryList splits, decodes HTML entities, and deduplicates categori
   );
   assert.deepEqual(cats, ['Games & Activities', 'Kids', 'Language Learning']);
   assert.equal(decodeHtmlEntities('Evergreen Epics &amp; Puranas'), 'Evergreen Epics & Puranas');
+});
+
+test('canonicalizeTopicCategory & extractTopicCategoriesWithCounts clean WordPress slugs and duplicates', () => {
+  assert.equal(canonicalizeTopicCategory('Ramayana-English-Upanyasa-Video'), 'Ramayana');
+  assert.equal(canonicalizeTopicCategory('Ramayana-E-book'), 'Ramayana');
+  assert.equal(canonicalizeTopicCategory('Shastra Studies'), 'Shaastra Studies');
+  assert.equal(canonicalizeTopicCategory('E-books'), null);
+
+  const summary = extractTopicCategoriesWithCounts([
+    { category: 'Ramayana-English-Upanyasa-Video, Evergreen Epics & Puranas' },
+    { category: 'Ramayana-E-book, Evergreen Epics &amp; Puranas, E-books' },
+    { category: 'Shastra Studies, Shaastra Studies' },
+  ]);
+  assert.deepEqual(summary, [
+    { name: 'Evergreen Epics & Puranas', count: 2 },
+    { name: 'Ramayana', count: 2 },
+    { name: 'Shaastra Studies', count: 1 },
+  ]);
+  assert.equal(matchesTopicCategory('Ramayana-E-book, Kids', 'Ramayana'), true);
+  assert.equal(matchesTopicCategory('Shastra Studies', 'Shaastra Studies'), true);
 });
 
 test('resolveSearchFilterSpec maps Ebooks, Audios, Videos, Podcasts, Games, Courses cleanly', () => {

@@ -7,9 +7,10 @@ import { Compass, Video, BookOpen, Headphones, Gamepad2, Sparkles } from 'lucide
 import {
   SEARCH_LANGUAGES,
   decodeHtmlEntities,
+  extractTopicCategoriesWithCounts,
   matchesLanguageFilter,
+  matchesTopicCategory,
   scoreMultilingualDocument,
-  splitCategoryList,
 } from '@/lib/multilingual-search';
 
 function AnimatedCounter({ target, duration = 1200 }: { target: number; duration?: number }) {
@@ -52,19 +53,17 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
   const [selectedLanguage, setSelectedLanguage] = useState<string>('All');
   const [selectedSort, setSelectedSort] = useState<string>('Newest');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  
-  const categories = useMemo(() => {
-    const unique = new Map<string, string>();
-    for (const c of initialCourses) {
-      for (const token of splitCategoryList(c.category)) {
-        const key = token.toLowerCase();
-        if (!unique.has(key)) {
-          unique.set(key, token);
-        }
-      }
-    }
-    return ['All', ...Array.from(unique.values()).sort((a, b) => a.localeCompare(b))];
-  }, [initialCourses]);
+  const [showAllCategories, setShowAllCategories] = useState<boolean>(false);
+
+  const categorySummaries = useMemo(
+    () => extractTopicCategoriesWithCounts(initialCourses),
+    [initialCourses]
+  );
+
+  const categories = useMemo(
+    () => ['All', ...categorySummaries.map(c => c.name)],
+    [categorySummaries]
+  );
 
   const accessLevels = ['All', 'FREE', 'PAID', 'GOLD', 'PLATINUM'];
   const contentTypes = ['All', 'VIDEO', 'AUDIOBOOK', 'PODCAST', 'GAME', 'EBOOK', 'PROGRAM'];
@@ -72,11 +71,20 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
 
   useEffect(() => {
     if (initialFilter) {
-      // If the incoming filter title contains known category keywords
       const upperFilter = initialFilter.toUpperCase();
-      const matchCat = categories.find(c => c !== 'All' && upperFilter.includes(c.toUpperCase()));
-      if (matchCat) {
-        setSelectedCategory(matchCat);
+      if (upperFilter.includes('EBOOK') || upperFilter.includes('E-BOOK')) {
+        setSelectedContentType('EBOOK');
+      } else if (upperFilter.includes('AUDIOBOOK')) {
+        setSelectedContentType('AUDIOBOOK');
+      } else if (upperFilter.includes('PODCAST')) {
+        setSelectedContentType('PODCAST');
+      } else if (upperFilter.includes('GAME')) {
+        setSelectedContentType('GAME');
+      } else {
+        const matchCat = categories.find(c => c !== 'All' && upperFilter.includes(c.toUpperCase()));
+        if (matchCat) {
+          setSelectedCategory(matchCat);
+        }
       }
     }
     const s = searchParams.get('search');
@@ -123,12 +131,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
   const filteredCourses = useMemo(() => {
     const trimmedQuery = searchQuery.trim();
     const baseFiltered = initialCourses.filter(c => {
-      if (selectedCategory !== 'All') {
-        const courseCats = splitCategoryList(c.category).map(cat => cat.toLowerCase());
-        const target = selectedCategory.toLowerCase();
-        const matchesCat = courseCats.some(cat => cat === target || cat.includes(target));
-        if (!matchesCat) return false;
-      }
+      if (selectedCategory !== 'All' && !matchesTopicCategory(c.category, selectedCategory)) return false;
       if (selectedAccess !== 'All' && (c.accessLevel || '').toUpperCase() !== selectedAccess) return false;
       if (selectedContentType !== 'All') {
         const courseCt = (c.contentType || '').toUpperCase();
@@ -461,35 +464,122 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
             </div>
           </div>
 
-          {/* CATEGORY PILLS */}
-          <div style={{ marginBottom: '35px' }}>
-            <h4 style={{ fontSize: '0.9rem', color: '#888', marginBottom: '15px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>Categories</h4>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-              {categories.map(cat => {
-                const isActive = selectedCategory === cat;
+          {/* CATEGORY LIST (Clean, Compact & Scannable) */}
+          <div style={{ marginBottom: '28px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h4 style={{ fontSize: '0.88rem', color: '#888', margin: 0, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>
+                Categories
+              </h4>
+              <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                {categorySummaries.length} topics
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('All')}
+                style={{
+                  background: selectedCategory === 'All' ? 'rgba(242,100,34,0.16)' : 'rgba(255,255,255,0.03)',
+                  color: selectedCategory === 'All' ? '#fff' : '#cbd5e1',
+                  border: `1px solid ${selectedCategory === 'All' ? 'var(--primary)' : 'rgba(255,255,255,0.06)'}`,
+                  padding: '9px 12px',
+                  borderRadius: '10px',
+                  fontSize: '0.85rem',
+                  fontWeight: selectedCategory === 'All' ? 700 : 500,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  textAlign: 'left',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <span>All Categories</span>
+                <span style={{
+                  fontSize: '0.72rem',
+                  padding: '2px 8px',
+                  borderRadius: '12px',
+                  background: selectedCategory === 'All' ? 'var(--primary)' : 'rgba(255,255,255,0.08)',
+                  color: selectedCategory === 'All' ? '#fff' : '#94a3b8',
+                  fontWeight: 700,
+                  flexShrink: 0,
+                }}>
+                  {initialCourses.length}
+                </span>
+              </button>
+
+              {(showAllCategories
+                ? categorySummaries
+                : categorySummaries.filter((c, i) => i < 7 || c.name === selectedCategory)
+              ).map(cat => {
+                const isActive = selectedCategory === cat.name;
                 return (
                   <button
-                    key={cat} 
-                    onClick={() => setSelectedCategory(cat)}
-                    style={{ 
-                       background: isActive ? 'var(--primary)' : 'rgba(255,255,255,0.05)',
-                       color: isActive ? '#fff' : '#ccc',
-                       border: `1px solid ${isActive ? 'var(--primary)' : 'rgba(255,255,255,0.1)'}`,
-                       padding: '8px 16px',
-                       borderRadius: '20px',
-                       fontSize: '0.85rem',
-                       fontWeight: isActive ? 800 : 500,
-                       cursor: 'pointer',
-                       transition: 'all 0.2s ease',
-                       boxShadow: isActive ? '0 4px 15px rgba(242,100,34,0.4)' : 'none'
+                    key={cat.name}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.name)}
+                    title={cat.name}
+                    style={{
+                      background: isActive ? 'rgba(242,100,34,0.16)' : 'rgba(255,255,255,0.03)',
+                      color: isActive ? '#fff' : '#cbd5e1',
+                      border: `1px solid ${isActive ? 'var(--primary)' : 'rgba(255,255,255,0.06)'}`,
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      fontSize: '0.84rem',
+                      fontWeight: isActive ? 700 : 500,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      textAlign: 'left',
+                      width: '100%',
+                      transition: 'all 0.2s ease',
                     }}
-                    onMouseEnter={e => !isActive && (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
-                    onMouseLeave={e => !isActive && (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
                   >
-                    {cat ? cat.replace(/&amp;/g, '&').replace(/📖|🌟|🎙️|📽️|🎮|👶|🌸/g, '').trim() : ''}
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {cat.name}
+                    </span>
+                    <span style={{
+                      fontSize: '0.72rem',
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      background: isActive ? 'var(--primary)' : 'rgba(255,255,255,0.08)',
+                      color: isActive ? '#fff' : '#94a3b8',
+                      fontWeight: 700,
+                      flexShrink: 0,
+                    }}>
+                      {cat.count}
+                    </span>
                   </button>
                 );
               })}
+
+              {categorySummaries.length > 7 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllCategories(prev => !prev)}
+                  style={{
+                    marginTop: '4px',
+                    background: 'transparent',
+                    border: '1px dashed rgba(255,255,255,0.15)',
+                    color: '#f26422',
+                    padding: '8px 12px',
+                    borderRadius: '10px',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  {showAllCategories
+                    ? 'Show fewer categories ▲'
+                    : `Show all categories (+${categorySummaries.length - 7}) ▾`}
+                </button>
+              )}
             </div>
           </div>
 

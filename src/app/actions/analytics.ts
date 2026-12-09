@@ -7,6 +7,7 @@ import {
   decodeHtmlEntities,
   escapeRegex,
   expandMultilingualQueryTerms,
+  extractTopicCategoriesWithCounts,
   matchesLanguageFilter,
   resolveSearchFilterSpec,
   scoreMultilingualDocument,
@@ -73,16 +74,7 @@ export async function getAvailableSearchCategories(): Promise<string[]> {
     const courses = await prisma.course.findMany({
       select: { category: true },
     });
-    const unique = new Map<string, string>();
-    for (const c of courses) {
-      for (const item of splitCategoryList(c.category)) {
-        const lower = item.toLowerCase();
-        if (!unique.has(lower)) {
-          unique.set(lower, item);
-        }
-      }
-    }
-    return Array.from(unique.values()).sort((a, b) => a.localeCompare(b));
+    return extractTopicCategoriesWithCounts(courses).map((c) => c.name);
   } catch (err) {
     console.error('Failed loading search categories:', err);
     return [];
