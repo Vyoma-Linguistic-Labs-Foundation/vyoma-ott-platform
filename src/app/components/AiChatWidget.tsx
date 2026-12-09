@@ -254,32 +254,6 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
                 <span style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '0.75rem' }}>Online Guide</span>
               </div>
             </div>
-            <button 
-              onClick={() => setIsOpen(false)}
-              style={{
-                background: 'rgba(255, 255, 255, 0.06)',
-                border: 'none',
-                color: '#94a3b8',
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.15)';
-                e.currentTarget.style.color = '#fff';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
-                e.currentTarget.style.color = '#94a3b8';
-              }}
-            >
-              <span style={{ fontSize: '1.1rem' }}>✕</span>
-            </button>
           </div>
 
           {/* Tab Switcher (Visible if contact settings are enabled or Sanskrit Hub is enabled) */}
