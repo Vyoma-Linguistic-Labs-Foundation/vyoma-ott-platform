@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { saveTierAction, deleteTierAction } from './actions';
 import { showVyomaConfirm } from '@/lib/app-dialog';
 
@@ -19,12 +19,20 @@ export default function ReferralTierManager({ tiers }: ReferralTierManagerProps)
   const [referralsRequired, setReferralsRequired] = useState<number | ''>('');
   const [rewardName, setRewardName] = useState('');
   const [isEditing, setIsEditing] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  const rewardInputRef = useRef<HTMLInputElement>(null);
 
   // When user clicks the Edit button
   const handleEditClick = (tier: ReferralTier) => {
     setReferralsRequired(tier.referralsRequired);
     setRewardName(tier.rewardName);
     setIsEditing(true);
+    if (typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        rewardInputRef.current?.focus({ preventScroll: true });
+      });
+    }
   };
 
   const handleCancel = () => {
@@ -68,7 +76,17 @@ export default function ReferralTierManager({ tiers }: ReferralTierManagerProps)
     <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '30px' }}>
       
       {/* 1. Add / Edit Form */}
-      <div style={{ background: '#0a0a0c', border: '1px solid #1c1c24', padding: '25px', borderRadius: '20px' }}>
+      <div
+        ref={formRef}
+        style={{
+          background: '#0a0a0c',
+          border: isEditing ? '1px solid var(--primary, #f26422)' : '1px solid #1c1c24',
+          padding: '25px',
+          borderRadius: '20px',
+          scrollMarginTop: '24px',
+          transition: 'border-color 0.2s',
+        }}
+      >
         <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span>{isEditing ? '✏️' : '⚙️'}</span> {isEditing ? 'Edit Milestone Tier' : 'Add Milestone Tier'}
         </h3>
@@ -100,6 +118,7 @@ export default function ReferralTierManager({ tiers }: ReferralTierManagerProps)
           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
             <label style={{ fontSize: '0.75rem', color: '#888', fontWeight: 700 }}>REWARD / GIFT NAME</label>
             <input 
+              ref={rewardInputRef}
               required 
               type="text" 
               value={rewardName}
