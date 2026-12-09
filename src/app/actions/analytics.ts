@@ -527,6 +527,7 @@ export async function getFeaturedSlider() {
         title: true,
         description: true,
         thumbnailUrl: true,
+        imageAlt: true,
         accessLevel: true,
         category: true,
         contentType: true
@@ -544,6 +545,7 @@ export async function getFeaturedSlider() {
         title: true,
         description: true,
         thumbnailUrl: true,
+        imageAlt: true,
         accessLevel: true,
         category: true,
         contentType: true

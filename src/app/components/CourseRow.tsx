@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import Link from 'next/link';
 import HoverVideoPlayer from './HoverVideoPlayer';
+import { resolveCategoryLanding } from '@/lib/seo-categories';
 
 interface CourseRowProps {
   title: string;
@@ -38,7 +39,7 @@ function resolveViewAllHref(title: string, customHref?: string): string {
 
   // 5. Evergreen Epics & Puranas
   if (t.includes('epic') || t.includes('purana')) {
-    return '/genre/Evergreen-Epics-&-Puranas';
+    return '/genre/evergreen-epics-puranas';
   }
 
   // 6. Featured Podcasts / Audiobooks
@@ -61,7 +62,7 @@ function resolveViewAllHref(title: string, customHref?: string): string {
 
   // 9. Kids Academy
   if (t.includes('kid')) {
-    return '/genre/Kids';
+    return '/genre/kids';
   }
 
   // 10. Flagship Courses
@@ -74,9 +75,13 @@ function resolveViewAllHref(title: string, customHref?: string): string {
     return '/trending';
   }
 
-  // Default to genre or explore
-  const cleanSlug = title.replace(/📖|🌟|🎙️|📽️|🎮|👶|🌸/g, '').trim().replace(/\s+/g, '-');
-  return `/genre/${encodeURIComponent(cleanSlug)}`;
+  // Default to canonical genre or slug
+  const cleanTitle = title.replace(/📖|🌟|🎙️|📽️|🎮|👶|🌸/g, '').trim();
+  const resolved = resolveCategoryLanding(cleanTitle);
+  if (resolved.config) {
+    return `/genre/${resolved.config.slug}`;
+  }
+  return `/genre/${encodeURIComponent(cleanTitle.replace(/\s+/g, '-').toLowerCase())}`;
 }
 
 export default function CourseRow({ title, courses, icon, viewAllHref, sectionId }: CourseRowProps) {

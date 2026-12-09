@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import CourseMetadataForm from '../../components/CourseMetadataForm';
 import QuizUploader from './quiz-uploader';
 import { requireStaff } from '@/lib/auth';
+import { deriveCourseSeoDefaults } from '@/lib/seo-schema';
 
 export default async function CourseEditorPage(props: any) {
   const params = await props.params;
@@ -55,10 +56,11 @@ export default async function CourseEditorPage(props: any) {
     const accessLevel = formData.get('accessLevel') as string;
     const price = parseFloat(formData.get('price') as string || '0');
     const showRibbon = formData.get('showRibbon') === 'on';
-    const seoKeywords = formData.get('seoKeywords') as string;
-    const metaTitle = formData.get('metaTitle') as string;
-    const metaDescription = formData.get('metaDescription') as string;
-    const imageAlt = formData.get('imageAlt') as string;
+    const seoDefaults = deriveCourseSeoDefaults({ title, description, category, contentType });
+    const seoKeywords = (formData.get('seoKeywords') as string)?.trim() || seoDefaults.seoKeywords;
+    const metaTitle = (formData.get('metaTitle') as string)?.trim() || seoDefaults.metaTitle;
+    const metaDescription = (formData.get('metaDescription') as string)?.trim() || seoDefaults.metaDescription;
+    const imageAlt = (formData.get('imageAlt') as string)?.trim() || seoDefaults.imageAlt;
     const roadmapOrder = parseInt(formData.get('roadmapOrder') as string || '0', 10);
     const hasFreeTrial = formData.get('hasFreeTrial') === 'on';
 

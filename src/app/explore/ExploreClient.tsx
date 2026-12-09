@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import SeoImage from '@/app/components/SeoImage';
 import { Compass, Video, BookOpen, Headphones, Gamepad2, Sparkles } from 'lucide-react';
 import {
   SEARCH_LANGUAGES,
@@ -212,7 +213,9 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
         <h1 style={{ fontSize: '2.8rem', fontWeight: 950, textShadow: '0 4px 20px rgba(242,100,34,0.3)', letterSpacing: '-1px', display: 'flex', alignItems: 'center', gap: '15px', color: '#fff' }}>
           <span><Compass size={40} color="var(--primary)" /></span> Explore Hub
         </h1>
-        <p style={{ color: '#aaa', fontSize: '1.15rem', marginTop: '10px', maxWidth: '600px', lineHeight: '1.6' }}>Discover our massive library of premium Sanskrit education, epics, audiobooks, and more.</p>
+        <p style={{ color: '#aaa', fontSize: '1.15rem', marginTop: '10px', maxWidth: '720px', lineHeight: '1.6' }}>
+          Stream Digital Sanskrit videos, bhajans, Ramayana &amp; Mahabharata series, e-books, and audiobooks — or learn step-by-step with Sanskrit From Home structured courses.
+        </p>
       </div>
 
       {/* EXPLORE MATRIX COUNTER BANNER - RUNNING NUMBERS & AUTOMATIC SYNC */}
@@ -750,17 +753,16 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                     display: 'block'
                   }}
                 >
-                  <img 
-                    src={course.thumbnailUrl || '/assets/Balakanda.jpg'} 
-                    alt={course.imageAlt || (course.title ? course.title.replace(/&amp;/g, '&') : '')} 
-                    loading="lazy"
+                  <SeoImage
+                    src={course.thumbnailUrl || '/assets/Balakanda.jpg'}
+                    alt={course.imageAlt || (course.title ? `${course.title.replace(/&amp;/g, '&')} — Digital Sanskrit` : 'Vyoma Sanskrit course')}
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
                     className="explore-poster-img"
-                    style={{ 
-                      width: '100%', 
-                      height: '100%', 
+                    style={{
                       objectFit: 'cover',
-                      transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)'
-                    }} 
+                      transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
+                    }}
                   />
                   
                   {/* NEWLY ADDED RIBBON */}

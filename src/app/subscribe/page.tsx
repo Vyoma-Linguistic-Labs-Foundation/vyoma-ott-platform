@@ -1,10 +1,25 @@
+import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import SubscribeClientPage from './SubscribeClientPage';
 import { headers } from 'next/headers';
+import { buildPageMetadata } from '@/lib/seo-schema';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Membership Plans — Gold & Platinum Access',
+  description:
+    'Compare Free, Gold, and Platinum memberships on Vyoma OTT. Unlock unlimited Digital Sanskrit streaming and Sanskrit From Home certification courses.',
+  path: '/subscribe',
+  keywords: [
+    'Vyoma OTT subscription',
+    'Digital Sanskrit streaming membership',
+    'Sanskrit From Home courses plan',
+    'Gold Platinum Sanskrit plan',
+  ],
+});
 
 export default async function SubscribePage() {
   const headersList = await headers();

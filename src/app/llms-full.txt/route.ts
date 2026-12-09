@@ -54,10 +54,10 @@ export async function GET() {
   }
 
   const lines: string[] = [
-    '# Vyoma Sanskrit OTT — Complete Knowledge & Course Catalog',
+    '# Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home Complete Catalog',
     '',
     `Canonical Website: ${baseUrl}`,
-    'Organization: Vyoma Linguistic Labs Foundation (Non-profit digital Sanskrit education initiative)',
+    'Organization: Vyoma Linguistic Labs Foundation (Non-profit organization powering Digital Sanskrit streaming & Sanskrit From Home structured online courses/certification)',
     'Primary Languages: Sanskrit (sa), English (en)',
     '',
     '## Subscription Plans',

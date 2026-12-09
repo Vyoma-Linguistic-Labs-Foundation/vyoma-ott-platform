@@ -5,23 +5,23 @@ import { isProductionBuild } from '@/lib/build-phase';
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
+import SeoImage from '@/app/components/SeoImage';
 import { Flame, Eye } from 'lucide-react';
-import { buildBreadcrumbSchema, buildCollectionListSchema, serializeJsonLd } from '@/lib/seo-schema';
+import { buildBreadcrumbSchema, buildCollectionListSchema, buildPageMetadata, normalizeImageAlt, serializeJsonLd } from '@/lib/seo-schema';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: 'Trending Now',
-  description: 'Discover the most-watched Sanskrit courses, chants, e-books, and spiritual series learners are streaming right now on Vyoma Sanskrit OTT.',
-  alternates: {
-    canonical: '/trending',
-  },
-  openGraph: {
-    title: 'Trending Now | Vyoma Sanskrit OTT',
-    description: 'Most-watched Sanskrit courses, chants, e-books, and spiritual series on Vyoma Sanskrit OTT.',
-    url: '/trending',
-  },
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Trending Now — Top Digital Sanskrit Streams & Courses',
+  description:
+    'Discover the most-watched Digital Sanskrit epics, bhajans, e-books, and popular Sanskrit From Home courses trending worldwide.',
+  path: '/trending',
+  keywords: [
+    'trending Digital Sanskrit',
+    'popular Sanskrit From Home courses',
+    'top Sanskrit videos streaming',
+  ],
+});
 
 async function loadTrendingCourses() {
   const viewedCount = await prisma.course.count({
@@ -128,10 +128,12 @@ export default async function TrendingPage() {
                   }}>
                     {/* BANNER THUMBNAIL */}
                     <div style={{ position: 'relative', paddingTop: '56.25%', background: '#090d16' }}>
-                      <img
+                      <SeoImage
                         src={course.thumbnailUrl || '/assets/Ayodhyakanda.jpg'}
-                        alt={course.imageAlt || course.title}
-                        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                        alt={normalizeImageAlt(course.imageAlt, course.title, course.category)}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 310px"
+                        style={{ objectFit: 'cover' }}
                       />
 
                       {/* RANK BADGE */}

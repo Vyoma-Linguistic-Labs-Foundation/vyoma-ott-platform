@@ -189,7 +189,7 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
           {getIsDocument(videoUrl) ? (
             <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#111', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
               {poster ? (
-                <img src={poster} style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', opacity: 0.2, top: 0, left: 0 }} />
+                <img src={poster} alt="Vyoma interactive document cover" style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', opacity: 0.2, top: 0, left: 0 }} />
               ) : null}
               <div style={{ zIndex: 1, textAlign: 'center', padding: '15px' }}>
                 <div style={{ fontSize: '1.8rem', marginBottom: '8px' }}>📄</div>

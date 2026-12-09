@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
+import SeoImage from './SeoImage';
 
 interface HoverVideoPlayerProps {
   posterUrl: string;
@@ -34,17 +35,16 @@ export default function HoverVideoPlayer({ posterUrl, videoUrl, altText }: Hover
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <img 
-        src={posterUrl} 
-        alt={altText} 
-        loading="lazy"
-        style={{ 
-          width: '100%', 
-          height: '100%', 
+      <SeoImage
+        src={posterUrl}
+        alt={altText || 'Vyoma Digital Sanskrit series cover'}
+        fill
+        sizes="(max-width: 768px) 48vw, 290px"
+        style={{
           objectFit: 'cover',
           transition: 'opacity 0.3s',
-          opacity: showVideo ? 0 : 1
-        }} 
+          opacity: showVideo ? 0 : 1,
+        }}
       />
       
       {showVideo && videoUrl && (

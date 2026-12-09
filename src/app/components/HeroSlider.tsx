@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import SeoImage from './SeoImage';
 
 interface SliderItem {
   id: string;
@@ -10,6 +11,7 @@ interface SliderItem {
   thumbnailUrl: string | null;
   accessLevel: string | null;
   contentType?: string;
+  imageAlt?: string | null;
 }
 
 export default function HeroSlider({ items }: { items: SliderItem[] }) {
@@ -65,15 +67,19 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 display: 'flex', alignItems: 'center', padding: '0 5%'
               }}>
                 {/* Full-width Cover Image, pushed to the right */}
-                <div style={{
-                  position: 'absolute',
-                  top: 0, bottom: 0, left: 0, right: 0,
-                  backgroundImage: `url('${bgImg}')`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'right top', /* Pin to top so heads are never cropped */
-                  backgroundRepeat: 'no-repeat',
-                  zIndex: 0
-                }} />
+                <SeoImage
+                  src={bgImg}
+                  alt={item.imageAlt || `${(item.title || 'Featured Series').replace(/&amp;/g, '&')} — Digital Sanskrit OTT`}
+                  fill
+                  priority={i === 0}
+                  fetchPriority={i === 0 ? 'high' : 'auto'}
+                  sizes="100vw"
+                  style={{
+                    objectFit: 'cover',
+                    objectPosition: 'right top',
+                    zIndex: 0,
+                  }}
+                />
 
                 {/* Subtle cinematic gradient: protects text on left while keeping artwork completely visible */}
                 <div style={{
@@ -103,18 +109,40 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     <span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '1px 6px', borderRadius: '3px', fontSize: '0.7rem', color: '#e0e0e0' }}>HD</span>
                   </div>
 
-                  <h1 className="hero-title" style={{ 
-                    textShadow: '0 3px 16px rgba(0,0,0,0.8)', 
-                    fontSize: 'clamp(1.4rem, 2.2vw, 2.05rem)', 
-                    fontWeight: 600,
-                    lineHeight: '1.25',
-                    marginBottom: '14px',
-                    color: '#ffffff',
-                    fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
-                    letterSpacing: '-0.3px'
-                  }}>
-                    {item.title ? item.title.replace(/&amp;/g, '&') : ''}
-                  </h1>
+                  {i === 0 ? (
+                    <h1
+                      className="hero-title"
+                      style={{
+                        textShadow: '0 3px 16px rgba(0,0,0,0.8)',
+                        fontSize: 'clamp(1.4rem, 2.2vw, 2.05rem)',
+                        fontWeight: 600,
+                        lineHeight: '1.25',
+                        marginBottom: '14px',
+                        color: '#ffffff',
+                        fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+                        letterSpacing: '-0.3px',
+                      }}
+                    >
+                      {item.title ? item.title.replace(/&amp;/g, '&') : ''}
+                    </h1>
+                  ) : (
+                    <h2
+                      className="hero-title"
+                      style={{
+                        textShadow: '0 3px 16px rgba(0,0,0,0.8)',
+                        fontSize: 'clamp(1.4rem, 2.2vw, 2.05rem)',
+                        fontWeight: 600,
+                        lineHeight: '1.25',
+                        marginTop: 0,
+                        marginBottom: '14px',
+                        color: '#ffffff',
+                        fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
+                        letterSpacing: '-0.3px',
+                      }}
+                    >
+                      {item.title ? item.title.replace(/&amp;/g, '&') : ''}
+                    </h2>
+                  )}
 
                   <p className="hero-desc" style={{ 
                     fontSize: '0.95rem', 
@@ -226,17 +254,18 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                   <span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '1px 4px', borderRadius: '3px' }}>HD</span>
                 </div>
 
-                <h1 style={{ 
+                <h2 style={{ 
                   fontSize: 'clamp(1.35rem, 4.5vw, 1.75rem)', 
                   fontWeight: 600,
                   lineHeight: '1.2',
+                  marginTop: 0,
                   marginBottom: '16px',
                   color: '#ffffff',
                   textShadow: '0 2px 10px rgba(0,0,0,0.8)',
                   letterSpacing: '-0.3px'
                 }}>
                   {item.title ? item.title.replace(/&amp;/g, '&') : ''}
-                </h1>
+                </h2>
 
                 <div style={{ display: 'flex', gap: '10px', width: '100%', justifyContent: 'center' }}>
                   <Link href={`/watch/${item.id}`} style={{ 

@@ -1,19 +1,45 @@
+import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
+import { isProductionBuild } from '@/lib/build-phase';
 import NavBar from '@/app/components/NavBar';
 import Link from 'next/link';
+import { buildBreadcrumbSchema, buildPageMetadata, serializeJsonLd } from '@/lib/seo-schema';
 
-// Was `revalidate = 3600`, which never applied (the root layout made every page dynamic).
-// Kept per request for now: prerendering it needs the database at build time.
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Community Voices — Learner Reviews & Stories',
+  description:
+    'Read stories from global learners streaming Digital Sanskrit and completing Sanskrit From Home courses, chanting programs, and certifications.',
+  path: '/testimonials',
+  keywords: [
+    'Vyoma OTT reviews',
+    'Sanskrit From Home testimonials',
+    'Digital Sanskrit learner stories',
+  ],
+});
 
 export default async function TestimonialsPage() {
-  const testimonials = await prisma.testimonial.findMany({
-    where: { status: 'APPROVED' },
-    orderBy: { createdAt: 'desc' }
-  });
+  const testimonials = isProductionBuild()
+    ? []
+    : await prisma.testimonial
+        .findMany({
+          where: { status: 'APPROVED' },
+          orderBy: { createdAt: 'desc' },
+        })
+        .catch(() => []);
+
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Testimonials', path: '/testimonials' },
+  ]);
 
   return (
     <main style={{ minHeight: '100vh', background: 'var(--background)' }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
+      />
       <NavBar />
       <div style={{ padding: '160px 5% 50px', maxWidth: '1200px', margin: '0 auto' }}>
         

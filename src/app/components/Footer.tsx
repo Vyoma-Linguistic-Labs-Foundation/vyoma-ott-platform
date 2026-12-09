@@ -81,7 +81,7 @@ export default function Footer({ userPlanData }: FooterProps) {
               />
             </Link>
             <p style={{ fontSize: '0.9rem', lineHeight: '1.6', margin: 0, color: '#94a3b8', fontWeight: 400, fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>
-              Vyoma Linguistic Labs Foundation is a non-profit organization pioneering digital Sanskrit education globally. Empowering learners through modern OTT streaming technology.
+              Vyoma Linguistic Labs Foundation unites Digital Sanskrit streaming (epics, bhajans, audiobooks, e-books) with Sanskrit From Home structured online courses and certification globally.
             </p>
             
             {/* SOCIAL MEDIA CONNECTIONS */}

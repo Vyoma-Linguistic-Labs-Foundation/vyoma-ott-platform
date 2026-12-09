@@ -1,13 +1,25 @@
+import type { Metadata } from 'next';
 import GenreShowcase from '../components/GenreShowcase';
+import { MEDIA_HUB_CONFIGS } from '@/lib/seo-categories';
+import { buildPageMetadata } from '@/lib/seo-schema';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
+
+const cfg = MEDIA_HUB_CONFIGS.VIDEO;
+
+export const metadata: Metadata = buildPageMetadata({
+  title: cfg.metaTitle,
+  description: cfg.metaDescription,
+  path: cfg.path,
+  keywords: cfg.keywords,
+});
 
 export default function VideoGenrePage() {
   return (
-    <GenreShowcase 
-      contentType="VIDEO" 
-      title="📺 Popular Videos" 
-      description="Explore our extensive catalog of cinematic masterclasses, multi-part video series, and structured learning curriculum."
+    <GenreShowcase
+      contentType="VIDEO"
+      title={`🎥 ${cfg.heading}`}
+      description={cfg.subtitle}
     />
   );
 }

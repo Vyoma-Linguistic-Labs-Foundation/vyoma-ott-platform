@@ -2,19 +2,24 @@ import type { Metadata } from 'next';
 import NavBar from '../components/NavBar';
 import FAQClient from './FAQClient';
 import { FAQ_ITEMS } from '@/lib/faq-data';
-import { buildBreadcrumbSchema, buildFaqSchema, serializeJsonLd } from '@/lib/seo-schema';
+import { buildBreadcrumbSchema, buildFaqSchema, buildPageMetadata, serializeJsonLd } from '@/lib/seo-schema';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'FAQ & User Guide | Vyoma OTT',
-  description: 'Learn how to use the new Vyoma OTT 2.0 platform, access your courses, and more.',
-  alternates: {
-    canonical: '/faq',
-  },
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: 'FAQ & User Guide',
+  description:
+    'Answers on streaming Digital Sanskrit series, enrolling in Sanskrit From Home courses, certificates, Gold & Platinum subscriptions, and study tools.',
+  path: '/faq',
+  keywords: [
+    'Vyoma OTT FAQ',
+    'Digital Sanskrit help',
+    'Sanskrit From Home guide',
+    'Vyoma subscription FAQ',
+  ],
+});
 
 export default function FAQPage() {
   const faqSchema = buildFaqSchema(FAQ_ITEMS);

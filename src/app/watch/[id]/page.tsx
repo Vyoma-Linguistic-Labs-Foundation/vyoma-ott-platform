@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import { Sparkles, ArrowRight } from 'lucide-react';
@@ -29,7 +30,20 @@ import { getWatchlistStatus, getCourseLikeStatus, getCourseLikesCount } from '@/
 import { getCurrentUser } from '@/lib/auth';
 import { hasAccess } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
-import { buildBreadcrumbSchema, buildCourseSchema, serializeJsonLd, stripHtml } from '@/lib/seo-schema';
+import {
+  buildBreadcrumbSchema,
+  buildCourseSchema,
+  buildFaqSchema,
+  buildPageMetadata,
+  buildVideoObjectSchema,
+  deriveCourseSeoDefaults,
+  normalizeImageAlt,
+  serializeJsonLd,
+  stripHtml,
+} from '@/lib/seo-schema';
+import { buildCourseWatchFaqs, resolveCategoryLanding } from '@/lib/seo-categories';
+import CategoryFaqSection from '@/app/components/CategoryFaqSection';
+import SeoImage from '@/app/components/SeoImage';
 import { isSpeechCoachActiveForWatchPage } from '@/lib/sanskrit-config';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
@@ -78,48 +92,33 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
 
   if (!course) {
     return {
-      title: 'Watch Course | Vyoma OTT',
-      description: 'Stream premium educational content on Vyoma OTT.'
+      title: 'Course Not Found',
+      description: 'The requested Sanskrit course or stream could not be found on Vyoma Sanskrit OTT.',
     };
   }
 
-  const title = (course as any).metaTitle || `${course.title} | Vyoma OTT`;
+  const defaults = deriveCourseSeoDefaults(course);
+  const title = (course as any).metaTitle?.trim() || defaults.metaTitle;
   const description =
     stripHtml((course as any).metaDescription) ||
-    stripHtml(course.description) ||
-    'Stream premium Sanskrit educational content on Vyoma OTT.';
-  const keywords = (course as any).seoKeywords
-    ? (course as any).seoKeywords.split(',').map((k: string) => k.trim()).filter(Boolean)
+    defaults.metaDescription;
+  const rawKeywords = (course as any).seoKeywords?.trim() || defaults.seoKeywords;
+  const keywords = rawKeywords
+    ? rawKeywords.split(',').map((k: string) => k.trim()).filter(Boolean)
     : undefined;
   const canonicalUrl = `/watch/${course.id}`;
   const ogImage = course.thumbnailUrl || '/assets/Balakanda.jpg';
+  const alt = normalizeImageAlt((course as any).imageAlt, course.title, course.category);
 
-  return {
+  return buildPageMetadata({
     title,
     description,
+    path: canonicalUrl,
     keywords,
-    alternates: {
-      canonical: canonicalUrl,
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonicalUrl,
-      type: 'video.other',
-      images: [
-        {
-          url: ogImage,
-          alt: (course as any).imageAlt || course.title || 'Course banner'
-        }
-      ]
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-      images: [ogImage],
-    },
-  };
+    image: ogImage,
+    imageAlt: alt,
+    type: 'video.other',
+  });
 }
 
 export default async function WatchPage(props: { params: Promise<{ id: string }>, searchParams: Promise<{ ep?: string; t?: string; room?: string }> }) {
@@ -171,14 +170,9 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     ? featureMap.get('FEATURE_GAMIFICATION_STREAKS') === 'true'
     : true;
 
-  // Graceful fallback mock in case db lookup fails/empty
+  // Return proper HTTP 404 when course ID is missing (eliminates soft-404s)
   if (!course) {
-    return (
-      <div style={{ padding: '100px', textAlign: 'center', color: '#fff' }}>
-         <h2>Course Payload Not Located.</h2>
-         <Link href="/" style={{ color: 'red' }}>Return Home</Link>
-      </div>
-    );
+    notFound();
   }
 
   // Fetch recommended courses (same category, same content type, or popular in genre)
@@ -399,13 +393,47 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     reviews: course.reviews,
   });
 
+  const resolvedCategory = course.category ? resolveCategoryLanding(course.category.split(',')[0].trim()) : null;
+  const categoryBreadcrumbPath = resolvedCategory?.config
+    ? `/genre/${resolvedCategory.config.slug}`
+    : course.category
+      ? `/explore?search=${encodeURIComponent(course.category)}`
+      : '/explore';
+
   const breadcrumbJsonLd = buildBreadcrumbSchema([
     { name: 'Home', path: '/' },
     ...(course.category
-      ? [{ name: course.category, path: `/explore?search=${encodeURIComponent(course.category)}` }]
+      ? [{ name: course.category.replace(/&amp;/g, '&'), path: categoryBreadcrumbPath }]
       : []),
-    { name: course.title, path: `/watch/${course.id}` },
+    { name: course.title.replace(/&amp;/g, '&'), path: `/watch/${course.id}` },
   ]);
+
+  const watchFaqs = buildCourseWatchFaqs(course);
+  const faqJsonLd = buildFaqSchema(watchFaqs, `/watch/${course.id}`);
+
+  const isVideoLike =
+    ['VIDEO', 'SHORT', 'PROGRAM'].includes((course.contentType || 'VIDEO').toUpperCase()) ||
+    Boolean(activeEpisode?.videoUrl || course.trailerUrl);
+
+  const videoJsonLd = isVideoLike
+    ? buildVideoObjectSchema({
+        id: course.id,
+        name: activeEpisode?.title ? `${course.title} — ${activeEpisode.title}` : course.title,
+        description: (course as any).metaDescription || course.description,
+        thumbnailUrl: activePosterUrl,
+        uploadDate: activeEpisode?.createdAt || course.createdAt,
+        durationSeconds: activeEpisode?.duration || undefined,
+        embedPath: `/watch/${course.id}${activeEpisode?.id ? `?ep=${activeEpisode.id}` : ''}`,
+        category: course.category,
+        keywords: (course as any).seoKeywords,
+        interactionCount: course.views,
+      })
+    : null;
+
+  const jsonLdSchemas: unknown[] = [courseJsonLd, breadcrumbJsonLd, faqJsonLd];
+  if (videoJsonLd) {
+    jsonLdSchemas.push(videoJsonLd);
+  }
 
   return (
     <div style={{ 
@@ -418,7 +446,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     }}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd([courseJsonLd, breadcrumbJsonLd]) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLdSchemas) }}
       />
       {/* IMMERSIVE BACKGROUND BLUR EFFECT */}
       <div style={{
@@ -443,9 +471,9 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
              <span style={{ background: 'linear-gradient(135deg, rgba(242,100,34,0.2), rgba(242,100,34,0.05))', color: '#f26422', padding: '6px 12px', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 600, letterSpacing: '1.5px', border: '1px solid rgba(242,100,34,0.3)', boxShadow: '0 0 15px rgba(242,100,34,0.2)' }}>
                NOW PLAYING
              </span>
-             <h1 style={{ fontSize: '1.3rem', fontWeight: 700, margin: 0, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>
+             <p style={{ fontSize: '1.3rem', fontWeight: 700, margin: 0, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>
                {course.title ? course.title.replace(/&amp;/g, '&') : ''}
-             </h1>
+             </p>
           </div>
         </header>
 
@@ -930,18 +958,15 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     >
                       {/* THUMBNAIL */}
                       <div style={{ position: 'relative', paddingTop: '56.25%', background: '#090d16', overflow: 'hidden' }}>
-                        <img 
-                          src={rec.thumbnailUrl || '/assets/Ayodhyakanda.jpg'} 
-                          alt={rec.title}
+                        <SeoImage
+                          src={rec.thumbnailUrl || '/assets/Ayodhyakanda.jpg'}
+                          alt={normalizeImageAlt((rec as any).imageAlt, rec.title, rec.category)}
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 310px"
                           className="rec-card-thumb"
-                          style={{ 
-                            position: 'absolute', 
-                            top: 0, 
-                            left: 0, 
-                            width: '100%', 
-                            height: '100%', 
+                          style={{
                             objectFit: 'cover',
-                            transition: 'transform 0.4s ease'
+                            transition: 'transform 0.4s ease',
                           }}
                         />
                         <div style={{
@@ -1069,6 +1094,11 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
           </section>
         )}
 
+          <CategoryFaqSection
+            title="Course Access & Learning FAQ"
+            subtitle={`Quick answers about streaming and learning "${course.title.replace(/&amp;/g, '&')}" from home.`}
+            items={watchFaqs}
+          />
         </div>
       </div>
     </div>

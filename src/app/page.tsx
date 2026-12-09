@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import CourseRow from './components/CourseRow';
 import NavBar from './components/NavBar';
@@ -14,7 +15,29 @@ import SubhashitaWidget from './components/SubhashitaWidget';
 import FeatureShowcase from './components/FeatureShowcase';
 import Footer from './components/Footer';
 import HomeScrollRestoration from './components/HomeScrollRestoration';
+import SeoImage from './components/SeoImage';
+import { buildPageMetadata } from '@/lib/seo-schema';
+import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { PlayCircle, PlusCircle, Search as SearchIcon, Sparkles, Flame, CreditCard, LayoutTemplate, Smile, Headphones, Gift, BookOpen, Star, Mic, Video, Gamepad2 } from 'lucide-react';
+
+export const metadata: Metadata = {
+  ...buildPageMetadata({
+    title: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+    description:
+      'Stream Srimad Valmiki Ramayana, Mahabharata, Sanskrit bhajans, audiobooks & e-books on Digital Sanskrit, or learn grammar and earn certificates via Sanskrit From Home.',
+    path: '/',
+    keywords: [
+      'Digital Sanskrit',
+      'Sanskrit From Home',
+      'Sanskrit OTT streaming',
+      'Ramayana Mahabharata Bhajans',
+      'online Sanskrit courses certification',
+    ],
+  }),
+  title: {
+    absolute: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+  },
+};
 
 // In-memory cache for high-frequency homepage read queries (60s TTL)
 let cachedSections: { data: any[]; expiresAt: number } | null = null;
@@ -270,7 +293,7 @@ export default async function HomePage() {
               <Link href={chan.url} key={chan.id} className="channel-card">
                 <span className="emoji">
                   {chan.icon?.startsWith('http') || chan.icon?.startsWith('/') ? (
-                    <img src={chan.icon} alt={chan.name} className="channel-icon-img" />
+                    <SeoImage src={chan.icon} alt={`${chan.name} channel`} width={80} height={44} className="channel-icon-img" />
                   ) : chan.icon === '🔥' ? (
                     <Flame size={36} color="var(--primary)" />
                   ) : chan.icon === '🧸' ? (
@@ -353,7 +376,10 @@ export default async function HomePage() {
               ? 'Audiobooks & Podcasts'
               : rawCleanTitle;
           let IconToUse = LayoutTemplate;
-          let rowViewAllHref = `/genre/${encodeURIComponent(cleanTitle.replace(/\s+/g, '-'))}`;
+          const resolvedSectionLanding = resolveCategoryLanding(cleanTitle);
+          let rowViewAllHref = resolvedSectionLanding.config
+            ? `/genre/${resolvedSectionLanding.config.slug}`
+            : `/genre/${encodeURIComponent(cleanTitle.replace(/\s+/g, '-').toLowerCase())}`;
           
           const lowerTitle = cleanTitle.toLowerCase();
           if (lowerTitle.includes('e-book') || lowerTitle.includes('ebook')) {
@@ -361,7 +387,7 @@ export default async function HomePage() {
             rowViewAllHref = '/ebook';
           } else if (lowerTitle.includes('epic') || lowerTitle.includes('purana')) {
             IconToUse = Star;
-            rowViewAllHref = '/genre/Evergreen-Epics-&-Puranas';
+            rowViewAllHref = '/genre/evergreen-epics-puranas';
           } else if (lowerTitle.includes('podcast')) {
             IconToUse = Mic;
             rowViewAllHref = '/podcast';
@@ -376,7 +402,7 @@ export default async function HomePage() {
             rowViewAllHref = '/game';
           } else if (lowerTitle.includes('kid')) {
             IconToUse = Smile;
-            rowViewAllHref = '/genre/Kids';
+            rowViewAllHref = '/genre/kids';
           }
           
           if (matching.length > 0) {

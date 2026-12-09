@@ -1,8 +1,123 @@
+import type { Metadata } from 'next';
 import type { FAQItem } from './faq-data';
 
 export function getBaseUrl(): string {
   const raw = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.vyoma-ott.com';
   return raw.replace(/\/+$/, '');
+}
+
+export function resolveAbsoluteAssetUrl(pathOrUrl?: string | null, fallback = '/assets/Balakanda.jpg'): string {
+  const baseUrl = getBaseUrl();
+  const target = (pathOrUrl || '').trim() || fallback;
+  if (target.startsWith('http://') || target.startsWith('https://')) {
+    return target;
+  }
+  return `${baseUrl}${target.startsWith('/') ? '' : '/'}${target}`;
+}
+
+export function normalizeImageAlt(
+  explicitAlt?: string | null,
+  title?: string | null,
+  category?: string | null
+): string {
+  const cleanExplicit = stripHtml(explicitAlt);
+  if (cleanExplicit) return cleanExplicit;
+  const cleanTitle = stripHtml(title);
+  const cleanCategory = stripHtml(category);
+  if (cleanTitle && cleanCategory) {
+    return `${cleanTitle} — ${cleanCategory} on Vyoma Digital Sanskrit`;
+  }
+  if (cleanTitle) {
+    return `${cleanTitle} — Vyoma Sanskrit OTT`;
+  }
+  return 'Vyoma Digital Sanskrit OTT artwork';
+}
+
+export function buildPageMetadata(params: {
+  title: string;
+  description: string;
+  path: string;
+  keywords?: string[];
+  image?: string | null;
+  imageAlt?: string;
+  type?: 'website' | 'article' | 'video.other';
+}): Metadata {
+  const canonicalUrl = params.path.startsWith('/') ? params.path : `/${params.path}`;
+  const ogImage = params.image || '/assets/Balakanda.jpg';
+  const alt = params.imageAlt || `${params.title} | Vyoma Sanskrit OTT`;
+
+  return {
+    title: params.title,
+    description: params.description,
+    keywords: params.keywords,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      title: `${params.title} | Vyoma Sanskrit OTT`,
+      description: params.description,
+      url: canonicalUrl,
+      siteName: 'Vyoma Sanskrit OTT',
+      locale: 'en_IN',
+      type: params.type || 'website',
+      images: [
+        {
+          url: ogImage,
+          alt,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${params.title} | Vyoma Sanskrit OTT`,
+      description: params.description,
+      images: [ogImage],
+    },
+  };
+}
+
+export function deriveCourseSeoDefaults(course: {
+  title: string;
+  description?: string | null;
+  category?: string | null;
+  contentType?: string | null;
+}) {
+  const cleanTitle = stripHtml(course.title);
+  const cleanCat = stripHtml(course.category) || 'Sanskrit';
+  const cleanType = (course.contentType || 'VIDEO').toUpperCase();
+  const isCourseLearning = cleanType === 'PROGRAM' || cleanCat.toLowerCase().includes('grammar') || cleanCat.toLowerCase().includes('language') || cleanCat.toLowerCase().includes('iks') || cleanCat.toLowerCase().includes('shaastra');
+
+  const brandAngle = isCourseLearning
+    ? 'Sanskrit From Home | Structured Online Course'
+    : 'Digital Sanskrit | Stream on Vyoma OTT';
+
+  const metaTitle = `${cleanTitle} | ${brandAngle}`.slice(0, 75);
+  const rawDesc = stripHtml(course.description);
+  const metaDescription = (
+    rawDesc
+      ? rawDesc.slice(0, 155)
+      : `Explore ${cleanTitle} (${cleanCat}) on Vyoma — stream on Digital Sanskrit or learn structured Sanskrit From Home with quizzes and certificates.`
+  ).slice(0, 160);
+
+  const imageAlt = `${cleanTitle} (${cleanCat}) — ${isCourseLearning ? 'Sanskrit From Home course' : 'Digital Sanskrit streaming'} cover art`.slice(0, 140);
+
+  const keywordParts = [
+    cleanTitle,
+    cleanCat,
+    'Digital Sanskrit',
+    'Sanskrit From Home',
+    cleanType === 'EBOOK'
+      ? 'Sanskrit e-book'
+      : cleanType === 'AUDIOBOOK' || cleanType === 'PODCAST'
+        ? 'Sanskrit audio streaming'
+        : cleanType === 'GAME'
+          ? 'interactive Sanskrit game'
+          : 'Sanskrit video course',
+    'Vyoma Sanskrit OTT',
+  ];
+  const seoKeywords = Array.from(new Set(keywordParts.filter(Boolean))).join(', ');
+
+  return { metaTitle, metaDescription, imageAlt, seoKeywords };
 }
 
 /**
@@ -30,14 +145,24 @@ export function buildOrganizationSchema() {
     '@type': 'EducationalOrganization',
     '@id': `${baseUrl}/#organization`,
     name: 'Vyoma Linguistic Labs Foundation',
-    alternateName: 'Vyoma Sanskrit OTT',
+    alternateName: ['Vyoma Sanskrit OTT', 'Digital Sanskrit', 'Sanskrit From Home'],
     url: baseUrl,
     logo: {
       '@type': 'ImageObject',
       url: `${baseUrl}/assets/logo-200-x-70-px.png`,
     },
     description:
-      "A non-profit organization pioneering digital Sanskrit education globally through structured OTT video courses, audiobooks, e-books, interactive Sanskrit games, and AI learning tools.",
+      'A non-profit organization pioneering Digital Sanskrit streaming (epics, bhajans, audiobooks, e-books) and Sanskrit From Home structured online courses, practice tools, and certifications.',
+    knowsAbout: [
+      'Digital Sanskrit',
+      'Sanskrit From Home',
+      'Sanskrit Grammar',
+      'Srimad Valmiki Ramayana',
+      'Mahabharata',
+      'Bhagavad Gita',
+      'Sanskrit Bhajans and Stotras',
+      'Indian Knowledge Systems',
+    ],
     sameAs: [
       'https://www.youtube.com/@VyomaSanskrit',
       'https://www.facebook.com/vyomasamskrtam',
@@ -60,7 +185,8 @@ export function buildWebSiteSchema() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': `${baseUrl}/#website`,
-    name: 'Vyoma Sanskrit OTT',
+    name: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+    alternateName: ['Digital Sanskrit', 'Sanskrit From Home'],
     url: baseUrl,
     publisher: { '@id': `${baseUrl}/#organization` },
     inLanguage: ['en', 'sa'],
@@ -258,12 +384,13 @@ export function buildBlogPostSchema(blog: {
   };
 }
 
-export function buildFaqSchema(items: FAQItem[]) {
+export function buildFaqSchema(items: FAQItem[], path = '/faq') {
   const baseUrl = getBaseUrl();
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    '@id': `${baseUrl}/faq#faqpage`,
+    '@id': `${baseUrl}${cleanPath}#faqpage`,
     mainEntity: items.map((item) => ({
       '@type': 'Question',
       name: item.question,
@@ -273,6 +400,73 @@ export function buildFaqSchema(items: FAQItem[]) {
       },
     })),
   };
+}
+
+export function formatIsoDuration(seconds?: number | null): string | undefined {
+  if (!seconds || !Number.isFinite(seconds) || seconds <= 0) return undefined;
+  const total = Math.round(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `PT${h > 0 ? `${h}H` : ''}${m > 0 ? `${m}M` : ''}${s > 0 || (h === 0 && m === 0) ? `${s}S` : ''}`;
+}
+
+export function buildVideoObjectSchema(params: {
+  id: string;
+  name: string;
+  description?: string | null;
+  thumbnailUrl?: string | null;
+  uploadDate?: Date | string | null;
+  durationSeconds?: number | null;
+  embedPath?: string;
+  contentUrl?: string | null;
+  category?: string | null;
+  keywords?: string | null;
+  interactionCount?: number | null;
+}) {
+  const baseUrl = getBaseUrl();
+  const watchPath = params.embedPath || `/watch/${params.id}`;
+  const pageUrl = watchPath.startsWith('http') ? watchPath : `${baseUrl}${watchPath}`;
+  const cleanDesc =
+    stripHtml(params.description).slice(0, 300) ||
+    `Stream ${params.name} on Digital Sanskrit by Vyoma OTT.`;
+  const isoDuration = formatIsoDuration(params.durationSeconds);
+
+  const schema: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    '@id': `${pageUrl}#video`,
+    name: params.name,
+    description: cleanDesc,
+    thumbnailUrl: [resolveAbsoluteAssetUrl(params.thumbnailUrl)],
+    uploadDate: params.uploadDate
+      ? new Date(params.uploadDate).toISOString()
+      : new Date().toISOString(),
+    embedUrl: pageUrl,
+    url: pageUrl,
+    inLanguage: ['sa', 'en'],
+    genre: params.category || 'Sanskrit Education',
+    keywords: params.keywords || 'Digital Sanskrit, Sanskrit From Home, Vyoma OTT',
+    publisher: {
+      '@id': `${baseUrl}/#organization`,
+    },
+  };
+
+  if (isoDuration) {
+    schema.duration = isoDuration;
+  }
+  if (params.contentUrl && (params.contentUrl.startsWith('http://') || params.contentUrl.startsWith('https://'))) {
+    schema.contentUrl = params.contentUrl;
+  }
+  if (typeof params.interactionCount === 'number' && params.interactionCount > 0) {
+    schema.interactionStatistic = {
+      '@type': 'InteractionCounter',
+      interactionType: { '@type': 'WatchAction' },
+      userInteractionCount: params.interactionCount,
+    };
+  }
+
+  return schema;
 }
 
 export function buildCollectionListSchema(params: {

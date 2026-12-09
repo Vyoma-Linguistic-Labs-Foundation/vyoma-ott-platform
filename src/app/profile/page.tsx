@@ -640,7 +640,7 @@ export default async function ProfilePage() {
                            {/* Thumbnail Strip with overlay */}
                            <div style={{ position: 'relative', paddingTop: '50%', background: '#000' }}>
                               {item.course.thumbnailUrl && (
-                                 <img src={item.course.thumbnailUrl} alt="" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.8 }} />
+                                 <img src={item.course.thumbnailUrl} alt={`${item.course.title} thumbnail`} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.8 }} />
                               )}
                               <div style={{ position: 'absolute', top: '10px', right: '10px', background: item.percent === 100 ? '#46d369' : '#f26422', color: '#fff', fontSize: '0.7rem', fontWeight: 600, padding: '4px 8px', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,0.5)' }}>
                                  {item.percent}% DONE

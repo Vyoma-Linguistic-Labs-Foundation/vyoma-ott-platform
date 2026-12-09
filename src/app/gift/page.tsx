@@ -1,10 +1,24 @@
+import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import { getSessionIdentity } from '@/lib/auth';
 import GiftClientPage from './GiftClientPage';
+import { buildPageMetadata } from '@/lib/seo-schema';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Sacred Gifting Studio — Gift Sanskrit Subscriptions',
+  description:
+    'Gift a Gold or Platinum membership e-card for Digital Sanskrit streaming and Sanskrit From Home courses to loved ones worldwide.',
+  path: '/gift',
+  keywords: [
+    'gift Sanskrit subscription',
+    'Digital Sanskrit gift card',
+    'Sanskrit From Home gift pass',
+  ],
+});
 
 export default async function GiftPage() {
   const user = await getSessionIdentity();

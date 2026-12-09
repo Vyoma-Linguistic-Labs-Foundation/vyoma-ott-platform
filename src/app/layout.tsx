@@ -15,16 +15,23 @@ import { buildOrganizationSchema, buildWebSiteSchema, getBaseUrl, serializeJsonL
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseUrl()),
   title: {
-    default: "Vyoma Sanskrit OTT",
-    template: "%s | Vyoma Sanskrit OTT"
+    default: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+    template: '%s | Vyoma Sanskrit OTT',
   },
-  description: "World's Leading Sanskrit Learning Platform. Discover 100+ structured courses, interactive quizzes, e-books, audiobooks, and authentic Shastric knowledge.",
-  alternates: {
-    canonical: '/',
-  },
+  description:
+    'Stream Ramayana, Mahabharata, bhajans, audiobooks & e-books on Digital Sanskrit, or master grammar, shlokas & certification through Sanskrit From Home.',
+  keywords: [
+    'Digital Sanskrit',
+    'Sanskrit From Home',
+    'Vyoma Sanskrit OTT',
+    'Sanskrit video streaming',
+    'learn Sanskrit online',
+    'Sanskrit courses certification',
+  ],
   openGraph: {
-    title: 'Vyoma Sanskrit OTT',
-    description: 'Learn Sanskrit online with structured courses, interactive grammar tools, and authentic Shastric knowledge.',
+    title: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+    description:
+      'Stream Sanskrit epics, bhajans, stotras & audiobooks on Digital Sanskrit, or enroll in Sanskrit From Home structured online courses and certifications.',
     url: '/',
     siteName: 'Vyoma Sanskrit OTT',
     images: [
@@ -32,7 +39,7 @@ export const metadata: Metadata = {
         url: '/assets/Balakanda.jpg',
         width: 1200,
         height: 630,
-        alt: 'Vyoma Sanskrit OTT Platform',
+        alt: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
       },
     ],
     locale: 'en_IN',
@@ -40,8 +47,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Vyoma Sanskrit OTT',
-    description: 'World\'s Leading Sanskrit Learning Platform.',
+    title: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+    description:
+      'Digital Sanskrit OTT streaming and Sanskrit From Home structured learning, quizzes & certification.',
     images: ['/assets/Balakanda.jpg'],
   },
 };

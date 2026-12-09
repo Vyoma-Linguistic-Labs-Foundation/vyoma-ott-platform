@@ -35,10 +35,19 @@ export async function POST(request: Request) {
 
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
+    const rawSlugHint = (formData.get('slug') as string | null) || (formData.get('label') as string | null) || '';
+    const rawFolder = (formData.get('folder') as string | null) || 'avatars';
+    const safeFolder = rawFolder === 'courses' ? 'courses' : 'avatars';
 
     if (!file) {
       return NextResponse.json({ success: false, error: 'No file provided' }, { status: 400 });
     }
+
+    const descriptiveSlug = (rawSlugHint || file.name.replace(/\.[^/.]+$/, ''))
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 64) || safeFolder;
 
     // Enforce 5MB max file size
     if (file.size > 5 * 1024 * 1024) {
@@ -75,7 +84,10 @@ export async function POST(request: Request) {
 
     if (s3Bucket && hasAwsRuntime) {
       try {
-        const key = `u/avatars/${user.id}/${Date.now()}_${crypto.randomBytes(6).toString('hex')}.${safeExt}`;
+        const key =
+          safeFolder === 'courses'
+            ? `u/courses/${descriptiveSlug}-${Date.now()}.${safeExt}`
+            : `u/avatars/${user.id}/${descriptiveSlug}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${safeExt}`;
         await getS3Client().send(
           new PutObjectCommand({
             Bucket: s3Bucket,
@@ -107,7 +119,7 @@ export async function POST(request: Request) {
       const uploadDir = process.env.LOCAL_UPLOAD_DIR || join(process.cwd(), publicFolder, 'uploads');
       await mkdir(uploadDir, { recursive: true });
 
-      const fileName = `avatar_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${safeExt}`;
+      const fileName = `${descriptiveSlug}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${safeExt}`;
       const filePath = join(uploadDir, fileName);
 
       await writeFile(filePath, buffer);

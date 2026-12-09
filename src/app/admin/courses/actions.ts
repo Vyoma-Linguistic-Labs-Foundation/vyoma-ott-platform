@@ -3,6 +3,7 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
+import { deriveCourseSeoDefaults } from '@/lib/seo-schema';
 
 export async function createCourse(formData: FormData) {
   await requireAdmin();
@@ -21,10 +22,11 @@ export async function createCourse(formData: FormData) {
   const featuredInSlider = formData.get('featuredInSlider') === 'on';
   const showRibbon = formData.get('showRibbon') === 'on';
   const hasFreeTrial = formData.get('hasFreeTrial') === 'on';
-  const seoKeywords = formData.get('seoKeywords') as string;
-  const metaTitle = formData.get('metaTitle') as string;
-  const metaDescription = formData.get('metaDescription') as string;
-  const imageAlt = formData.get('imageAlt') as string;
+  const seoDefaults = deriveCourseSeoDefaults({ title, description, category, contentType });
+  const seoKeywords = (formData.get('seoKeywords') as string)?.trim() || seoDefaults.seoKeywords;
+  const metaTitle = (formData.get('metaTitle') as string)?.trim() || seoDefaults.metaTitle;
+  const metaDescription = (formData.get('metaDescription') as string)?.trim() || seoDefaults.metaDescription;
+  const imageAlt = (formData.get('imageAlt') as string)?.trim() || seoDefaults.imageAlt;
 
   // Create the Course in the SQLite database
   const course = await prisma.course.create({

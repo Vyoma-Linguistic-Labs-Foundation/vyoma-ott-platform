@@ -1,18 +1,28 @@
+import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import NavBar from '../components/NavBar';
 import ShortsFeedClient from './ShortsFeedClient';
 import { getCurrentUser } from '@/lib/auth';
 import { hasAccess } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
+import { buildBreadcrumbSchema, buildPageMetadata, buildVideoObjectSchema, serializeJsonLd } from '@/lib/seo-schema';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
-  title: 'Vyoma Micro Learning | Bite-Sized Learning',
-  description: 'Quick, 60-second vertical videos to learn Sanskrit and ancient wisdom.',
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Vyoma Micro Learning | Bite-Sized Sanskrit Videos',
+  description:
+    'Watch quick 60-second Digital Sanskrit micro-learning videos, shlokas, subhashitas, and bite-sized cultural wisdom from home.',
+  path: '/shorts',
+  keywords: [
+    'Digital Sanskrit shorts',
+    'Sanskrit micro learning',
+    'quick Sanskrit shlokas',
+    'Sanskrit From Home bite-sized videos',
+  ],
+});
 
 export default async function ShortsPage() {
   // Fetch all courses marked as "SHORT" along with their first video episode
@@ -43,9 +53,45 @@ export default async function ShortsPage() {
     }))
     .filter(s => s.videoUrl); // Only send shorts that actually have a video
 
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Micro Learning', path: '/shorts' },
+  ]);
+
+  const videoSchemas = shorts.slice(0, 10).map((short) =>
+    buildVideoObjectSchema({
+      id: short.id,
+      name: short.title,
+      description: short.description,
+      thumbnailUrl: short.thumbnailUrl,
+      embedPath: `/shorts#${short.id}`,
+      category: 'Micro Learning',
+      keywords: 'Digital Sanskrit shorts, Sanskrit micro learning, Vyoma OTT',
+    })
+  );
+
   return (
     <main style={{ background: '#000', height: '100dvh', overflow: 'hidden' }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd([breadcrumbSchema, ...videoSchemas]) }}
+      />
       <NavBar />
+      <h1
+        style={{
+          position: 'absolute',
+          width: '1px',
+          height: '1px',
+          padding: 0,
+          margin: '-1px',
+          overflow: 'hidden',
+          clip: 'rect(0, 0, 0, 0)',
+          whiteSpace: 'nowrap',
+          border: 0,
+        }}
+      >
+        Vyoma Micro Learning — Bite-Sized Digital Sanskrit Videos
+      </h1>
       <div style={{ height: 'calc(100dvh - 135px)', marginTop: '135px', position: 'relative' }}>
         {shorts.length > 0 ? (
           <ShortsFeedClient shorts={shorts} />

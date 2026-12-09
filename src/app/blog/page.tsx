@@ -1,19 +1,47 @@
+import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
+import { isProductionBuild } from '@/lib/build-phase';
 import NavBar from '@/app/components/NavBar';
+import SeoImage from '@/app/components/SeoImage';
 import Link from 'next/link';
+import { buildBreadcrumbSchema, buildPageMetadata, serializeJsonLd } from '@/lib/seo-schema';
 
-// Was `revalidate = 3600`, which never applied (the root layout made every page dynamic).
-// Kept per request for now: prerendering it needs the database at build time.
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Vyoma Insights — Sanskrit Literature, Culture & Learning Blog',
+  description:
+    'Read curated essays on Sanskrit grammar, Valmiki Ramayana, Mahabharata, Indian Knowledge Systems, Digital Sanskrit streaming, and Sanskrit From Home.',
+  path: '/blog',
+  keywords: [
+    'Vyoma Insights blog',
+    'Digital Sanskrit articles',
+    'Sanskrit From Home study guides',
+    'Sanskrit literature essays',
+  ],
+});
 
 export default async function BlogListingPage() {
-  const blogs = await prisma.blogPost.findMany({
-    where: { published: true },
-    orderBy: { createdAt: 'desc' }
-  });
+  const blogs = isProductionBuild()
+    ? []
+    : await prisma.blogPost
+        .findMany({
+          where: { published: true },
+          orderBy: { createdAt: 'desc' },
+        })
+        .catch(() => []);
+
+  const breadcrumbSchema = buildBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Blog', path: '/blog' },
+  ]);
 
   return (
     <main style={{ minHeight: '100vh', background: 'var(--background)' }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
+      />
       <NavBar />
       <div style={{ padding: '160px 5% 50px', maxWidth: '1000px', margin: '0 auto' }}>
         
@@ -48,8 +76,14 @@ export default async function BlogListingPage() {
                   `}</style>
                   
                   {b.thumbnailUrl && (
-                    <div style={{ width: '300px', background: '#111', flexShrink: 0 }}>
-                      <img src={b.thumbnailUrl} alt={b.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <div style={{ width: '300px', minHeight: '200px', position: 'relative', background: '#111', flexShrink: 0 }}>
+                      <SeoImage
+                        src={b.thumbnailUrl}
+                        alt={`${b.title} — Vyoma Insights`}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 300px"
+                        style={{ objectFit: 'cover' }}
+                      />
                     </div>
                   )}
                   

@@ -1,13 +1,25 @@
+import type { Metadata } from 'next';
 import GenreShowcase from '../components/GenreShowcase';
+import { MEDIA_HUB_CONFIGS } from '@/lib/seo-categories';
+import { buildPageMetadata } from '@/lib/seo-schema';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
+
+const cfg = MEDIA_HUB_CONFIGS.PODCAST;
+
+export const metadata: Metadata = buildPageMetadata({
+  title: cfg.metaTitle,
+  description: cfg.metaDescription,
+  path: cfg.path,
+  keywords: cfg.keywords,
+});
 
 export default function PodcastGenrePage() {
   return (
-    <GenreShowcase 
-      contentType="PODCAST" 
-      title="🎙️ Audiobooks & Podcasts" 
-      description="Tune into educational discussions, audiobooks, scholar roundtables, and episodic knowledge capsules recorded live."
+    <GenreShowcase
+      contentType="PODCAST"
+      title={`🎙️ ${cfg.heading}`}
+      description={cfg.subtitle}
     />
   );
 }

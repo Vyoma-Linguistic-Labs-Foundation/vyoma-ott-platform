@@ -32,6 +32,23 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      { source: '/videos', destination: '/video', permanent: true },
+      { source: '/ebooks', destination: '/ebook', permanent: true },
+      { source: '/e-books', destination: '/ebook', permanent: true },
+      { source: '/audiobooks', destination: '/audiobook', permanent: true },
+      { source: '/podcasts', destination: '/podcast', permanent: true },
+      { source: '/games', destination: '/game', permanent: true },
+      { source: '/blogs', destination: '/blog', permanent: true },
+      { source: '/blogs/:slug*', destination: '/blog/:slug*', permanent: true },
+      { source: '/faqs', destination: '/faq', permanent: true },
+      { source: '/about', destination: '/about-us', permanent: true },
+      { source: '/courses', destination: '/explore', permanent: true },
+      { source: '/pricing', destination: '/subscribe', permanent: true },
+      { source: '/micro-learning', destination: '/shorts', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
