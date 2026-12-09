@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { Zap, BookOpen, Target, Clock, Gem, Award, GraduationCap } from 'lucide-react';
+import { formatWatchDuration } from '@/lib/timestamps';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -197,8 +198,8 @@ export default async function ProgressTrackerPage() {
           <div style={metricCardStyle}>
             <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(157,78,221,0.4))' }}>⏱️</span>
             <div>
-              <div style={metricValueStyle}>{totalHoursSpent.toFixed(1)}h</div>
-              <div style={metricLabelStyle}>Hours Logged</div>
+              <div style={metricValueStyle}>{formatWatchDuration(user.totalWatchSeconds)}</div>
+              <div style={metricLabelStyle}>Time Logged</div>
             </div>
           </div>
           <div style={metricCardStyle}>

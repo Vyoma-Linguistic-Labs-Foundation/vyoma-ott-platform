@@ -84,6 +84,26 @@ export function formatTimestamp(seconds: number, forceHours: boolean = false): s
 }
 
 /**
+ * Formats total watched seconds into a readable duration with hour, minute, and sec units
+ * (e.g. "11h 22sec", "5m 10sec", "0sec").
+ */
+export function formatWatchDuration(totalSeconds: number | null | undefined): string {
+  if (totalSeconds === null || totalSeconds === undefined || !Number.isFinite(totalSeconds) || totalSeconds <= 0) {
+    return '0sec';
+  }
+  const whole = Math.floor(totalSeconds);
+  const hrs = Math.floor(whole / 3600);
+  const mins = Math.floor((whole % 3600) / 60);
+  const secs = whole % 60;
+
+  const parts: string[] = [];
+  if (hrs > 0) parts.push(`${hrs}h`);
+  if (mins > 0) parts.push(`${mins}m`);
+  if (secs > 0 || parts.length === 0) parts.push(`${secs}sec`);
+  return parts.join(' ');
+}
+
+/**
  * Regex to match any timestamp pattern inside text:
  * Matches "00:00", "01:25", "1:25", "01:05:30", "1:05:30", etc.
  */

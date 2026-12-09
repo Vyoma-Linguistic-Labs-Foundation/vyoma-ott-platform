@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import DeleteUserButton from '@/app/admin/components/DeleteUserButton';
 import { getSessionIdentity } from '@/lib/auth';
 import { UserPlanControls, UserAuthorityForm } from './UserControlsClient';
+import { formatWatchDuration } from '@/lib/timestamps';
 
 /* ---------- small presentational helpers (server-rendered, theme colours only) ---------- */
 
@@ -170,7 +171,6 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   const waNumber = user.phone ? user.phone.replace(/[^\d]/g, '') : '';
   const isAbroad = !!user.country && user.country !== 'IN';
   const planExpired = !!user.planExpiresAt && user.planExpiresAt.getTime() < Date.now();
-  const watchHours = Math.round(((user.totalWatchSeconds || 0) / 3600) * 10) / 10;
   const hasAddress = !!(user.address || user.city || user.state || user.zipCode);
 
   const statusPill = (status: string) =>
@@ -260,7 +260,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
         />
         <Kpi
           label="Engagement"
-          value={`${watchHours} h`}
+          value={formatWatchDuration(user.totalWatchSeconds)}
           sub={`${user.streakDays || 0}-day streak · ${(user.xpPoints || 0).toLocaleString('en-IN')} XP · ${(user.coins || 0).toLocaleString('en-IN')} coins`}
         />
       </div>

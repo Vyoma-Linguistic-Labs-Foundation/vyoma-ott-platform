@@ -17,6 +17,7 @@ import ProfileLogoutButton from './ProfileLogoutButton';
 import ProfileDossierForm from './ProfileDossierForm';
 import ProfileEmailPreferences from './ProfileEmailPreferences';
 import { syncContact } from '@/lib/mailmodo';
+import { formatWatchDuration } from '@/lib/timestamps';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -447,7 +448,7 @@ export default async function ProfilePage() {
                      <span style={{ background: 'var(--primary)', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 600 }}>{user.plan} ACCESS</span>
                      <span style={{ background: '#222', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', color: '#aaa', fontWeight: 400 }}>{user.gender || 'Gender unspecified'}</span>
                      <span style={{ background: 'rgba(70,211,105,0.15)', color: '#46d369', border: '1px solid rgba(70,211,105,0.3)', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 600 }}>
-                       ⏱️ {(user.totalWatchSeconds / 3600).toFixed(2)} Total Hours Spent
+                       ⏱️ {formatWatchDuration(user.totalWatchSeconds)} Total Time Spent
                      </span>
                   </div>
                   {/* The profile's Logout; the NavBar shows its own only once this scrolls away */}
