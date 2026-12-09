@@ -636,17 +636,19 @@ model Subhashita {
 }
 
 model MemorizerShloka {
-  id          String   @id @default(cuid())
-  title       String
-  sanskrit    String
-  translation String   @default("")
-  source      String   @default("Classical Text")
-  wordsJson   String   // JSON string[] of ordered Sanskrit word tokens
-  status      String   @default("PUBLISHED") // DRAFT, PUBLISHED
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(cuid())
+  title         String
+  sanskrit      String
+  translation   String   @default("")
+  source        String   @default("Classical Text")
+  wordsJson     String   // JSON string[] of ordered Sanskrit word tokens
+  status        String   @default("PUBLISHED") // DRAFT, SCHEDULED, PUBLISHED
+  scheduledDate String?  // Optional IST calendar date (YYYY-MM-DD)
+  scheduledTime String?  // Optional IST publish time (HH:mm, 24h)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  @@index([status])
+  @@index([status, scheduledDate])
 }
 
 

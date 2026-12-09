@@ -7,6 +7,7 @@ import {
   normalizeScheduledDate,
   normalizeScheduledTime,
   normalizeSubhashitaStatus,
+  selectLiveMemorizerShlokas,
   selectSubhashitaOfTheDay,
 } from '../src/lib/subhashita-schedule.ts';
 
@@ -86,4 +87,19 @@ test('buildMonthCalendarGrid generates full Sun-Sat calendar grid for December 2
   assert.equal(dec1?.inCurrentMonth, true);
   assert.equal(dec31?.inCurrentMonth, true);
   assert.equal(cells[0].dateStr, '2026-11-29'); // Sunday before Tuesday Dec 1
+});
+
+test('selectLiveMemorizerShlokas hides drafts and future-scheduled games while prioritizing live today games', () => {
+  // 2026-12-09 14:30 IST === 2026-12-09T09:00:00Z
+  const now = new Date('2026-12-09T09:00:00.000Z');
+  const games = [
+    { id: 'pub-old', status: 'PUBLISHED', scheduledDate: null, scheduledTime: null, createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'draft-today', status: 'DRAFT', scheduledDate: '2026-12-09', scheduledTime: '06:00', createdAt: '2026-12-02T00:00:00Z' },
+    { id: 'sched-future-time', status: 'SCHEDULED', scheduledDate: '2026-12-09', scheduledTime: '18:00', createdAt: '2026-12-03T00:00:00Z' },
+    { id: 'sched-future-day', status: 'SCHEDULED', scheduledDate: '2026-12-10', scheduledTime: '06:00', createdAt: '2026-12-04T00:00:00Z' },
+    { id: 'sched-today-live', status: 'SCHEDULED', scheduledDate: '2026-12-09', scheduledTime: '09:00', createdAt: '2026-12-05T00:00:00Z' },
+  ];
+
+  const liveIds = selectLiveMemorizerShlokas(games, now).map((g) => g.id);
+  assert.deepEqual(liveIds, ['sched-today-live', 'pub-old']);
 });

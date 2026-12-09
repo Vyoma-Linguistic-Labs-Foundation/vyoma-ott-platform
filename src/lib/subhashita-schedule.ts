@@ -113,6 +113,36 @@ export function selectSubhashitaOfTheDay<T extends SchedulableSubhashita>(
   return sortedAsc[dayOfMonth % sortedAsc.length] || sortedAsc[0];
 }
 
+/**
+ * Filters and orders scheduled/published Memorizer games that are live at `now` (IST).
+ * Games scheduled for today's IST date appear first (sorted by scheduledTime), followed by live pool games.
+ */
+export function selectLiveMemorizerShlokas<T extends SchedulableSubhashita>(
+  items: T[],
+  now: Date = new Date()
+): T[] {
+  if (!items || items.length === 0) return [];
+  const { dateIst } = getIstDateAndTime(now);
+  const live = items.filter((item) => isSubhashitaLiveAt(item, now));
+  return live.sort((a, b) => {
+    const aToday = normalizeScheduledDate(a.scheduledDate) === dateIst ? 1 : 0;
+    const bToday = normalizeScheduledDate(b.scheduledDate) === dateIst ? 1 : 0;
+    if (bToday !== aToday) return bToday - aToday;
+
+    const aDate = normalizeScheduledDate(a.scheduledDate) || '';
+    const bDate = normalizeScheduledDate(b.scheduledDate) || '';
+    if (bDate !== aDate) return bDate.localeCompare(aDate);
+
+    const aTime = normalizeScheduledTime(a.scheduledTime) || '00:00';
+    const bTime = normalizeScheduledTime(b.scheduledTime) || '00:00';
+    if (bTime !== aTime) return bTime.localeCompare(aTime);
+
+    const createdA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const createdB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return createdB - createdA;
+  });
+}
+
 export function formatTime12h(hhmm: string | null | undefined): string {
   const norm = normalizeScheduledTime(hhmm);
   if (!norm) return '12:00 AM';

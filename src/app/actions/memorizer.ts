@@ -3,6 +3,13 @@
 import prisma from '@/lib/prisma';
 import { getSessionIdentity } from '@/lib/auth';
 import { extractDocxContent, parseCsvRow, tokenizeSanskritShloka } from '@/lib/doc-parser';
+import {
+  normalizeScheduledDate,
+  normalizeScheduledTime,
+  normalizeSubhashitaStatus,
+  selectLiveMemorizerShlokas,
+  type SubhashitaStatus,
+} from '@/lib/subhashita-schedule';
 import { revalidatePath } from 'next/cache';
 
 async function checkAdminAccess() {
@@ -20,7 +27,10 @@ export interface MemorizerShlokaItem {
   translation: string;
   source: string;
   words: string[];
-  status: string;
+  status: SubhashitaStatus;
+  scheduledDate: string | null;
+  scheduledTime: string | null;
+  createdAt?: Date | string;
 }
 
 function parseWords(wordsJson: string, fallbackSanskrit: string): string[] {
@@ -33,22 +43,26 @@ function parseWords(wordsJson: string, fallbackSanskrit: string): string[] {
   return tokenizeSanskritShloka(fallbackSanskrit);
 }
 
-/** Public endpoint for the Shloka Memorizer Game UI */
+/** Public endpoint for the Shloka Memorizer Game UI (respects Drafts & scheduled IST publish date/time) */
 export async function getPublishedMemorizerShlokas(): Promise<MemorizerShlokaItem[]> {
   try {
     const rows = await prisma.memorizerShloka.findMany({
-      where: { status: 'PUBLISHED' },
-      orderBy: { createdAt: 'desc' },
+      where: { status: { in: ['PUBLISHED', 'SCHEDULED'] } },
+      orderBy: [{ scheduledDate: 'desc' }, { scheduledTime: 'desc' }, { createdAt: 'desc' }],
     });
-    return rows.map((r) => ({
+    const mapped: MemorizerShlokaItem[] = rows.map((r) => ({
       id: r.id,
       title: r.title,
       sanskrit: r.sanskrit,
       translation: r.translation,
       source: r.source,
       words: parseWords(r.wordsJson, r.sanskrit),
-      status: r.status,
+      status: normalizeSubhashitaStatus(r.status),
+      scheduledDate: r.scheduledDate ?? null,
+      scheduledTime: r.scheduledTime ?? null,
+      createdAt: r.createdAt,
     }));
+    return selectLiveMemorizerShlokas(mapped, new Date());
   } catch (e) {
     console.error('Failed to fetch published memorizer shlokas:', e);
     return [];
@@ -58,7 +72,7 @@ export async function getPublishedMemorizerShlokas(): Promise<MemorizerShlokaIte
 export async function getAllMemorizerShlokas(): Promise<MemorizerShlokaItem[]> {
   await checkAdminAccess();
   const rows = await prisma.memorizerShloka.findMany({
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ scheduledDate: 'desc' }, { scheduledTime: 'desc' }, { createdAt: 'desc' }],
   });
   return rows.map((r) => ({
     id: r.id,
@@ -67,19 +81,25 @@ export async function getAllMemorizerShlokas(): Promise<MemorizerShlokaItem[]> {
     translation: r.translation,
     source: r.source,
     words: parseWords(r.wordsJson, r.sanskrit),
-    status: r.status,
+    status: normalizeSubhashitaStatus(r.status),
+    scheduledDate: r.scheduledDate ?? null,
+    scheduledTime: r.scheduledTime ?? null,
+    createdAt: r.createdAt,
   }));
 }
 
-export async function createMemorizerShloka(data: {
+export interface MemorizerCreateInput {
   title: string;
   sanskrit: string;
   translation?: string;
   source?: string;
   words?: string[];
-  status?: 'DRAFT' | 'PUBLISHED';
-}) {
-  await checkAdminAccess();
+  status?: SubhashitaStatus;
+  scheduledDate?: string | null;
+  scheduledTime?: string | null;
+}
+
+function validateAndPrepareMemorizerRecord(data: MemorizerCreateInput) {
   const sanskrit = data.sanskrit.trim();
   const tokens =
     data.words && data.words.length > 0
@@ -87,20 +107,40 @@ export async function createMemorizerShloka(data: {
       : tokenizeSanskritShloka(sanskrit);
 
   if (!data.title.trim() || !sanskrit || tokens.length < 2) {
-    return { success: false, error: 'Title, Sanskrit shloka text, and at least 2 word blocks are required.' };
+    return { error: 'Title, Sanskrit shloka text, and at least 2 word blocks are required.' as const };
+  }
+
+  const cleanDate = normalizeScheduledDate(data.scheduledDate);
+  const cleanTime = cleanDate ? normalizeScheduledTime(data.scheduledTime) : null;
+  const status = normalizeSubhashitaStatus(data.status);
+
+  if (status === 'SCHEDULED' && !cleanDate) {
+    return { error: 'Please select a publish date when scheduling a Memorizer game.' as const };
+  }
+
+  return {
+    data: {
+      title: data.title.trim(),
+      sanskrit,
+      translation: (data.translation || '').trim(),
+      source: (data.source || '').trim() || 'Classical Text',
+      wordsJson: JSON.stringify(tokens),
+      status,
+      scheduledDate: cleanDate,
+      scheduledTime: cleanTime,
+    },
+  };
+}
+
+export async function createMemorizerShloka(data: MemorizerCreateInput) {
+  await checkAdminAccess();
+  const prepared = validateAndPrepareMemorizerRecord(data);
+  if ('error' in prepared) {
+    return { success: false, error: prepared.error };
   }
 
   try {
-    await prisma.memorizerShloka.create({
-      data: {
-        title: data.title.trim(),
-        sanskrit,
-        translation: (data.translation || '').trim(),
-        source: (data.source || '').trim() || 'Classical Text',
-        wordsJson: JSON.stringify(tokens),
-        status: data.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
-      },
-    });
+    await prisma.memorizerShloka.create({ data: prepared.data });
     revalidatePath('/admin/sanskrit-settings/memorizer');
     revalidatePath('/tools/shloka-memorizer');
     return { success: true };
@@ -109,39 +149,45 @@ export async function createMemorizerShloka(data: {
   }
 }
 
-export async function updateMemorizerShloka(
-  id: string,
-  data: {
-    title: string;
-    sanskrit: string;
-    translation?: string;
-    source?: string;
-    words?: string[];
-    status: 'DRAFT' | 'PUBLISHED';
-  }
-) {
+/** Batch-create multiple Shloka Memorizer games in one action from the Multi-Game creator */
+export async function createMultipleMemorizerShlokas(items: MemorizerCreateInput[]) {
   await checkAdminAccess();
-  const sanskrit = data.sanskrit.trim();
-  const tokens =
-    data.words && data.words.length > 0
-      ? data.words.map((w) => w.trim()).filter(Boolean)
-      : tokenizeSanskritShloka(sanskrit);
+  if (!Array.isArray(items) || items.length === 0) {
+    return { success: false, error: 'Add at least one Memorizer game before saving.' };
+  }
 
-  if (!data.title.trim() || !sanskrit || tokens.length < 2) {
-    return { success: false, error: 'Title, Sanskrit shloka text, and at least 2 word blocks are required.' };
+  const preparedRows = [];
+  for (let idx = 0; idx < items.length; idx++) {
+    const prepared = validateAndPrepareMemorizerRecord(items[idx]);
+    if ('error' in prepared) {
+      return { success: false, error: `Game #${idx + 1}: ${prepared.error}` };
+    }
+    preparedRows.push(prepared.data);
+  }
+
+  try {
+    await prisma.$transaction(
+      preparedRows.map((row) => prisma.memorizerShloka.create({ data: row }))
+    );
+    revalidatePath('/admin/sanskrit-settings/memorizer');
+    revalidatePath('/tools/shloka-memorizer');
+    return { success: true, count: preparedRows.length };
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Failed to save Memorizer games' };
+  }
+}
+
+export async function updateMemorizerShloka(id: string, data: MemorizerCreateInput) {
+  await checkAdminAccess();
+  const prepared = validateAndPrepareMemorizerRecord(data);
+  if ('error' in prepared) {
+    return { success: false, error: prepared.error };
   }
 
   try {
     await prisma.memorizerShloka.update({
       where: { id },
-      data: {
-        title: data.title.trim(),
-        sanskrit,
-        translation: (data.translation || '').trim(),
-        source: (data.source || '').trim() || 'Classical Text',
-        wordsJson: JSON.stringify(tokens),
-        status: data.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
-      },
+      data: prepared.data,
     });
     revalidatePath('/admin/sanskrit-settings/memorizer');
     revalidatePath('/tools/shloka-memorizer');
@@ -151,12 +197,54 @@ export async function updateMemorizerShloka(
   }
 }
 
-export async function toggleMemorizerStatus(id: string, status: 'DRAFT' | 'PUBLISHED') {
+/** Updates only calendar schedule day, publish time (IST), and Draft/Scheduled/Published status */
+export async function updateMemorizerSchedule(
+  id: string,
+  data: {
+    status: SubhashitaStatus;
+    scheduledDate?: string | null;
+    scheduledTime?: string | null;
+  }
+) {
   await checkAdminAccess();
   try {
+    const cleanDate = normalizeScheduledDate(data.scheduledDate);
+    const cleanTime = cleanDate ? normalizeScheduledTime(data.scheduledTime) : null;
+    const status = normalizeSubhashitaStatus(data.status);
+
+    if (status === 'SCHEDULED' && !cleanDate) {
+      return { success: false, error: 'Scheduled games require a calendar date (YYYY-MM-DD).' };
+    }
+
     await prisma.memorizerShloka.update({
       where: { id },
-      data: { status: status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED' },
+      data: {
+        status,
+        scheduledDate: cleanDate,
+        scheduledTime: cleanTime,
+      },
+    });
+    revalidatePath('/admin/sanskrit-settings/memorizer');
+    revalidatePath('/tools/shloka-memorizer');
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Failed to update schedule' };
+  }
+}
+
+export async function toggleMemorizerStatus(id: string, status: SubhashitaStatus) {
+  await checkAdminAccess();
+  try {
+    const normalized = normalizeSubhashitaStatus(status);
+    if (normalized === 'SCHEDULED') {
+      const existing = await prisma.memorizerShloka.findUnique({ where: { id }, select: { scheduledDate: true } });
+      if (!existing?.scheduledDate) {
+        return { success: false, error: 'Assign a calendar date before marking a game as Scheduled.' };
+      }
+    }
+    await prisma.memorizerShloka.update({
+      where: { id },
+      data: { status: normalized },
     });
     revalidatePath('/admin/sanskrit-settings/memorizer');
     revalidatePath('/tools/shloka-memorizer');
@@ -184,7 +272,9 @@ interface ParsedMemorizerInput {
   translation?: string;
   source?: string;
   words?: string[];
-  status?: 'DRAFT' | 'PUBLISHED';
+  status?: SubhashitaStatus;
+  scheduledDate?: string | null;
+  scheduledTime?: string | null;
 }
 
 function parsePlainTxtRecords(lines: string[]): ParsedMemorizerInput[] {
@@ -202,6 +292,8 @@ function parsePlainTxtRecords(lines: string[]): ParsedMemorizerInput[] {
         source: current.source || 'Classical Text',
         words: current.words,
         status: current.status,
+        scheduledDate: current.scheduledDate ?? null,
+        scheduledTime: current.scheduledTime ?? null,
       });
     }
     current = {};
@@ -254,7 +346,15 @@ function parsePlainTxtRecords(lines: string[]): ParsedMemorizerInput[] {
         continue;
       }
       if (key === 'status') {
-        current.status = val.toUpperCase() === 'DRAFT' ? 'DRAFT' : 'PUBLISHED';
+        current.status = normalizeSubhashitaStatus(val);
+        continue;
+      }
+      if (key === 'date' || key === 'scheduled_date' || key === 'publish_date') {
+        current.scheduledDate = normalizeScheduledDate(val);
+        continue;
+      }
+      if (key === 'time' || key === 'scheduled_time' || key === 'publish_time') {
+        current.scheduledTime = normalizeScheduledTime(val);
         continue;
       }
     }
@@ -281,7 +381,9 @@ export async function bulkImportMemorizerShlokas(fd: FormData) {
   try {
     const file = fd.get('importFile') as File | null;
     const rawText = (fd.get('rawText') as string) || '';
-    const defaultStatus = ((fd.get('defaultStatus') as string) || 'PUBLISHED').toUpperCase() === 'DRAFT' ? 'DRAFT' : 'PUBLISHED';
+    const defaultStatus = normalizeSubhashitaStatus((fd.get('defaultStatus') as string) || 'PUBLISHED');
+    const defaultDate = normalizeScheduledDate((fd.get('defaultScheduledDate') as string) || null);
+    const defaultTime = defaultDate ? normalizeScheduledTime((fd.get('defaultScheduledTime') as string) || '06:00') : null;
 
     const parsedRecords: ParsedMemorizerInput[] = [];
     const errors: string[] = [];
@@ -297,6 +399,8 @@ export async function bulkImportMemorizerShlokas(fd: FormData) {
       const sourceIdx = headers.findIndex((h) => h.includes('source') || h.includes('book'));
       const wordsIdx = headers.findIndex((h) => h.includes('words') || h.includes('blocks') || h.includes('tokens'));
       const statusIdx = headers.findIndex((h) => h.includes('status'));
+      const dateIdx = headers.findIndex((h) => h.includes('scheduled_date') || h === 'date' || h === 'schedule');
+      const timeIdx = headers.findIndex((h) => h.includes('scheduled_time') || h.includes('publish_time') || h === 'time');
 
       if (sanskritIdx === -1) {
         errors.push('Table/CSV header must include a "sanskrit" or "shloka" column.');
@@ -315,14 +419,25 @@ export async function bulkImportMemorizerShlokas(fd: FormData) {
         const source = sourceIdx !== -1 && cells[sourceIdx] ? cells[sourceIdx].trim() : 'Classical Text';
         const wordsRaw = wordsIdx !== -1 && cells[wordsIdx] ? cells[wordsIdx] : '';
         const words = wordsRaw ? wordsRaw.split(/[;|]+/).map((w) => w.trim()).filter(Boolean) : undefined;
-        const rowStatus =
-          statusIdx !== -1 && cells[statusIdx]
-            ? cells[statusIdx].toUpperCase().trim() === 'DRAFT'
-              ? 'DRAFT'
-              : 'PUBLISHED'
-            : defaultStatus;
+        const rowDate = (dateIdx !== -1 ? normalizeScheduledDate(cells[dateIdx]) : null) || defaultDate;
+        const rowTime = rowDate
+          ? ((timeIdx !== -1 ? normalizeScheduledTime(cells[timeIdx]) : null) || defaultTime || '06:00')
+          : null;
+        const parsedRowStatus = statusIdx !== -1 && cells[statusIdx]
+          ? normalizeSubhashitaStatus(cells[statusIdx])
+          : defaultStatus;
+        const rowStatus: SubhashitaStatus = parsedRowStatus === 'SCHEDULED' && !rowDate ? 'DRAFT' : parsedRowStatus;
 
-        parsedRecords.push({ title, sanskrit, translation, source, words, status: rowStatus });
+        parsedRecords.push({
+          title,
+          sanskrit,
+          translation,
+          source,
+          words,
+          status: rowStatus,
+          scheduledDate: rowDate,
+          scheduledTime: rowTime,
+        });
       }
     };
 
@@ -343,13 +458,18 @@ export async function bulkImportMemorizerShlokas(fd: FormData) {
         if (Array.isArray(json)) {
           for (const item of json) {
             if (item && typeof item.sanskrit === 'string') {
+              const rowDate = normalizeScheduledDate(item.scheduledDate) || defaultDate;
+              const rowTime = rowDate ? (normalizeScheduledTime(item.scheduledTime) || defaultTime || '06:00') : null;
+              const rowStatus = item.status ? normalizeSubhashitaStatus(String(item.status)) : defaultStatus;
               parsedRecords.push({
                 title: String(item.title || item.sanskrit.slice(0, 36)),
                 sanskrit: item.sanskrit,
                 translation: item.translation ? String(item.translation) : '',
                 source: item.source ? String(item.source) : 'Classical Text',
                 words: Array.isArray(item.words) ? item.words.map(String) : undefined,
-                status: String(item.status || '').toUpperCase() === 'DRAFT' ? 'DRAFT' : defaultStatus,
+                status: rowStatus === 'SCHEDULED' && !rowDate ? 'DRAFT' : rowStatus,
+                scheduledDate: rowDate,
+                scheduledTime: rowTime,
               });
             }
           }
@@ -399,6 +519,11 @@ export async function bulkImportMemorizerShlokas(fd: FormData) {
         errors.push(`Skipped "${rec.title}": needs at least 2 Sanskrit words.`);
         continue;
       }
+      const rowDate = normalizeScheduledDate(rec.scheduledDate) || defaultDate;
+      const rowTime = rowDate ? (normalizeScheduledTime(rec.scheduledTime) || defaultTime || '06:00') : null;
+      const desiredStatus = rec.status ? normalizeSubhashitaStatus(rec.status) : defaultStatus;
+      const status: SubhashitaStatus = desiredStatus === 'SCHEDULED' && !rowDate ? 'DRAFT' : desiredStatus;
+
       await prisma.memorizerShloka.create({
         data: {
           title: rec.title,
@@ -406,7 +531,9 @@ export async function bulkImportMemorizerShlokas(fd: FormData) {
           translation: rec.translation || '',
           source: rec.source || 'Classical Text',
           wordsJson: JSON.stringify(tokens),
-          status: rec.status || defaultStatus,
+          status,
+          scheduledDate: rowDate,
+          scheduledTime: rowTime,
         },
       });
       count++;
