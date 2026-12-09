@@ -16,14 +16,14 @@ type QuizProps = {
   title: string;
   questions: QuestionData[];
   minPassScore: number;
-  submitResultAction: (answers: Record<string, string>) => Promise<{ success: boolean, score?: number, passed?: boolean, coins?: number, certificate?: string, error?: string }>;
+  submitResultAction: (answers: Record<string, string>) => Promise<{ success: boolean, score?: number, passed?: boolean, coins?: number, certificate?: string, certificatePending?: boolean, error?: string }>;
   userId: string;
 }
 
 export default function QuizEngine({ quizId, courseId, title, questions, minPassScore, submitResultAction, userId }: QuizProps) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [result, setResult] = useState<{ score: number, passed: boolean, coinsAwarded?: number, certCode?: string } | null>(null);
+  const [result, setResult] = useState<{ score: number, passed: boolean, coinsAwarded?: number, certCode?: string, certificatePending?: boolean } | null>(null);
   const router = useRouter();
 
   if (questions.length === 0) {
@@ -41,7 +41,8 @@ export default function QuizEngine({ quizId, courseId, title, questions, minPass
       score: response.score ?? 0,
       passed: response.passed ?? false,
       coinsAwarded: response.coins,
-      certCode: response.certificate
+      certCode: response.certificate,
+      certificatePending: response.certificatePending
     });
   }
 
@@ -59,6 +60,12 @@ export default function QuizEngine({ quizId, courseId, title, questions, minPass
                  <h3 style={{ color: 'var(--primary)', margin: 0 }}>💰 +{result.coinsAwarded || 0} Coins Generated!</h3>
                  <p style={{ fontSize: '0.9rem', marginTop: '5px', color: '#aaa' }}>Wallet expanded successfully.</p>
               </div>
+
+              {!result.certCode && result.certificatePending && (
+                <p style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', padding: '16px', color: '#ccc', fontSize: '0.95rem', lineHeight: 1.5, margin: '20px 0 0 0' }}>
+                  🎓 Your certificate will be issued when you finish all the lessons in this course.
+                </p>
+              )}
 
               {result.certCode && (
                 <div style={{ background: '#fff', color: '#000', padding: '25px', borderRadius: '12px', marginTop: '20px', display: 'inline-block', width: '100%', boxShadow: '0 10px 40px rgba(255,255,255,0.1)' }}>

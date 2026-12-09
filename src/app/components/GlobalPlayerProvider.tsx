@@ -48,7 +48,8 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
       body: JSON.stringify({
         episodeId: activeEpisodeId,
         position,
-        completed: !!video.duration && position >= video.duration * 0.95,
+        duration: Number.isFinite(video.duration) && video.duration > 0 ? video.duration : undefined,
+        completed: Number.isFinite(video.duration) && video.duration > 0 && position >= video.duration * 0.95,
       }),
       keepalive: true,
     }).catch(() => {});
