@@ -30,6 +30,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { hasAccess } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
 import { buildBreadcrumbSchema, buildCourseSchema, serializeJsonLd, stripHtml } from '@/lib/seo-schema';
+import { isSpeechCoachActiveForWatchPage } from '@/lib/sanskrit-config';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -154,6 +155,8 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
             'FEATURE_SCRIPT_SWITCHER',
             'FEATURE_AI_PRONUNCIATION',
             'FEATURE_GAMIFICATION_STREAKS',
+            'SANSKRIT_HUB_ENABLED',
+            'SANSKRIT_COACH_ENABLED',
           ],
         },
       },
@@ -161,8 +164,9 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   ]);
 
   const featureMap = new Map(featureSettings.map((s) => [s.key, s.value]));
+  const featureObj = Object.fromEntries(featureMap.entries());
   const isScriptSwitcherEnabled = featureMap.get('FEATURE_SCRIPT_SWITCHER') === 'true';
-  const isAiPronunciationEnabled = featureMap.get('FEATURE_AI_PRONUNCIATION') === 'true';
+  const isAiPronunciationEnabled = isSpeechCoachActiveForWatchPage(featureObj);
   const isStreaksEnabled = featureMap.has('FEATURE_GAMIFICATION_STREAKS')
     ? featureMap.get('FEATURE_GAMIFICATION_STREAKS') === 'true'
     : true;

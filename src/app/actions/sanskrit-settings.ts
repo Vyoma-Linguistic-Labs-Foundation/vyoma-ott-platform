@@ -3,6 +3,8 @@
 import prisma from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { parseSanskritSettingsConfig } from "@/lib/sanskrit-config";
+import { clearNavigationMenuCache } from "@/lib/navigation-cache";
 
 /**
  * Get configurations for the Sanskrit Practice Hub features.
@@ -18,6 +20,7 @@ export async function getSanskritSettings() {
     'SANSKRIT_GRAMMAR_ENABLED',
     'SANSKRIT_MEMORIZER_ENABLED',
     'SANSKRIT_COACH_ENABLED',
+    'FEATURE_AI_PRONUNCIATION',
     'SANSKRIT_COACH_THRESHOLD'
   ];
 
@@ -38,15 +41,7 @@ export async function getSanskritSettings() {
     return acc;
   }, {} as Record<string, string>);
 
-  return {
-    hubEnabled: config['SANSKRIT_HUB_ENABLED'] !== 'false', // default: true
-    subhashitaEnabled: config['SANSKRIT_SUBHASHITA_ENABLED'] !== 'false', // default: true
-    grammarEnabled: config['SANSKRIT_GRAMMAR_ENABLED'] !== 'false', // default: true
-    memorizerEnabled: config['SANSKRIT_MEMORIZER_ENABLED'] !== 'false', // default: true
-    coachEnabled: config['SANSKRIT_COACH_ENABLED'] !== 'false', // default: true
-    coachThreshold: parseInt(config['SANSKRIT_COACH_THRESHOLD'] || '75', 10), // default: 75
-    sanskritGeminiKey: isSuperAdmin ? (config['SANSKRIT_GEMINI_KEY'] || '') : '', // Only returned to SUPER_ADMIN
-  };
+  return parseSanskritSettingsConfig(config, isSuperAdmin);
 }
 
 /**
@@ -66,12 +61,14 @@ export async function updateSanskritSettings(settings: {
     throw new Error('Forbidden: Super Admin access required.');
   }
 
+  const coachVal = settings.coachEnabled ? 'true' : 'false';
   const dataToUpsert = [
     { key: 'SANSKRIT_HUB_ENABLED', value: settings.hubEnabled ? 'true' : 'false' },
     { key: 'SANSKRIT_SUBHASHITA_ENABLED', value: settings.subhashitaEnabled ? 'true' : 'false' },
     { key: 'SANSKRIT_GRAMMAR_ENABLED', value: settings.grammarEnabled ? 'true' : 'false' },
     { key: 'SANSKRIT_MEMORIZER_ENABLED', value: settings.memorizerEnabled ? 'true' : 'false' },
-    { key: 'SANSKRIT_COACH_ENABLED', value: settings.coachEnabled ? 'true' : 'false' },
+    { key: 'SANSKRIT_COACH_ENABLED', value: coachVal },
+    { key: 'FEATURE_AI_PRONUNCIATION', value: coachVal },
     { key: 'SANSKRIT_COACH_THRESHOLD', value: String(settings.coachThreshold) },
     { key: 'SANSKRIT_GEMINI_KEY', value: settings.sanskritGeminiKey.trim() },
   ];
@@ -84,8 +81,11 @@ export async function updateSanskritSettings(settings: {
     });
   }
 
+  clearNavigationMenuCache();
   revalidatePath('/');
   revalidatePath('/admin/sanskrit-settings');
+  revalidatePath('/admin/layout-settings');
+  revalidatePath('/watch/[id]', 'page');
   revalidatePath('/tools/grammar-analyzer');
   revalidatePath('/tools/shloka-memorizer');
 

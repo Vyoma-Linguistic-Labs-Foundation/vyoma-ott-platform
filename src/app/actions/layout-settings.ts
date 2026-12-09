@@ -169,11 +169,18 @@ export async function toggleGamificationStreaksFeature(enabled: boolean) {
 
 export async function toggleAiPronunciationFeature(enabled: boolean) {
   await requireAdmin();
+  const value = enabled ? 'true' : 'false';
   await prisma.systemSetting.upsert({
     where: { key: 'FEATURE_AI_PRONUNCIATION' },
-    update: { value: enabled ? 'true' : 'false' },
-    create: { key: 'FEATURE_AI_PRONUNCIATION', value: enabled ? 'true' : 'false' }
+    update: { value },
+    create: { key: 'FEATURE_AI_PRONUNCIATION', value }
+  });
+  await prisma.systemSetting.upsert({
+    where: { key: 'SANSKRIT_COACH_ENABLED' },
+    update: { value, updatedAt: new Date() },
+    create: { key: 'SANSKRIT_COACH_ENABLED', value, updatedAt: new Date() }
   });
   revalidatePath('/admin/layout-settings');
+  revalidatePath('/admin/sanskrit-settings');
   revalidatePath('/', 'layout');
 }

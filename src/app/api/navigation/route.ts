@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSanskritSettings } from '@/app/actions/sanskrit-settings';
-
-// Menus change rarely; avoid a DB query (with children) on every page view of every visitor.
-const MENU_TTL_MS = 60 * 1000;
-const menuCache = new Map<string, { items: any[]; expiresAt: number }>();
+import { getCachedNavigationMenu, setCachedNavigationMenu } from '@/lib/navigation-cache';
 
 export async function GET(request: Request) {
   try {
@@ -14,9 +11,9 @@ export async function GET(request: Request) {
 
     // Fetch primary menus with their nested children, sorted by priority (cached 60 s per type)
     const cacheKey = isFooter ? 'footer' : 'header';
-    const cached = menuCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
-      return NextResponse.json(cached.items, {
+    const cached = getCachedNavigationMenu(cacheKey);
+    if (cached) {
+      return NextResponse.json(cached, {
         headers: {
           'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300'
         }
@@ -71,7 +68,7 @@ export async function GET(request: Request) {
       }
     }
 
-    menuCache.set(cacheKey, { items, expiresAt: Date.now() + MENU_TTL_MS });
+    setCachedNavigationMenu(cacheKey, items);
     
     return NextResponse.json(items, {
       headers: {

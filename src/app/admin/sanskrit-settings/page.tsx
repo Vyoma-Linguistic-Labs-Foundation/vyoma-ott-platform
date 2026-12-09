@@ -150,7 +150,7 @@ export default function SanskritSettingsPage() {
           <div className="admin-switch-container">
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: '0.92rem' }}>1. Daily Subhashita Widget</label>
-              <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Enables the daily inspirational quotes banner on the home screen.</span>
+              <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Enables the &quot;Subhashita of the Day&quot; banner on the Homepage &amp; Practice Hub drawer (not a navbar dropdown link).</span>
               <div style={{ marginTop: '8px' }}>
                 <Link 
                   href="/admin/sanskrit-settings/subhashitas"
@@ -187,7 +187,7 @@ export default function SanskritSettingsPage() {
           <div className="admin-switch-container">
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: '0.92rem' }}>2. AI Grammar & Sandhi Analyzer</label>
-              <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Enables the case breakdowns and word splits search engine page.</span>
+              <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Enables the Grammar Analyzer page in the Practice Hub navigation menu (/tools/grammar-analyzer).</span>
             </div>
             <label className="admin-switch">
               <input
@@ -203,7 +203,7 @@ export default function SanskritSettingsPage() {
           <div className="admin-switch-container">
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: '0.92rem' }}>3. Shloka Memorizer Game</label>
-              <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Enables the click-to-assemble shuffled word block game page.</span>
+              <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Enables the Shloka Memorizer Game page in the Practice Hub navigation menu (/tools/shloka-memorizer).</span>
               <div style={{ marginTop: '8px' }}>
                 <Link
                   href="/admin/sanskrit-settings/memorizer"
@@ -240,7 +240,7 @@ export default function SanskritSettingsPage() {
           <div className="admin-switch-container">
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: '0.92rem' }}>4. Speech Recitation Coach</label>
-              <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Enables real-time pronunciation evaluation using browser Speech Recognition.</span>
+              <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Enables live voice recitation evaluation on Course Watch pages (synced with Layout Settings; not a navbar menu link).</span>
             </div>
             <label className="admin-switch">
               <input
