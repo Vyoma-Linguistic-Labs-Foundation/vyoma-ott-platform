@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { parseCourseCoinOverrides } from '@/lib/gamification-coins';
 import { cleanMediaUrl, detectMediaKind } from '@/lib/media-kind';
-import { getMinInteractiveSeconds, issueCourseCertificate, minimumRealSeconds, requiredPosition } from '@/lib/course-completion';
+import { getMeta as getCheckpointMeta } from '@/lib/checkpoints';
+import { completionRewards, getMinInteractiveSeconds, minimumRealSeconds, requiredPosition } from '@/lib/course-completion';
 
 export async function POST(request: Request) {
   try {
@@ -51,11 +51,14 @@ export async function POST(request: Request) {
     let meetsCompletionCriteria = false;
     let waitSeconds = 0;
     let minInteractiveSeconds = 0;
+    let usesCheckpoints = false;
     if (isInteractive) {
       minInteractiveSeconds = await getMinInteractiveSeconds();
       waitSeconds = Math.max(0, Math.ceil(minInteractiveSeconds - secondsSinceStart));
-      // Only an explicit "Mark as completed" counts; the simulated timer never completes these.
-      meetsCompletionCriteria = completed && body.markComplete === true && !!existing && waitSeconds === 0;
+      // Packages that report checkpoints (eBooks, games with the progress bridge) complete only
+      // through /api/checkpoints. Everything else: only an explicit "Mark as completed" counts.
+      usesCheckpoints = Boolean(await getCheckpointMeta(episodeId));
+      meetsCompletionCriteria = !usesCheckpoints && completed && body.markComplete === true && !!existing && waitSeconds === 0;
     } else {
       const clientDuration = typeof body.duration === 'number' && Number.isFinite(body.duration) && body.duration > 0 ? body.duration : 0;
       const totalSeconds = episode.duration && episode.duration > 0 ? episode.duration : clientDuration;
@@ -70,7 +73,7 @@ export async function POST(request: Request) {
     const isCompletedNow = Boolean(existing?.completed || meetsCompletionCriteria);
     const isNewlyCompleted = isCompletedNow && (!existing || !existing.completed);
     const completionInfo = isInteractive
-      ? { interactive: true, minSeconds: minInteractiveSeconds, waitSeconds: isCompletedNow ? 0 : (existing ? waitSeconds : minInteractiveSeconds) }
+      ? { interactive: true, checkpoints: usesCheckpoints, minSeconds: minInteractiveSeconds, waitSeconds: isCompletedNow ? 0 : (existing ? waitSeconds : minInteractiveSeconds) }
       : { interactive: false };
 
     if (opened) {
@@ -80,59 +83,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, coinsEarned: 0, isCompleted: isCompletedNow, ...completionInfo });
     }
 
-    let coinsEarned = 0;
-    if (isNewlyCompleted) {
-      let coinsVideoReward = 2;
-      let coinsCourseReward = 2;
-      let courseOverrides: Record<string, { courseCoins: number; episodeCoins?: number }> = {};
-      try {
-        const coinSettings = await prisma.systemSetting.findMany({
-          where: {
-            key: {
-              in: ['COINS_VIDEO_REWARD', 'COINS_COURSE_REWARD', 'COINS_COURSE_OVERRIDES'],
-            },
-          },
-        });
-        for (const s of coinSettings) {
-          if (s.key === 'COINS_VIDEO_REWARD') coinsVideoReward = parseInt(s.value, 10) || 0;
-          if (s.key === 'COINS_COURSE_REWARD') coinsCourseReward = parseInt(s.value, 10) || 0;
-          if (s.key === 'COINS_COURSE_OVERRIDES') courseOverrides = parseCourseCoinOverrides(s.value);
-        }
-      } catch {}
-
-      const override = episode?.courseId ? courseOverrides[episode.courseId] : undefined;
-      coinsEarned += override?.episodeCoins ? override.episodeCoins : coinsVideoReward;
-
-      if (episode?.courseId) {
-        const allEpisodes = await prisma.episode.findMany({
-          where: { courseId: episode.courseId },
-          select: { id: true }
-        });
-
-        const completedEpisodes = await prisma.progress.findMany({
-          where: {
-            userId: user.id,
-            episodeId: { in: allEpisodes.map(e => e.id) },
-            completed: true
-          }
-        });
-
-        const completedSet = new Set(completedEpisodes.map(ce => ce.episodeId));
-        const wasCourseCompletedBefore = allEpisodes.length > 0 && allEpisodes.every(e => e.id === episodeId ? false : completedSet.has(e.id));
-        const isCourseCompletedNow = allEpisodes.length > 0 && allEpisodes.every(e => e.id === episodeId ? true : completedSet.has(e.id));
-
-        if (isCourseCompletedNow && !wasCourseCompletedBefore) {
-          coinsEarned += override ? override.courseCoins : coinsCourseReward;
-
-          // 🎓 AUTO-GENERATE COMPLETION CERTIFICATE
-          try {
-            await issueCourseCertificate(user, episode.courseId);
-          } catch (certErr) {
-            console.error("Auto-cert generation failed:", certErr);
-          }
-        }
-      }
-    }
+    // Coins for the episode, plus the course reward and certificate when this completes the course
+    const coinsEarned = isNewlyCompleted ? await completionRewards(user, episodeId, episode.courseId) : 0;
 
     await prisma.$transaction([
       prisma.progress.upsert({

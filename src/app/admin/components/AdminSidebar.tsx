@@ -7,7 +7,7 @@ import {
   Home, Video, MessageSquare, Tv, Package, FileText, Star, File, 
   Palette, Settings, Folder, Handshake, Coins, ShoppingCart, Landmark, Globe, BarChart2, 
   TrendingUp, Target, CreditCard, Ticket, Megaphone, Mail, Search, 
-  Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw, RefreshCw
+  Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw, RefreshCw, Flag
 } from 'lucide-react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
 
@@ -128,6 +128,16 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
                 size={12}
               />
               Curriculum Units
+            </Link>
+
+            <Link href="/admin/checkpoints" className={`${pathname.includes('/checkpoints') ? 'active' : ''} sublink`}>
+              <RealisticBadge 
+                icon={Flag} 
+                gradient="linear-gradient(135deg, #34d399 0%, #047857 100%)" 
+                glow="rgba(52, 211, 153, 0.4)" 
+                size={12}
+              />
+              Lesson Checkpoints
             </Link>
 
             <Link href="/admin/bundles" className={pathname.includes('/admin/bundles') ? 'active' : ''}>
