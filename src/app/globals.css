@@ -367,7 +367,7 @@ footer h3 {
   background: rgba(10, 14, 23, 0.7);
   backdrop-filter: blur(25px) saturate(180%);
   border-bottom: 1px solid rgba(255,255,255,0.03);
-  z-index: 1000;
+  z-index: 1002;
   transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -377,6 +377,10 @@ footer h3 {
   padding: 12px 4%;
   border-bottom: 1px solid rgba(242, 100, 34, 0.3); /* Premium brand accent line */
   box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 20px rgba(242, 100, 34, 0.1);
+}
+
+.navbar.scrolled .nav-brand {
+  transform: translateY(-20px);
 }
 
 .nav-links {
@@ -722,6 +726,13 @@ footer h3 {
 
 .dropdown-content a:hover::before {
   transform: scaleY(0.5); /* Shows the glowing indicator */
+}
+
+.nav-brand {
+  position: relative;
+  z-index: 1003;
+  transform: translateY(-22px);
+  transition: transform 0.3s ease;
 }
 
 .nav-brand img {
@@ -1989,18 +2000,24 @@ footer h3 {
   .nav-links a {
     font-size: 13.5px !important;
   }
+  .nav-brand {
+    transform: translateY(-16px);
+  }
   .nav-brand img {
     height: 42px !important;
   }
   .navbar {
     padding: 10px 2.5% !important;
   }
+  .navbar.scrolled .nav-brand {
+    transform: translateY(-16px);
+  }
 }
 
 @media (max-width: 1024px) {
   .top-utility-bar {
     justify-content: flex-start;
-    padding: 0 12px;
+    padding: 0 12px 0 165px;
     gap: 6px;
   }
   .top-utility-bar a,
@@ -2046,6 +2063,9 @@ footer h3 {
   }
   .search-container {
     padding: 4px 10px !important;
+  }
+  .nav-brand {
+    transform: none !important;
   }
   .nav-brand img {
     height: 28px !important;
