@@ -378,24 +378,68 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
         }
         .matrix-table {
           width: 100%;
+          min-width: 720px;
+          table-layout: fixed;
           border-collapse: collapse;
-          margin-top: 40px;
-          font-size: 0.95rem;
+          font-size: 0.94rem;
           text-align: left;
         }
-        .matrix-table th {
-          padding: 20px 24px;
-          border-bottom: 2px solid rgba(255,255,255,0.06);
+        .matrix-table th,
+        .matrix-table td {
+          padding: 18px 20px;
+          vertical-align: middle;
+        }
+        .matrix-table thead th {
+          background: rgba(255, 255, 255, 0.03);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
           color: #fff;
           font-weight: 700;
         }
-        .matrix-table td {
-          padding: 20px 24px;
-          border-bottom: 1px solid rgba(255,255,255,0.04);
+        .matrix-table tbody td {
+          border-bottom: 1px solid rgba(255, 255, 255, 0.05);
           color: #cbd5e1;
+          font-weight: 400;
+          line-height: 1.45;
         }
-        .matrix-table tr:hover td {
-          background: rgba(255,255,255,0.015);
+        .matrix-table tbody tr:nth-child(even) td {
+          background: rgba(255, 255, 255, 0.015);
+        }
+        .matrix-table tbody tr:last-child td {
+          border-bottom: none;
+        }
+        .matrix-table tbody tr:hover td {
+          background: rgba(255, 255, 255, 0.035);
+        }
+        .matrix-col-platinum {
+          background: rgba(242, 100, 34, 0.055) !important;
+          border-left: 1px solid rgba(242, 100, 34, 0.16);
+          border-right: 1px solid rgba(242, 100, 34, 0.16);
+        }
+        .matrix-feature-name {
+          font-weight: 600;
+          color: #f8fafc;
+        }
+        .matrix-cell {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+        }
+        .matrix-icon-yes {
+          color: #22c55e;
+          font-weight: 800;
+          flex-shrink: 0;
+          width: 16px;
+          text-align: center;
+        }
+        .matrix-icon-no {
+          color: rgba(248, 113, 113, 0.72);
+          font-weight: 700;
+          flex-shrink: 0;
+          width: 16px;
+          text-align: center;
+        }
+        .matrix-text-muted {
+          color: #64748b;
         }
       `}} />
 
@@ -985,62 +1029,89 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
           textAlign: 'center',
           animation: 'fadeIn 1s ease'
         }}>
-          <h2 style={{ fontSize: '2.4rem', fontWeight: 700, marginBottom: '15px', letterSpacing: '-1px' }}>Feature Comparison</h2>
-          <p style={{ color: '#8f98a9', marginBottom: '45px', fontSize: '1.05rem', fontWeight: 300 }}>Deep dive into details to pick the perfect plan tailored for your learning pace.</p>
+          <h2 style={{ fontSize: 'clamp(1.85rem, 3.2vw, 2.4rem)', fontWeight: 700, marginBottom: '12px', letterSpacing: '-0.5px' }}>Feature Comparison</h2>
+          <p style={{ color: '#8f98a9', marginBottom: '36px', fontSize: '1rem', fontWeight: 300 }}>Compare plan benefits clearly to pick the membership tailored for your learning pace.</p>
           
           <div style={{ 
-            background: 'rgba(10, 18, 32, 0.4)', 
+            background: 'rgba(10, 18, 32, 0.55)', 
             backdropFilter: 'blur(20px)', 
-            border: '1px solid rgba(255,255,255,0.06)', 
+            border: '1px solid rgba(255,255,255,0.08)', 
             borderRadius: '20px', 
             overflowX: 'auto',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.3)'
+            boxShadow: '0 20px 40px rgba(0,0,0,0.35)'
           }}>
             <table className="matrix-table">
+              <colgroup>
+                <col style={{ width: '28%' }} />
+                <col style={{ width: '24%' }} />
+                <col style={{ width: '24%' }} />
+                <col style={{ width: '24%' }} />
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Features & Capabilities</th>
-                  <th>Free Path</th>
-                  <th style={{ color: '#f26422', fontWeight: 600 }}>Gold Plan</th>
-                  <th style={{ color: '#ff8c53', fontWeight: 600 }}>Platinum Plan</th>
+                  <th>
+                    <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#fff' }}>Features &amp; Access</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 400, color: '#8f98a9', marginTop: '3px' }}>Included benefits by tier</div>
+                  </th>
+                  <th>
+                    <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#e2e8f0' }}>Free Path</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 400, color: '#8f98a9', marginTop: '3px' }}>Starter Access</div>
+                  </th>
+                  <th>
+                    <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#f26422' }}>Gold Plan</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 400, color: '#8f98a9', marginTop: '3px' }}>Standard Mastery</div>
+                  </th>
+                  <th className="matrix-col-platinum">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.98rem', fontWeight: 700, color: '#ff8c53' }}>Platinum Plan</span>
+                      <span style={{ background: 'rgba(242,100,34,0.22)', color: '#ffb380', fontSize: '0.65rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', letterSpacing: '0.5px' }}>BEST VALUE</span>
+                    </div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 400, color: '#cbd5e1', marginTop: '3px' }}>Complete Authority</div>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>Sanskrit Video Lectures</td>
-                  <td style={{ fontWeight: 300 }}>Introductory clips only</td>
-                  <td style={{ fontWeight: 300 }}>Standard Syllabus (Curated)</td>
-                  <td style={{ fontWeight: 500, color: '#fff' }}>All videos & masterclass archives</td>
+                  <td className="matrix-feature-name">Sanskrit Video Lectures</td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Select introductory lectures</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Curated standard syllabus</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>All videos &amp; masterclasses</span></div></td>
                 </tr>
                 <tr>
-                  <td>E-books & Chanting manuals</td>
-                  <td style={{ fontWeight: 300 }}>✗ None</td>
-                  <td style={{ fontWeight: 300 }}>✓ Over 50+ books</td>
-                  <td style={{ fontWeight: 500, color: '#fff' }}>✓ Unlimited catalog access</td>
+                  <td className="matrix-feature-name">E-Books &amp; Chanting Manuals</td>
+                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Not included</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>50+ digital e-books</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Unlimited catalog access</span></div></td>
                 </tr>
                 <tr>
-                  <td>Grammar Game Engines</td>
-                  <td style={{ fontWeight: 300 }}>Basic levels</td>
-                  <td style={{ fontWeight: 300 }}>Standard mode</td>
-                  <td style={{ fontWeight: 500, color: '#fff' }}>✓ Sandbox Simulator & Arcade modes</td>
+                  <td className="matrix-feature-name">Audiobooks &amp; Podcasts</td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Public podcast streams</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Guided audio lessons</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Full audio &amp; podcast library</span></div></td>
                 </tr>
                 <tr>
-                  <td>Graded Quizzes & Metrics</td>
-                  <td style={{ fontWeight: 300 }}>✗ None</td>
-                  <td style={{ fontWeight: 300 }}>✓ Standard dashboard metrics</td>
-                  <td style={{ fontWeight: 500, color: '#fff' }}>✓ Comprehensive Syllabus Analytics</td>
+                  <td className="matrix-feature-name">Interactive Grammar Games</td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Basic vocabulary games</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Standard practice modes</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Sandbox &amp; arcade engines</span></div></td>
                 </tr>
                 <tr>
-                  <td>Completion Certificates</td>
-                  <td style={{ fontWeight: 300 }}>✗ None</td>
-                  <td style={{ fontWeight: 300 }}>✗ None</td>
-                  <td style={{ fontWeight: 500, color: '#22c55e' }}>✓ Verified digital credentials</td>
+                  <td className="matrix-feature-name">Quizzes &amp; Progress Tracking</td>
+                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Not included</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Standard dashboard metrics</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Full syllabus analytics</span></div></td>
                 </tr>
                 <tr>
-                  <td>Priority Consultation</td>
-                  <td style={{ fontWeight: 300 }}>✗ None</td>
-                  <td style={{ fontWeight: 300 }}>✗ None</td>
-                  <td style={{ fontWeight: 500, color: '#fff' }}>✓ Priority Helpdesk & Tutor Chat</td>
+                  <td className="matrix-feature-name">Completion Certificates</td>
+                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Not included</span></div></td>
+                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Not included</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#22c55e', fontWeight: 600 }}>Verified course certificates</span></div></td>
+                </tr>
+                <tr>
+                  <td className="matrix-feature-name">Tutor Consultation &amp; Support</td>
+                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Standard help center</span></div></td>
+                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Standard help center</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Priority 1-on-1 tutor chat</span></div></td>
                 </tr>
               </tbody>
             </table>
