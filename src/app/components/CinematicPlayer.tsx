@@ -198,7 +198,7 @@ export default function CinematicPlayer({
   initialPosition?: number,
   subtitleUrl?: string
 }) {
-  const { playEpisode, isMinimized, setPlaying, isPlaying, updateTime, videoRef, activeEpisodeId: globalEpisodeId, currentTime: globalTime } = useGlobalPlayer();
+  const { playEpisode, isMinimized, setPlaying, isPlaying, updateTime, videoRef, activeEpisodeId: globalEpisodeId, currentTime: globalTime, isMuted, volume, setMuted, setVolume } = useGlobalPlayer();
   // Coming back from the mini player for the same episode: resume where the mini player was
   // (it is newer than the server-saved progress). Captured once on mount.
   const [resumePosition] = useState(() =>
@@ -309,8 +309,6 @@ export default function CinematicPlayer({
   // Custom Controls State
   const [showControls, setShowControls] = useState(true);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(1);
-  const [isMuted, setIsMuted] = useState(false);
   // Buffering spinner and playback error overlay (FR-065 / FR-066); bump reloadKey to reattach the source
   const [isBuffering, setIsBuffering] = useState(false);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
@@ -1174,6 +1172,8 @@ export default function CinematicPlayer({
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
       setDuration(videoRef.current.duration);
+      videoRef.current.volume = volume;
+      videoRef.current.muted = isMuted || volume === 0;
     }
   };
 
@@ -1232,25 +1232,18 @@ export default function CinematicPlayer({
   };
 
   const toggleMute = () => {
-    const nextMuted = !isMuted;
-    setIsMuted(nextMuted);
-    if (videoRef.current) {
-      videoRef.current.muted = nextMuted;
+    const currentlyMuted = isMuted || volume === 0;
+    const nextMuted = !currentlyMuted;
+    setMuted(nextMuted);
+    if (!nextMuted && volume === 0) {
+      setVolume(1);
     }
   };
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = parseFloat(e.target.value);
     setVolume(val);
-    if (val > 0 && isMuted) {
-      setIsMuted(false);
-      if (videoRef.current) {
-        videoRef.current.muted = false;
-      }
-    }
-    if (videoRef.current) {
-      videoRef.current.volume = val;
-    }
+    setMuted(val === 0);
   };
 
   const changeSpeed = () => {
@@ -1423,8 +1416,14 @@ export default function CinematicPlayer({
           <video
             ref={videoRef}
             poster={isAudio ? undefined : poster}
+            muted={isMuted || volume === 0}
             onTimeUpdate={handleTimeUpdate}
             onLoadedMetadata={handleLoadedMetadata}
+            onVolumeChange={(e) => {
+              const el = e.currentTarget;
+              if (el.volume !== volume) setVolume(el.volume);
+              if (el.muted !== isMuted) setMuted(el.muted);
+            }}
             onPlay={handlePlay}
             onPause={handlePause}
             onEnded={handleEnded}

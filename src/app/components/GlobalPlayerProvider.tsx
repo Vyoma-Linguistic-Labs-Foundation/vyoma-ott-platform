@@ -10,10 +10,14 @@ interface GlobalPlayerContextType {
   videoUrl: string | null;
   currentTime: number;
   isPlaying: boolean;
+  isMuted: boolean;
+  volume: number;
   playEpisode: (episodeId: string, courseId: string, url: string, startTime?: number, poster?: string) => void;
   stopEpisode: () => void;
   updateTime: (time: number) => void;
   setPlaying: (playing: boolean) => void;
+  setMuted: (muted: boolean) => void;
+  setVolume: (volume: number) => void;
   isMinimized: boolean;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   seekTo: (time: number, autoPlay?: boolean) => void;
@@ -30,11 +34,15 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMutedState] = useState(false);
+  const [volume, setVolumeState] = useState(1);
   const [isMinimized, setIsMinimized] = useState(false);
   const [poster, setPoster] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  // Position/play state to restore when the video moves into the mini player
-  const miniResumeRef = useRef<{ time: number; play: boolean } | null>(null);
+  const isMutedRef = useRef(false);
+  const volumeRef = useRef(1);
+  // Position/play/audio state to restore when the video moves into the mini player
+  const miniResumeRef = useRef<{ time: number; play: boolean; muted: boolean; volume: number } | null>(null);
   const lastMiniSaveRef = useRef(0);
 
   // Persist mini-player progress every 10s of playback so Continue Watching stays accurate
@@ -83,8 +91,14 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
         setIsMinimized(false);
       } else {
         if (!isMinimized) {
-          // Leaving the watch page: continue from where the full player was, not from 0:00
-          miniResumeRef.current = { time: currentTime, play: isPlaying };
+          // Leaving the watch page: continue from where the full player was (position, play & mute state)
+          const effectiveMuted = isMutedRef.current || volumeRef.current === 0;
+          miniResumeRef.current = {
+            time: currentTime,
+            play: isPlaying,
+            muted: effectiveMuted,
+            volume: volumeRef.current,
+          };
         }
         setIsMinimized(true);
       }
@@ -120,6 +134,31 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
       else videoRef.current.pause();
     }
   };
+
+  const setMuted = (muted: boolean) => {
+    isMutedRef.current = muted;
+    setIsMutedState(muted);
+    if (videoRef.current) {
+      videoRef.current.muted = muted || volumeRef.current === 0;
+    }
+  };
+
+  const setVolume = (nextVolume: number) => {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(nextVolume) ? nextVolume : 1));
+    volumeRef.current = clamped;
+    setVolumeState(clamped);
+    if (videoRef.current) {
+      videoRef.current.volume = clamped;
+      videoRef.current.muted = isMutedRef.current || clamped === 0;
+    }
+  };
+
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.volume = volume;
+      videoRef.current.muted = isMuted || volume === 0;
+    }
+  }, [isMuted, volume, isMinimized, videoUrl]);
 
   const seekTo = (time: number, autoPlay: boolean = true) => {
     setCurrentTime(time);
@@ -166,8 +205,8 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
 
   return (
     <GlobalPlayerContext.Provider value={{
-      activeEpisodeId, activeCourseId, videoUrl, currentTime, isPlaying, 
-      playEpisode, stopEpisode, updateTime, setPlaying, isMinimized, videoRef, seekTo
+      activeEpisodeId, activeCourseId, videoUrl, currentTime, isPlaying, isMuted, volume,
+      playEpisode, stopEpisode, updateTime, setPlaying, setMuted, setVolume, isMinimized, videoRef, seekTo
     }}>
       {children}
 
@@ -206,11 +245,16 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
               <video 
                 ref={videoRef}
                 src={videoUrl}
+                muted={isMuted || volume === 0}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 onLoadedMetadata={(e) => {
                   const video = e.currentTarget;
                   const resume = miniResumeRef.current;
                   miniResumeRef.current = null;
+                  const effectiveMuted = resume ? resume.muted : (isMutedRef.current || volumeRef.current === 0);
+                  const effectiveVolume = resume ? resume.volume : volumeRef.current;
+                  video.volume = effectiveVolume;
+                  video.muted = effectiveMuted;
                   if (resume && resume.time > 0 && (!video.duration || resume.time < video.duration)) {
                     video.currentTime = resume.time;
                   }
@@ -222,6 +266,18 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
                   setCurrentTime(e.currentTarget.currentTime);
                   saveMiniProgress(e.currentTarget);
                 }}
+                onVolumeChange={(e) => {
+                  const el = e.currentTarget;
+                  if (el.volume !== volumeRef.current) {
+                    volumeRef.current = el.volume;
+                    setVolumeState(el.volume);
+                  }
+                  const nextMuted = el.muted || el.volume === 0;
+                  if (nextMuted !== isMutedRef.current) {
+                    isMutedRef.current = el.muted;
+                    setIsMutedState(el.muted);
+                  }
+                }}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
               />
@@ -230,10 +286,25 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
                    onMouseEnter={e => e.currentTarget.style.opacity = '1'}
                    onMouseLeave={e => e.currentTarget.style.opacity = '0'}
               >
-                 <button onClick={() => setPlaying(!isPlaying)} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '1.5rem', cursor: 'pointer', marginRight: '10px' }}>
+                 <button onClick={() => setPlaying(!isPlaying)} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '1.5rem', cursor: 'pointer', marginRight: '10px' }} aria-label={isPlaying ? 'Pause' : 'Play'}>
                    {isPlaying ? '⏸' : '▶'}
                  </button>
-                 <button onClick={stopEpisode} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '1.2rem', cursor: 'pointer', marginLeft: 'auto' }}>
+                 <button
+                   onClick={() => {
+                     const currentlyMuted = isMuted || volume === 0;
+                     const nextMuted = !currentlyMuted;
+                     setMuted(nextMuted);
+                     if (!nextMuted && volume === 0) {
+                       setVolume(1);
+                     }
+                   }}
+                   style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '1.1rem', cursor: 'pointer', marginRight: '10px' }}
+                   aria-label={isMuted || volume === 0 ? 'Unmute mini player' : 'Mute mini player'}
+                   title={isMuted || volume === 0 ? 'Unmute' : 'Mute'}
+                 >
+                   {isMuted || volume === 0 ? '🔇' : '🔊'}
+                 </button>
+                 <button onClick={stopEpisode} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '1.2rem', cursor: 'pointer', marginLeft: 'auto' }} aria-label="Close mini player">
                    ✕
                  </button>
               </div>
