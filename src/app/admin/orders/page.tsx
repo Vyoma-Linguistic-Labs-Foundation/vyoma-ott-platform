@@ -5,6 +5,8 @@ import { requireStaff } from '@/lib/auth';
 import { getMasterSalesAuditReport } from '@/lib/financial-ledger';
 import { findGstState } from '@/lib/invoice';
 
+export const dynamic = 'force-dynamic';
+
 export default async function OrdersAdminPage() {
   const {
     orders,
@@ -95,9 +97,9 @@ export default async function OrdersAdminPage() {
         }}
       >
         <div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}>Financial Orders & Ledger</h1>
+          <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}>Master Sales &amp; Order Report</h1>
           <p style={{ color: '#888', marginTop: '6px' }}>
-            WooCommerce-style ledger for the Finance team to track, export, and modify transaction metadata.
+            Complete Master Sales Ledger for the Finance team to track, audit, export, and manage order metadata.
             <span
               style={{
                 marginLeft: '10px',

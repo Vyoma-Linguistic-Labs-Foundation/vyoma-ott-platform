@@ -57,7 +57,7 @@ export default async function AdminDashboard() {
             <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '24px', height: '24px', borderRadius: '6px', background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)', boxShadow: '0 2px 6px rgba(249,115,22,0.4)', color: '#fff' }}>
               <ShoppingBag size={13} strokeWidth={2.4} />
             </span>
-            Financial Orders
+            Master Sales &amp; Order Report
           </Link>
           <Link href="/admin/users/import" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(255, 215, 0, 0.1)', border: '1px solid rgba(255, 215, 0, 0.3)', color: '#ffd700', padding: '10px 18px', borderRadius: '8px', textDecoration: 'none', fontWeight: 'bold', fontSize: '0.9rem', transition: 'all 0.2s' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '24px', height: '24px', borderRadius: '6px', background: 'linear-gradient(135deg, #fcd34d 0%, #d97706 100%)', boxShadow: '0 2px 6px rgba(252,211,77,0.4)', color: '#fff' }}>

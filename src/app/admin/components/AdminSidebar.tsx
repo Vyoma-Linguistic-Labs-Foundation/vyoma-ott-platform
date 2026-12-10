@@ -234,7 +234,7 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
                 gradient="linear-gradient(135deg, #4ade80 0%, #15803d 100%)" 
                 glow="rgba(74, 222, 128, 0.4)" 
               />
-              Financial Orders
+              Master Sales &amp; Order Report
             </Link>
 
             <Link href="/admin/settlements" className={pathname.includes('/settlements') ? 'active' : ''}>
