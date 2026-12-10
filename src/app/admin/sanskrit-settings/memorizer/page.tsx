@@ -90,11 +90,14 @@ export default function MemorizerAdminPage() {
     []
   );
 
+  const [nowTick, setNowTick] = useState<Date>(() => new Date());
+
   async function loadData() {
     setLoading(true);
     try {
       const list = await getAllMemorizerShlokas();
       setItems(list);
+      setNowTick(new Date());
       setAuthorized(true);
     } catch {
       setAuthorized(false);
@@ -105,6 +108,10 @@ export default function MemorizerAdminPage() {
 
   useEffect(() => {
     loadData();
+    const tick = setInterval(() => {
+      setNowTick(new Date());
+    }, 15_000);
+    return () => clearInterval(tick);
   }, []);
 
   const resetForm = (overrides?: Partial<Omit<MemorizerFormRow, 'localKey'>>) => {
@@ -360,15 +367,15 @@ export default function MemorizerAdminPage() {
   const filteredItems = useMemo(() => {
     return items.filter((it) => {
       const st = normalizeSubhashitaStatus(it.status);
-      if (statusFilter === 'PUBLISHED' && st !== 'PUBLISHED') return false;
+      if (statusFilter === 'PUBLISHED' && !isSubhashitaLiveAt(it, nowTick)) return false;
       if (statusFilter === 'DRAFT' && st !== 'DRAFT') return false;
       if (statusFilter === 'SCHEDULED' && st !== 'SCHEDULED' && !it.scheduledDate) return false;
       if (calendarFilterDate && it.scheduledDate !== calendarFilterDate) return false;
       return true;
     });
-  }, [items, statusFilter, calendarFilterDate]);
+  }, [items, statusFilter, calendarFilterDate, nowTick]);
 
-  const publishedCount = items.filter((it) => normalizeSubhashitaStatus(it.status) === 'PUBLISHED').length;
+  const publishedCount = items.filter((it) => isSubhashitaLiveAt(it, nowTick)).length;
   const draftCount = items.filter((it) => normalizeSubhashitaStatus(it.status) === 'DRAFT').length;
   const scheduledCount = items.filter(
     (it) => normalizeSubhashitaStatus(it.status) === 'SCHEDULED' || Boolean(it.scheduledDate)
@@ -602,7 +609,7 @@ export default function MemorizerAdminPage() {
                 const st = normalizeSubhashitaStatus(item.status);
                 const isDraft = st === 'DRAFT';
                 const isScheduled = st === 'SCHEDULED';
-                const liveNow = isSubhashitaLiveAt(item);
+                const liveNow = isSubhashitaLiveAt(item, nowTick);
                 const isBusy = busyId === item.id;
 
                 return (

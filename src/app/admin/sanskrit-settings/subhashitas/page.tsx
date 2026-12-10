@@ -60,11 +60,14 @@ export default function SubhashitasPage() {
     []
   );
 
+  const [nowTick, setNowTick] = useState<Date>(() => new Date());
+
   async function loadData() {
     setLoading(true);
     try {
       const data = await getAllSubhashitas();
       setSubhashitas(data as any);
+      setNowTick(new Date());
       setAuthorized(true);
     } catch (err) {
       console.error(err);
@@ -76,6 +79,10 @@ export default function SubhashitasPage() {
 
   useEffect(() => {
     loadData();
+    const tick = setInterval(() => {
+      setNowTick(new Date());
+    }, 15_000);
+    return () => clearInterval(tick);
   }, []);
 
   const resetForm = () => {
@@ -293,13 +300,13 @@ export default function SubhashitasPage() {
   const filteredShlokas = useMemo(() => {
     return subhashitas.filter((item) => {
       const itemStatus = normalizeSubhashitaStatus(item.status);
-      if (statusFilter === 'PUBLISHED' && itemStatus !== 'PUBLISHED') return false;
+      if (statusFilter === 'PUBLISHED' && !isSubhashitaLiveAt(item, nowTick)) return false;
       if (statusFilter === 'DRAFT' && itemStatus !== 'DRAFT') return false;
       if (statusFilter === 'SCHEDULED' && itemStatus !== 'SCHEDULED' && !item.scheduledDate) return false;
       if (calendarFilterDate && item.scheduledDate !== calendarFilterDate) return false;
       return true;
     });
-  }, [subhashitas, statusFilter, calendarFilterDate]);
+  }, [subhashitas, statusFilter, calendarFilterDate, nowTick]);
 
   const scheduledItems = useMemo(
     () =>
@@ -309,7 +316,7 @@ export default function SubhashitasPage() {
     [subhashitas]
   );
 
-  const publishedCount = subhashitas.filter((s) => normalizeSubhashitaStatus(s.status) === 'PUBLISHED').length;
+  const publishedCount = subhashitas.filter((s) => isSubhashitaLiveAt(s, nowTick)).length;
   const draftCount = subhashitas.filter((s) => normalizeSubhashitaStatus(s.status) === 'DRAFT').length;
 
   if (authorized === false) {
@@ -572,7 +579,7 @@ export default function SubhashitasPage() {
                 const itemStatus = normalizeSubhashitaStatus(shloka.status);
                 const isDraft = itemStatus === 'DRAFT';
                 const isScheduled = itemStatus === 'SCHEDULED';
-                const liveNow = isSubhashitaLiveAt(shloka);
+                const liveNow = isSubhashitaLiveAt(shloka, nowTick);
                 let parsedWords: SubhashitaWord[] = [];
                 try {
                   parsedWords = JSON.parse(shloka.wordsJson);

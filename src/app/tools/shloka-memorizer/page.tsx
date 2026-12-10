@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import NavBar from '@/app/components/NavBar';
 import { getSanskritSettings, awardSanskritCoins } from '@/app/actions/sanskrit-settings';
-import { getPublishedMemorizerShlokas } from '@/app/actions/memorizer';
+import { getMemorizerLiveFeed } from '@/app/actions/memorizer';
 
 interface ShlokaGameData {
   id: string;
@@ -62,40 +62,138 @@ export default function ShlokaMemorizerPage() {
   const [coinsAwarded, setCoinsAwarded] = useState<number | null>(null);
   const [isAwarding, setIsAwarding] = useState(false);
 
-  // Settings states
+  // Settings & auto-refresh sync refs
   const [pageEnabled, setPageEnabled] = useState(true);
   const [pageLoading, setPageLoading] = useState(true);
+  const lastCustomSigRef = useRef<string | null>(null);
+  const selectedIdRef = useRef<string>(GAME_SHLOKAS[0].id);
+  const hasActiveProgressRef = useRef<boolean>(false);
+  const scheduledTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isFetchingRef = useRef<boolean>(false);
 
   useEffect(() => {
-    async function loadSettings() {
+    selectedIdRef.current = selectedShloka.id;
+  }, [selectedShloka.id]);
+
+  useEffect(() => {
+    hasActiveProgressRef.current =
+      guessedWords.length > 0 || mistakesCount > 0 || isCompleted;
+  }, [guessedWords.length, mistakesCount, isCompleted]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const scheduleNextBoundary = (nextPublishAtMs: number | null) => {
+      if (scheduledTimerRef.current) {
+        clearTimeout(scheduledTimerRef.current);
+        scheduledTimerRef.current = null;
+      }
+      if (typeof nextPublishAtMs !== 'number' || !Number.isFinite(nextPublishAtMs)) {
+        return;
+      }
+      const rawDelay = nextPublishAtMs - Date.now() + 400;
+      const delay = Math.max(500, Math.min(rawDelay, 86_400_000));
+      scheduledTimerRef.current = setTimeout(() => {
+        if (!cancelled) void syncFeed();
+      }, delay);
+    };
+
+    async function syncFeed() {
+      if (isFetchingRef.current || cancelled) return;
+      isFetchingRef.current = true;
       try {
-        const [settings, dbShlokas] = await Promise.all([
+        const [settings, feed] = await Promise.all([
           getSanskritSettings(),
-          getPublishedMemorizerShlokas(),
+          getMemorizerLiveFeed(),
         ]);
-        if (!settings.hubEnabled || !settings.memorizerEnabled) {
-          setPageEnabled(false);
-        }
-        if (dbShlokas.length > 0) {
-          const customItems: ShlokaGameData[] = dbShlokas.map((d) => ({
-            id: d.id,
-            title: d.title,
-            sanskrit: d.sanskrit,
-            translation: d.translation || 'Practice assembling this verse in the authentic Sanskrit order.',
-            source: d.source || 'Classical Text',
-            words: d.words,
-          }));
+        if (cancelled) return;
+
+        setPageEnabled(Boolean(settings.hubEnabled && settings.memorizerEnabled));
+
+        const customItems: ShlokaGameData[] = feed.liveShlokas.map((d) => ({
+          id: d.id,
+          title: d.title,
+          sanskrit: d.sanskrit,
+          translation:
+            d.translation || 'Practice assembling this verse in the authentic Sanskrit order.',
+          source: d.source || 'Classical Text',
+          words: d.words,
+        }));
+
+        const nextSig = customItems
+          .map((item) => `${item.id}:${item.title}:${item.sanskrit}:${item.words.join(',')}`)
+          .join('|');
+
+        if (lastCustomSigRef.current !== nextSig) {
+          const isInitialLoad = lastCustomSigRef.current === null;
+          lastCustomSigRef.current = nextSig;
+
           const combined = [...customItems, ...GAME_SHLOKAS];
           setShlokaCatalog(combined);
-          setSelectedShloka(combined[0]);
+
+          const currentId = selectedIdRef.current;
+          const matchingCurrent = combined.find((item) => item.id === currentId);
+
+          if (isInitialLoad) {
+            if (customItems.length > 0) {
+              setSelectedShloka(combined[0]);
+            }
+          } else if (!matchingCurrent) {
+            setSelectedShloka(combined[0]);
+          } else if (
+            customItems.length > 0 &&
+            !hasActiveProgressRef.current &&
+            currentId !== combined[0].id
+          ) {
+            setSelectedShloka(combined[0]);
+          } else if (!hasActiveProgressRef.current) {
+            setSelectedShloka(matchingCurrent);
+          }
         }
+
+        scheduleNextBoundary(feed.nextPublishAtMs);
       } catch (e) {
-        console.error("Failed to load settings", e);
+        console.error('Failed to load memorizer settings or feed', e);
       } finally {
-        setPageLoading(false);
+        isFetchingRef.current = false;
+        if (!cancelled) setPageLoading(false);
       }
     }
-    loadSettings();
+
+    void syncFeed();
+
+    const pollInterval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        void syncFeed();
+      }
+    }, 10_000);
+
+    const handleResume = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        void syncFeed();
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleResume);
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', handleResume);
+    }
+
+    return () => {
+      cancelled = true;
+      clearInterval(pollInterval);
+      if (scheduledTimerRef.current) {
+        clearTimeout(scheduledTimerRef.current);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleResume);
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', handleResume);
+      }
+    };
   }, []);
 
   // Initialize game when selected shloka changes

@@ -10,7 +10,7 @@ import {
   selectSubhashitaOfTheDay,
   type SubhashitaStatus,
 } from '@/lib/subhashita-schedule';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, unstable_noStore as noStore } from 'next/cache';
 
 async function checkAdminAccess() {
   const user = await getSessionIdentity();
@@ -22,6 +22,7 @@ async function checkAdminAccess() {
 }
 
 export async function getAllSubhashitas() {
+  noStore();
   await checkAdminAccess();
 
   try {
@@ -208,6 +209,7 @@ export async function toggleSubhashitaStatus(id: string, status: SubhashitaStatu
  * 3. Otherwise rotates deterministically across all live entries, excluding DRAFT and future-scheduled items.
  */
 export async function getSubhashitaOfTheDay() {
+  noStore();
   try {
     const candidates = await prisma.subhashita.findMany({
       where: { status: { in: ['PUBLISHED', 'SCHEDULED'] } },

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getSanskritSettings } from '@/app/actions/sanskrit-settings';
 import { getSubhashitaOfTheDay } from '@/app/actions/subhashitas';
 import { BookOpen } from 'lucide-react';
@@ -105,55 +105,102 @@ export default function SubhashitaWidget() {
   const [showSplits, setShowSplits] = useState(false);
   const [settingsEnabled, setSettingsEnabled] = useState(true);
   const [visible, setVisible] = useState(true);
+  const lastQuoteSigRef = useRef<string | null>(null);
+  const isFetchingRef = useRef<boolean>(false);
 
   useEffect(() => {
-    // Load settings and dynamic quote
+    let cancelled = false;
+
     async function loadQuoteAndSettings() {
+      if (isFetchingRef.current || cancelled) return;
+      isFetchingRef.current = true;
       try {
-        const settings = await getSanskritSettings();
-        if (!settings.hubEnabled || !settings.subhashitaEnabled) {
-          setSettingsEnabled(false);
-        }
+        const [settings, dbQuote] = await Promise.all([
+          getSanskritSettings(),
+          getSubhashitaOfTheDay(),
+        ]);
+        if (cancelled) return;
 
-        const dbQuote = await getSubhashitaOfTheDay();
+        setSettingsEnabled(Boolean(settings.hubEnabled && settings.subhashitaEnabled));
+
         if (dbQuote) {
-          let parsedWords: QuoteWord[] = [];
-          try {
-            parsedWords = JSON.parse(dbQuote.wordsJson);
-          } catch (e) {}
+          const nextSig = `${dbQuote.id}:${dbQuote.sanskrit}:${dbQuote.translation}:${dbQuote.wordsJson}`;
+          if (lastQuoteSigRef.current !== nextSig) {
+            lastQuoteSigRef.current = nextSig;
+            let parsedWords: QuoteWord[] = [];
+            try {
+              parsedWords = JSON.parse(dbQuote.wordsJson);
+            } catch {}
 
-          setCurrentQuote({
-            sanskrit: dbQuote.sanskrit,
-            transliteration: dbQuote.transliteration,
-            translation: dbQuote.translation,
-            source: dbQuote.source,
-            words: parsedWords
-          });
-        } else {
-          // Fallback if uploader is empty
+            setCurrentQuote({
+              sanskrit: dbQuote.sanskrit,
+              transliteration: dbQuote.transliteration,
+              translation: dbQuote.translation,
+              source: dbQuote.source,
+              words: parsedWords,
+            });
+          }
+        } else if (lastQuoteSigRef.current !== 'fallback') {
+          lastQuoteSigRef.current = 'fallback';
           const day = new Date().getDate();
           setCurrentQuote(SUBHASHITAS[day % SUBHASHITAS.length]);
         }
       } catch (e) {
-        console.error("Failed to load Sanskrit settings or dynamic quote for widget", e);
-        const day = new Date().getDate();
-        setCurrentQuote(SUBHASHITAS[day % SUBHASHITAS.length]);
+        console.error('Failed to load Sanskrit settings or dynamic quote for widget', e);
+        if (lastQuoteSigRef.current === null) {
+          const day = new Date().getDate();
+          setCurrentQuote(SUBHASHITAS[day % SUBHASHITAS.length]);
+        }
+      } finally {
+        isFetchingRef.current = false;
       }
     }
-    loadQuoteAndSettings();
+
+    void loadQuoteAndSettings();
+
+    const pollInterval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        void loadQuoteAndSettings();
+      }
+    }, 15_000);
+
+    const handleResume = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        void loadQuoteAndSettings();
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleResume);
+    }
 
     // Check banner preference
+    let handleToggle: ((e: Event) => void) | null = null;
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('vyoma_show_subhashita') !== 'false';
       setVisible(saved);
 
-      const handleToggle = (e: Event) => {
+      handleToggle = (e: Event) => {
         const customEvent = e as CustomEvent;
         setVisible(customEvent.detail);
       };
       window.addEventListener('vyoma_toggle_subhashita', handleToggle);
-      return () => window.removeEventListener('vyoma_toggle_subhashita', handleToggle);
+      window.addEventListener('focus', handleResume);
     }
+
+    return () => {
+      cancelled = true;
+      clearInterval(pollInterval);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleResume);
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', handleResume);
+        if (handleToggle) {
+          window.removeEventListener('vyoma_toggle_subhashita', handleToggle);
+        }
+      }
+    };
   }, []);
 
 

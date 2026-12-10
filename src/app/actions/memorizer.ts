@@ -10,7 +10,7 @@ import {
   selectLiveMemorizerShlokas,
   type SubhashitaStatus,
 } from '@/lib/subhashita-schedule';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, unstable_noStore as noStore } from 'next/cache';
 
 async function checkAdminAccess() {
   const user = await getSessionIdentity();
@@ -43,38 +43,19 @@ function parseWords(wordsJson: string, fallbackSanskrit: string): string[] {
   return tokenizeSanskritShloka(fallbackSanskrit);
 }
 
-/** Public endpoint for the Shloka Memorizer Game UI (respects Drafts & scheduled IST publish date/time) */
-export async function getPublishedMemorizerShlokas(): Promise<MemorizerShlokaItem[]> {
-  try {
-    const rows = await prisma.memorizerShloka.findMany({
-      where: { status: { in: ['PUBLISHED', 'SCHEDULED'] } },
-      orderBy: [{ scheduledDate: 'desc' }, { scheduledTime: 'desc' }, { createdAt: 'desc' }],
-    });
-    const mapped: MemorizerShlokaItem[] = rows.map((r) => ({
-      id: r.id,
-      title: r.title,
-      sanskrit: r.sanskrit,
-      translation: r.translation,
-      source: r.source,
-      words: parseWords(r.wordsJson, r.sanskrit),
-      status: normalizeSubhashitaStatus(r.status),
-      scheduledDate: r.scheduledDate ?? null,
-      scheduledTime: r.scheduledTime ?? null,
-      createdAt: r.createdAt,
-    }));
-    return selectLiveMemorizerShlokas(mapped, new Date());
-  } catch (e) {
-    console.error('Failed to fetch published memorizer shlokas:', e);
-    return [];
-  }
-}
-
-export async function getAllMemorizerShlokas(): Promise<MemorizerShlokaItem[]> {
-  await checkAdminAccess();
-  const rows = await prisma.memorizerShloka.findMany({
-    orderBy: [{ scheduledDate: 'desc' }, { scheduledTime: 'desc' }, { createdAt: 'desc' }],
-  });
-  return rows.map((r) => ({
+function mapMemorizerRow(r: {
+  id: string;
+  title: string;
+  sanskrit: string;
+  translation: string;
+  source: string;
+  wordsJson: string;
+  status: string;
+  scheduledDate: string | null;
+  scheduledTime: string | null;
+  createdAt: Date;
+}): MemorizerShlokaItem {
+  return {
     id: r.id,
     title: r.title,
     sanskrit: r.sanskrit,
@@ -85,7 +66,64 @@ export async function getAllMemorizerShlokas(): Promise<MemorizerShlokaItem[]> {
     scheduledDate: r.scheduledDate ?? null,
     scheduledTime: r.scheduledTime ?? null,
     createdAt: r.createdAt,
-  }));
+  };
+}
+
+function computeNextPublishAtMs(items: MemorizerShlokaItem[], now: Date): number | null {
+  const nowMs = now.getTime();
+  let nextMs: number | null = null;
+  for (const item of items) {
+    const status = normalizeSubhashitaStatus(item.status);
+    if (status === 'DRAFT') continue;
+    const date = normalizeScheduledDate(item.scheduledDate);
+    if (!date) continue;
+    const time = normalizeScheduledTime(item.scheduledTime) ?? '00:00';
+    const targetMs = Date.parse(`${date}T${time}:00+05:30`);
+    if (Number.isFinite(targetMs) && targetMs > nowMs) {
+      if (nextMs === null || targetMs < nextMs) {
+        nextMs = targetMs;
+      }
+    }
+  }
+  return nextMs;
+}
+
+/** Public live feed with upcoming IST publish timestamp so the frontend auto-refreshes right on schedule */
+export async function getMemorizerLiveFeed(): Promise<{
+  liveShlokas: MemorizerShlokaItem[];
+  nextPublishAtMs: number | null;
+}> {
+  noStore();
+  try {
+    const rows = await prisma.memorizerShloka.findMany({
+      where: { status: { in: ['PUBLISHED', 'SCHEDULED'] } },
+      orderBy: [{ scheduledDate: 'desc' }, { scheduledTime: 'desc' }, { createdAt: 'desc' }],
+    });
+    const mapped = rows.map(mapMemorizerRow);
+    const now = new Date();
+    return {
+      liveShlokas: selectLiveMemorizerShlokas(mapped, now),
+      nextPublishAtMs: computeNextPublishAtMs(mapped, now),
+    };
+  } catch (e) {
+    console.error('Failed to fetch published memorizer shlokas:', e);
+    return { liveShlokas: [], nextPublishAtMs: null };
+  }
+}
+
+/** Public endpoint for the Shloka Memorizer Game UI (respects Drafts & scheduled IST publish date/time) */
+export async function getPublishedMemorizerShlokas(): Promise<MemorizerShlokaItem[]> {
+  const { liveShlokas } = await getMemorizerLiveFeed();
+  return liveShlokas;
+}
+
+export async function getAllMemorizerShlokas(): Promise<MemorizerShlokaItem[]> {
+  noStore();
+  await checkAdminAccess();
+  const rows = await prisma.memorizerShloka.findMany({
+    orderBy: [{ scheduledDate: 'desc' }, { scheduledTime: 'desc' }, { createdAt: 'desc' }],
+  });
+  return rows.map(mapMemorizerRow);
 }
 
 export interface MemorizerCreateInput {
