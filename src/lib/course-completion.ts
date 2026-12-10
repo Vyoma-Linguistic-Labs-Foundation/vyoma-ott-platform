@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
+import { parseCourseCoinOverrides } from '@/lib/gamification-coins';
 
 // ---------------------------------------------------------------------------
 // When does an episode count as completed?
@@ -91,4 +92,74 @@ export async function issueCourseCertificate(
     console.error('Certificate notification failed:', e);
   }
   return { code, created: true };
+}
+
+/**
+ * Coins earned by newly completing an episode: the episode reward, plus the course reward and the
+ * certificate when this episode completes the course. Call it once, when the episode becomes
+ * completed, BEFORE its Progress row is saved as completed.
+ */
+export async function completionRewards(
+  user: { id: string; email: string },
+  episodeId: string,
+  courseId: string | null | undefined,
+): Promise<number> {
+  let coinsVideoReward = 2;
+  let coinsCourseReward = 2;
+  let courseOverrides: Record<string, { courseCoins: number; episodeCoins?: number }> = {};
+  try {
+    const coinSettings = await prisma.systemSetting.findMany({
+      where: { key: { in: ['COINS_VIDEO_REWARD', 'COINS_COURSE_REWARD', 'COINS_COURSE_OVERRIDES'] } },
+    });
+    for (const s of coinSettings) {
+      if (s.key === 'COINS_VIDEO_REWARD') coinsVideoReward = parseInt(s.value, 10) || 0;
+      if (s.key === 'COINS_COURSE_REWARD') coinsCourseReward = parseInt(s.value, 10) || 0;
+      if (s.key === 'COINS_COURSE_OVERRIDES') courseOverrides = parseCourseCoinOverrides(s.value);
+    }
+  } catch {}
+
+  const override = courseId ? courseOverrides[courseId] : undefined;
+  let coins = override?.episodeCoins ? override.episodeCoins : coinsVideoReward;
+  if (!courseId) return coins;
+
+  const allEpisodes = await prisma.episode.findMany({ where: { courseId }, select: { id: true } });
+  const completed = await prisma.progress.findMany({
+    where: { userId: user.id, episodeId: { in: allEpisodes.map(e => e.id) }, completed: true },
+    select: { episodeId: true },
+  });
+  const done = new Set(completed.map(c => c.episodeId));
+  const wasCourseCompletedBefore = allEpisodes.length > 0 && allEpisodes.every(e => e.id !== episodeId && done.has(e.id));
+  const isCourseCompletedNow = allEpisodes.length > 0 && allEpisodes.every(e => e.id === episodeId || done.has(e.id));
+
+  if (isCourseCompletedNow && !wasCourseCompletedBefore) {
+    coins += override ? override.courseCoins : coinsCourseReward;
+    try {
+      await issueCourseCertificate(user, courseId);
+    } catch (e) {
+      console.error('Auto-cert generation failed:', e);
+    }
+  }
+  return coins;
+}
+
+/** Marks an episode completed (once), with its coins and, when it finishes the course, the certificate. */
+export async function completeEpisode(
+  user: { id: string; email: string },
+  episodeId: string,
+  courseId: string | null | undefined,
+): Promise<{ newlyCompleted: boolean; coinsEarned: number }> {
+  const existing = await prisma.progress.findUnique({ where: { userId_episodeId: { userId: user.id, episodeId } } });
+  if (existing?.completed) return { newlyCompleted: false, coinsEarned: 0 };
+  const coinsEarned = await completionRewards(user, episodeId, courseId);
+  await prisma.$transaction([
+    prisma.progress.upsert({
+      where: { userId_episodeId: { userId: user.id, episodeId } },
+      update: { completed: true },
+      create: { userId: user.id, episodeId, position: 0, completed: true },
+    }),
+    ...(coinsEarned > 0
+      ? [prisma.user.update({ where: { id: user.id }, data: { coins: { increment: coinsEarned }, xpPoints: { increment: coinsEarned * 15 } } })]
+      : []),
+  ]);
+  return { newlyCompleted: true, coinsEarned };
 }

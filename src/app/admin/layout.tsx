@@ -44,7 +44,7 @@ export default async function AdminLayout({
       }
     } else if (role === 'FINANCE') {
       // Finance CANNOT touch Curriculum, Layouts, or Identity
-      const forbidden = ['/courses', '/episodes', '/pages', '/layout-settings', '/navigation', '/users', '/bundles', '/sponsors'];
+      const forbidden = ['/courses', '/episodes', '/checkpoints', '/pages', '/layout-settings', '/navigation', '/users', '/bundles', '/sponsors'];
       if (forbidden.some(route => pathname.includes(route))) {
         redirect('/admin?error=AccessDeniedFinanceOnly');
       }

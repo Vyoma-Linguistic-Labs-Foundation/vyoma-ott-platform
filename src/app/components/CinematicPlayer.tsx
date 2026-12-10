@@ -770,7 +770,8 @@ export default function CinematicPlayer({
   const applyCompletionState = (d: any) => {
     if (!d || d.success !== true) return;
     if (d.isCompleted) setInteractiveDone(true);
-    else if (typeof d.waitSeconds === 'number') setCompleteReadyAt(Date.now() + d.waitSeconds * 1000);
+    // Checkpoint packages complete through their checkpoints, so no "Mark as completed" countdown
+    else if (!d.checkpoints && typeof d.waitSeconds === 'number') setCompleteReadyAt(Date.now() + d.waitSeconds * 1000);
   };
 
   useEffect(() => {
@@ -798,6 +799,44 @@ export default function CinematicPlayer({
     }, 1000);
     return () => clearInterval(t);
   }, [completeReadyAt, interactiveDone]);
+
+  // Checkpoints reported by the bridge script inside eBook/game packages (public/vyoma-progress.js).
+  // When a package reports, its checkpoints decide completion instead of "Mark as completed".
+  const [checkpointStatus, setCheckpointStatus] = useState<any>(null);
+  const checkpointBusyRef = useRef(false);
+
+  useEffect(() => {
+    setCheckpointStatus(null);
+    if (!isHtml || !episodeId) return;
+    const onMessage = (e: MessageEvent) => {
+      const data: any = e.data;
+      if (!data || data.source !== 'vyoma-progress' || data.v !== 1) return;
+      if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
+      if (checkpointBusyRef.current) return; // one request at a time; the bridge repeats every 10 s
+      checkpointBusyRef.current = true;
+      const { source: _source, v: _v, ...report } = data;
+      fetch('/api/checkpoints', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...report, episodeId })
+      })
+        .then(r => r.json())
+        .then(d => {
+          if (!d?.success || !d.tracked) return;
+          setCheckpointStatus(d);
+          if (d.isCompleted) {
+            setInteractiveDone(prev => {
+              if (!prev) router.refresh();
+              return true;
+            });
+          }
+        })
+        .catch(() => {})
+        .finally(() => { checkpointBusyRef.current = false; });
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [episodeId, isHtml]);
 
   const completeWaitSeconds = completeReadyAt ? Math.max(0, Math.ceil((completeReadyAt - Date.now()) / 1000)) : 0;
 
@@ -1756,8 +1795,39 @@ export default function CinematicPlayer({
               {/* RIGHT: Dynamic Speed Controls + Screen */}
               <div className="player-controls-right" style={{ display: 'flex', alignItems: 'center', gap: '15px', position: 'relative' }}>
                 
-                {/* ✓ Mark as completed (games, eBooks, PDFs, embeds) */}
-                {isNonNativeVideo && (interactiveDone || completeReadyAt !== null) && (
+                {/* Checkpoints reported by the eBook/game package */}
+                {isNonNativeVideo && checkpointStatus && (
+                  <div
+                    title={checkpointStatus.kind === 'pages'
+                      ? `${checkpointStatus.pagesRead} of ${checkpointStatus.pagesNeeded} pages read (a page counts after some time on it)`
+                      : 'Clear every level to complete this lesson'}
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
+                  >
+                    {checkpointStatus.checkpoints.map((c: any, i: number) => (
+                      <span
+                        key={i}
+                        style={{
+                          padding: '4px 10px',
+                          borderRadius: '20px',
+                          fontSize: '0.75rem',
+                          fontWeight: 800,
+                          whiteSpace: 'nowrap',
+                          background: c.cleared ? 'rgba(70,211,105,0.15)' : 'rgba(255,255,255,0.06)',
+                          border: c.cleared ? '1px solid #46d369' : '1px solid rgba(255,255,255,0.2)',
+                          color: c.cleared ? '#46d369' : 'rgba(255,255,255,0.7)'
+                        }}
+                      >
+                        {c.cleared ? '✓ ' : ''}{c.label}
+                      </span>
+                    ))}
+                    {interactiveDone && (
+                      <span style={{ color: '#46d369', fontSize: '0.8rem', fontWeight: 900, whiteSpace: 'nowrap' }}>Completed</span>
+                    )}
+                  </div>
+                )}
+
+                {/* ✓ Mark as completed (PDFs, embeds, and packages without the progress bridge) */}
+                {isNonNativeVideo && !checkpointStatus && (interactiveDone || completeReadyAt !== null) && (
                   <button
                     onClick={markInteractiveComplete}
                     disabled={interactiveDone || markingComplete || completeWaitSeconds > 0}
