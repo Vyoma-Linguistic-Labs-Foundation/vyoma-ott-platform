@@ -11,6 +11,7 @@ import {
   OfflineItemMeta 
 } from '@/lib/offlineStorage';
 import NavBar from '@/app/components/NavBar';
+import { useNetworkStatus } from '@/lib/useNetworkStatus';
 import Footer from '@/app/components/Footer';
 import { 
   ArrowLeft, 
@@ -79,7 +80,9 @@ function OfflinePlayerContent() {
   const [loading, setLoading] = useState(true);
   const [activeItem, setActiveItem] = useState<OfflineItemMeta | null>(null);
   const [activeBlobUrl, setActiveBlobUrl] = useState<string | null>(null);
-  const [isOnline, setIsOnline] = useState<boolean>(true);
+  // Real reachability, not navigator.onLine (which stays true with Wi-Fi off on many laptops)
+  const { status: networkStatus, recheck } = useNetworkStatus();
+  const isOnline = networkStatus === 'online';
   const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [reconnecting, setReconnecting] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -109,27 +112,10 @@ function OfflinePlayerContent() {
 
   const handleReconnect = async () => {
     setReconnecting(true);
-    // If online, go directly to homepage
-    if (isOnline || (typeof navigator !== 'undefined' && navigator.onLine)) {
+    // Go to the homepage only when the server really answers
+    if ((await recheck()) === 'online') {
       window.location.href = '/?reconnect=true';
       return;
-    }
-
-    // Active probe
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3000);
-      const res = await fetch('/api/auth/status?probe=' + Date.now(), {
-        cache: 'no-store',
-        signal: controller.signal
-      });
-      clearTimeout(timer);
-      if (res.ok || res.status < 500) {
-        window.location.href = '/?reconnect=true';
-        return;
-      }
-    } catch {
-      // Still offline
     }
     setReconnecting(false);
   };
@@ -144,20 +130,6 @@ function OfflinePlayerContent() {
     try { window.localStorage.setItem(AUTOPLAY_KEY, String(next)); } catch {}
   };
 
-  // Monitor online / offline status
-  useEffect(() => {
-    setIsOnline(navigator.onLine);
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
 
   const refreshDownloads = async () => {
     setLoading(true);
@@ -295,7 +267,7 @@ function OfflinePlayerContent() {
       }
 
       // Fallback: direct URL if online
-      if (typeof navigator !== 'undefined' && navigator.onLine) {
+      if (isOnline) {
         if (activeBlobUrl && activeBlobUrl.startsWith('blob:')) {
           URL.revokeObjectURL(activeBlobUrl);
         }
@@ -365,7 +337,8 @@ function OfflinePlayerContent() {
 
   return (
     <>
-      <NavBar />
+      {/* Offline: no menus or Login/Register (they need the server); just the logo and the state */}
+      {isOnline ? <NavBar /> : <OfflineHeader checking={networkStatus === 'checking'} />}
       <main style={{
         minHeight: '100vh',
         background: 'radial-gradient(ellipse at top, #141f36 0%, #080c16 80%)',
@@ -408,9 +381,11 @@ function OfflinePlayerContent() {
                 {isOnline ? <Wifi size={18} /> : <WifiOff size={18} />}
               </div>
               <span style={{ lineHeight: 1.4 }}>
-                {isOnline 
-                  ? '🟢 Internet Connected — Offline Library ready for zero-network playback anytime.' 
-                  : '📶 Offline Mode Active — Live server is unreachable. Playing downloaded lessons stored on this device.'}
+                {isOnline
+                  ? '🟢 Internet Connected — Offline Library ready for zero-network playback anytime.'
+                  : networkStatus === 'checking'
+                    ? 'Checking your connection… Your downloaded lessons below play either way.'
+                    : '📶 Offline Mode Active — Live server is unreachable. Playing downloaded lessons stored on this device.'}
               </span>
             </div>
 
@@ -866,7 +841,7 @@ function OfflinePlayerContent() {
           onCancel={() => setConfirmModal(prev => ({ ...prev, open: false }))}
         />
       </main>
-      <Footer />
+      {isOnline && <Footer />}
     </>
   );
 }
@@ -880,5 +855,28 @@ export default function OfflinePage() {
     }>
       <OfflinePlayerContent />
     </Suspense>
+  );
+}
+
+/** Header shown while offline: the logo and the connection state, nothing that needs the server. */
+function OfflineHeader({ checking }: { checking: boolean }) {
+  return (
+    <header style={{
+      position: 'sticky', top: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+      gap: '16px', padding: '14px 4%', background: 'rgba(8, 12, 22, 0.95)', borderBottom: '1px solid rgba(255,255,255,0.06)'
+    }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/assets/logo-200-x-70-px.png" alt="Vyoma" style={{ height: '40px', width: 'auto' }} />
+      <span style={{
+        display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '999px',
+        fontSize: '0.8rem', fontWeight: 800,
+        color: checking ? '#cbd5e1' : '#fca5a5',
+        background: checking ? 'rgba(255,255,255,0.06)' : 'rgba(239, 68, 68, 0.12)',
+        border: checking ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(239, 68, 68, 0.4)'
+      }}>
+        {checking ? <RefreshCw size={14} /> : <WifiOff size={14} />}
+        {checking ? 'Checking connection…' : 'Offline mode'}
+      </span>
+    </header>
   );
 }
