@@ -6,12 +6,30 @@ import {
   buildAttribution,
   encodeAttribution,
 } from '@/lib/attribution';
+import { detectAttackVector } from '@/lib/security-shield';
 
 /**
  * Enterprise request interceptor (Next.js 16 proxy convention).
- * Captures incoming paths and geolocation currency headers downstream for Server Components.
+ * Captures incoming paths, blocks attack vectors, hardens headers, and resolves geo currency.
  */
 export function proxy(request: NextRequest) {
+  const wafCheck = detectAttackVector(request.nextUrl.pathname, request.nextUrl.search);
+  if (wafCheck.blocked) {
+    return NextResponse.json(
+      {
+        error: 'Blocked by Vyoma Security Shield',
+        vector: wafCheck.vector,
+      },
+      {
+        status: 403,
+        headers: {
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      }
+    );
+  }
+
   const requestHeaders = new Headers(request.headers);
 
   requestHeaders.set('x-pathname', request.nextUrl.pathname);
@@ -32,6 +50,13 @@ export function proxy(request: NextRequest) {
       headers: requestHeaders,
     },
   });
+
+  // Security & Performance Response Hardening Headers
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  response.headers.set('X-DNS-Prefetch-Control', 'on');
 
   // Sign-up source tracking: remember where a visitor first came from (first visit wins).
   // Only real page loads count, not Next.js prefetches/RSC requests or admin pages.

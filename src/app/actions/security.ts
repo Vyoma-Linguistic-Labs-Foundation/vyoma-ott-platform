@@ -13,6 +13,11 @@ import {
 } from '@/lib/totp';
 import { revalidatePath } from 'next/cache';
 import QRCode from 'qrcode';
+import {
+  getSecurityCenterSnapshot,
+  runSelfHealAndOptimize,
+  type SecurityToggleKey,
+} from '@/lib/self-heal';
 
 export interface AuthenticatorDeviceSummary {
   id: string;
@@ -54,6 +59,10 @@ async function listUserDevices(userId: string): Promise<AuthenticatorDeviceSumma
 }
 
 export async function toggleMalwareEngine(enabled: boolean) {
+  return toggleSecurityShield('SECURITY_MALWARE_SCANNER_ENABLED', enabled);
+}
+
+export async function toggleSecurityShield(key: SecurityToggleKey, enabled: boolean) {
   try {
     const user = await getSessionIdentity();
     if (!user || (user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN')) {
@@ -61,17 +70,40 @@ export async function toggleMalwareEngine(enabled: boolean) {
     }
 
     await prisma.systemSetting.upsert({
-      where: { key: 'SECURITY_MALWARE_SCANNER_ENABLED' },
+      where: { key },
       update: { value: enabled ? 'true' : 'false' },
-      create: { key: 'SECURITY_MALWARE_SCANNER_ENABLED', value: enabled ? 'true' : 'false' },
+      create: { key, value: enabled ? 'true' : 'false' },
     });
 
     revalidatePath('/admin/security');
-    return { success: true, enabled };
+    return { success: true, key, enabled };
   } catch (err: any) {
-    console.error('toggleMalwareEngine failed:', err);
-    return { success: false, enabled: !enabled, error: err?.message || 'Could not update Malware Engine setting.' };
+    console.error(`toggleSecurityShield(${key}) failed:`, err);
+    return { success: false, enabled: !enabled, error: err?.message || 'Could not update Security Shield setting.' };
   }
+}
+
+export async function triggerSelfHealAction() {
+  try {
+    const user = await getSessionIdentity();
+    if (!user || (user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN')) {
+      return { success: false, error: 'Unauthorized: Admin privileges required.' };
+    }
+    const report = await runSelfHealAndOptimize(user.email, user.id);
+    return { success: true, report };
+  } catch (err: any) {
+    console.error('triggerSelfHealAction failed:', err);
+    return { success: false, error: err?.message || 'Self-Heal failed.' };
+  }
+}
+
+export async function refreshSecuritySnapshotAction() {
+  const user = await getSessionIdentity();
+  if (!user || (user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN')) {
+    return { success: false, error: 'Unauthorized' };
+  }
+  const snapshot = await getSecurityCenterSnapshot();
+  return { success: true, snapshot };
 }
 
 export async function toggleAdminTwoFactorMaster(enabled: boolean) {

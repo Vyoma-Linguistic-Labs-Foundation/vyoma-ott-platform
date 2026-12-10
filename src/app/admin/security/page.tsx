@@ -2,6 +2,9 @@ import { prisma } from '@/lib/prisma';
 import SecurityClient from './SecurityClient';
 import { getSessionIdentity } from '@/lib/auth';
 import { redirect } from 'next/navigation';
+import { getSecurityCenterSnapshot } from '@/lib/self-heal';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Security Center | Vyoma Admin',
@@ -13,7 +16,7 @@ export default async function SecurityPage() {
     redirect('/admin?error=UnauthorizedSecurityAccess');
   }
 
-  const [settings, adminUsersRaw, ownRecord, ownDevicesRaw] = await Promise.all([
+  const [settings, adminUsersRaw, ownRecord, ownDevicesRaw, initialSnapshot] = await Promise.all([
     prisma.systemSetting.findMany({
       where: {
         key: { in: ['SECURITY_MALWARE_SCANNER_ENABLED', 'ADMIN_2FA_ENABLED'] },
@@ -43,10 +46,11 @@ export default async function SecurityPage() {
       orderBy: { createdAt: 'asc' },
       select: { id: true, label: true, createdAt: true, lastUsedAt: true },
     }),
+    getSecurityCenterSnapshot(),
   ]);
 
   const settingsMap = new Map(settings.map((s) => [s.key, s.value]));
-  const engineEnabled = settingsMap.get('SECURITY_MALWARE_SCANNER_ENABLED') === 'true';
+  const engineEnabled = settingsMap.get('SECURITY_MALWARE_SCANNER_ENABLED') !== 'false';
   const twoFactorMasterEnabled = settingsMap.get('ADMIN_2FA_ENABLED') === 'true';
 
   const initialDevices = ownDevicesRaw.map((d) => ({
@@ -81,6 +85,7 @@ export default async function SecurityPage() {
     <SecurityClient
       initialEngineEnabled={engineEnabled}
       initialTwoFactorMasterEnabled={twoFactorMasterEnabled}
+      initialSnapshot={initialSnapshot}
       currentAdmin={{
         id: user.id,
         email: user.email,

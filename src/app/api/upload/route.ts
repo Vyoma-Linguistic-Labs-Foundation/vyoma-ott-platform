@@ -3,7 +3,9 @@ import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import crypto from 'crypto';
+import prisma from '@/lib/prisma';
 import { getSessionIdentity } from '@/lib/auth';
+import { scanUploadPayload } from '@/lib/security-shield';
 
 const EXT_BY_MIME: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -68,6 +70,34 @@ export async function POST(request: Request) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+
+    // Antivirus & Magic-Byte Signature Scan (controlled by Security Center setting)
+    const scannerSetting = await prisma.systemSetting
+      .findUnique({ where: { key: 'SECURITY_MALWARE_SCANNER_ENABLED' } })
+      .catch(() => null);
+    if (scannerSetting?.value !== 'false') {
+      const scanResult = scanUploadPayload(buffer, mimeType, file.name);
+      if (!scanResult.safe) {
+        await prisma.telemetryEvent
+          .create({
+            data: {
+              eventType: 'SECURITY_THREAT_BLOCKED',
+              userId: user.id,
+              sourceId: `/api/upload (${file.name.slice(0, 60)})`,
+              metadata: JSON.stringify({
+                threatType: scanResult.threatType,
+                reason: scanResult.reason,
+                userEmail: user.email,
+              }),
+            },
+          })
+          .catch(() => {});
+        return NextResponse.json(
+          { success: false, error: scanResult.reason || 'File rejected by Antivirus Scanner.' },
+          { status: 400 }
+        );
+      }
+    }
 
     // 1. AWS S3 + CloudFront delivery (configured in infra/ott-storage.yaml as vyoma-ott-<env>-user-uploads / u/*)
     const s3Bucket =

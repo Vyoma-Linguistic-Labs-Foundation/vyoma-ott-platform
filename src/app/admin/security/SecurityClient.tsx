@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  toggleMalwareEngine,
+  toggleSecurityShield,
+  triggerSelfHealAction,
+  refreshSecuritySnapshotAction,
   triggerSystemAudit,
   toggleAdminTwoFactorMaster,
   beginGoogleAuthenticatorSetup,
@@ -12,8 +14,10 @@ import {
   resetAdminTwoFactor,
   type AuthenticatorDeviceSummary,
 } from '@/app/actions/security';
+import type { SecurityCenterSnapshot, SecurityToggleKey } from '@/lib/self-heal';
 import {
   Shield,
+  ShieldCheck,
   Activity,
   Lock,
   CheckCircle,
@@ -29,6 +33,9 @@ import {
   Trash2,
   Plus,
   X,
+  Sparkles,
+  Gauge,
+  Ban,
 } from 'lucide-react';
 
 interface AdminSummary {
@@ -50,12 +57,14 @@ interface ConfirmDialogState {
 export default function SecurityClient({
   initialEngineEnabled,
   initialTwoFactorMasterEnabled,
+  initialSnapshot,
   currentAdmin,
   initialDevices,
   adminUsers: initialAdminUsers,
 }: {
   initialEngineEnabled: boolean;
   initialTwoFactorMasterEnabled: boolean;
+  initialSnapshot: SecurityCenterSnapshot;
   currentAdmin: { id: string; email: string; role: string; twoFactorEnabled: boolean };
   initialDevices: AuthenticatorDeviceSummary[];
   adminUsers: AdminSummary[];
@@ -63,6 +72,10 @@ export default function SecurityClient({
   const router = useRouter();
   const [engineEnabled, setEngineEnabled] = useState(initialEngineEnabled);
   const [isToggling, setIsToggling] = useState(false);
+  const [snapshot, setSnapshot] = useState<SecurityCenterSnapshot>(initialSnapshot);
+  const [isHealing, setIsHealing] = useState(false);
+  const [healLog, setHealLog] = useState<{ steps: string[]; actionsApplied: number; durationMs: number } | null>(null);
+  const [togglingKey, setTogglingKey] = useState<SecurityToggleKey | null>(null);
   const [isAuditing, setIsAuditing] = useState(false);
   const [auditMessage, setAuditMessage] = useState<string | null>(null);
 
@@ -110,26 +123,8 @@ export default function SecurityClient({
 
   const handleToggleMalware = async () => {
     setIsToggling(true);
-    setNotice(null);
     try {
-      const result: any = await toggleMalwareEngine(!engineEnabled);
-      if (result?.success) {
-        setEngineEnabled(result.enabled);
-        setNotice({
-          type: 'success',
-          text: `Malware Upload Engine turned ${result.enabled ? 'ON (Active)' : 'OFF (Offline)'}.`,
-        });
-        router.refresh();
-      } else {
-        setNotice({ type: 'error', text: result?.error || 'Could not update Malware Engine status.' });
-      }
-    } catch (e: any) {
-      setNotice({
-        type: 'error',
-        text: e?.message?.includes('Server Action')
-          ? 'Dashboard session updated — please reload the page once and retry.'
-          : 'Failed to update Malware Engine. Check your Admin session and retry.',
-      });
+      await handleToggleShield('SECURITY_MALWARE_SCANNER_ENABLED', !engineEnabled, 'Malware Upload Engine');
     } finally {
       setIsToggling(false);
     }
@@ -311,14 +306,78 @@ export default function SecurityClient({
     }
   };
 
+  const handleToggleShield = async (key: SecurityToggleKey, nextVal: boolean, label: string) => {
+    setTogglingKey(key);
+    setNotice(null);
+    try {
+      const res: any = await toggleSecurityShield(key, nextVal);
+      if (res?.success) {
+        if (key === 'SECURITY_MALWARE_SCANNER_ENABLED') {
+          setEngineEnabled(nextVal);
+        }
+        const snapRes: any = await refreshSecuritySnapshotAction();
+        if (snapRes?.success && snapRes.snapshot) {
+          setSnapshot(snapRes.snapshot);
+        }
+        setNotice({
+          type: 'success',
+          text: `${label} turned ${nextVal ? 'ON (Protected)' : 'OFF'}.`,
+        });
+        router.refresh();
+      } else {
+        setNotice({ type: 'error', text: res?.error || `Could not update ${label}.` });
+      }
+    } catch {
+      setNotice({ type: 'error', text: `Failed to toggle ${label}. Please refresh and retry.` });
+    } finally {
+      setTogglingKey(null);
+    }
+  };
+
+  const handleRunSelfHeal = async () => {
+    setIsHealing(true);
+    setNotice(null);
+    try {
+      const res: any = await triggerSelfHealAction();
+      if (res?.success && res.report) {
+        setSnapshot(res.report.snapshot);
+        setEngineEnabled(res.report.snapshot.toggles.malwareScanner);
+        setHealLog({
+          steps: res.report.steps,
+          actionsApplied: res.report.actionsApplied,
+          durationMs: res.report.durationMs,
+        });
+        setNotice({
+          type: 'success',
+          text: `Antivirus & Self-Heal finished in ${res.report.durationMs}ms — ${res.report.actionsApplied} optimization/repair action(s) applied.`,
+        });
+        router.refresh();
+      } else {
+        setNotice({ type: 'error', text: res?.error || 'Self-Heal failed to run.' });
+      }
+    } catch {
+      setNotice({ type: 'error', text: 'Self-Heal encountered a server error.' });
+    } finally {
+      setIsHealing(false);
+    }
+  };
+
+  const handleRefreshSnapshot = async () => {
+    const snapRes: any = await refreshSecuritySnapshotAction();
+    if (snapRes?.success && snapRes.snapshot) {
+      setSnapshot(snapRes.snapshot);
+      setEngineEnabled(snapRes.snapshot.toggles.malwareScanner);
+    }
+  };
+
   return (
     <div className="security-dashboard-container">
       <div className="security-header" style={{ marginBottom: '22px' }}>
         <h1 style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '2rem', color: '#fff', margin: 0 }}>
-          <Shield size={32} color="#4ade80" /> Security & Compliance Center
+          <Shield size={32} color="#4ade80" /> Security &amp; Compliance Center
         </h1>
         <p style={{ color: '#888', marginTop: '6px' }}>
-          Multi-Device Google Authenticator 2FA, Malware Upload Engine & Privileged Access Monitor
+          Antivirus File Shield, Edge WAF, Autonomous Self-Heal &amp; Speed Auto-Balance, Spam Blocker &amp; Multi-Device 2FA
         </p>
       </div>
 
@@ -354,6 +413,280 @@ export default function SecurityClient({
           </button>
         </div>
       )}
+
+      {/* ANTIVIRUS, SELF-HEAL & AUTO-BALANCE COMMAND CONSOLE */}
+      <div
+        className="security-card"
+        style={{
+          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(15, 23, 42, 0.92) 55%, rgba(56, 189, 248, 0.07) 100%)',
+          border: '1px solid rgba(74, 222, 128, 0.28)',
+          padding: '26px',
+          borderRadius: '18px',
+          marginBottom: '28px',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginBottom: '20px' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '1.38rem', fontWeight: 900, color: '#fff', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <ShieldCheck size={24} color="#4ade80" /> Antivirus &amp; Self-Heal Auto-Balance Engine
+            </h2>
+            <p style={{ margin: '5px 0 0 0', fontSize: '0.86rem', color: '#94a3b8' }}>
+              Real-time upload malware scanner, SQLi/XSS WAF shield, spam quarantine, DB lockout cleanup &amp; ISR speed optimizer.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span
+              style={{
+                padding: '6px 14px',
+                borderRadius: '999px',
+                fontSize: '0.78rem',
+                fontWeight: 800,
+                background:
+                  snapshot.scores.statusLabel === 'OPTIMAL'
+                    ? 'rgba(74, 222, 128, 0.16)'
+                    : snapshot.scores.statusLabel === 'GOOD'
+                      ? 'rgba(56, 189, 248, 0.16)'
+                      : 'rgba(251, 191, 36, 0.16)',
+                color:
+                  snapshot.scores.statusLabel === 'OPTIMAL'
+                    ? '#4ade80'
+                    : snapshot.scores.statusLabel === 'GOOD'
+                      ? '#38bdf8'
+                      : '#fbbf24',
+                border: '1px solid rgba(255,255,255,0.12)',
+              }}
+            >
+              SCORE: {snapshot.scores.overall}% • {snapshot.scores.statusLabel}
+            </span>
+
+            <button
+              type="button"
+              onClick={handleRefreshSnapshot}
+              title="Refresh live health metrics"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '9px 12px',
+                borderRadius: '8px',
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(255,255,255,0.12)',
+                color: '#cbd5e1',
+                fontWeight: 700,
+                fontSize: '0.8rem',
+                cursor: 'pointer',
+              }}
+            >
+              <RefreshCw size={14} /> Refresh
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRunSelfHeal}
+              disabled={isHealing}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 18px',
+                borderRadius: '10px',
+                border: 'none',
+                background: isHealing
+                  ? '#334155'
+                  : 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
+                color: isHealing ? '#cbd5e1' : '#052e16',
+                fontWeight: 900,
+                fontSize: '0.86rem',
+                cursor: isHealing ? 'wait' : 'pointer',
+                boxShadow: '0 6px 20px rgba(34, 197, 94, 0.35)',
+              }}
+            >
+              <Sparkles size={16} />
+              {isHealing ? 'Running Self-Heal...' : 'Run Antivirus Scan & Self-Heal'}
+            </button>
+          </div>
+        </div>
+
+        {/* 3 Real Computed Auto-Balance Pillar Bars */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', marginBottom: '20px' }}>
+          {[
+            {
+              title: 'Security & Anti-Hack',
+              score: snapshot.scores.security,
+              color: '#4ade80',
+              detail: `Malware + WAF active • ${snapshot.metrics.twoFactorCoveragePct}% 2FA`,
+              icon: Lock,
+            },
+            {
+              title: 'Speed & Optimization',
+              score: snapshot.scores.speed,
+              color: '#38bdf8',
+              detail: `DB ${snapshot.metrics.dbLatencyMs}ms • ${snapshot.metrics.expiredRateLimitKeys} expired lockouts`,
+              icon: Gauge,
+            },
+            {
+              title: 'Spam & Abuse Defense',
+              score: snapshot.scores.spamDefense,
+              color: '#f59e0b',
+              detail: `${snapshot.metrics.flaggedSpamRecords} flagged item(s) • ${snapshot.metrics.spamBlocked7d} blocked (7d)`,
+              icon: Ban,
+            },
+          ].map((pillar) => {
+            const IconComp = pillar.icon;
+            return (
+              <div
+                key={pillar.title}
+                style={{
+                  background: 'rgba(2, 6, 15, 0.55)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '12px',
+                  padding: '16px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '0.86rem', fontWeight: 800, color: '#fff' }}>
+                    <IconComp size={15} color={pillar.color} /> {pillar.title}
+                  </span>
+                  <span style={{ fontSize: '1.05rem', fontWeight: 900, color: pillar.color }}>{pillar.score}%</span>
+                </div>
+                <div style={{ width: '100%', height: '7px', borderRadius: '999px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: '8px' }}>
+                  <div
+                    style={{
+                      width: `${pillar.score}%`,
+                      height: '100%',
+                      borderRadius: '999px',
+                      background: pillar.color,
+                      transition: 'width 0.35s ease',
+                    }}
+                  />
+                </div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{pillar.detail}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* 4 Autonomous Protection Toggles */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '12px', marginBottom: '18px' }}>
+          {(
+            [
+              {
+                key: 'SECURITY_MALWARE_SCANNER_ENABLED',
+                label: 'Antivirus Upload Scanner',
+                desc: 'Magic-byte + script/EXE payload scan',
+                active: snapshot.toggles.malwareScanner,
+              },
+              {
+                key: 'SECURITY_WAF_SHIELD_ENABLED',
+                label: 'WAF & Anti-Hack Shield',
+                desc: 'SQLi, XSS, path traversal & bot block',
+                active: snapshot.toggles.wafShield,
+              },
+              {
+                key: 'SECURITY_SPAM_GUARD_ENABLED',
+                label: 'Spam & Abuse Filter',
+                desc: 'Disposable mail, rate limit & spam block',
+                active: snapshot.toggles.spamGuard,
+              },
+              {
+                key: 'SECURITY_AUTO_OPTIMIZE_ENABLED',
+                label: 'Speed & Cache Auto-Balance',
+                desc: 'ISR cache health, SEO & DB cleanup',
+                active: snapshot.toggles.autoOptimize,
+              },
+            ] as { key: SecurityToggleKey; label: string; desc: string; active: boolean }[]
+          ).map((item) => {
+            const busy = togglingKey === item.key;
+            return (
+              <div
+                key={item.key}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  background: 'rgba(0,0,0,0.35)',
+                  border: item.active ? '1px solid rgba(74, 222, 128, 0.25)' : '1px solid rgba(255,255,255,0.08)',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#fff' }}>{item.label}</div>
+                  <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>{item.desc}</div>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleToggleShield(item.key, !item.active, item.label)}
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: '999px',
+                    border: 'none',
+                    fontSize: '0.72rem',
+                    fontWeight: 900,
+                    cursor: busy ? 'wait' : 'pointer',
+                    background: item.active ? 'rgba(74, 222, 128, 0.2)' : 'rgba(248, 113, 113, 0.2)',
+                    color: item.active ? '#4ade80' : '#f87171',
+                    flexShrink: 0,
+                  }}
+                >
+                  {busy ? '...' : item.active ? 'ON' : 'OFF'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Live Telemetry Counters */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
+          {[
+            { label: 'Threats Blocked (7d)', value: snapshot.metrics.threatsBlocked7d, color: '#4ade80' },
+            { label: 'Spam Blocked (7d)', value: snapshot.metrics.spamBlocked7d, color: '#f59e0b' },
+            { label: 'Self-Heal Runs (7d)', value: snapshot.metrics.selfHealRuns7d, color: '#38bdf8' },
+            { label: 'Active Lockout Keys', value: snapshot.metrics.activeRateLimitKeys, color: '#cbd5e1' },
+            { label: 'Catalog Missing SEO', value: snapshot.metrics.coursesMissingSeo, color: snapshot.metrics.coursesMissingSeo === 0 ? '#4ade80' : '#fbbf24' },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              style={{
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.06)',
+                borderRadius: '10px',
+                padding: '10px 12px',
+              }}
+            >
+              <div style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>{stat.label}</div>
+              <div style={{ fontSize: '1.2rem', fontWeight: 900, color: stat.color, marginTop: '2px' }}>{stat.value}</div>
+            </div>
+          ))}
+        </div>
+
+        {healLog && (
+          <div
+            style={{
+              marginTop: '16px',
+              background: '#020611',
+              border: '1px solid rgba(74, 222, 128, 0.28)',
+              borderRadius: '10px',
+              padding: '14px 16px',
+              fontFamily: 'monospace',
+              fontSize: '0.8rem',
+              color: '#4ade80',
+            }}
+          >
+            <div style={{ fontWeight: 800, marginBottom: '6px', color: '#fff' }}>
+              ⚡ Self-Heal Diagnostic Report ({healLog.durationMs}ms • {healLog.actionsApplied} repair/optimization action(s)):
+            </div>
+            {healLog.steps.map((s, idx) => (
+              <div key={idx} style={{ lineHeight: 1.6 }}>
+                ✓ {s}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* ADMIN ORCHESTRATION MULTI-DEVICE TWO-FACTOR AUTHENTICATOR PANEL */}
       <div
@@ -744,6 +1077,62 @@ export default function SecurityClient({
                 </td>
               </tr>
             ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* LIVE SECURITY & SELF-HEAL TELEMETRY LOG */}
+      <h2 style={{ fontSize: '1.4rem', color: '#fff', marginTop: '34px', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <Activity size={22} color="#38bdf8" /> Recent Security, Spam &amp; Self-Heal Log
+      </h2>
+      <div style={{ background: 'rgba(25, 25, 25, 0.6)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <thead>
+            <tr style={{ background: 'rgba(0,0,0,0.4)', borderBottom: '1px solid #333' }}>
+              <th style={{ padding: '12px 15px', color: '#888', fontWeight: 'normal', fontSize: '0.8rem' }}>Event</th>
+              <th style={{ padding: '12px 15px', color: '#888', fontWeight: 'normal', fontSize: '0.8rem' }}>Summary</th>
+              <th style={{ padding: '12px 15px', color: '#888', fontWeight: 'normal', fontSize: '0.8rem' }}>Time (IST)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {snapshot.recentEvents.length === 0 ? (
+              <tr>
+                <td colSpan={3} style={{ padding: '24px', textAlign: 'center', color: '#64748b', fontSize: '0.86rem' }}>
+                  No threat blocks or self-heal runs logged yet. Click &ldquo;Run Antivirus Scan &amp; Self-Heal&rdquo; above to record your first diagnostic snapshot.
+                </td>
+              </tr>
+            ) : (
+              snapshot.recentEvents.map((ev, idx) => (
+                <tr key={ev.id} style={{ borderBottom: idx === snapshot.recentEvents.length - 1 ? 'none' : '1px solid #2a2a2a' }}>
+                  <td style={{ padding: '12px 15px', whiteSpace: 'nowrap' }}>
+                    <span
+                      style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 800,
+                        padding: '3px 8px',
+                        borderRadius: '6px',
+                        background: ev.eventType.includes('THREAT')
+                          ? 'rgba(248, 113, 113, 0.14)'
+                          : ev.eventType.includes('SPAM')
+                            ? 'rgba(251, 191, 36, 0.14)'
+                            : 'rgba(74, 222, 128, 0.14)',
+                        color: ev.eventType.includes('THREAT')
+                          ? '#f87171'
+                          : ev.eventType.includes('SPAM')
+                            ? '#fbbf24'
+                            : '#4ade80',
+                      }}
+                    >
+                      {ev.eventType}
+                    </span>
+                  </td>
+                  <td style={{ padding: '12px 15px', color: '#e2e8f0', fontSize: '0.84rem' }}>{ev.summary}</td>
+                  <td style={{ padding: '12px 15px', color: '#94a3b8', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
+                    {new Date(ev.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
