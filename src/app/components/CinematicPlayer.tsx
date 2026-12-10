@@ -15,6 +15,7 @@ import {
   getClientUser 
 } from '@/app/actions/learning-ott';
 import { parseTimestamp, formatTimestamp } from '@/lib/timestamps';
+import { cleanMediaUrl, detectMediaKind } from '@/lib/media-kind';
 
 /** Records a playback event (see /api/events). Fire-and-forget; never blocks playback. */
 function sendPlaybackEvent(eventType: 'PLAYBACK_START' | 'PLAYBACK_ERROR', episodeId: string | undefined, metadata: Record<string, unknown>) {
@@ -215,36 +216,9 @@ export default function CinematicPlayer({
   const chatEndRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   
-  // Format Detection & Iframe Extraction
-  let cleanUrl = url.trim();
-  if (cleanUrl.toLowerCase().includes('<iframe')) {
-    const match = cleanUrl.match(/src=["']([^"']+)["']/i);
-    if (match && match[1]) {
-      cleanUrl = match[1];
-    }
-  }
-
-  // Clean the URL of double backslashes, escaped quotes, or newlines/spaces
-  cleanUrl = cleanUrl.replace(/\\"/g, '"').replace(/\\/g, '').replace(/[\r\n]+/g, '').trim();
-
-  const lowerUrl = cleanUrl.toLowerCase();
-  const isPdf = lowerUrl.endsWith('.pdf') || lowerUrl.includes('.pdf?');
-  const isAudioFormat = lowerUrl.endsWith('.mp3') || lowerUrl.endsWith('.wav') || lowerUrl.endsWith('.ogg') || lowerUrl.includes('.mp3?') || lowerUrl.includes('.wav?') || lowerUrl.includes('.ogg?');
-  const isYouTube = lowerUrl.includes('youtube.com') || lowerUrl.includes('youtu.be');
-  const isVimeo = lowerUrl.includes('vimeo.com');
-  const isEmbedVideo = isYouTube || isVimeo;
-  const isVideoFormat = lowerUrl.endsWith('.mp4') || lowerUrl.includes('.mp4?') ||
-                        lowerUrl.endsWith('.m3u8') || lowerUrl.includes('.m3u8?') ||
-                        lowerUrl.endsWith('.webm') || lowerUrl.includes('.webm?') ||
-                        lowerUrl.endsWith('.mov') || lowerUrl.includes('.mov?') ||
-                        lowerUrl.endsWith('.ogv') || lowerUrl.includes('.ogv?') ||
-                        lowerUrl.endsWith('.m4v') || lowerUrl.includes('.m4v?') ||
-                        lowerUrl.endsWith('.mpd') || lowerUrl.includes('.mpd?') ||
-                        lowerUrl.endsWith('.avi') || lowerUrl.includes('.avi?');
-  const isHtml = lowerUrl.endsWith('.html') || lowerUrl.endsWith('.htm') || lowerUrl.includes('index.html') || lowerUrl.includes('story_html5.html') || lowerUrl.includes('/flipbooks/') || lowerUrl.includes('/flipbook/') || (!isPdf && !isAudioFormat && !isVideoFormat && !isEmbedVideo && (lowerUrl.startsWith('http://') || lowerUrl.startsWith('https://')));
-  
-  // Bugfix: Audio IS played by the native video element, so it should not be considered "NonNativeVideo" which relies on iframes
-  const isNonNativeVideo = isHtml || isPdf || isEmbedVideo;
+  // Format Detection & Iframe Extraction (shared with /api/progress so both pick the same completion rule)
+  const cleanUrl = cleanMediaUrl(url);
+  const { lowerUrl, isPdf, isAudioFormat, isYouTube, isEmbedVideo, isHtml, isNonNativeVideo } = detectMediaKind(cleanUrl);
 
   const [docControlsMode, setDocControlsMode] = useState(false);
   const [iframeUrl, setIframeUrl] = useState(cleanUrl);
@@ -568,20 +542,9 @@ export default function CinematicPlayer({
       finalUrl = cleanUrl.replace('https://d3a8qbwm8iliew.cloudfront.net/', '/video-proxy/');
     }
 
-    if (isNonNativeVideo) {
-      // Auto-complete interactive content after 15s
-      const timer = setTimeout(() => {
-        if (episodeId) {
-          fetch('/api/progress', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ episodeId, position: 999999, completed: true }),
-            keepalive: true
-          }).catch(() => {});
-        }
-      }, 15000);
-      return () => clearTimeout(timer);
-    }
+    // Interactive content (games, eBooks, PDFs, embeds) is never completed by a timer: the learner
+    // presses "Mark as completed" once the minimum time has passed (see the effect further down).
+    if (isNonNativeVideo) return;
 
     // While the global mini player is still showing, videoRef points at the mini player's
     // <video> and this component renders only a placeholder. Wait until it un-minimizes
@@ -797,6 +760,105 @@ export default function CinematicPlayer({
     return () => clearInterval(interval);
   }, [studyRoomId, currentUser, episodeId, courseId]);
 
+  // "Mark as completed" for interactive content. The server decides when it is allowed (minimum time
+  // since the item was first opened) and tells us how long is left.
+  const [interactiveDone, setInteractiveDone] = useState(false);
+  const [completeReadyAt, setCompleteReadyAt] = useState<number | null>(null);
+  const [markingComplete, setMarkingComplete] = useState(false);
+  const [, setCompletionTick] = useState(0);
+
+  const applyCompletionState = (d: any) => {
+    if (!d || d.success !== true) return;
+    if (d.isCompleted) setInteractiveDone(true);
+    // Checkpoint packages complete through their checkpoints, so no "Mark as completed" countdown
+    else if (!d.checkpoints && typeof d.waitSeconds === 'number') setCompleteReadyAt(Date.now() + d.waitSeconds * 1000);
+  };
+
+  useEffect(() => {
+    setInteractiveDone(false);
+    setCompleteReadyAt(null);
+    if (!isNonNativeVideo || !episodeId) return;
+    let cancelled = false;
+    fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ episodeId, opened: true })
+    })
+      .then(r => r.json())
+      .then(d => { if (!cancelled) applyCompletionState(d); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [episodeId, isNonNativeVideo]);
+
+  // Re-render once a second while the "Mark as completed" countdown runs
+  useEffect(() => {
+    if (!completeReadyAt || interactiveDone) return;
+    const t = setInterval(() => {
+      setCompletionTick(n => n + 1);
+      if (Date.now() >= completeReadyAt) clearInterval(t);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [completeReadyAt, interactiveDone]);
+
+  // Checkpoints reported by the bridge script inside eBook/game packages (public/vyoma-progress.js).
+  // When a package reports, its checkpoints decide completion instead of "Mark as completed".
+  const [checkpointStatus, setCheckpointStatus] = useState<any>(null);
+  const checkpointBusyRef = useRef(false);
+
+  useEffect(() => {
+    setCheckpointStatus(null);
+    if (!isHtml || !episodeId) return;
+    const onMessage = (e: MessageEvent) => {
+      const data: any = e.data;
+      if (!data || data.source !== 'vyoma-progress' || data.v !== 1) return;
+      if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
+      if (checkpointBusyRef.current) return; // one request at a time; the bridge repeats every 10 s
+      checkpointBusyRef.current = true;
+      const { source: _source, v: _v, ...report } = data;
+      fetch('/api/checkpoints', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...report, episodeId })
+      })
+        .then(r => r.json())
+        .then(d => {
+          if (!d?.success || !d.tracked) return;
+          setCheckpointStatus(d);
+          if (d.isCompleted) {
+            setInteractiveDone(prev => {
+              if (!prev) router.refresh();
+              return true;
+            });
+          }
+        })
+        .catch(() => {})
+        .finally(() => { checkpointBusyRef.current = false; });
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [episodeId, isHtml]);
+
+  const completeWaitSeconds = completeReadyAt ? Math.max(0, Math.ceil((completeReadyAt - Date.now()) / 1000)) : 0;
+
+  const markInteractiveComplete = async () => {
+    if (!episodeId || markingComplete) return;
+    setMarkingComplete(true);
+    try {
+      const res = await fetch('/api/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ episodeId, completed: true, markComplete: true })
+      });
+      const d = await res.json();
+      applyCompletionState(d);
+      if (d?.success && d.isCompleted) router.refresh();
+    } catch {
+      showVyomaAlert('Could not save. Please check your connection and try again.');
+    } finally {
+      setMarkingComplete(false);
+    }
+  };
+
   // Set default simulated duration for non-native files
   useEffect(() => {
     if (isNonNativeVideo && !isAudioFormat) {
@@ -842,18 +904,16 @@ export default function CinematicPlayer({
       setHasSetInitialPosition(true);
     }
 
-    // Telemetry Sync every 10 seconds
+    // Telemetry Sync every 10 seconds (position only, for resume: the simulated clock never completes)
     if (episodeId && current > 0 && current - lastUpdateRef.current >= 10) {
       lastUpdateRef.current = current;
-      const isComplete = current >= duration * 0.95;
-      
+
       fetch('/api/progress', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           episodeId: episodeId,
-          position: current,
-          completed: isComplete
+          position: current
         }),
         keepalive: true
       }).catch(err => console.error("Progress save error", err));
@@ -1062,14 +1122,19 @@ export default function CinematicPlayer({
     // Telemetry Sync every 10 seconds
     if (episodeId && current > 0 && current - lastUpdateRef.current >= 10) {
       lastUpdateRef.current = current;
-      const isComplete = current >= e.target.duration * 0.95;
-      
+      // Media time, so it already includes the playback speed (1x, 1.25x, 2x...). The server checks
+      // the position against the real length and the real time since the episode was opened.
+      const mediaDuration = e.target.duration;
+      const knownDuration = Number.isFinite(mediaDuration) && mediaDuration > 0 ? mediaDuration : 0;
+      const isComplete = knownDuration > 0 && current >= knownDuration * 0.95;
+
       fetch('/api/progress', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           episodeId: episodeId,
           position: current,
+          duration: knownDuration || undefined,
           completed: isComplete
         }),
         keepalive: true
@@ -1114,13 +1179,18 @@ export default function CinematicPlayer({
 
   const handleEnded = () => {
     setPlaying(false);
-    if (episodeId) {
-      fetch('/api/progress', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ episodeId, position: duration, completed: true }),
-        keepalive: true
-      }).catch(() => {});
+    // Interactive content reaches here when its simulated clock runs out; that is not completion.
+    if (episodeId && !isNonNativeVideo) {
+      const mediaDuration = videoRef.current?.duration;
+      const endPosition = mediaDuration && Number.isFinite(mediaDuration) ? mediaDuration : duration;
+      if (endPosition > 0) {
+        fetch('/api/progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ episodeId, position: Math.floor(endPosition), duration: endPosition, completed: true }),
+          keepalive: true
+        }).catch(() => {});
+      }
     }
 
     if (finalNextUrl) {
@@ -1725,6 +1795,69 @@ export default function CinematicPlayer({
               {/* RIGHT: Dynamic Speed Controls + Screen */}
               <div className="player-controls-right" style={{ display: 'flex', alignItems: 'center', gap: '15px', position: 'relative' }}>
                 
+                {/* Checkpoints reported by the eBook/game package */}
+                {isNonNativeVideo && checkpointStatus && (
+                  <div
+                    title={checkpointStatus.kind === 'pages'
+                      ? `${checkpointStatus.pagesRead} of ${checkpointStatus.pagesNeeded} pages read (a page counts after some time on it)`
+                      : 'Clear every level to complete this lesson'}
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
+                  >
+                    {checkpointStatus.checkpoints.map((c: any, i: number) => (
+                      <span
+                        key={i}
+                        style={{
+                          padding: '4px 10px',
+                          borderRadius: '20px',
+                          fontSize: '0.75rem',
+                          fontWeight: 800,
+                          whiteSpace: 'nowrap',
+                          background: c.cleared ? 'rgba(70,211,105,0.15)' : 'rgba(255,255,255,0.06)',
+                          border: c.cleared ? '1px solid #46d369' : '1px solid rgba(255,255,255,0.2)',
+                          color: c.cleared ? '#46d369' : 'rgba(255,255,255,0.7)'
+                        }}
+                      >
+                        {c.cleared ? '✓ ' : ''}{c.label}
+                      </span>
+                    ))}
+                    {interactiveDone && (
+                      <span style={{ color: '#46d369', fontSize: '0.8rem', fontWeight: 900, whiteSpace: 'nowrap' }}>Completed</span>
+                    )}
+                  </div>
+                )}
+
+                {/* ✓ Mark as completed (PDFs, embeds, and packages without the progress bridge) */}
+                {isNonNativeVideo && !checkpointStatus && (interactiveDone || completeReadyAt !== null) && (
+                  <button
+                    onClick={markInteractiveComplete}
+                    disabled={interactiveDone || markingComplete || completeWaitSeconds > 0}
+                    title={interactiveDone
+                      ? 'You have completed this lesson'
+                      : completeWaitSeconds > 0
+                        ? 'Spend a little more time on this lesson before marking it complete'
+                        : 'Mark this lesson as completed'}
+                    style={{
+                      background: interactiveDone ? 'rgba(70,211,105,0.15)' : completeWaitSeconds > 0 ? 'rgba(255,255,255,0.06)' : 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
+                      border: interactiveDone ? '1px solid #46d369' : '1px solid rgba(255,255,255,0.2)',
+                      color: interactiveDone ? '#46d369' : completeWaitSeconds > 0 ? 'rgba(255,255,255,0.6)' : '#fff',
+                      padding: '5px 12px',
+                      borderRadius: '20px',
+                      fontSize: '0.8rem',
+                      fontWeight: 900,
+                      cursor: interactiveDone || completeWaitSeconds > 0 ? 'default' : 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {interactiveDone
+                      ? '✓ Completed'
+                      : markingComplete
+                        ? 'Saving…'
+                        : completeWaitSeconds > 0
+                          ? `Mark as completed (${formatTime(completeWaitSeconds)})`
+                          : '✓ Mark as completed'}
+                  </button>
+                )}
+
                 {/* 🖥️ Doc Controls Button for HTML Flipbooks */}
                 {isHtml && (
                   <button 

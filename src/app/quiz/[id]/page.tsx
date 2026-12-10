@@ -67,6 +67,7 @@ export default async function QuizPage(props: { params: Promise<{ id: string }> 
 
     let coinsGranted = 0;
     let certCode = "";
+    let certificatePending = false;
 
     if (passed) {
       // Award coins logic
@@ -84,27 +85,17 @@ export default async function QuizPage(props: { params: Promise<{ id: string }> 
         }
       });
 
-      // Generate Certificate if not existing
-      const existingCert = await prisma.certificate.findFirst({
-        where: { userId: sessionUser.id, courseId: courseId }
-      });
-
-      if (!existingCert) {
-        const crypto = await import('crypto');
-        certCode = `VYOMA-CERT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-        await prisma.certificate.create({
-          data: {
-            userId: sessionUser.id,
-            courseId: courseId,
-            code: certCode
-          }
-        });
+      // Passing the quiz alone is not enough for the course certificate: every lesson must be
+      // completed too. Whichever finishes last (quiz or last lesson) issues it.
+      const { hasCompletedAllEpisodes, issueCourseCertificate } = await import('@/lib/course-completion');
+      if (await hasCompletedAllEpisodes(sessionUser.id, courseId)) {
+        certCode = (await issueCourseCertificate(sessionUser, courseId)).code;
       } else {
-        certCode = existingCert.code;
+        certificatePending = true;
       }
     }
 
-    return { success: true, score, passed, coins: coinsGranted, certificate: certCode };
+    return { success: true, score, passed, coins: coinsGranted, certificate: certCode, certificatePending };
   }
 
   // Redact correct answers before sending quiz questions to the client browser (Bug #21 fix)
