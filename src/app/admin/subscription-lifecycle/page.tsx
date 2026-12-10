@@ -2,23 +2,36 @@ import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
 import { getSubscriptionLifecycleReport } from '@/lib/subscription-lifecycle-loader';
 import { filterLifecycleRows } from '@/lib/subscription-lifecycle';
+import { paginateList } from '@/lib/order-filters';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminSubscriptionLifecyclePage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; changeType?: string; autoRenew?: string }>;
+  searchParams: Promise<{ status?: string; changeType?: string; autoRenew?: string; page?: string }>;
 }) {
   await requireStaff('billing');
   const sp = await searchParams;
   const status = (sp.status || 'ALL').trim();
   const changeType = (sp.changeType || 'ALL').trim();
   const autoRenew = (sp.autoRenew || 'ALL').trim();
+  const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
 
   const { rows, parityVerifiedCount, parityUnmatchedCount } =
     await getSubscriptionLifecycleReport();
   const filtered = filterLifecycleRows(rows, { status, changeType, autoRenew });
+  const paged = paginateList(filtered, requestedPage, 100);
+
+  const buildPageHref = (pageNum: number) => {
+    const qs = new URLSearchParams();
+    if (status && status !== 'ALL') qs.set('status', status);
+    if (changeType && changeType !== 'ALL') qs.set('changeType', changeType);
+    if (autoRenew && autoRenew !== 'ALL') qs.set('autoRenew', autoRenew);
+    if (pageNum > 1) qs.set('page', String(pageNum));
+    const str = qs.toString();
+    return str ? `/admin/subscription-lifecycle?${str}` : '/admin/subscription-lifecycle';
+  };
 
   const activeCount = rows.filter((r) => r.planStatus === 'ACTIVE').length;
   const autoRenewCount = rows.filter((r) => r.autoRenewStatus === 'ENABLED').length;
@@ -252,7 +265,7 @@ export default async function AdminSubscriptionLifecyclePage({
                 </td>
               </tr>
             )}
-            {filtered.map((r) => {
+            {paged.pageItems.map((r) => {
               const st = statusStyle(r.planStatus);
               return (
                 <tr key={r.eventId} style={{ borderBottom: '1px solid #1a1a1a' }}>
@@ -319,6 +332,26 @@ export default async function AdminSubscriptionLifecyclePage({
           </tbody>
         </table>
       </div>
+
+      {paged.totalPages > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginTop: '14px', padding: '12px 16px', background: '#111', border: '1px solid #222', borderRadius: '10px', fontSize: '0.8rem' }}>
+          <span style={{ color: '#9ca3af' }}>
+            Page <strong style={{ color: '#fff' }}>{paged.currentPage}</strong> of <strong style={{ color: '#fff' }}>{paged.totalPages}</strong> • Showing {paged.startIndex.toLocaleString('en-IN')}–{paged.endIndex.toLocaleString('en-IN')} of {paged.totalItems.toLocaleString('en-IN')} lifecycle events
+          </span>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {paged.currentPage > 1 && (
+              <Link href={buildPageHref(paged.currentPage - 1)} style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontWeight: 700 }}>
+                ← Previous
+              </Link>
+            )}
+            {paged.currentPage < paged.totalPages && (
+              <Link href={buildPageHref(paged.currentPage + 1)} style={{ padding: '6px 12px', borderRadius: '6px', background: '#f26422', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>
+                Next →
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -78,10 +78,34 @@ test('auditAndDedupeLedgerRows enforces zero duplicates and validates all equati
       basePrice: 1000,
       discountAmount: 0,
     },
+    {
+      id: 'course_wp_1',
+      razorpayOrderId: 'WP-36514',
+      razorpayPaymentId: null,
+      taxableAmount: 338.14,
+      cgstAmount: 30.43,
+      sgstAmount: 30.43,
+      igstAmount: 0,
+      amount: 399,
+      basePrice: 338.14,
+      discountAmount: 0,
+    },
+    {
+      id: 'sub-wp-ord-36514', // Legacy WP double-entry telemetry for same WP-36514 order
+      razorpayOrderId: 'WP-36514',
+      razorpayPaymentId: 'WP-36514',
+      taxableAmount: 338.14,
+      cgstAmount: 30.43,
+      sgstAmount: 30.43,
+      igstAmount: 0,
+      amount: 399,
+      basePrice: 338.14,
+      discountAmount: 0,
+    },
   ]);
 
-  assert.equal(result.rows.length, 1);
-  assert.equal(result.duplicateOrderIdsRemoved, 2);
-  assert.deepEqual(result.duplicateGatewayPaymentIds, ['pay_ABC1']);
+  assert.equal(result.rows.length, 2);
+  assert.equal(result.duplicateOrderIdsRemoved, 3);
+  assert.deepEqual(result.duplicateGatewayPaymentIds, ['pay_ABC1', 'WP-36514']);
   assert.equal(result.allTaxEquationsBalanced, true);
 });

@@ -145,70 +145,81 @@ async function run() {
     for (const order of orderBatch.data) {
       totalOrdersScanned++;
       const email = order.billing_email ? order.billing_email.toLowerCase().trim() : null;
-      if (!email) continue;
-
-      const user = emailToUser.get(email);
-      if (!user) continue;
+      const user = email ? emailToUser.get(email) : null;
 
       const status = (order.status || '').toLowerCase();
-      // Only completed or processing orders are valid paid invoices
-      if (status !== 'completed' && status !== 'processing') continue;
+      const isCancelledOrFailed = status === 'cancelled' || status === 'failed';
+      const isPending = status === 'pending';
 
       const orderId = String(order.ID);
       const eventId = `wp-ord-${orderId}`;
-      const orderDate = new Date(order.date_created || Date.now());
-      const orderTotal = parseFloat(order.total || '0');
-      const billingAddress = order.billing_address || `${order.billing_city || ''}, ${order.billing_state || ''} ${order.billing_country || ''}`.trim() || user.address || 'Registered Subscriber';
-      const placeOfSupply = order.billing_state || user.state || 'Karnataka (29)';
+      const rawDate = (order.date_created || '').trim();
+      const orderDate = rawDate
+        ? new Date(rawDate.includes('T') ? rawDate : rawDate.replace(' ', 'T') + '+05:30')
+        : new Date();
+      const orderTotal = isCancelledOrFailed ? 0 : parseFloat(order.total || '0');
+      const billingAddress = order.billing_address || `${order.billing_city || ''}, ${order.billing_state || ''} ${order.billing_country || ''}`.trim() || user?.address || 'Registered Subscriber';
+      const placeOfSupply = order.billing_state || user?.state || 'Karnataka (29)';
 
-      if (order.items && Array.isArray(order.items) && order.items.length > 0) {
-        for (const item of order.items) {
-          const itemName = (item.name || '').trim();
-          const lowerName = itemName.toLowerCase();
+      const itemsList =
+        order.items && Array.isArray(order.items) && order.items.length > 0
+          ? order.items
+          : [{ name: `WooCommerce Order #${orderId}`, total: String(orderTotal) }];
 
-          let plan = 'PLATINUM';
-          let interval = 'YEARLY';
-          if (lowerName.includes('gold')) {
-            plan = 'GOLD';
-          }
-          if (lowerName.includes('monthly') || lowerName.includes('month')) {
-            interval = 'MONTHLY';
-          }
+      for (const item of itemsList) {
+        const itemName = (item.name || '').trim();
+        const lowerName = itemName.toLowerCase();
 
-          // A. Log TelemetryEvent for Subscription / Invoice History
-          const metaJson = JSON.stringify({
-            plan,
-            interval,
-            amount: parseFloat(item.total || orderTotal || '0'),
-            currency: order.currency || 'INR',
-            orderId: `WP-${orderId}`,
-            productName: itemName || `Vyoma ${plan} Plan`,
-            status: status === 'completed' ? 'Paid' : 'Processing',
-            billingAddress: billingAddress,
-            placeOfSupply: placeOfSupply
-          });
+        let plan = 'PLATINUM';
+        let interval = 'YEARLY';
+        if (lowerName.includes('gold')) {
+          plan = 'GOLD';
+        }
+        if (lowerName.includes('monthly') || lowerName.includes('month')) {
+          interval = 'MONTHLY';
+        }
 
-          try {
-            await dbRetry(() => prisma.telemetryEvent.upsert({
-              where: { id: eventId },
-              create: {
-                id: eventId,
-                eventType: 'PLAN_UPGRADE',
-                sourceId: orderId,
-                userId: user.id,
-                metadata: metaJson,
-                createdAt: orderDate
-              },
-              update: {
-                metadata: metaJson
-              }
-            }));
-            invoiceEventsCreated++;
-          } catch (e) {
-            // Ignore single duplicate event
-          }
+        // A. Log TelemetryEvent for Subscription / Invoice History
+        const metaJson = JSON.stringify({
+          wpOrder: true,
+          wpStatus: status,
+          plan,
+          interval,
+          amount: isCancelledOrFailed ? 0 : parseFloat(item.total || orderTotal || '0'),
+          currency: order.currency || 'INR',
+          orderId: `WP-${orderId}`,
+          productName: itemName || `Vyoma ${plan} Plan`,
+          status: status === 'completed' ? 'Paid' : status === 'processing' ? 'Processing' : status.toUpperCase(),
+          paymentStatus: isCancelledOrFailed ? 'CANCELLED' : isPending ? 'PENDING' : 'PAID',
+          paymentMethod: 'LEGACY_WP',
+          email: email || user?.email || 'N/A',
+          customerName: user?.name || (email ? email.split('@')[0] : `WP Customer #${order.customer_id || orderId}`),
+          billingAddress: billingAddress,
+          placeOfSupply: placeOfSupply,
+        });
 
-          // B. Standalone Course Purchases Check
+        try {
+          await dbRetry(() => prisma.telemetryEvent.upsert({
+            where: { id: eventId },
+            create: {
+              id: eventId,
+              eventType: 'PLAN_UPGRADE',
+              sourceId: orderId,
+              userId: user ? user.id : null,
+              metadata: metaJson,
+              createdAt: orderDate
+            },
+            update: {
+              metadata: metaJson
+            }
+          }));
+          invoiceEventsCreated++;
+        } catch (e) {
+          // Ignore single duplicate event
+        }
+
+        // B. Standalone Course Purchases Check (only when matched to a user & paid)
+        if (user && !isCancelledOrFailed) {
           const normalized = normalizeTitle(itemName);
           let matchedCourseId = courseTitleMap.get(normalized);
           if (!matchedCourseId) {

@@ -75,7 +75,12 @@ export function buildSubscriptionLifecycleRow(input: {
     `MANUAL-${(user?.id || input.eventId).slice(0, 8)}`;
 
   const hasMandate = subscriptionId.startsWith('sub_');
-  const isCancel = input.eventType === 'SUBSCRIPTION_CANCELLED';
+  const metaStatus =
+    typeof meta.paymentStatus === 'string' ? meta.paymentStatus.trim().toUpperCase() : '';
+  const isCancel =
+    input.eventType === 'SUBSCRIPTION_CANCELLED' ||
+    metaStatus === 'CANCELLED' ||
+    metaStatus === 'FAILED';
 
   const startDt =
     meta.startDate

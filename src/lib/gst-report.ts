@@ -74,6 +74,10 @@ export function filterGstReportOrders(
   const supply = (filters?.supply || 'ALL').trim().toUpperCase();
 
   return orders.filter((row) => {
+    // Unpaid cancelled orders do not generate GSTR-1 GST liability
+    if (row.paymentStatus === 'CANCELLED') {
+      return false;
+    }
     if (fy && fy !== 'ALL' && row.financialYear !== fy) {
       return false;
     }

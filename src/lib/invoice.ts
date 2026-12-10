@@ -20,7 +20,7 @@ export const INDIAN_GST_STATES: IndianGstState[] = [
   { code: '02', name: 'Himachal Pradesh', aliases: ['hp'] },
   { code: '03', name: 'Punjab', aliases: ['pb'] },
   { code: '04', name: 'Chandigarh', aliases: ['ch'] },
-  { code: '05', name: 'Uttarakhand', aliases: ['uk', 'uttaranchal'] },
+  { code: '05', name: 'Uttarakhand', aliases: ['uk', 'ut', 'ua', 'uttaranchal'] },
   { code: '06', name: 'Haryana', aliases: ['hr'] },
   { code: '07', name: 'Delhi', aliases: ['dl', 'new delhi', 'nct of delhi'] },
   { code: '08', name: 'Rajasthan', aliases: ['rj'] },
@@ -36,7 +36,7 @@ export const INDIAN_GST_STATES: IndianGstState[] = [
   { code: '18', name: 'Assam', aliases: ['as'] },
   { code: '19', name: 'West Bengal', aliases: ['wb'] },
   { code: '20', name: 'Jharkhand', aliases: ['jh'] },
-  { code: '21', name: 'Odisha', aliases: ['or', 'odisha', 'orissa'] },
+  { code: '21', name: 'Odisha', aliases: ['or', 'od', 'odisha', 'orissa'] },
   { code: '22', name: 'Chhattisgarh', aliases: ['cg', 'ct'] },
   { code: '23', name: 'Madhya Pradesh', aliases: ['mp'] },
   { code: '24', name: 'Gujarat', aliases: ['gj'] },
@@ -119,14 +119,14 @@ export function resolvePlaceOfSupply(params: {
   }
 
   const fromGstin = extractStateFromGstin(params.customerGstin);
-  const fromCode = params.userStateCode ? findGstState(params.userStateCode) : null;
   const fromPos = findGstState(params.placeOfSupply);
+  const fromCode = params.userStateCode ? findGstState(params.userStateCode) : null;
   const fromUserState = findGstState(params.userState);
 
   const matched =
     fromGstin ||
-    fromCode ||
     fromPos ||
+    fromCode ||
     fromUserState ||
     INDIAN_GST_STATES.find((s) => s.code === '29')!;
 

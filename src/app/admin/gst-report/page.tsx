@@ -6,24 +6,37 @@ import {
   getGstSupplyCategory,
   summarizeGstOrders,
 } from '@/lib/gst-report';
+import { paginateList } from '@/lib/order-filters';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminGstReportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ fy?: string; month?: string; supply?: string }>;
+  searchParams: Promise<{ fy?: string; month?: string; supply?: string; page?: string }>;
 }) {
   await requireStaff('billing');
   const sp = await searchParams;
   const fy = (sp.fy || 'ALL').trim();
   const month = (sp.month || '').trim();
   const supply = (sp.supply || 'ALL').trim();
+  const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
 
   const allOrders = await getUnifiedFinancialOrders();
   const availableFys = [...new Set(allOrders.map((o) => o.financialYear))].sort().reverse();
   const filtered = filterGstReportOrders(allOrders, { fy, month, supply });
   const summary = summarizeGstOrders(filtered);
+  const paged = paginateList(filtered, requestedPage, 100);
+
+  const buildPageHref = (pageNum: number) => {
+    const qs = new URLSearchParams();
+    if (fy && fy !== 'ALL') qs.set('fy', fy);
+    if (month) qs.set('month', month);
+    if (supply && supply !== 'ALL') qs.set('supply', supply);
+    if (pageNum > 1) qs.set('page', String(pageNum));
+    const str = qs.toString();
+    return str ? `/admin/gst-report?${str}` : '/admin/gst-report';
+  };
 
   const exportParams = new URLSearchParams();
   if (fy) exportParams.set('fy', fy);
@@ -331,7 +344,7 @@ export default async function AdminGstReportPage({
                 </td>
               </tr>
             )}
-            {filtered.map((order) => (
+            {paged.pageItems.map((order) => (
               <tr key={`${order.type}-${order.id}`} style={{ borderBottom: '1px solid #1a1a1a' }}>
                 <td style={{ padding: '10px 12px', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
                   <Link href={`/admin/invoices/${order.id}`} style={{ color: '#46d369', textDecoration: 'underline', fontWeight: 700 }}>
@@ -370,6 +383,26 @@ export default async function AdminGstReportPage({
           </tbody>
         </table>
       </div>
+
+      {paged.totalPages > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginTop: '14px', padding: '12px 16px', background: '#111', border: '1px solid #222', borderRadius: '10px', fontSize: '0.8rem' }}>
+          <span style={{ color: '#9ca3af' }}>
+            Page <strong style={{ color: '#fff' }}>{paged.currentPage}</strong> of <strong style={{ color: '#fff' }}>{paged.totalPages}</strong> • Showing {paged.startIndex.toLocaleString('en-IN')}–{paged.endIndex.toLocaleString('en-IN')} of {paged.totalItems.toLocaleString('en-IN')} GST invoices
+          </span>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {paged.currentPage > 1 && (
+              <Link href={buildPageHref(paged.currentPage - 1)} style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontWeight: 700 }}>
+                ← Previous
+              </Link>
+            )}
+            {paged.currentPage < paged.totalPages && (
+              <Link href={buildPageHref(paged.currentPage + 1)} style={{ padding: '6px 12px', borderRadius: '6px', background: '#f26422', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>
+                Next →
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

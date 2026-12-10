@@ -2,11 +2,18 @@ import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
 import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
 import { roundInr2 } from '@/lib/forex';
+import { paginateList } from '@/lib/order-filters';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ForexSalesReportPage() {
+export default async function ForexSalesReportPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   await requireStaff('billing');
+  const sp = await searchParams;
+  const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
   const allOrders = await getUnifiedFinancialOrders();
 
   const intlOrders = allOrders.filter(
@@ -72,6 +79,8 @@ export default async function ForexSalesReportPage() {
           .map(([cur, amt]) => `${cur} ${amt.toFixed(2)}`)
           .join(' • ')
       : 'USD 0.00';
+
+  const pagedIntl = paginateList(intlOrders, requestedPage, 100);
 
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif', color: '#fff', paddingBottom: '60px' }}>
@@ -282,7 +291,7 @@ export default async function ForexSalesReportPage() {
                 </td>
               </tr>
             )}
-            {intlOrders.map((order) => {
+            {pagedIntl.pageItems.map((order) => {
               const billedVal = order.amountBilledForeign > 0 ? order.amountBilledForeign : order.amount;
               return (
                 <tr key={`${order.type}-${order.id}`} style={{ borderBottom: '1px solid #1c1c1c' }}>
@@ -345,6 +354,26 @@ export default async function ForexSalesReportPage() {
           </tbody>
         </table>
       </div>
+
+      {pagedIntl.totalPages > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginTop: '14px', padding: '12px 16px', background: '#111', border: '1px solid #222', borderRadius: '10px', fontSize: '0.8rem' }}>
+          <span style={{ color: '#9ca3af' }}>
+            Page <strong style={{ color: '#fff' }}>{pagedIntl.currentPage}</strong> of <strong style={{ color: '#fff' }}>{pagedIntl.totalPages}</strong> • Showing {pagedIntl.startIndex}–{pagedIntl.endIndex} of {pagedIntl.totalItems} international orders
+          </span>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {pagedIntl.currentPage > 1 && (
+              <Link href={`/admin/forex-report?page=${pagedIntl.currentPage - 1}`} style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontWeight: 700 }}>
+                ← Previous
+              </Link>
+            )}
+            {pagedIntl.currentPage < pagedIntl.totalPages && (
+              <Link href={`/admin/forex-report?page=${pagedIntl.currentPage + 1}`} style={{ padding: '6px 12px', borderRadius: '6px', background: '#f26422', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>
+                Next →
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

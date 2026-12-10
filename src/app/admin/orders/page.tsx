@@ -4,17 +4,119 @@ import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
 import { getMasterSalesAuditReport } from '@/lib/financial-ledger';
 import { findGstState } from '@/lib/invoice';
+import {
+  buildYearMonthCalendarSummary,
+  filterMasterSalesOrders,
+  getIstMonthKey,
+  getIstYearKey,
+  normalizeMasterOrderFilters,
+  paginateList,
+  summarizeFilteredMasterOrders,
+  type YearCalendarSummary,
+} from '@/lib/order-filters';
+import MasterSalesFilterBar from './MasterSalesFilterBar';
 
 export const dynamic = 'force-dynamic';
 
-export default async function OrdersAdminPage() {
+export default async function OrdersAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    view?: string;
+    month?: string;
+    year?: string;
+    fy?: string;
+    start?: string;
+    end?: string;
+    type?: string;
+    status?: string;
+    method?: string;
+    q?: string;
+    page?: string;
+  }>;
+}) {
+  await requireStaff('billing');
+  const sp = await searchParams;
+  const activeFilters = normalizeMasterOrderFilters({
+    view: sp.view,
+    month: sp.month,
+    year: sp.year,
+    fy: sp.fy,
+    startDate: sp.start,
+    endDate: sp.end,
+    type: sp.type,
+    status: sp.status,
+    method: sp.method,
+    q: sp.q,
+  });
+
   const {
-    orders,
+    orders: allOrders,
     duplicateOrderIdsRemoved,
     duplicateGatewayPaymentIds,
     unbalancedOrderIds,
     allTaxEquationsBalanced,
   } = await getMasterSalesAuditReport();
+
+  const currentMonthIst = getIstMonthKey(new Date());
+  const curYr = Number(currentMonthIst.slice(0, 4));
+  const curMo = Number(currentMonthIst.slice(5, 7));
+  const lastMonthIst =
+    curMo === 1
+      ? `${curYr - 1}-12`
+      : `${curYr}-${String(curMo - 1).padStart(2, '0')}`;
+
+  const yearSet = new Set<string>([String(curYr)]);
+  const fySet = new Set<string>();
+  for (const o of allOrders) {
+    yearSet.add(getIstYearKey(o.createdAt));
+    fySet.add(o.financialYear);
+  }
+  const availableYears = [...yearSet].sort().reverse();
+  const availableFys = [...fySet].sort().reverse();
+
+  const calendarByYear: Record<string, YearCalendarSummary> = {};
+  for (const y of availableYears) {
+    calendarByYear[y] = buildYearMonthCalendarSummary(allOrders, y);
+  }
+
+  const filteredOrders = filterMasterSalesOrders(allOrders, activeFilters);
+  const filteredSummary = summarizeFilteredMasterOrders(filteredOrders);
+  const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
+  const paged = paginateList(filteredOrders, requestedPage, 100);
+  const orders = paged.pageItems;
+
+  const buildPageHref = (pageNum: number) => {
+    const qs = new URLSearchParams();
+    if (activeFilters.view !== 'ALL') qs.set('view', activeFilters.view);
+    if (activeFilters.month) qs.set('month', activeFilters.month);
+    if (activeFilters.year) qs.set('year', activeFilters.year);
+    if (activeFilters.fy !== 'ALL') qs.set('fy', activeFilters.fy);
+    if (activeFilters.startDate) qs.set('start', activeFilters.startDate);
+    if (activeFilters.endDate) qs.set('end', activeFilters.endDate);
+    if (activeFilters.type !== 'ALL') qs.set('type', activeFilters.type);
+    if (activeFilters.status !== 'ALL') qs.set('status', activeFilters.status);
+    if (activeFilters.method !== 'ALL') qs.set('method', activeFilters.method);
+    if (activeFilters.q) qs.set('q', activeFilters.q);
+    if (pageNum > 1) qs.set('page', String(pageNum));
+    const str = qs.toString();
+    return str ? `/admin/orders?${str}` : '/admin/orders';
+  };
+
+  const exportParams = new URLSearchParams();
+  if (activeFilters.view !== 'ALL') exportParams.set('view', activeFilters.view);
+  if (activeFilters.month) exportParams.set('month', activeFilters.month);
+  if (activeFilters.year) exportParams.set('year', activeFilters.year);
+  if (activeFilters.fy !== 'ALL') exportParams.set('fy', activeFilters.fy);
+  if (activeFilters.startDate) exportParams.set('start', activeFilters.startDate);
+  if (activeFilters.endDate) exportParams.set('end', activeFilters.endDate);
+  if (activeFilters.type !== 'ALL') exportParams.set('type', activeFilters.type);
+  if (activeFilters.status !== 'ALL') exportParams.set('status', activeFilters.status);
+  if (activeFilters.method !== 'ALL') exportParams.set('method', activeFilters.method);
+  if (activeFilters.q) exportParams.set('q', activeFilters.q);
+  const exportHref = exportParams.toString()
+    ? `/api/admin/orders/export?${exportParams.toString()}`
+    : '/api/admin/orders/export';
 
   // Server Action to update metadata directly by Finance Team
   async function updateOrderMetadata(formData: FormData) {
@@ -99,7 +201,7 @@ export default async function OrdersAdminPage() {
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}>Master Sales &amp; Order Report</h1>
           <p style={{ color: '#888', marginTop: '6px' }}>
-            Complete Master Sales Ledger for the Finance team to track, audit, export, and manage order metadata.
+            Complete Master Sales Ledger for the Finance team to track, filter month/year-wise, audit, export, and manage order metadata.
             <span
               style={{
                 marginLeft: '10px',
@@ -111,13 +213,31 @@ export default async function OrdersAdminPage() {
                 fontWeight: 700,
               }}
             >
-              Showing All {orders.length} Orders
+              Showing {paged.startIndex.toLocaleString('en-IN')}–{paged.endIndex.toLocaleString('en-IN')} of {filteredOrders.length.toLocaleString('en-IN')} Filtered Orders (Total Ledger: {allOrders.length.toLocaleString('en-IN')})
             </span>
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <Link
+            href="/admin/gst-report"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: '#1a1a1a',
+              border: '1px solid #333',
+              color: '#fff',
+              padding: '10px 16px',
+              borderRadius: '8px',
+              fontWeight: 700,
+              textDecoration: 'none',
+              fontSize: '0.85rem',
+            }}
+          >
+            GST &amp; Tax Summary
+          </Link>
           <a
-            href="/api/admin/orders/export"
+            href={exportHref}
             download
             style={{
               display: 'inline-flex',
@@ -131,12 +251,22 @@ export default async function OrdersAdminPage() {
               textDecoration: 'none',
             }}
           >
-            📥 Export CSV Report
+            📥 Export CSV Report ({filteredOrders.length.toLocaleString('en-IN')})
           </a>
         </div>
       </div>
 
-      {/* Master Ledger Audit Invariant Strip */}
+      {/* Month-wise Calendar, Full-Year & Granular Search Filter Bar */}
+      <MasterSalesFilterBar
+        activeFilters={activeFilters}
+        calendarByYear={calendarByYear}
+        availableYears={availableYears}
+        availableFys={availableFys}
+        currentMonthIst={currentMonthIst}
+        lastMonthIst={lastMonthIst}
+      />
+
+      {/* Master Ledger Audit Invariant & Filtered KPI Strip */}
       <div
         style={{
           display: 'grid',
@@ -145,6 +275,30 @@ export default async function OrdersAdminPage() {
           marginBottom: '18px',
         }}
       >
+        <div style={{ background: '#111', border: '1px solid #222', borderRadius: '10px', padding: '14px' }}>
+          <div style={{ fontSize: '0.7rem', color: '#888', textTransform: 'uppercase', fontWeight: 700 }}>
+            Filtered Collected (INR Equiv)
+          </div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 900, marginTop: '4px', color: '#46d369' }}>
+            ₹{filteredSummary.totalInrCollected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div style={{ fontSize: '0.7rem', color: '#9ca3af', marginTop: '3px' }}>
+            Taxable ₹{filteredSummary.totalTaxableInr.toLocaleString('en-IN', { minimumFractionDigits: 2 })} • Paid {filteredSummary.paidCount.toLocaleString('en-IN')} / Cancelled {filteredSummary.cancelledCount}
+          </div>
+        </div>
+
+        <div style={{ background: '#111', border: '1px solid #222', borderRadius: '10px', padding: '14px' }}>
+          <div style={{ fontSize: '0.7rem', color: '#888', textTransform: 'uppercase', fontWeight: 700 }}>
+            Filtered GST Split (CGST + SGST + IGST)
+          </div>
+          <div style={{ fontSize: '1.1rem', fontWeight: 900, marginTop: '4px', color: '#38bdf8' }}>
+            ₹{(filteredSummary.totalCgst + filteredSummary.totalSgst + filteredSummary.totalIgst).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div style={{ fontSize: '0.7rem', color: '#9ca3af', marginTop: '3px' }}>
+            CGST ₹{filteredSummary.totalCgst.toFixed(2)} • SGST ₹{filteredSummary.totalSgst.toFixed(2)} • IGST ₹{filteredSummary.totalIgst.toFixed(2)}
+          </div>
+        </div>
+
         <div style={{ background: '#111', border: '1px solid #222', borderRadius: '10px', padding: '14px' }}>
           <div style={{ fontSize: '0.7rem', color: '#888', textTransform: 'uppercase', fontWeight: 700 }}>
             Taxable + CGST + SGST + IGST = Total Collected
@@ -175,7 +329,7 @@ export default async function OrdersAdminPage() {
               color: duplicateGatewayPaymentIds.length === 0 ? '#46d369' : '#fbbf24',
             }}
           >
-            0 Duplicates ({duplicateOrderIdsRemoved} Filtered)
+            0 Duplicates ({duplicateOrderIdsRemoved} Deduped)
           </div>
         </div>
       </div>
@@ -411,6 +565,65 @@ export default async function OrdersAdminPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Bar */}
+      {paged.totalPages > 1 && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginTop: '16px',
+            padding: '12px 16px',
+            background: '#111',
+            border: '1px solid #222',
+            borderRadius: '10px',
+          }}
+        >
+          <span style={{ fontSize: '0.8rem', color: '#9ca3af' }}>
+            Page <strong style={{ color: '#fff' }}>{paged.currentPage}</strong> of{' '}
+            <strong style={{ color: '#fff' }}>{paged.totalPages}</strong> • Showing{' '}
+            {paged.startIndex.toLocaleString('en-IN')}–{paged.endIndex.toLocaleString('en-IN')} of{' '}
+            {paged.totalItems.toLocaleString('en-IN')} orders
+          </span>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {paged.currentPage > 1 && (
+              <>
+                <Link
+                  href={buildPageHref(1)}
+                  style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700 }}
+                >
+                  « First
+                </Link>
+                <Link
+                  href={buildPageHref(paged.currentPage - 1)}
+                  style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700 }}
+                >
+                  ← Previous
+                </Link>
+              </>
+            )}
+            {paged.currentPage < paged.totalPages && (
+              <>
+                <Link
+                  href={buildPageHref(paged.currentPage + 1)}
+                  style={{ padding: '6px 12px', borderRadius: '6px', background: '#f26422', color: '#fff', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700 }}
+                >
+                  Next →
+                </Link>
+                <Link
+                  href={buildPageHref(paged.totalPages)}
+                  style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700 }}
+                >
+                  Last ({paged.totalPages}) »
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

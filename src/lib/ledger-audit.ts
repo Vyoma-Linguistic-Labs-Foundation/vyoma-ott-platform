@@ -1,5 +1,6 @@
 export interface LedgerAuditCandidate {
   id: string;
+  razorpayOrderId?: string | null;
   razorpayPaymentId?: string | null;
   taxableAmount: number;
   cgstAmount: number;
@@ -36,6 +37,7 @@ export function auditAndDedupeLedgerRows<T extends LedgerAuditCandidate>(rows: T
 } {
   const seenOrderIds = new Set<string>();
   const seenPaymentIds = new Map<string, string>();
+  const seenWpOrderRefs = new Map<string, string>();
   const duplicateGatewayPaymentIds: string[] = [];
   const unbalancedOrderIds: string[] = [];
   const deduped: T[] = [];
@@ -58,6 +60,21 @@ export function auditAndDedupeLedgerRows<T extends LedgerAuditCandidate>(rows: T
         continue;
       }
       seenPaymentIds.set(payId, row.id);
+    }
+
+    const ordId = (row.razorpayOrderId || '').trim();
+    const wpRef = ordId.startsWith('WP-')
+      ? ordId.toUpperCase()
+      : payId.startsWith('WP-')
+        ? payId.toUpperCase()
+        : '';
+    if (wpRef) {
+      if (seenWpOrderRefs.has(wpRef)) {
+        duplicateGatewayPaymentIds.push(wpRef);
+        duplicateOrderIdsRemoved++;
+        continue;
+      }
+      seenWpOrderRefs.set(wpRef, row.id);
     }
 
     if (!isTaxEquationBalanced(row)) {

@@ -408,14 +408,20 @@ export async function getMasterSalesAuditReport(options: { since?: Date | null }
       } catch {}
       const user = e.userId ? userMap.get(e.userId) : null;
       const isGift = e.eventType === 'GIFT_PURCHASED';
-      const isCancelled = e.eventType === 'SUBSCRIPTION_CANCELLED';
+      const metaStatus =
+        typeof meta.paymentStatus === 'string' ? meta.paymentStatus.trim().toUpperCase() : null;
+      const isCancelled =
+        e.eventType === 'SUBSCRIPTION_CANCELLED' ||
+        metaStatus === 'CANCELLED' ||
+        metaStatus === 'FAILED';
       const orderId = isGift ? `gift-${e.id}` : `sub-${e.id}`;
       const settled = settledMap.get(orderId);
 
       const productName = isGift
         ? `Gift Membership: ${meta.planName || 'PLATINUM'} (${meta.months || 12}M × ${meta.quantity || 1})`
         : isCancelled
-          ? `Subscription Change: ${e.sourceId || `${meta.previousPlan || 'PAID'} -> FREE`} (Cancelled / Downgraded)`
+          ? meta.productName ||
+            `Subscription Change: ${e.sourceId || `${meta.previousPlan || 'PAID'} -> FREE`} (Cancelled / Downgraded)`
           : meta.productName ||
             `Vyoma ${meta.to || meta.plan || user?.plan || 'Membership'} (${meta.interval || user?.planInterval || 'YEARLY'})`;
 
@@ -425,9 +431,9 @@ export async function getMasterSalesAuditReport(options: { since?: Date | null }
           ? meta.amount
           : meta.plan === 'PLATINUM' || meta.to === 'PLATINUM'
             ? meta.interval === 'YEARLY' ? 490 : 49
-            : 390;
+            : meta.interval === 'MONTHLY' ? 39 : 390;
 
-      const amt = isGift ? Number(meta.amount || 0) : Number(fallbackSubAmount);
+      const amt = isCancelled ? 0 : isGift ? Number(meta.amount || 0) : Number(fallbackSubAmount);
       const country = meta.country || user?.country || 'IN';
       const isCountryIndia = String(country).trim().toUpperCase() === 'IN';
       const currency =
@@ -459,14 +465,17 @@ export async function getMasterSalesAuditReport(options: { since?: Date | null }
           orderId,
           amt,
           false,
-          typeof meta.paymentStatus === 'string' ? meta.paymentStatus : null,
+          metaStatus,
           isCancelled
         ),
         createdAt: e.createdAt,
         user: user || {
           id: e.userId || null,
-          name: meta.senderName || 'Subscriber',
+          name: meta.customerName || meta.senderName || (meta.email ? String(meta.email).split('@')[0] : 'WordPress Customer'),
           email: meta.email || 'N/A',
+          state: meta.placeOfSupply || null,
+          stateCode: meta.stateCode || null,
+          address: meta.billingAddress || null,
           country,
         },
         hsnCode: meta.sacCode || meta.hsnCode || '998439',
@@ -480,7 +489,17 @@ export async function getMasterSalesAuditReport(options: { since?: Date | null }
     }),
   ];
 
-  rawLedger.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const typePriority: Record<UnifiedOrderRow['type'], number> = {
+    COURSE: 0,
+    BUNDLE: 1,
+    GIFT: 2,
+    SUBSCRIPTION: 3,
+  };
+  rawLedger.sort((a, b) => {
+    const diff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    if (diff !== 0) return diff;
+    return (typePriority[a.type] ?? 9) - (typePriority[b.type] ?? 9);
+  });
   const audited = auditAndDedupeLedgerRows(rawLedger);
 
   return {

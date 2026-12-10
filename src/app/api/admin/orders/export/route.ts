@@ -2,17 +2,33 @@ import { NextResponse } from 'next/server';
 import { getSessionIdentity } from '@/lib/auth';
 import { buildCsvResponse } from '@/lib/csv';
 import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
+import { filterMasterSalesOrders, normalizeMasterOrderFilters } from '@/lib/order-filters';
 
 const ALLOWED_ROLES = ['SUPER_ADMIN', 'ADMIN', 'FINANCE'];
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const actor = await getSessionIdentity();
     if (!actor || !ALLOWED_ROLES.includes(actor.role)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const orders = await getUnifiedFinancialOrders();
+    const { searchParams } = new URL(req.url);
+    const filterInput = normalizeMasterOrderFilters({
+      view: searchParams.get('view'),
+      month: searchParams.get('month'),
+      year: searchParams.get('year'),
+      fy: searchParams.get('fy'),
+      startDate: searchParams.get('start'),
+      endDate: searchParams.get('end'),
+      type: searchParams.get('type'),
+      status: searchParams.get('status'),
+      method: searchParams.get('method'),
+      q: searchParams.get('q'),
+    });
+
+    const allOrders = await getUnifiedFinancialOrders();
+    const orders = filterMasterSalesOrders(allOrders, filterInput);
 
     const headers = [
       'Invoice Number',
@@ -98,8 +114,15 @@ export async function GET() {
       order.gatewayTotalFees.toFixed(2),
     ]);
 
-    const stamp = new Date().toISOString().slice(0, 10);
-    return buildCsvResponse(headers, rows, `vyoma-master-sales-ledger-${stamp}.csv`);
+    const periodTag =
+      filterInput.view === 'MONTH' && filterInput.month
+        ? filterInput.month
+        : filterInput.view === 'YEAR' && filterInput.year
+          ? `year-${filterInput.year}`
+          : filterInput.view === 'FY' && filterInput.fy !== 'ALL'
+            ? `fy-${filterInput.fy}`
+            : new Date().toISOString().slice(0, 10);
+    return buildCsvResponse(headers, rows, `vyoma-master-sales-ledger-${periodTag}.csv`);
   } catch (err) {
     console.error('Financial orders export error:', err);
     return NextResponse.json({ error: 'Failed to export orders' }, { status: 500 });

@@ -168,19 +168,38 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
 
   if (
     !id.startsWith('gift-') &&
-    targetUserId &&
+    (targetUserId || specificEvent) &&
     (!specificEvent || specificEvent.eventType === 'PLAN_UPGRADE' || specificEvent.eventType === 'AUTO_RENEWAL')
   ) {
-    const user = await prisma.user.findUnique({
-      where: { id: targetUserId },
-      select: USER_INVOICE_SELECT,
-    });
+    const userRecord = targetUserId
+      ? await prisma.user.findUnique({
+          where: { id: targetUserId },
+          select: USER_INVOICE_SELECT,
+        })
+      : null;
 
-    if (user && (user.plan !== 'FREE' || specificEvent)) {
+    if ((userRecord && userRecord.plan !== 'FREE') || specificEvent) {
       const meta = safeParseMeta(specificEvent?.metadata);
+      const countryCode = (asString(meta.country) || userRecord?.country || 'IN').toUpperCase();
+      const user = userRecord || {
+        id: 'GUEST',
+        name: asString(meta.customerName) || (asString(meta.email) ? asString(meta.email)!.split('@')[0] : 'WordPress Subscriber'),
+        email: asString(meta.email) || 'N/A',
+        address: asString(meta.billingAddress),
+        city: null,
+        state: asString(meta.placeOfSupply),
+        stateCode: asString(meta.stateCode),
+        gstin: asString(meta.customerGstin),
+        zipCode: null,
+        country: countryCode,
+        plan: asString(meta.plan) || 'PLATINUM',
+        planInterval: asString(meta.interval) || 'YEARLY',
+        planStartedAt: specificEvent?.createdAt || null,
+        createdAt: specificEvent?.createdAt || new Date(),
+        razorpaySubscriptionId: null,
+      };
       const planName = asString(meta.to) || asString(meta.plan) || user.plan || 'PLATINUM';
       const planInterval = (asString(meta.interval) || user.planInterval || 'YEARLY').toUpperCase();
-      const countryCode = (asString(meta.country) || user.country || 'IN').toUpperCase();
       const isIndia = countryCode === 'IN' || countryCode === 'INDIA';
       const currency: 'INR' | 'USD' = asString(meta.currency) === 'USD' ? 'USD' : isIndia ? 'INR' : 'USD';
 
@@ -193,7 +212,9 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
         id,
         invoiceNumber: asString(meta.invoiceNumber),
         productType: 'MEMBERSHIP',
-        productName: `Vyoma ${planName} Membership (${planInterval.includes('YEAR') ? 'Annual Plan' : 'Monthly Access'})`,
+        productName:
+          asString(meta.productName) ||
+          `Vyoma ${planName} Membership (${planInterval.includes('YEAR') ? 'Annual Plan' : 'Monthly Access'})`,
         category:
           specificEvent?.eventType === 'AUTO_RENEWAL'
             ? 'Sanskrit OTT Membership Auto-Renewal'
@@ -213,11 +234,13 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
           asString(meta.paymentId) ||
           asString(meta.razorpayPaymentId) ||
           asString(meta.subscriptionId) ||
+          asString(meta.orderId) ||
           user.razorpaySubscriptionId ||
           'pay_MANDATE_ACTIVE',
         razorpayOrderId:
           asString(meta.subscriptionId) ||
           asString(meta.razorpayOrderId) ||
+          asString(meta.orderId) ||
           user.razorpaySubscriptionId ||
           `sub_${user.id.slice(0, 8)}`,
         user,
