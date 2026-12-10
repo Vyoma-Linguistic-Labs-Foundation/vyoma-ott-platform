@@ -1,5 +1,5 @@
 // Vyoma OTT Service Worker - Push Notifications, Offline App Shell & Offline Video Caching
-const OFFLINE_APP_CACHE = 'vyoma-offline-app-v11';
+const OFFLINE_APP_CACHE = 'vyoma-offline-app-v12';
 const OFFLINE_VIDEO_CACHE = 'vyoma-offline-video-v1';
 // Script/style/font files of the /offline page. Without them the cached page opens offline but
 // fails with "ChunkLoadError" and shows "Something went wrong".
