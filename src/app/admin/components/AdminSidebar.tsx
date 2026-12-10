@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   Home, Video, MessageSquare, Tv, Package, FileText, Star, File, 
   Palette, Settings, Folder, Handshake, Coins, ShoppingCart, Landmark, Globe, BarChart2, 
   TrendingUp, Target, CreditCard, Ticket, Megaphone, Mail, Search, 
-  Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw, RefreshCw, Flag
+  Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw, RefreshCw, Flag,
+  ChevronDown, ChevronRight, IndianRupee
 } from 'lucide-react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
+import { FINANCE_MENU_ITEMS, isFinanceRouteActive, type FinanceMenuItem } from './finance-nav';
 
 function RealisticBadge({ 
   icon: Icon, 
@@ -35,9 +37,29 @@ function RealisticBadge({
   );
 }
 
+const FINANCE_ICONS: Record<FinanceMenuItem['iconKey'], any> = {
+  orders: ShoppingCart,
+  settlements: Landmark,
+  forex: Globe,
+  gst: FileText,
+  refunds: RotateCcw,
+  lifecycle: RefreshCw,
+  reports: BarChart2,
+  subscriptions: CreditCard,
+  vouchers: Ticket,
+};
+
 export default function AdminSidebar({ userRole }: { userRole: string }) {
   const pathname = usePathname() || '';
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const inFinanceRoute = isFinanceRouteActive(pathname);
+  const [financeOpen, setFinanceOpen] = useState(true);
+
+  useEffect(() => {
+    if (inFinanceRoute) {
+      setFinanceOpen(true);
+    }
+  }, [inFinanceRoute]);
 
   // Define Access Authority Matrix
   const isSuper = userRole === 'SUPER_ADMIN';
@@ -227,69 +249,59 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
         {/* -- FINANCIAL ENGINE & TRANSACTIONS (FINANCE) -- */}
         {isFinance && (
           <>
-            <div className="sidebar-category-label">Fiscal & Growth</div>
-            <Link href="/admin/orders" className={pathname.includes('/orders') ? 'active' : ''}>
-              <RealisticBadge 
-                icon={ShoppingCart} 
-                gradient="linear-gradient(135deg, #4ade80 0%, #15803d 100%)" 
-                glow="rgba(74, 222, 128, 0.4)" 
-              />
-              Master Sales &amp; Order Report
-            </Link>
+            <div className="sidebar-category-label">Fiscal &amp; Growth</div>
 
-            <Link href="/admin/settlements" className={pathname.includes('/settlements') ? 'active' : ''}>
-              <RealisticBadge 
-                icon={Landmark} 
-                gradient="linear-gradient(135deg, #34d399 0%, #065f46 100%)" 
-                glow="rgba(52, 211, 153, 0.4)" 
-              />
-              Settlements &amp; Recon
-            </Link>
+            <button
+              type="button"
+              onClick={() => setFinanceOpen((prev) => !prev)}
+              aria-expanded={financeOpen}
+              className={`sidebar-submenu-btn ${inFinanceRoute ? 'active' : ''}`}
+            >
+              <span style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                <RealisticBadge
+                  icon={IndianRupee}
+                  gradient="linear-gradient(135deg, #22c55e 0%, #15803d 100%)"
+                  glow="rgba(34, 197, 94, 0.45)"
+                />
+                <span>Finance</span>
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                <span
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: 700,
+                    padding: '1px 7px',
+                    borderRadius: '999px',
+                    background: 'rgba(255,255,255,0.08)',
+                    color: '#94a3b8',
+                  }}
+                >
+                  {FINANCE_MENU_ITEMS.length}
+                </span>
+                {financeOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+              </span>
+            </button>
 
-            <Link href="/admin/forex-report" className={pathname.includes('/forex-report') ? 'active' : ''}>
-              <RealisticBadge 
-                icon={Globe} 
-                gradient="linear-gradient(135deg, #38bdf8 0%, #0369a1 100%)" 
-                glow="rgba(56, 189, 248, 0.4)" 
-              />
-              International &amp; Forex
-            </Link>
-
-            <Link href="/admin/gst-report" className={pathname.includes('/gst-report') ? 'active' : ''}>
-              <RealisticBadge 
-                icon={FileText} 
-                gradient="linear-gradient(135deg, #f59e0b 0%, #b45309 100%)" 
-                glow="rgba(245, 158, 11, 0.4)" 
-              />
-              GST &amp; Tax Summary
-            </Link>
-
-            <Link href="/admin/refunds" className={pathname.includes('/refunds') || pathname.includes('/credit-notes') ? 'active' : ''}>
-              <RealisticBadge 
-                icon={RotateCcw} 
-                gradient="linear-gradient(135deg, #f87171 0%, #b91c1c 100%)" 
-                glow="rgba(248, 113, 113, 0.4)" 
-              />
-              Refunds &amp; Credit Notes
-            </Link>
-
-            <Link href="/admin/subscription-lifecycle" className={pathname.includes('/subscription-lifecycle') ? 'active' : ''}>
-              <RealisticBadge 
-                icon={RefreshCw} 
-                gradient="linear-gradient(135deg, #a78bfa 0%, #5b21b6 100%)" 
-                glow="rgba(167, 139, 250, 0.4)" 
-              />
-              Subscription Lifecycle
-            </Link>
-
-            <Link href="/admin/reports" className={pathname.includes('/reports') ? 'active' : ''}>
-              <RealisticBadge 
-                icon={BarChart2} 
-                gradient="linear-gradient(135deg, #2dd4bf 0%, #0f766e 100%)" 
-                glow="rgba(45, 212, 191, 0.4)" 
-              />
-              Fiscal Intelligence
-            </Link>
+            {financeOpen &&
+              FINANCE_MENU_ITEMS.map((item) => {
+                const IconComp = FINANCE_ICONS[item.iconKey];
+                const isActive = item.matchPrefixes.some((p) => pathname.includes(p));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`${isActive ? 'active ' : ''}sublink`}
+                  >
+                    <RealisticBadge
+                      icon={IconComp}
+                      gradient={item.gradient}
+                      glow={item.glow}
+                      size={12}
+                    />
+                    {item.label}
+                  </Link>
+                );
+              })}
 
             <Link href="/admin/analytics" className={pathname.includes('/analytics') ? 'active' : ''}>
               <RealisticBadge 
@@ -307,24 +319,6 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
                 glow="rgba(248, 113, 113, 0.4)" 
               />
               Telemetry & Hotlinks
-            </Link>
-
-            <Link href="/admin/subscriptions" className={pathname.includes('/subscriptions') ? 'active' : ''}>
-              <RealisticBadge 
-                icon={CreditCard} 
-                gradient="linear-gradient(135deg, #c084fc 0%, #9333ea 100%)" 
-                glow="rgba(192, 132, 252, 0.4)" 
-              />
-              Subscriptions
-            </Link>
-
-            <Link href="/admin/vouchers" className={pathname.includes('/vouchers') ? 'active' : ''}>
-              <RealisticBadge 
-                icon={Ticket} 
-                gradient="linear-gradient(135deg, #fb7185 0%, #be123c 100%)" 
-                glow="rgba(251, 113, 133, 0.4)" 
-              />
-              Bulk Vouchers
             </Link>
 
             <Link href="/admin/campaigns" className={pathname.includes('/campaigns') ? 'active' : ''}>

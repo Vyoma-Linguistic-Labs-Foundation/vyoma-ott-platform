@@ -1,7 +1,8 @@
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
+import FinanceQuickMenu from './components/FinanceQuickMenu';
 import { 
-  ShoppingBag, Download, Package, PlusCircle, Layout, 
+  Download, Package, PlusCircle, Layout, 
   IndianRupee, Users, Eye, BookOpen 
 } from 'lucide-react';
 
@@ -53,12 +54,7 @@ export default async function AdminDashboard() {
           <p style={{ color: '#888', marginTop: '4px' }}>Unified console anchoring cross-platform telemetry, revenue streams, and audience traction.</p>
         </div>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <Link href="/admin/orders" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(242,100,34,0.1)', border: '1px solid rgba(242,100,34,0.3)', color: '#f26422', padding: '10px 18px', borderRadius: '8px', textDecoration: 'none', fontWeight: 'bold', fontSize: '0.9rem', transition: 'all 0.2s' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '24px', height: '24px', borderRadius: '6px', background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)', boxShadow: '0 2px 6px rgba(249,115,22,0.4)', color: '#fff' }}>
-              <ShoppingBag size={13} strokeWidth={2.4} />
-            </span>
-            Master Sales &amp; Order Report
-          </Link>
+          <FinanceQuickMenu />
           <Link href="/admin/users/import" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(255, 215, 0, 0.1)', border: '1px solid rgba(255, 215, 0, 0.3)', color: '#ffd700', padding: '10px 18px', borderRadius: '8px', textDecoration: 'none', fontWeight: 'bold', fontSize: '0.9rem', transition: 'all 0.2s' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '24px', height: '24px', borderRadius: '6px', background: 'linear-gradient(135deg, #fcd34d 0%, #d97706 100%)', boxShadow: '0 2px 6px rgba(252,211,77,0.4)', color: '#fff' }}>
               <Download size={13} strokeWidth={2.4} />

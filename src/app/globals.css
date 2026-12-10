@@ -1356,7 +1356,8 @@ footer h3 {
   background: rgba(255,255,255,0.15);
 }
 
-.admin-menu a {
+.admin-menu a,
+.admin-menu button.sidebar-submenu-btn {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1367,16 +1368,27 @@ footer h3 {
   border-radius: 8px;
   margin-bottom: 4px;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border: none;
   border-left: 3px solid transparent;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
 }
 
-.admin-menu a:hover {
+.admin-menu button.sidebar-submenu-btn {
+  justify-content: space-between;
+}
+
+.admin-menu a:hover,
+.admin-menu button.sidebar-submenu-btn:hover {
   background: rgba(255, 255, 255, 0.03);
   color: white;
   transform: translateX(4px);
 }
 
-.admin-menu a.active {
+.admin-menu a.active,
+.admin-menu button.sidebar-submenu-btn.active {
   background: linear-gradient(90deg, rgba(242,100,34,0.15) 0%, rgba(242,100,34,0.02) 100%);
   color: white;
   border-left-color: var(--primary);
@@ -1789,8 +1801,10 @@ footer h3 {
     margin-top: 5px !important;
     padding: 0;
   }
-  .admin-menu a {
+  .admin-menu a,
+  .admin-menu button.sidebar-submenu-btn {
     display: inline-flex;
+    width: auto;
     padding: 8px 14px;
     border-left: none;
     border-radius: 6px;
@@ -1798,7 +1812,10 @@ footer h3 {
     font-size: 0.8rem;
     margin-bottom: 0;
   }
-  .admin-menu a:hover, .admin-menu a.active {
+  .admin-menu a:hover,
+  .admin-menu a.active,
+  .admin-menu button.sidebar-submenu-btn:hover,
+  .admin-menu button.sidebar-submenu-btn.active {
     border-left-color: transparent;
     background: var(--primary);
     color: white;
