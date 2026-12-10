@@ -54,9 +54,42 @@ if (!sql || /^-- This is an empty migration\.?$/.test(sql)) {
 }
 console.log(sql);
 
+// Prisma also warns about a new unique index on a column that this same change adds. A newly
+// added column without a DEFAULT is NULL in every existing row, and NULLs never clash in a
+// Postgres unique index, so nothing can be lost or rejected. Only when every warning is of that
+// kind is the push repeated with --accept-data-loss; any other warning still stops the deploy.
+function newColumnDefinition(table, column) {
+  for (const statement of sql.split(';')) {
+    // drop Prisma's "-- AlterTable" style comment lines in front of each statement
+    const s = statement.split('\n').filter(l => !l.trim().startsWith('--')).join('\n').trim();
+    if (!s.startsWith(`ALTER TABLE "${table}"`)) continue;
+    const line = s.split('\n').find(l => new RegExp(`ADD COLUMN\\s+"${column}"\\s`).test(l));
+    if (line) return line;
+  }
+  return null;
+}
+
+function onlyUniqueOnNewNullColumns(output) {
+  const warnings = output.split('\n').map(l => l.trim()).filter(l => l.startsWith('•'));
+  if (warnings.length === 0) return false;
+  return warnings.every(w => {
+    const m = w.match(/^• A unique constraint covering the columns `\[([^\]]+)\]` on the table `([^`]+)` will be added\./);
+    if (!m) return false;
+    return m[1].split(',').map(c => c.trim()).every(column => {
+      const def = newColumnDefinition(m[2], column);
+      return def !== null && !/DEFAULT|NOT NULL/i.test(def);
+    });
+  });
+}
+
 console.log('== Applying');
-const push = prisma(['db', 'push', '--skip-generate', ...SCHEMA]);
+let push = prisma(['db', 'push', '--skip-generate', ...SCHEMA]);
 console.log(push.stdout);
+if (push.status !== 0 && onlyUniqueOnNewNullColumns(`${push.stdout}\n${push.stderr}`)) {
+  console.log('Only warnings: unique indexes on columns added empty in this same change. Applying with --accept-data-loss.');
+  push = prisma(['db', 'push', '--skip-generate', '--accept-data-loss', ...SCHEMA]);
+  console.log(push.stdout);
+}
 if (push.status !== 0) {
   console.error(push.stderr);
   console.error('apply-schema: NOT applied. If Prisma reported data loss, this change needs a planned manual migration.');
