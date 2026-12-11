@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
 import { Eye, EyeOff } from 'lucide-react';
 import { registerUser, loginWithGoogleAction } from '../actions/auth';
+import { clearAuthStatusCache } from '@/lib/auth-status-cache';
 
 function getSafeRedirectUrl(param: string | null): string {
   if (!param) return '/profile';
@@ -53,6 +54,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
           } else if (res && res.success) {
             const target = searchParams.get('redirect') || searchParams.get('callbackUrl');
             const redirectUrl = getSafeRedirectUrl(target);
+            clearAuthStatusCache();
             router.push(redirectUrl);
             router.refresh();
           } else {
@@ -126,6 +128,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
       if (res && res.error) {
         setError(res.error);
       } else if (res && res.success) {
+        clearAuthStatusCache();
         router.push('/?registered=true');
       } else {
         setError('Something went wrong. Please try again.');
