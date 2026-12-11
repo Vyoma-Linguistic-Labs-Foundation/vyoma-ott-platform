@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { toggleWatchlist } from '@/app/actions/ott';
 
 interface WatchlistButtonProps {
@@ -65,9 +66,7 @@ export default function WatchlistButton({ courseId, initialStatus }: WatchlistBu
         e.currentTarget.style.background = isInWatchlist ? 'rgba(70, 211, 105, 0.15)' : 'rgba(255, 255, 255, 0.08)';
       }}
     >
-      <span style={{ fontSize: '1.2rem' }}>
-        {isInWatchlist ? '✔' : '＋'}
-      </span>
+      {isInWatchlist ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
       {isInWatchlist ? 'In My List' : 'My List'}
     </button>
   );

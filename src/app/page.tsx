@@ -18,7 +18,7 @@ import HomeScrollRestoration from './components/HomeScrollRestoration';
 import SeoImage from './components/SeoImage';
 import { buildPageMetadata } from '@/lib/seo-schema';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
-import { PlayCircle, PlusCircle, Search as SearchIcon, Sparkles, Flame, CreditCard, LayoutTemplate, Smile, Headphones, Gift, BookOpen, Star, Mic, Video, Gamepad2 } from 'lucide-react';
+import { PlayCircle, Search as SearchIcon, Sparkles, Flame, CreditCard, LayoutTemplate, Smile, Headphones, Gift, BookOpen, Star, Mic, Video, Gamepad2 } from 'lucide-react';
 
 export const metadata: Metadata = {
   ...buildPageMetadata({

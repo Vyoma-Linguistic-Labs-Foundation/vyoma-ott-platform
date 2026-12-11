@@ -4,7 +4,7 @@ import Footer from '@/app/components/Footer';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
 import { getUserWatchlist } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
-import { Bookmark, Sparkles, Compass, Play } from 'lucide-react';
+import { Bookmark, BookmarkCheck, Sparkles, Compass, Play } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +24,7 @@ export default async function WatchlistPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '20px' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                <span style={{ fontSize: '2rem' }}>🔖</span>
+                <Bookmark size={32} style={{ color: 'var(--primary)' }} />
                 <h1 style={{ fontSize: '2.5rem', fontWeight: 700, margin: 0, color: '#fff', letterSpacing: '-0.5px' }}>
                   My List / Favorites
                 </h1>
@@ -228,7 +228,7 @@ export default async function WatchlistPage() {
                       alignItems: 'center',
                       gap: '4px'
                     }}>
-                      <span>✔</span> In List
+                      <BookmarkCheck size={12} /> In List
                     </span>
                   </div>
 
