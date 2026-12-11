@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
 import { logoutUser } from '@/app/actions/auth';
+import { clearAuthStatusCache } from '@/lib/auth-status-cache';
 import { useGlobalPlayer } from '@/app/components/GlobalPlayerProvider';
 import { setProfileLogoutInView } from '@/lib/profile-logout-visibility';
 
@@ -54,6 +55,7 @@ export default function ProfileLogoutButton() {
         onConfirm={async () => {
           setShowLogoutModal(false);
           stopEpisode(); // don't let the mini player keep playing after logout
+          clearAuthStatusCache();
           await logoutUser();
         }}
       />

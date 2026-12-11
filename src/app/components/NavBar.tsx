@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { User, PlaySquare, FileText, Star, HelpCircle, Gift, TrendingUp, ShieldCheck } from 'lucide-react';
@@ -13,6 +13,7 @@ import { useGlobalPlayer } from './GlobalPlayerProvider';
 import { useProfileLogoutInView } from '@/lib/profile-logout-visibility';
 
 import { logoutUser } from '@/app/actions/auth';
+import { getCachedAuthStatus, setCachedAuthStatus, clearAuthStatusCache } from '@/lib/auth-status-cache';
 
 export default function NavBar() {
   const pathname = usePathname();
@@ -25,7 +26,9 @@ export default function NavBar() {
   const [scrolled, setScrolled] = useState(false);
   const [menus, setMenus] = useState<any[]>([]);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  // null = not known yet: neither Login/Register nor Profile/Logout is shown, so a logged-in
+  // user never sees Login / Register flash while the status loads
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [userPlanData, setUserPlanData] = useState<any>(null);
   const [showFindMyPlan, setShowFindFindMyPlan] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -34,6 +37,15 @@ export default function NavBar() {
   // 📱 Mobile responsive state managers
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeMobileSubmenu, setActiveMobileSubmenu] = useState<string | null>(null);
+
+  // Moving between pages mounts a new NavBar: show the last known status before the first paint
+  useLayoutEffect(() => {
+    const known = getCachedAuthStatus();
+    if (known) {
+      setIsLoggedIn(!!known.isLoggedIn);
+      setUserPlanData(known);
+    }
+  }, []);
 
   useEffect(() => {
     fetch('/api/navigation')
@@ -44,8 +56,9 @@ export default function NavBar() {
     fetch('/api/auth/status')
       .then(res => res.json())
       .then(data => {
-        setIsLoggedIn(data.isLoggedIn);
+        setIsLoggedIn(!!data.isLoggedIn);
         setUserPlanData(data);
+        setCachedAuthStatus(data);
         // Accounts flagged by an admin must set a new password before using the site
         // (previously enforced in the root layout, which made every page uncacheable)
         if (data?.user?.forcePasswordChange && window.location.pathname !== '/change-password') {
@@ -199,7 +212,7 @@ export default function NavBar() {
             <NotificationBell />
           </div>
 
-          {isLoggedIn ? (
+          {isLoggedIn === null ? null : isLoggedIn ? (
             <div className="desktop-only" style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
               <Link 
                 href="/offline" 
@@ -288,7 +301,7 @@ export default function NavBar() {
               >
                 <span>📥</span> Offline
               </Link>
-              {isLoggedIn ? (
+              {isLoggedIn === null ? null : isLoggedIn ? (
                 <>
                   <Link 
                     href="/profile" 
@@ -428,7 +441,7 @@ export default function NavBar() {
           </button>
 
           {/* Primary Join Free target */}
-          {!isLoggedIn && (
+          {isLoggedIn === false && (
             <Link 
               href="/register" 
               onClick={() => setMobileMenuOpen(false)}
@@ -455,6 +468,7 @@ export default function NavBar() {
         onConfirm={async () => {
           setShowLogoutModal(false);
           stopEpisode(); // don't let the mini player keep playing after logout
+          clearAuthStatusCache();
           await logoutUser();
         }}
       />
