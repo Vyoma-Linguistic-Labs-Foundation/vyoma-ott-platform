@@ -18,6 +18,7 @@ import ProfileDossierForm from './ProfileDossierForm';
 import ProfileEmailPreferences from './ProfileEmailPreferences';
 import { syncContact } from '@/lib/mailmodo';
 import { formatWatchDuration } from '@/lib/timestamps';
+import { getPlanCycleSummary } from '@/lib/access';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -66,24 +67,15 @@ export default async function ProfilePage() {
   } catch (e) {}
 
   // 2. Subscription Lifetime Tracker
+  const planSummary = getPlanCycleSummary(user);
   function getDaysRemaining() {
-    if (!user || user.plan === 'FREE') return 'N/A (Free Plan)';
-    
-    let end: Date;
-    if (user.planExpiresAt) {
-      end = new Date(user.planExpiresAt);
-    } else {
-      const referenceDate = user.planStartedAt || user.createdAt;
-      const start = new Date(referenceDate);
-      const totalDays = user.planInterval === 'YEARLY' ? 365 : 30;
-      end = new Date(start.getTime() + totalDays * 24 * 60 * 60 * 1000);
-    }
-    
-    const now = new Date();
-    const diffTime = end.getTime() - now.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays <= 0 ? 'Expired' : `${diffDays} Days Remaining`;
+    if (!planSummary.isPaid) return 'N/A (Free Plan)';
+    return planSummary.expired ? 'Expired' : `${planSummary.remainingDays} Days Remaining`;
   }
+  const fmtPlanDate = (d: Date | null) =>
+    d
+      ? d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+      : '—';
 
   // 🎁 REFERRAL ENGAGEMENT TELEMETRY
   const referralsCount = await prisma.referral.count({
@@ -469,9 +461,22 @@ export default async function ProfilePage() {
                   }}>{user.plan} PLAN</span>
                </div>
 
-               <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#fff', margin: '5px 0 10px 0' }}>
+               <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#fff', margin: '5px 0 8px 0' }}>
                   {getDaysRemaining()}
                </div>
+
+               {planSummary.isPaid && (
+                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '10px', padding: '10px 12px', marginBottom: '10px', fontSize: '0.78rem' }}>
+                   <div>
+                     <div style={{ color: '#777', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Start Date</div>
+                     <div style={{ color: '#e5e7eb', fontWeight: 600, marginTop: '2px' }}>{fmtPlanDate(planSummary.startedAt)}</div>
+                   </div>
+                   <div>
+                     <div style={{ color: '#777', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{planSummary.expired ? 'Expired On' : 'End Date'}</div>
+                     <div style={{ color: planSummary.expired ? '#ff4d4f' : '#46d369', fontWeight: 600, marginTop: '2px' }}>{fmtPlanDate(planSummary.expiresAt)}</div>
+                   </div>
+                 </div>
+               )}
                
                <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '15px', marginTop: '5px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   

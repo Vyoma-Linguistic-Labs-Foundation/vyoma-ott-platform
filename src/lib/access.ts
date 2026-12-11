@@ -34,6 +34,61 @@ export function effectiveInterval(user: AccessUser | null | undefined): 'MONTHLY
   return 'MONTHLY';
 }
 
+export interface PlanCycleSummary {
+  isPaid: boolean;
+  interval: 'MONTHLY' | 'YEARLY' | null;
+  startedAt: Date | null;
+  expiresAt: Date | null;
+  remainingDays: number;
+  expired: boolean;
+}
+
+/**
+ * Computes consistent subscription start date, end date, and remaining days
+ * from `User` plan metadata (`plan`, `planInterval`, `planStartedAt`, `planExpiresAt`).
+ */
+export function getPlanCycleSummary(
+  user:
+    | (Pick<AccessUser, 'plan' | 'planInterval' | 'planStartedAt' | 'planExpiresAt'> & {
+        createdAt?: Date | string | null;
+      })
+    | null
+    | undefined,
+  now: Date = new Date()
+): PlanCycleSummary {
+  const plan = (user?.plan || 'FREE').toUpperCase();
+  if (plan === 'FREE') {
+    return { isPaid: false, interval: null, startedAt: null, expiresAt: null, remainingDays: 0, expired: false };
+  }
+
+  const interval = effectiveInterval(user);
+  const startedAtRaw = user?.planStartedAt || user?.createdAt || null;
+  const startedAt = startedAtRaw ? new Date(startedAtRaw) : null;
+
+  let expiresAt: Date | null = null;
+  if (user?.planExpiresAt) {
+    expiresAt = new Date(user.planExpiresAt);
+  } else if (startedAt && Number.isFinite(startedAt.getTime())) {
+    const totalDays = interval === 'YEARLY' ? 365 : 30;
+    expiresAt = new Date(startedAt.getTime() + totalDays * DAY_MS);
+  }
+
+  if (!expiresAt || !Number.isFinite(expiresAt.getTime())) {
+    return { isPaid: true, interval, startedAt, expiresAt: null, remainingDays: 0, expired: false };
+  }
+
+  const diffMs = expiresAt.getTime() - now.getTime();
+  const remainingDays = diffMs <= 0 ? 0 : Math.ceil(diffMs / DAY_MS);
+  return {
+    isPaid: true,
+    interval,
+    startedAt: startedAt && Number.isFinite(startedAt.getTime()) ? startedAt : null,
+    expiresAt,
+    remainingDays,
+    expired: diffMs <= 0,
+  };
+}
+
 /** True when the user owns the course outright: an individual purchase or a valid bundle containing it. */
 export function ownsCourse(user: AccessUser | null | undefined, courseId?: string | null): boolean {
   if (!courseId || !user) return false;

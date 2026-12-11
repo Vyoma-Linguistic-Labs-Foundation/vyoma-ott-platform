@@ -5,6 +5,7 @@ import DeleteUserButton from '@/app/admin/components/DeleteUserButton';
 import { getSessionIdentity } from '@/lib/auth';
 import { UserPlanControls, UserAuthorityForm } from './UserControlsClient';
 import { formatWatchDuration } from '@/lib/timestamps';
+import { getPlanCycleSummary } from '@/lib/access';
 
 /* ---------- small presentational helpers (server-rendered, theme colours only) ---------- */
 
@@ -170,7 +171,9 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
       .join('') || '?';
   const waNumber = user.phone ? user.phone.replace(/[^\d]/g, '') : '';
   const isAbroad = !!user.country && user.country !== 'IN';
-  const planExpired = !!user.planExpiresAt && user.planExpiresAt.getTime() < Date.now();
+  const planSummary = getPlanCycleSummary(user);
+  const planExpired = planSummary.isPaid && planSummary.expired;
+  const planRemainingDays = planSummary.isPaid && planSummary.expiresAt ? planSummary.remainingDays : null;
   const hasAddress = !!(user.address || user.city || user.state || user.zipCode);
 
   const statusPill = (status: string) =>
@@ -254,7 +257,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
             user.plan === 'FREE'
               ? 'No paid plan'
               : user.planExpiresAt
-                ? `${planExpired ? 'Expired' : 'Renews / expires'} ${fmtDate(user.planExpiresAt)}`
+                ? `${planExpired ? 'Expired' : `${planRemainingDays}d left · ends`} ${fmtDate(user.planExpiresAt)}`
                 : 'No expiry date set'
           }
         />
@@ -382,10 +385,15 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
               </div>
 
               {user.plan !== 'FREE' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '0.9rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', fontSize: '0.9rem' }}>
                   <Field label="Started">{fmtDate(user.planStartedAt)}</Field>
                   <Field label={planExpired ? 'Expired' : 'Expires'}>
                     <span style={{ color: planExpired ? '#ff4d4f' : '#eee' }}>{fmtDate(user.planExpiresAt)}</span>
+                  </Field>
+                  <Field label="Remaining">
+                    <span style={{ color: planExpired ? '#ff4d4f' : '#46d369', fontWeight: 700 }}>
+                      {planRemainingDays === null ? '—' : planExpired ? 'Expired' : `${planRemainingDays} days`}
+                    </span>
                   </Field>
                 </div>
               )}

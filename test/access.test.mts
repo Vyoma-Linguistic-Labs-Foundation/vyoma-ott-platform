@@ -1,7 +1,7 @@
 // Access rules (src/lib/access.ts). Run: npm test  (Node 22+, no extra dependencies)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasAccess, effectiveInterval } from '../src/lib/access.ts';
+import { hasAccess, effectiveInterval, getPlanCycleSummary } from '../src/lib/access.ts';
 
 const day = 864e5;
 const now = Date.now();
@@ -43,4 +43,55 @@ test('individual purchases and bundles unlock PAID courses', () => {
 test('unknown tiers and levels grant nothing', () => {
   assert.equal(hasAccess({ plan: 'ABROAD' }, 'PLATINUM', 'c1'), false);
   assert.equal(hasAccess({ plan: 'PLATINUM', planInterval: 'YEARLY' }, 'SOMETHING_ELSE', 'c1'), false);
+});
+
+test('getPlanCycleSummary computes exact start date, end date, and remaining days', () => {
+  const fixedNow = new Date('2026-12-11T12:00:00.000Z');
+  const freeSummary = getPlanCycleSummary({ plan: 'FREE' }, fixedNow);
+  assert.equal(freeSummary.isPaid, false);
+  assert.equal(freeSummary.remainingDays, 0);
+  assert.equal(freeSummary.startedAt, null);
+  assert.equal(freeSummary.expiresAt, null);
+
+  const yearlyActive = getPlanCycleSummary(
+    {
+      plan: 'PLATINUM',
+      planInterval: 'YEARLY',
+      planStartedAt: '2026-08-06T06:59:55.000Z',
+      planExpiresAt: '2027-08-06T06:59:55.000Z',
+    },
+    fixedNow
+  );
+  assert.equal(yearlyActive.isPaid, true);
+  assert.equal(yearlyActive.expired, false);
+  assert.equal(yearlyActive.remainingDays, 238);
+  assert.equal(yearlyActive.startedAt?.toISOString(), '2026-08-06T06:59:55.000Z');
+  assert.equal(yearlyActive.expiresAt?.toISOString(), '2027-08-06T06:59:55.000Z');
+
+  const monthlyFallback = getPlanCycleSummary(
+    {
+      plan: 'GOLD',
+      planInterval: 'MONTHLY',
+      planStartedAt: '2026-11-18T12:00:00.000Z',
+      planExpiresAt: null,
+    },
+    fixedNow
+  );
+  assert.equal(monthlyFallback.isPaid, true);
+  assert.equal(monthlyFallback.expired, false);
+  assert.equal(monthlyFallback.expiresAt?.toISOString(), '2026-12-18T12:00:00.000Z');
+  assert.equal(monthlyFallback.remainingDays, 7);
+
+  const expiredUser = getPlanCycleSummary(
+    {
+      plan: 'GOLD',
+      planInterval: 'MONTHLY',
+      planStartedAt: '2026-10-01T12:00:00.000Z',
+      planExpiresAt: '2026-10-31T12:00:00.000Z',
+    },
+    fixedNow
+  );
+  assert.equal(expiredUser.isPaid, true);
+  assert.equal(expiredUser.expired, true);
+  assert.equal(expiredUser.remainingDays, 0);
 });
