@@ -40,8 +40,12 @@ export default function CommentsModerationPage() {
     try {
       const data = await getAllReviewsForAdmin();
       // Cast the reviews array
-      setReviews(data as any);
+      const typedData = data as ReviewWithUserAndCourse[];
+      setReviews(typedData);
       setAuthorized(true);
+      if (typedData.length > 0 && typedData.every((r) => r.approved)) {
+        setActiveTab('all');
+      }
     } catch (err: any) {
       console.error(err);
       setAuthorized(false);
