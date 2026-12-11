@@ -5,7 +5,6 @@ import { showVyomaAlert } from '@/lib/app-dialog';
 
 export default function CourseEngagement({ courseId, children }: { courseId: string, initialNote?: string, children?: React.ReactNode }) {
   const [liked, setLiked] = useState(false);
-  const [bookmarked, setBookmarked] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -90,29 +89,6 @@ export default function CourseEngagement({ courseId, children }: { courseId: str
             {liked ? 'Favorited' : 'Favorite'}
          </button>
          
-         {/* 2. Watchlist Toggle */}
-         <button 
-           onClick={() => setBookmarked(!bookmarked)} 
-           style={{ 
-             background: bookmarked ? 'rgba(242,100,34,0.12)' : 'rgba(255,255,255,0.04)', 
-             color: bookmarked ? 'var(--primary)' : '#fff', 
-             border: bookmarked ? '1px solid rgba(242,100,34,0.4)' : '1px solid rgba(255,255,255,0.08)', 
-             padding: '12px 24px', 
-             borderRadius: '30px', 
-             cursor: 'pointer', 
-             fontWeight: 800,
-             fontSize: '0.9rem',
-             display: 'flex',
-             alignItems: 'center',
-             gap: '8px',
-             transition: 'all 0.2s',
-             boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
-           }}
-         >
-            <span style={{ fontSize: '1.1rem', fontWeight: 'bold' }}>{bookmarked ? '✓' : '＋'}</span> 
-            {bookmarked ? 'In Watchlist' : 'Watchlist'}
-         </button>
-
          <div style={{ height: '30px', width: '1px', background: 'rgba(255,255,255,0.1)', margin: '0 5px' }} className="engagement-divider"></div>
 
          {/* 3. Unified Dropdown Share Control */}

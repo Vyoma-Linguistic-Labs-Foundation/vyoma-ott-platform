@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { PlayCircle, PlusCircle, Search as SearchIcon, Sparkles } from 'lucide-react';
+import { PlayCircle, Bookmark, Search as SearchIcon, Sparkles } from 'lucide-react';
 import CourseRow from './CourseRow';
 
 type PersonalData = {
@@ -63,7 +63,7 @@ export default function PersonalRows() {
       {watchlist.length > 0 && (
         <div style={{ marginBottom: '25px' }}>
           <CourseRow
-            icon={<PlusCircle size={24} />}
+            icon={<Bookmark size={24} />}
             title="My List / Favorites"
             viewAllHref="/watchlist"
             courses={watchlist.map((c: any) => ({
