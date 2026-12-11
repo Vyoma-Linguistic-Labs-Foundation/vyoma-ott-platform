@@ -2,6 +2,7 @@ import { razorpayKeysFromEnvironment } from '@/lib/razorpay';
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
+import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 
 async function getSafeSetting(key: string): Promise<string> {
   try {
@@ -245,12 +246,17 @@ export default async function SubscriptionManagementPage() {
                 </div>
                 <button type="submit" style={{ background: 'var(--primary)', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', height: '42px' }}>Save Plan</button>
               </form>
-              <form action={deletePlan}>
+              <ConfirmDeleteForm
+                action={deletePlan}
+                title="Delete Subscription Plan"
+                message={`Are you sure you want to delete "${plan.name} (${plan.interval})"? This action cannot be undone.`}
+                confirmLabel="Delete"
+              >
                 <input type="hidden" name="planId" value={plan.id} />
                 <button type="submit" style={{ background: 'transparent', color: '#ff4d4f', border: '1px solid rgba(255,77,79,0.3)', padding: '10px 15px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', height: '42px' }}>
                   Delete
                 </button>
-              </form>
+              </ConfirmDeleteForm>
             </div>
           </div>
         ))}

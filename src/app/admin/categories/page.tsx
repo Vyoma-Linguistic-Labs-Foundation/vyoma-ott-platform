@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
+import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 
 async function getSafeCategories(): Promise<any[]> {
   try {
@@ -91,12 +92,17 @@ export default async function CategoriesAdminPage() {
                          <div style={{ fontSize: '0.75rem', color: '#666' }}>Slug: {cat.slug}</div>
                          {cat.description && <div style={{ fontSize: '0.75rem', color: '#888', marginTop: '5px' }}>{cat.description}</div>}
                       </div>
-                      <form action={deleteCategory}>
+                      <ConfirmDeleteForm
+                         action={deleteCategory}
+                         title="Delete Category"
+                         message={`Are you sure you want to delete category "${cat.name}"?`}
+                         confirmLabel="Delete"
+                      >
                          <input type="hidden" name="id" value={cat.id} />
                          <button type="submit" style={{ background: 'none', color: '#ff4d4f', border: '1px solid rgba(255,77,79,0.2)', padding: '4px 8px', borderRadius: '4px', fontSize: '0.7rem', cursor: 'pointer' }}>
                            Trash
                          </button>
-                      </form>
+                      </ConfirmDeleteForm>
                    </div>
                  ))
               )}

@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
+import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 
 export default async function PagesManager() {
   let pages: any[] = [];
@@ -91,10 +92,15 @@ export default async function PagesManager() {
                             <div style={{ fontWeight: 'bold', color: '#eee' }}>{pg.title}</div>
                             <div style={{ fontSize: '0.7rem', color: '#f26422' }}>/page/{pg.slug}</div>
                          </div>
-                         <form action={deletePage}>
+                         <ConfirmDeleteForm
+                            action={deletePage}
+                            title="Delete Page"
+                            message={`Are you sure you want to delete page "${pg.title}" (/page/${pg.slug})?`}
+                            confirmLabel="Delete"
+                         >
                             <input type="hidden" name="id" value={pg.id} />
                             <button type="submit" style={{ background: 'none', color: '#666', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }}>✕</button>
-                         </form>
+                         </ConfirmDeleteForm>
                       </div>
                    ))
                 )}

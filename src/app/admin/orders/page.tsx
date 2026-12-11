@@ -15,6 +15,7 @@ import {
   type YearCalendarSummary,
 } from '@/lib/order-filters';
 import MasterSalesFilterBar from './MasterSalesFilterBar';
+import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -539,7 +540,13 @@ export default async function OrdersAdminPage({
                     >
                       📄 View Invoice
                     </Link>
-                    <form action={deleteOrder} style={{ margin: 0 }}>
+                    <ConfirmDeleteForm
+                      action={deleteOrder}
+                      title="Void / Delete Order"
+                      message={`Are you sure you want to permanently remove order ${order.invoiceNumber || order.id}?`}
+                      confirmLabel="Void Order"
+                      style={{ margin: 0 }}
+                    >
                       <input type="hidden" name="orderId" value={order.id} />
                       <input type="hidden" name="type" value={order.type} />
                       <button
@@ -557,7 +564,7 @@ export default async function OrdersAdminPage({
                       >
                         🗑️ Void Order
                       </button>
-                    </form>
+                    </ConfirmDeleteForm>
                   </div>
                 </td>
               </tr>

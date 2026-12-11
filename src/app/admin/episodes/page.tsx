@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
+import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 
 export default async function AdminEpisodesPage() {
   // 1. Fetch ALL Episodes with Parent Course relations
@@ -87,12 +88,17 @@ export default async function AdminEpisodesPage() {
                         <Link href={`/admin/episodes/${ep.id}`} style={{ background: 'rgba(70,211,105,0.1)', color: '#46d369', border: '1px solid rgba(70,211,105,0.3)', padding: '8px 12px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 'bold', cursor: 'pointer', textDecoration: 'none' }}>
                            ✎ Edit
                         </Link>
-                        <form action={handleDeleteEpisode}>
+                        <ConfirmDeleteForm
+                           action={handleDeleteEpisode}
+                           title="Delete Episode"
+                           message={`Are you sure you want to permanently delete "${ep.title}"?`}
+                           confirmLabel="Delete"
+                        >
                            <input type="hidden" name="id" value={ep.id} />
                            <button type="submit" style={{ background: 'rgba(255,0,0,0.1)', color: 'red', border: '1px solid rgba(255,0,0,0.2)', padding: '8px 12px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 'bold', cursor: 'pointer' }}>
                               🗑️ Delete
                            </button>
-                        </form>
+                        </ConfirmDeleteForm>
                      </div>
                   </div>
                ))}

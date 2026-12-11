@@ -6,6 +6,7 @@ import CourseMetadataForm from '../../components/CourseMetadataForm';
 import QuizUploader from './quiz-uploader';
 import { requireStaff } from '@/lib/auth';
 import { deriveCourseSeoDefaults } from '@/lib/seo-schema';
+import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 
 export default async function CourseEditorPage(props: any) {
   const params = await props.params;
@@ -176,10 +177,15 @@ export default async function CourseEditorPage(props: any) {
                        </div>
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                            <Link href={`/admin/episodes/${ep.id}`} style={{ background: 'rgba(70,211,105,0.1)', border: '1px solid rgba(70,211,105,0.3)', color: '#46d369', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold', textDecoration: 'none' }}>✎ EDIT</Link>
-                           <form action={deleteEpisode}>
+                           <ConfirmDeleteForm
+                              action={deleteEpisode}
+                              title="Delete Episode"
+                              message={`Are you sure you want to permanently delete "${ep.title}"?`}
+                              confirmLabel="Delete"
+                           >
                               <input type="hidden" name="epId" value={ep.id} />
                               <button type="submit" style={{ background: 'rgba(229,9,20,0.1)', border: '1px solid rgba(229,9,20,0.3)', color: '#e50914', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' }}>✕ PURGE</button>
-                           </form>
+                           </ConfirmDeleteForm>
                         </div>
                     </div>
                   ))
