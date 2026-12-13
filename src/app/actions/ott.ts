@@ -3,6 +3,7 @@
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
+import { RATING, isRating, nextRating, countsAsLike, type Rating } from '@/lib/ratings';
 
 /**
  * 1. WATCHLIST CORE LOGIC
@@ -81,96 +82,103 @@ export async function getUserWatchlist() {
 /**
  * 2. LIKE/DISLIKE CORE LOGIC
  */
-export async function toggleCourseLike(courseId: string, isLike: boolean) {
+/**
+ * Rates a course for the current user: 0 = not for me, 1 = like, 2 = love (Favorite).
+ * Clicking the current rating again clears it.
+ */
+export async function rateCourse(courseId: string, clicked: number) {
   const user = await getCurrentUser();
   if (!user) return { success: false, message: "Authentication required" };
+  if (!isRating(clicked)) return { success: false, message: "Invalid rating" };
 
   try {
-    const existing = await prisma.courseLike.findUnique({
-      where: { userId_courseId: { userId: user.id, courseId } }
-    });
+    const where = { userId_courseId: { userId: user.id, courseId } };
+    const existing = await prisma.courseLike.findUnique({ where });
+    const rating = nextRating(existing && isRating(existing.rating) ? existing.rating : null, clicked);
 
-    const numericLike = isLike ? 1 : 0;
-    let activeStatus: boolean | null = null;
-
-    if (existing) {
-      if (existing.isLike === numericLike) {
-        // If same option clicked twice, we REMOVE the rating entirely (undo toggle)
-        await prisma.courseLike.delete({
-          where: { userId_courseId: { userId: user.id, courseId } }
-        });
-        activeStatus = null;
-      } else {
-        // Update existing to the other rating
-        await prisma.courseLike.update({
-          where: { userId_courseId: { userId: user.id, courseId } },
-          data: { isLike: numericLike }
-        });
-        activeStatus = isLike;
-      }
+    if (rating === null) {
+      await prisma.courseLike.deleteMany({ where: { userId: user.id, courseId } });
     } else {
-      // Insert fresh rating
-      await prisma.courseLike.create({
-        data: { userId: user.id, courseId, isLike: numericLike }
+      await prisma.courseLike.upsert({
+        where,
+        create: { userId: user.id, courseId, rating },
+        update: { rating },
       });
-      activeStatus = isLike;
     }
 
+    revalidatePath('/favorites');
     const likesCount = await getCourseLikesCount(courseId);
-    return { success: true, activeStatus, likesCount };
+    return { success: true, rating, likesCount };
   } catch (e) {
-    console.error("CourseLike toggle error:", e);
+    console.error("Course rating error:", e);
     return { success: false };
   }
 }
 
+/** Older callers: like (true) or dislike (false). */
+export async function toggleCourseLike(courseId: string, isLike: boolean) {
+  const res = await rateCourse(courseId, isLike ? RATING.LIKE : RATING.DISLIKE);
+  return { ...res, activeStatus: 'rating' in res ? (res.rating === null ? null : countsAsLike(res.rating as Rating)) : null };
+}
+
+/** People who like or love the course. */
 export async function getCourseLikesCount(courseId: string): Promise<number> {
   try {
-    const count = await prisma.courseLike.count({
-      where: { courseId, isLike: 1 }
+    return await prisma.courseLike.count({
+      where: { courseId, rating: { in: [RATING.LIKE, RATING.LOVE] } }
     });
-    return count;
   } catch (e) {
     console.error("Failed to query course likes count:", e);
     return 0;
   }
 }
 
-export async function getCourseLikeStatus(courseId: string) {
+/** The current user's rating of the course (0, 1, 2), or null. */
+export async function getCourseRating(courseId: string): Promise<Rating | null> {
   const user = await getCurrentUser();
   if (!user) return null;
-
   try {
     const existing = await prisma.courseLike.findUnique({
       where: { userId_courseId: { userId: user.id, courseId } }
     });
-    if (!existing) return null;
-    return existing.isLike === 1;
+    return existing && isRating(existing.rating) ? existing.rating : null;
   } catch (e) {
     return null;
   }
 }
 
-export async function getUserLikedCourses() {
+/** Older callers: true = like/love, false = dislike, null = not rated. */
+export async function getCourseLikeStatus(courseId: string) {
+  const r = await getCourseRating(courseId);
+  return r === null ? null : countsAsLike(r);
+}
+
+async function coursesRated(ratings: number[]) {
   const user = await getCurrentUser();
   if (!user) return [];
-
   try {
-    const likes = await prisma.courseLike.findMany({
-      where: { userId: user.id, isLike: 1 },
+    const rows = await prisma.courseLike.findMany({
+      where: { userId: user.id, rating: { in: ratings } },
       orderBy: { createdAt: 'desc' }
     });
-    if (!likes || likes.length === 0) return [];
-
-    const ids = likes.map(l => l.courseId);
-    const courses = await prisma.course.findMany({
-      where: { id: { in: ids } }
-    });
-    return ids.map(id => courses.find(c => c.id === id)).filter(Boolean);
+    if (rows.length === 0) return [];
+    const ids = rows.map(l => l.courseId);
+    const courses = await prisma.course.findMany({ where: { id: { in: ids } } });
+    return ids.map(id => courses.find(c => c.id === id)).filter(Boolean) as typeof courses;
   } catch (e) {
-    console.error("Failed to fetch user liked courses:", e);
+    console.error("Failed to fetch rated courses:", e);
     return [];
   }
+}
+
+/** Courses the user liked or loved (interests page). */
+export async function getUserLikedCourses() {
+  return coursesRated([RATING.LIKE, RATING.LOVE]);
+}
+
+/** The user's Favorites: courses they loved, newest first. */
+export async function getUserFavoriteCourses() {
+  return coursesRated([RATING.LOVE]);
 }
 
 

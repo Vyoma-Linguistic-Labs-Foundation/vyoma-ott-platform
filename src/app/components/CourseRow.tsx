@@ -23,8 +23,11 @@ function resolveViewAllHref(title: string, customHref?: string): string {
     return '/progress';
   }
 
-  // 2. My List / Favorites
-  if (t.includes('my list') || t.includes('favorite') || t.includes('watchlist')) {
+  // 2. Favorites (loved courses) and My List (saved for later) are separate pages
+  if (t.includes('favorite')) {
+    return '/favorites';
+  }
+  if (t.includes('my list') || t.includes('watchlist')) {
     return '/watchlist';
   }
 
