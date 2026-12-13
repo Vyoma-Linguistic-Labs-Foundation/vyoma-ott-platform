@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
+import MatchBadge from '@/app/components/MatchBadge';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
 import { getCurrentUser } from '@/lib/auth';
 import { getUserLikedCourses } from '@/app/actions/ott';
@@ -240,9 +241,7 @@ export default async function InterestsPage() {
                       <span style={{ color: 'var(--primary, #f26422)', fontSize: '0.75rem', fontWeight: 500, textTransform: 'uppercase' }}>
                         {course.category || 'Sanskrit OTT'}
                       </span>
-                      <span style={{ color: '#46d369', fontSize: '0.75rem', fontWeight: 600 }}>
-                        98% Match
-                      </span>
+                      <MatchBadge courseId={course.id} style={{ fontSize: '0.75rem' }} />
                     </div>
 
                     <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#f8fafc', margin: '0 0 8px 0', lineHeight: '1.4' }}>

@@ -7,6 +7,7 @@ import { activateSubscription } from '@/app/actions/plans';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
 import { computePlanProration, getDaysForInterval, type UpgradePricingMode } from '@/lib/proration';
 import { showVyomaAlert } from '@/lib/app-dialog';
+import { realDescription } from '@/lib/course-text';
 
 interface Plan {
   id?: string;
@@ -997,7 +998,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
 
                     <h3 style={{ fontSize: '1.25rem', fontWeight: 600, color: '#fff', marginBottom: '8px', wordBreak: 'break-word' }}>{course.title}</h3>
                     <p style={{ color: '#8f98a9', fontSize: '0.9rem', lineHeight: '1.5', flex: 1, marginBottom: '20px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                      {course.description || 'Exclusive deep-dive course module with detailed lectures, chanting books, and completion certificates.'}
+                      {realDescription(course.description) || 'Exclusive deep-dive course module with detailed lectures, chanting books, and completion certificates.'}
                     </p>
 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '15px' }}>

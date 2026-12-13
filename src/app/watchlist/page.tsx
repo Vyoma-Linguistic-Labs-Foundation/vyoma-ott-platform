@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
+import MatchBadge from '@/app/components/MatchBadge';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
 import { getUserWatchlist } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
@@ -26,11 +27,11 @@ export default async function WatchlistPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
                 <Bookmark size={32} style={{ color: 'var(--primary)' }} />
                 <h1 style={{ fontSize: '2.5rem', fontWeight: 700, margin: 0, color: '#fff', letterSpacing: '-0.5px' }}>
-                  My List / Favorites
+                  My List
                 </h1>
               </div>
               <p style={{ color: '#94a3b8', fontSize: '1.05rem', maxWidth: '680px', lineHeight: '1.6', margin: 0, fontWeight: 300 }}>
-                All the Sanskrit masterclasses, episodes, and sacred texts you've saved to your private watchlist.
+                Courses, books and games you saved to watch later. For the ones you loved, see <Link href="/favorites" style={{ color: 'var(--primary)' }}>Favorites</Link>.
               </p>
             </div>
 
@@ -65,10 +66,10 @@ export default async function WatchlistPage() {
           }}>
             <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🔐</div>
             <h3 style={{ fontSize: '1.4rem', fontWeight: 600, color: '#fff', marginBottom: '10px' }}>
-              Sign In to Access Your Favorites
+              Sign In to Access My List
             </h3>
             <p style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '24px', fontWeight: 300 }}>
-              Your watchlist is synced securely across all your devices once you log in to your DigitalSanskrit account.
+              My List is synced securely across all your devices once you log in to your DigitalSanskrit account.
             </p>
             <Link 
               href="/login" 
@@ -238,9 +239,7 @@ export default async function WatchlistPage() {
                       <span style={{ color: 'var(--primary, #f26422)', fontSize: '0.75rem', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                         {course.category || 'Sanskrit OTT'}
                       </span>
-                      <span style={{ color: '#46d369', fontSize: '0.75rem', fontWeight: 600 }}>
-                        99% Match
-                      </span>
+                      <MatchBadge courseId={course.id} style={{ fontSize: '0.75rem' }} />
                     </div>
 
                     <h3 style={{ 

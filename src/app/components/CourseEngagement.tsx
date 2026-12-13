@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from 'react';
 import { showVyomaAlert } from '@/lib/app-dialog';
 
 export default function CourseEngagement({ courseId, children }: { courseId: string, initialNote?: string, children?: React.ReactNode }) {
-  const [liked, setLiked] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -67,31 +66,7 @@ export default function CourseEngagement({ courseId, children }: { courseId: str
     <div style={{ marginTop: '30px', borderTop: '1px solid #222', paddingTop: '25px' }}>
       
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '20px', alignItems: 'center' }}>
-         {/* 1. Like/Favorite Toggle */}
-         <button 
-           onClick={() => setLiked(!liked)} 
-           style={{ 
-             background: liked ? 'rgba(255,0,0,0.1)' : 'rgba(255,255,255,0.03)', 
-             color: liked ? '#ff3b30' : '#fff', 
-             border: liked ? '1px solid rgba(255,59,48,0.4)' : '1px solid rgba(255,255,255,0.08)', 
-             padding: '12px 20px', 
-             borderRadius: '30px', 
-             cursor: 'pointer', 
-             fontWeight: 800,
-             fontSize: '0.9rem',
-             display: 'flex',
-             alignItems: 'center',
-             gap: '8px',
-             transition: 'all 0.2s'
-           }}
-         >
-            <span style={{ fontSize: '1.1rem' }}>{liked ? '❤️' : '🤍'}</span> 
-            {liked ? 'Favorited' : 'Favorite'}
-         </button>
-         
-         <div style={{ height: '30px', width: '1px', background: 'rgba(255,255,255,0.1)', margin: '0 5px' }} className="engagement-divider"></div>
-
-         {/* 3. Unified Dropdown Share Control */}
+         {/* Share */}
          <div ref={dropdownRef} style={{ position: 'relative' }}>
             <button 
               onClick={() => setShowDropdown(!showDropdown)}

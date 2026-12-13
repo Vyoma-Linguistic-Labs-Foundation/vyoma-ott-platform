@@ -9,6 +9,8 @@
  * the server again. Cleared on logout and register, whose next page is reached without a reload
  * (login reloads the page, which starts with an empty cache anyway).
  */
+import { clearMatchScores } from '@/app/components/MatchBadge';
+
 let cached: any = null;
 
 export function getCachedAuthStatus(): any {
@@ -21,4 +23,5 @@ export function setCachedAuthStatus(data: any): void {
 
 export function clearAuthStatusCache(): void {
   cached = null;
+  clearMatchScores(); // personal scores belong to the user who just left
 }
