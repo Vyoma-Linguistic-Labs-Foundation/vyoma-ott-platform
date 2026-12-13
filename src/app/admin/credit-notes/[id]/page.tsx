@@ -61,10 +61,24 @@ export default async function AdminCreditNotePage({
           margin-bottom: 28px;
           gap: 20px;
         }
+        .cn-card,
+        .cn-card *,
+        .cn-card p,
+        .cn-card div,
+        .cn-card span,
+        .cn-card td,
+        .cn-card th,
+        .cn-card h1,
+        .cn-card h2,
+        .cn-card h3,
+        .cn-card h4,
+        .cn-card strong {
+          color: #000000 !important;
+        }
         .cn-meta-col {
           text-align: right;
           font-size: 13px;
-          color: #374151;
+          color: #000000 !important;
           min-width: 260px;
         }
         .cn-grid-2 {
@@ -91,11 +105,24 @@ export default async function AdminCreditNotePage({
           min-width: 580px;
           border-collapse: collapse;
           font-size: 13px;
+          background-color: #ffffff !important;
+          color: #000000 !important;
+        }
+        .cn-card .tax-table thead tr,
+        .cn-card .tax-table thead th {
+          background-color: #f3f4f6 !important;
+          color: #000000 !important;
+        }
+        .cn-card .tax-table tbody tr,
+        .cn-card .tax-table tbody td {
+          background-color: #ffffff !important;
+          color: #000000 !important;
         }
         .tax-table th, .tax-table td {
           padding: 9px 10px;
-          border: 1px solid #e5e7eb;
+          border: 1px solid #d1d5db !important;
           vertical-align: top;
+          color: #000000 !important;
         }
         .cn-totals-row {
           display: flex;
@@ -143,9 +170,9 @@ export default async function AdminCreditNotePage({
         <div className="cn-header-row">
           <div>
             <img
-              src="/assets/logo-200-x-70-px.png"
+              src="/assets/vyoma-invoice-logo.png"
               alt="Vyoma"
-              style={{ height: '52px', objectFit: 'contain', marginBottom: '10px', maxWidth: '100%' }}
+              style={{ height: '64px', width: 'auto', objectFit: 'contain', marginBottom: '10px', maxWidth: '100%', display: 'block' }}
             />
             <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#111' }}>
               {VYOMA_COMPANY_INFO.name}

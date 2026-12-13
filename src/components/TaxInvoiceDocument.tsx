@@ -121,25 +121,67 @@ export default function TaxInvoiceDocument({
         .invoice-card {
           max-width: 860px;
           margin: 0 auto;
-          background: white;
+          background: white !important;
           box-shadow: 0 10px 30px rgba(0,0,0,0.1);
           border: 1px solid #e5e7eb;
           padding: 46px;
-          color: #1f2937;
+          color: #000000 !important;
           font-family: 'Segoe UI', Roboto, Helvetica, sans-serif;
+        }
+        .invoice-card,
+        .invoice-card *,
+        .invoice-card p,
+        .invoice-card div,
+        .invoice-card span,
+        .invoice-card td,
+        .invoice-card th,
+        .invoice-card h1,
+        .invoice-card h2,
+        .invoice-card h3,
+        .invoice-card h4,
+        .invoice-card strong {
+          color: #000000 !important;
+        }
+        .invoice-card table,
+        .invoice-card .tax-table {
+          background-color: #ffffff !important;
+          color: #000000 !important;
+        }
+        .invoice-card table tr,
+        .invoice-card .tax-table tr {
+          background-color: #ffffff !important;
+          color: #000000 !important;
+        }
+        .invoice-card table thead tr,
+        .invoice-card table thead th,
+        .invoice-card .tax-table thead tr,
+        .invoice-card .tax-table thead th {
+          background-color: #f3f4f6 !important;
+          color: #000000 !important;
+        }
+        .invoice-card table tbody tr,
+        .invoice-card table tbody td,
+        .invoice-card .tax-table tbody tr,
+        .invoice-card .tax-table tbody td {
+          background-color: #ffffff !important;
+          color: #000000 !important;
         }
         .flex-row { display: flex; justify-content: space-between; align-items: center; }
         .invoice-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 28px; }
-        .invoice-meta-col { text-align: right; font-size: 13px; color: #374151; min-width: 250px; }
+        .invoice-meta-col { text-align: right; font-size: 13px; color: #000000 !important; min-width: 250px; }
         .invoice-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
         .invoice-totals-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: flex-start; }
         .invoice-table-scroll { width: 100%; overflow-x: auto; margin-bottom: 26px; }
         .text-sm { font-size: 0.875rem; }
         .font-bold { font-weight: 700; }
-        .tax-table th, .tax-table td {
+        .invoice-card table th,
+        .invoice-card table td,
+        .tax-table th,
+        .tax-table td {
           padding: 9px 10px;
-          border: 1px solid #e5e7eb;
+          border: 1px solid #d1d5db !important;
           vertical-align: top;
+          color: #000000 !important;
         }
         @media screen and (max-width: 768px) {
           .invoice-card { padding: 20px 16px; }
@@ -187,9 +229,9 @@ export default function TaxInvoiceDocument({
         <div className="invoice-header-row">
           <div>
             <img
-              src="/assets/logo-200-x-70-px.png"
+              src="/assets/vyoma-invoice-logo.png"
               alt="Vyoma"
-              style={{ height: '52px', objectFit: 'contain', marginBottom: '10px' }}
+              style={{ height: '64px', width: 'auto', objectFit: 'contain', marginBottom: '10px', display: 'block' }}
             />
             <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#111' }}>
               {VYOMA_COMPANY_INFO.name}
