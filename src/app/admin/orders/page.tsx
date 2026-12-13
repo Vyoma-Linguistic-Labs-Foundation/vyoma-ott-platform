@@ -16,6 +16,7 @@ import {
 } from '@/lib/order-filters';
 import MasterSalesFilterBar from './MasterSalesFilterBar';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
+import SyncWpOrdersButton from './SyncWpOrdersButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -218,7 +219,8 @@ export default async function OrdersAdminPage({
             </span>
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <SyncWpOrdersButton currentOrderCount={allOrders.length} variant="button" />
           <Link
             href="/admin/gst-report"
             style={{
@@ -256,6 +258,11 @@ export default async function OrdersAdminPage({
           </a>
         </div>
       </div>
+
+      {/* Prompt one-click WP historical sync when this environment DB only holds partial orders */}
+      {allOrders.length < 2000 && (
+        <SyncWpOrdersButton currentOrderCount={allOrders.length} variant="banner" />
+      )}
 
       {/* Month-wise Calendar, Full-Year & Granular Search Filter Bar */}
       <MasterSalesFilterBar

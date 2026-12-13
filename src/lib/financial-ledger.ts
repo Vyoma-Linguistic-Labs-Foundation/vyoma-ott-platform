@@ -278,6 +278,14 @@ export async function getMasterSalesAuditReport(options: { since?: Date | null }
           },
           ...(options.since && { createdAt: { gte: options.since } }),
         },
+        select: {
+          id: true,
+          eventType: true,
+          sourceId: true,
+          userId: true,
+          metadata: true,
+          createdAt: true,
+        },
         orderBy: { createdAt: 'desc' },
       }),
       prisma.gatewaySettlementItem
@@ -315,7 +323,21 @@ export async function getMasterSalesAuditReport(options: { since?: Date | null }
 
   const userIds = [...new Set(telemetryOrders.map((e) => e.userId).filter(Boolean))] as string[];
   const telemetryUsers = userIds.length
-    ? await prisma.user.findMany({ where: { id: { in: userIds } } })
+    ? await prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          plan: true,
+          planInterval: true,
+          state: true,
+          stateCode: true,
+          gstin: true,
+          address: true,
+          country: true,
+        },
+      })
     : [];
   const userMap = new Map(telemetryUsers.map((u) => [u.id, u]));
 
