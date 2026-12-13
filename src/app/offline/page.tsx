@@ -10,20 +10,27 @@ import {
   getRemainingDays, 
   OfflineItemMeta 
 } from '@/lib/offlineStorage';
+import {
+  detectOfflineMediaKind,
+  isPdfMediaUrl,
+  resolveOfflineMimeType,
+} from '@/lib/mediaTypes';
 import NavBar from '@/app/components/NavBar';
 import { useNetworkStatus } from '@/lib/useNetworkStatus';
 import Footer from '@/app/components/Footer';
-import { 
-  ArrowLeft, 
-  Play, 
-  Trash2, 
-  Clock, 
-  WifiOff, 
-  Wifi, 
+import {
+  ArrowLeft,
+  Play,
+  BookOpen,
+  Trash2,
+  Clock,
+  WifiOff,
+  Wifi,
   RefreshCw,
   HardDrive,
   Home,
-  AlertTriangle
+  AlertTriangle,
+  ExternalLink
 } from 'lucide-react';
 
 // Shared with public/offline.html so both offline players use the same setting
@@ -80,6 +87,7 @@ function OfflinePlayerContent() {
   const [loading, setLoading] = useState(true);
   const [activeItem, setActiveItem] = useState<OfflineItemMeta | null>(null);
   const [activeBlobUrl, setActiveBlobUrl] = useState<string | null>(null);
+  const [activeMediaKind, setActiveMediaKind] = useState<'video' | 'audio' | 'pdf'>('video');
   // Real reachability, not navigator.onLine (which stays true with Wi-Fi off on many laptops)
   const { status: networkStatus, recheck } = useNetworkStatus();
   const isOnline = networkStatus === 'online';
@@ -157,8 +165,13 @@ function OfflinePlayerContent() {
     refreshDownloads();
   }, [playParam]);
 
-  // Synchronize activeBlobUrl with video element whenever source changes
+  // Synchronize activeBlobUrl with video element whenever non-PDF source changes
   useEffect(() => {
+    if (activeMediaKind === 'pdf') {
+      setIsPlaying(false);
+      setVideoDurationStr('');
+      return;
+    }
     if (activeBlobUrl && videoRef.current) {
       videoRef.current.src = activeBlobUrl;
       videoRef.current.load();
@@ -174,7 +187,7 @@ function OfflinePlayerContent() {
         });
       }
     }
-  }, [activeBlobUrl]);
+  }, [activeBlobUrl, activeMediaKind]);
 
   // When a lesson ends and autoplay is on, continue with the next download in the list
   const handleEnded = () => {
@@ -198,9 +211,12 @@ function OfflinePlayerContent() {
   // start = true when the user pressed Play (or autoplay moves on); false only selects it
   const playItem = async (item: OfflineItemMeta, start: boolean = true) => {
     startOnLoadRef.current = start;
+    const itemKind = item.mediaKind || detectOfflineMediaKind(item.url, item.mimeType);
     setActiveItem(item);
+    setActiveMediaKind(itemKind);
     setVideoError(false);
     setIsPlaying(false);
+    setVideoDurationStr('');
 
     try {
       if ('caches' in window) {
@@ -250,9 +266,11 @@ function OfflinePlayerContent() {
             return;
           }
 
-          const isAudio = item.url.endsWith('.m4a') || item.url.endsWith('.mp3');
-          const mimeType = isAudio ? 'audio/mp4' : 'video/mp4';
-          // Enforce video/mp4 MIME type on Blob so HTML5 player decodes without error
+          const cachedMime = cachedResponse.headers.get('content-type') || item.mimeType || blob.type;
+          const resolvedKind = detectOfflineMediaKind(item.url, cachedMime);
+          const mimeType = resolveOfflineMimeType(item.url, cachedMime);
+          setActiveMediaKind(resolvedKind);
+
           const playableBlob = new Blob([blob], { type: mimeType });
 
           if (activeBlobUrl && activeBlobUrl.startsWith('blob:')) {
@@ -277,7 +295,7 @@ function OfflinePlayerContent() {
         setVideoError(true);
       }
     } catch (err: any) {
-      console.error('Could not stream cached video file:', err);
+      console.error('Could not stream cached offline file:', err);
       setVideoError(true);
     }
   };
@@ -479,105 +497,115 @@ function OfflinePlayerContent() {
                 marginBottom: '36px'
               }}
             >
-              <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#000' }}>
-                <video
-                  ref={videoRef}
-                  src={activeBlobUrl || undefined}
-                  controls
-                  playsInline
-                  preload="auto"
-                  controlsList="nodownload"
-                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                  onPlay={() => setIsPlaying(true)}
-                  onPause={() => setIsPlaying(false)}
-                  onEnded={handleEnded}
-                  onLoadedMetadata={(e) => {
-                    const dur = e.currentTarget.duration;
-                    if (!isNaN(dur) && dur > 0) {
-                      const mins = Math.floor(dur / 60);
-                      const secs = Math.floor(dur % 60);
-                      setVideoDurationStr(`${mins}:${secs < 10 ? '0' : ''}${secs}`);
-                    }
-                  }}
-                  onError={(e) => {
-                    console.error('Offline player playback error:', e);
-                    setVideoError(true);
-                  }}
-                />
-
-                {/* Big Center Play Button Overlay */}
-                {!isPlaying && !videoError && (
-                  <button
-                    onClick={togglePlayPause}
-                    aria-label="Play Lesson"
-                    style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      width: '76px',
-                      height: '76px',
-                      borderRadius: '50%',
-                      background: 'linear-gradient(135deg, rgba(242, 100, 34, 0.95) 0%, rgba(255, 126, 66, 0.9) 100%)',
-                      border: '3px solid rgba(255, 255, 255, 0.4)',
-                      color: '#fff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '2rem',
-                      cursor: 'pointer',
-                      boxShadow: '0 10px 30px rgba(0, 0, 0, 0.7), 0 0 35px rgba(242, 100, 34, 0.6)',
-                      zIndex: 5,
-                      paddingLeft: '4px'
+              {activeMediaKind === 'pdf' && activeBlobUrl && !videoError ? (
+                <div style={{ position: 'relative', width: '100%', height: '78vh', minHeight: '520px', background: '#111827' }}>
+                  <iframe
+                    src={`${activeBlobUrl}#toolbar=0`}
+                    title={getCleanTitles(activeItem).title}
+                    style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }}
+                  />
+                </div>
+              ) : (
+                <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#000' }}>
+                  <video
+                    ref={videoRef}
+                    src={activeBlobUrl || undefined}
+                    controls
+                    playsInline
+                    preload="auto"
+                    controlsList="nodownload"
+                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                    onPlay={() => setIsPlaying(true)}
+                    onPause={() => setIsPlaying(false)}
+                    onEnded={handleEnded}
+                    onLoadedMetadata={(e) => {
+                      const dur = e.currentTarget.duration;
+                      if (!isNaN(dur) && dur > 0) {
+                        const mins = Math.floor(dur / 60);
+                        const secs = Math.floor(dur % 60);
+                        setVideoDurationStr(`${mins}:${secs < 10 ? '0' : ''}${secs}`);
+                      }
                     }}
-                  >
-                    <Play size={32} fill="#fff" />
-                  </button>
-                )}
+                    onError={(e) => {
+                      console.error('Offline player playback error:', e);
+                      setVideoError(true);
+                    }}
+                  />
 
-                {/* Offline Video Not Found Error Overlay */}
-                {videoError && (
-                  <div style={{
-                    position: 'absolute',
-                    inset: 0,
-                    background: 'rgba(10, 14, 26, 0.94)',
-                    backdropFilter: 'blur(8px)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '24px',
-                    textAlign: 'center',
-                    zIndex: 10
-                  }}>
-                    <AlertTriangle size={48} color="#ef4444" style={{ marginBottom: '12px' }} />
-                    <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff', marginBottom: '6px' }}>
-                      Offline Video File Not Found
-                    </div>
-                    <div style={{ fontSize: '0.88rem', color: '#94a3b8', maxWidth: '400px', marginBottom: '18px', lineHeight: 1.5 }}>
-                      This lesson could not be loaded from offline storage. Please check your internet connection to stream or re-download.
-                    </div>
+                  {/* Big Center Play Button Overlay */}
+                  {!isPlaying && !videoError && (
                     <button
-                      onClick={handleReconnect}
+                      onClick={togglePlayPause}
+                      aria-label="Play Lesson"
                       style={{
-                        background: '#ffffff',
-                        color: '#000000',
-                        border: 'none',
-                        padding: '8px 18px',
-                        borderRadius: '20px',
-                        fontSize: '0.82rem',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
+                        position: 'absolute',
+                        top: '50%',
+                        left: '50%',
+                        transform: 'translate(-50%, -50%)',
+                        width: '76px',
+                        height: '76px',
+                        borderRadius: '50%',
+                        background: 'linear-gradient(135deg, rgba(242, 100, 34, 0.95) 0%, rgba(255, 126, 66, 0.9) 100%)',
+                        border: '3px solid rgba(255, 255, 255, 0.4)',
+                        color: '#fff',
+                        display: 'flex',
                         alignItems: 'center',
-                        gap: '6px'
+                        justifyContent: 'center',
+                        fontSize: '2rem',
+                        cursor: 'pointer',
+                        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.7), 0 0 35px rgba(242, 100, 34, 0.6)',
+                        zIndex: 5,
+                        paddingLeft: '4px'
                       }}
                     >
-                      <RefreshCw size={14} /> Check Connection
+                      <Play size={32} fill="#fff" />
                     </button>
-                  </div>
-                )}
-              </div>
+                  )}
+
+                  {/* Offline Video/E-Book Not Found Error Overlay */}
+                  {videoError && (
+                    <div style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'rgba(10, 14, 26, 0.94)',
+                      backdropFilter: 'blur(8px)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '24px',
+                      textAlign: 'center',
+                      zIndex: 10
+                    }}>
+                      <AlertTriangle size={48} color="#ef4444" style={{ marginBottom: '12px' }} />
+                      <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff', marginBottom: '6px' }}>
+                        {activeMediaKind === 'pdf' ? 'Offline E-Book File Not Found' : 'Offline Video File Not Found'}
+                      </div>
+                      <div style={{ fontSize: '0.88rem', color: '#94a3b8', maxWidth: '400px', marginBottom: '18px', lineHeight: 1.5 }}>
+                        This item could not be loaded from offline storage. Please check your internet connection to stream or re-download.
+                      </div>
+                      <button
+                        onClick={handleReconnect}
+                        style={{
+                          background: '#ffffff',
+                          color: '#000000',
+                          border: 'none',
+                          padding: '8px 18px',
+                          borderRadius: '20px',
+                          fontSize: '0.82rem',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px'
+                        }}
+                      >
+                        <RefreshCw size={14} /> Check Connection
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div style={{
                 padding: '18px 24px',
@@ -598,27 +626,68 @@ function OfflinePlayerContent() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 700 }}>Playback Speed:</span>
-                  {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
-                    <button
-                      key={rate}
-                      onClick={() => handleSpeedChange(rate)}
-                      style={{
-                        background: playbackRate === rate ? 'var(--primary)' : 'rgba(255, 255, 255, 0.08)',
-                        border: `1px solid ${playbackRate === rate ? 'var(--primary)' : 'rgba(255, 255, 255, 0.15)'}`,
-                        color: '#fff',
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      {rate}x
-                    </button>
-                  ))}
-                </div>
+                {activeMediaKind === 'pdf' ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <span style={{
+                      background: 'rgba(56, 189, 248, 0.14)',
+                      border: '1px solid rgba(56, 189, 248, 0.35)',
+                      color: '#38bdf8',
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}>
+                      <BookOpen size={14} /> IN-APP E-BOOK READER
+                    </span>
+                    {activeBlobUrl && (
+                      <a
+                        href={activeBlobUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          background: 'rgba(255, 255, 255, 0.08)',
+                          border: '1px solid rgba(255, 255, 255, 0.16)',
+                          color: '#fff',
+                          padding: '6px 12px',
+                          borderRadius: '8px',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px'
+                        }}
+                      >
+                        <ExternalLink size={13} /> Open Full View
+                      </a>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 700 }}>Playback Speed:</span>
+                    {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                      <button
+                        key={rate}
+                        onClick={() => handleSpeedChange(rate)}
+                        style={{
+                          background: playbackRate === rate ? 'var(--primary)' : 'rgba(255, 255, 255, 0.08)',
+                          border: `1px solid ${playbackRate === rate ? 'var(--primary)' : 'rgba(255, 255, 255, 0.15)'}`,
+                          color: '#fff',
+                          padding: '4px 10px',
+                          borderRadius: '6px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {rate}x
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -704,6 +773,7 @@ function OfflinePlayerContent() {
                 const daysLeft = getRemainingDays(item.expiresAt);
                 const progressWidth = Math.min(100, (daysLeft / 30) * 100);
                 const isCurrentlyPlaying = activeItem?.url === item.url;
+                const isEbookItem = item.mediaKind === 'pdf' || isPdfMediaUrl(item.url);
 
                 return (
                   <div
@@ -730,15 +800,17 @@ function OfflinePlayerContent() {
                         position: 'absolute',
                         top: '10px',
                         right: '10px',
-                        background: 'linear-gradient(135deg, #4ade80 0%, #22c55e 50%, #16a34a 100%)',
-                        color: '#000',
+                        background: isEbookItem
+                          ? 'linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)'
+                          : 'linear-gradient(135deg, #4ade80 0%, #22c55e 50%, #16a34a 100%)',
+                        color: isEbookItem ? '#fff' : '#000',
                         fontSize: '0.65rem',
                         fontWeight: 900,
                         padding: '3px 8px',
                         borderRadius: '6px',
-                        border: '1px solid rgba(134, 239, 172, 0.7)'
+                        border: isEbookItem ? '1px solid rgba(125, 211, 252, 0.7)' : '1px solid rgba(134, 239, 172, 0.7)'
                       }}>
-                        ✓ OFFLINE READY
+                        {isEbookItem ? '📖 E-BOOK OFFLINE' : '✓ OFFLINE READY'}
                       </div>
                     </div>
 
@@ -802,8 +874,10 @@ function OfflinePlayerContent() {
                             gap: '6px'
                           }}
                         >
-                          <Play size={14} fill="#fff" />
-                          {isCurrentlyPlaying ? 'NOW PLAYING' : 'PLAY LESSON'}
+                          {isEbookItem ? <BookOpen size={14} /> : <Play size={14} fill="#fff" />}
+                          {isCurrentlyPlaying
+                            ? (isEbookItem ? 'NOW READING' : 'NOW PLAYING')
+                            : (isEbookItem ? 'READ E-BOOK' : 'PLAY LESSON')}
                         </button>
 
                         <button

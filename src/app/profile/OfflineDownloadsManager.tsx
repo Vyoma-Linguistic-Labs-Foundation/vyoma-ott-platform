@@ -9,6 +9,7 @@ import {
   getRemainingDays, 
   OfflineItemMeta 
 } from '@/lib/offlineStorage';
+import { isPdfMediaUrl } from '@/lib/mediaTypes';
 
 export default function OfflineDownloadsManager() {
   const [downloads, setDownloads] = useState<OfflineItemMeta[]>([]);
@@ -97,7 +98,7 @@ export default function OfflineDownloadsManager() {
             <span style={{ color: '#46d369' }}>📥</span> Offline Downloads (YouTube-Style 30-Day Storage)
           </h2>
           <p style={{ margin: '6px 0 0 0', color: '#aaa', fontSize: '0.88rem', lineHeight: '1.4' }}>
-            Watch saved videos offline without internet access. Items automatically expire and clear after <strong>30 days (1 month)</strong>.
+            Watch saved videos, listen to audio, and read downloaded E-Books offline without internet access. Items automatically expire after <strong>30 days (1 month)</strong>.
           </p>
         </div>
 
@@ -181,6 +182,7 @@ export default function OfflineDownloadsManager() {
               year: 'numeric',
             });
             const watchHref = `/offline?play=${encodeURIComponent(item.url)}`;
+            const isEbook = item.mediaKind === 'pdf' || isPdfMediaUrl(item.url);
 
             return (
               <div
@@ -299,7 +301,7 @@ export default function OfflineDownloadsManager() {
                         gap: '6px',
                       }}
                     >
-                      <span>▶ PLAY OFFLINE</span>
+                      <span>{isEbook ? '📖 READ OFFLINE' : '▶ PLAY OFFLINE'}</span>
                     </Link>
 
                     <button

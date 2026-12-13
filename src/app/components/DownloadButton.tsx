@@ -8,7 +8,13 @@ import {
   getRemainingDays,
   OfflineItemMeta
 } from '@/lib/offlineStorage';
-import { isNonDownloadableMedia, withoutSignature } from '@/lib/mediaTypes';
+import {
+  detectOfflineMediaKind,
+  isNonDownloadableMedia,
+  isPdfMediaUrl,
+  resolveOfflineMimeType,
+  withoutSignature,
+} from '@/lib/mediaTypes';
 import OfflineClearModal, { singleClearMessage } from '@/app/components/OfflineClearModal';
 import { showVyomaAlert } from '@/lib/app-dialog';
 
@@ -127,6 +133,13 @@ export default function DownloadButton({
 
       const contentLength = response.headers.get('content-length');
       const totalBytes = contentLength ? parseInt(contentLength, 10) : 0;
+      const responseMime = response.headers.get('content-type');
+      const resolvedKind = detectOfflineMediaKind(videoUrl, responseMime);
+      const resolvedMime = resolveOfflineMimeType(videoUrl, responseMime);
+
+      if (resolvedKind === 'pdf' && (responseMime || '').toLowerCase().includes('text/html')) {
+        throw new Error('Could not download E-Book PDF cleanly. Please try again.');
+      }
 
       let blob: Blob;
 
@@ -146,27 +159,25 @@ export default function DownloadButton({
           }
         }
 
-        const mimeType = response.headers.get('content-type') || (videoUrl.endsWith('.m4a') ? 'audio/mp4' : 'video/mp4');
-        blob = new Blob(chunks, { type: mimeType });
+        blob = new Blob(chunks, { type: resolvedMime });
       } else {
         // Fallback progress for unannounced content length
         setProgress(35);
         await new Promise(r => setTimeout(r, 200));
         setProgress(70);
         const rawBlob = await response.blob();
-        const mimeType = response.headers.get('content-type') || rawBlob.type || (videoUrl.endsWith('.m4a') ? 'audio/mp4' : 'video/mp4');
-        blob = new Blob([rawBlob], { type: mimeType });
+        blob = new Blob([rawBlob], { type: resolvedMime || rawBlob.type });
         setProgress(95);
       }
 
-      // Verify that the downloaded file is a valid non-empty media file
-      if (blob.size < 50000) {
-        throw new Error(`Downloaded media is incomplete (${blob.size} bytes). Please verify your connection.`);
+      // Verify that the downloaded file is a valid non-empty media/e-book file
+      const minBytes = resolvedKind === 'pdf' ? 512 : 50000;
+      if (blob.size < minBytes) {
+        throw new Error(`Downloaded file is incomplete (${blob.size} bytes). Please verify your connection.`);
       }
 
-      const mimeType = videoUrl.endsWith('.m4a') ? 'audio/mp4' : 'video/mp4';
       const cacheHeaders = new Headers(response.headers);
-      cacheHeaders.set('Content-Type', mimeType);
+      cacheHeaders.set('Content-Type', resolvedMime);
       cacheHeaders.set('Content-Length', String(blob.size));
       cacheHeaders.set('Accept-Ranges', 'bytes');
 
@@ -196,6 +207,8 @@ export default function DownloadButton({
         courseId,
         episodeId,
         thumbnailUrl,
+        mediaKind: resolvedKind,
+        mimeType: resolvedMime,
       });
 
       setProgress(100);
@@ -231,6 +244,7 @@ export default function DownloadButton({
 
   if (!videoUrl) return null;
 
+  const isPdfDoc = isPdfMediaUrl(videoUrl);
   const titleForModal = episodeTitle || courseTitle;
 
   return (
@@ -325,7 +339,7 @@ export default function DownloadButton({
             )}
             <span style={{ position: 'relative', zIndex: 1 }}>
               {status === 'DOWNLOADING' && `⏳ Downloading ${progress}%`}
-              {status === 'IDLE' && '⬇ Offline Download'}
+              {status === 'IDLE' && (isPdfDoc ? '⬇ Offline E-Book' : '⬇ Offline Download')}
               {status === 'ERROR' && <span style={{ color: '#ff4d4f' }}>⚠ Failed</span>}
             </span>
           </button>
@@ -414,7 +428,7 @@ export default function DownloadButton({
               {status === 'DOWNLOADING' ? (
                 <>⏳ Downloading Offline... {progress}%</>
               ) : (
-                <>⬇ Download Offline (30 Days)</>
+                <>{isPdfDoc ? '⬇ Download E-Book Offline (30 Days)' : '⬇ Download Offline (30 Days)'}</>
               )}
             </span>
           </button>

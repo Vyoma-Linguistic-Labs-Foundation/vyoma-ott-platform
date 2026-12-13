@@ -149,6 +149,42 @@
       background: #000;
     }
 
+    .pdf-wrapper {
+      width: 100%;
+      height: 78vh;
+      min-height: 520px;
+      background: #ffffff;
+    }
+
+    .pdf-reader-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #fdba74;
+      background: rgba(249, 115, 22, 0.14);
+      border: 1px solid rgba(249, 115, 22, 0.35);
+    }
+
+    .pdf-open-link {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      text-decoration: none;
+    }
+
+    .pdf-open-link:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
     .player-details {
       padding: 16px 20px;
       background: #0d1322;
@@ -602,7 +638,7 @@
 
     <!-- Embedded Offline Player Section -->
     <section id="playerSection" class="player-section">
-      <div class="video-wrapper">
+      <div id="videoWrapper" class="video-wrapper">
         <video id="offlineVideo" controls playsinline controlslist="nodownload" preload="auto"></video>
         <!-- Center Play Overlay Button -->
         <button id="playOverlayBtn" class="play-overlay-btn" onclick="togglePlayPause()" title="Play Lesson" aria-label="Play Lesson">
@@ -621,18 +657,25 @@
           </div>
         </div>
       </div>
+      <div id="pdfWrapper" class="pdf-wrapper" style="display: none;">
+        <iframe id="offlinePdfFrame" style="width: 100%; height: 100%; border: none;" title="Offline E-Book Reader"></iframe>
+      </div>
       <div class="player-details">
         <div>
           <div id="nowPlayingTitle" class="player-title">Now Playing</div>
           <div id="nowPlayingSub" class="player-sub">Offline Storage</div>
         </div>
-        <div class="speed-pills">
-          <span style="font-size: 0.75rem; color: var(--text-muted); margin-right: 4px;">Speed:</span>
-          <button class="speed-btn" onclick="setSpeed(0.75)">0.75x</button>
-          <button class="speed-btn active" onclick="setSpeed(1)">1x</button>
-          <button class="speed-btn" onclick="setSpeed(1.25)">1.25x</button>
-          <button class="speed-btn" onclick="setSpeed(1.5)">1.5x</button>
-          <button class="speed-btn" onclick="setSpeed(2)">2x</button>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <span id="pdfReaderBadge" class="pdf-reader-badge" style="display: none;">📖 IN-APP E-BOOK READER</span>
+          <a id="pdfOpenLink" class="pdf-open-link" href="#" target="_blank" rel="noopener noreferrer" style="display: none;">Open Full View</a>
+          <div id="speedPills" class="speed-pills">
+            <span style="font-size: 0.75rem; color: var(--text-muted); margin-right: 4px;">Speed:</span>
+            <button class="speed-btn" onclick="setSpeed(0.75)">0.75x</button>
+            <button class="speed-btn active" onclick="setSpeed(1)">1x</button>
+            <button class="speed-btn" onclick="setSpeed(1.25)">1.25x</button>
+            <button class="speed-btn" onclick="setSpeed(1.5)">1.5x</button>
+            <button class="speed-btn" onclick="setSpeed(2)">2x</button>
+          </div>
         </div>
       </div>
     </section>
@@ -839,6 +882,19 @@
       }
     }
 
+    function isPdfOfflineItem(url, item) {
+      if (item && item.mediaKind === 'pdf') return true;
+      if (item && item.mimeType && item.mimeType.toLowerCase().includes('pdf')) return true;
+      const clean = String(url || '').split('?')[0].split('#')[0].toLowerCase();
+      return clean.endsWith('.pdf');
+    }
+
+    function isAudioOfflineItem(url, item) {
+      if (item && item.mediaKind === 'audio') return true;
+      const clean = String(url || '').split('?')[0].split('#')[0].toLowerCase();
+      return clean.endsWith('.m4a') || clean.endsWith('.mp3') || clean.endsWith('.wav') || clean.endsWith('.aac') || clean.endsWith('.ogg');
+    }
+
     function getCleanTitles(item) {
       const rawCourse = item.courseTitle && item.courseTitle !== 'null' && item.courseTitle !== 'undefined' ? item.courseTitle : '';
       const rawEpisode = item.episodeTitle && item.episodeTitle !== 'null' && item.episodeTitle !== 'undefined' ? item.episodeTitle : '';
@@ -894,6 +950,7 @@
 
       urls.forEach((url) => {
         const item = map[url];
+        const isPdf = isPdfOfflineItem(url, item);
         const daysLeft = calculateDaysRemaining(item.expiresAt);
         const progressWidth = Math.min(100, (daysLeft / 30) * 100);
         const { title, subtitle } = getCleanTitles(item);
@@ -904,7 +961,7 @@
         card.innerHTML = `
           <div class="thumb-wrap">
             <img class="thumb-img" src="${item.thumbnailUrl || '/assets/Ayodhyakanda.jpg'}" onerror="this.src='/favicon.ico'" alt="${title}">
-            <div class="thumb-tag">✓ OFFLINE READY</div>
+            <div class="thumb-tag">${isPdf ? '📖 E-BOOK OFFLINE' : '✓ OFFLINE READY'}</div>
           </div>
           <div class="card-body">
             <div class="card-title">${title}</div>
@@ -926,7 +983,7 @@
 
             <div class="card-actions">
               <button class="btn-play" onclick="playOfflineVideo('${encodeURIComponent(url)}')">
-                <span>▶</span> PLAY LESSON
+                <span>${isPdf ? '📖' : '▶'}</span> ${isPdf ? 'READ E-BOOK' : 'PLAY LESSON'}
               </button>
               <button class="btn-delete" title="Delete Download" onclick="deleteItem('${encodeURIComponent(url)}')">
                 🗑
@@ -1167,11 +1224,29 @@
       videoFailedOnce = false;
 
       const playerSection = document.getElementById('playerSection');
+      const videoWrapper = document.getElementById('videoWrapper');
+      const pdfWrapper = document.getElementById('pdfWrapper');
+      const pdfFrame = document.getElementById('offlinePdfFrame');
+      const pdfReaderBadge = document.getElementById('pdfReaderBadge');
+      const pdfOpenLink = document.getElementById('pdfOpenLink');
+      const speedPills = document.getElementById('speedPills');
       const video = document.getElementById('offlineVideo');
       const titleEl = document.getElementById('nowPlayingTitle');
       const subEl = document.getElementById('nowPlayingSub');
       const overlayBtn = document.getElementById('playOverlayBtn');
       const errOverlay = document.getElementById('playerErrorOverlay');
+
+      const isPdf = isPdfOfflineItem(url, item);
+      if (video) {
+        video.pause();
+        if (isPdf) video.src = '';
+      }
+      if (pdfFrame) pdfFrame.src = '';
+      if (videoWrapper) videoWrapper.style.display = isPdf ? 'none' : 'block';
+      if (pdfWrapper) pdfWrapper.style.display = isPdf ? 'block' : 'none';
+      if (pdfReaderBadge) pdfReaderBadge.style.display = isPdf ? 'inline-flex' : 'none';
+      if (pdfOpenLink) pdfOpenLink.style.display = 'none';
+      if (speedPills) speedPills.style.display = isPdf ? 'none' : 'flex';
 
       if (errOverlay) errOverlay.classList.remove('visible');
       if (overlayBtn) overlayBtn.classList.remove('hidden');
@@ -1181,7 +1256,7 @@
       const daysLeft = calculateDaysRemaining(item.expiresAt);
 
       titleEl.textContent = title;
-      subEl.innerHTML = `📅 Downloaded: <strong style="color:#fff;">${dateStr}</strong> &bull; ⏱️ <strong style="color:#22c55e;">${daysLeft} days remaining</strong> &bull; Stored locally &bull; <span id="playerDurationBadge" style="color:#ffaa77; font-weight:800;">Offline Ready</span>`;
+      subEl.innerHTML = `📅 Downloaded: <strong style="color:#fff;">${dateStr}</strong> &bull; ⏱️ <strong style="color:#22c55e;">${daysLeft} days remaining</strong> &bull; Stored locally &bull; <span id="playerDurationBadge" style="color:#ffaa77; font-weight:800;">${isPdf ? 'E-Book Offline' : 'Offline Ready'}</span>`;
 
       playerSection.style.display = 'block';
       playerSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1195,16 +1270,32 @@
 
           if (blob.size === 0) {
             console.warn('[Offline Playback] File in cache has 0 bytes!');
+            if (videoWrapper) videoWrapper.style.display = 'block';
+            if (pdfWrapper) pdfWrapper.style.display = 'none';
             if (errOverlay) errOverlay.classList.add('visible');
             const errHeading = document.getElementById('errorOverlayHeading');
             const errDesc = document.getElementById('errorOverlayDesc');
             if (errHeading) errHeading.textContent = 'Downloaded File Is Incomplete (0 Bytes)';
-            if (errDesc) errDesc.textContent = 'This lesson was saved with 0 bytes due to an interrupted connection. Please delete this item below and re-download when online.';
+            if (errDesc) errDesc.textContent = 'This item was saved with 0 bytes due to an interrupted connection. Please delete this item below and re-download when online.';
             if (overlayBtn) overlayBtn.classList.add('hidden');
             return;
           }
 
-          const isAudio = url.endsWith('.m4a') || url.endsWith('.mp3');
+          if (isPdf) {
+            const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+            if (currentBlobUrl && currentBlobUrl.startsWith('blob:')) {
+              URL.revokeObjectURL(currentBlobUrl);
+            }
+            currentBlobUrl = URL.createObjectURL(pdfBlob);
+            if (pdfFrame) pdfFrame.src = `${currentBlobUrl}#toolbar=0`;
+            if (pdfOpenLink) {
+              pdfOpenLink.href = currentBlobUrl;
+              pdfOpenLink.style.display = 'inline-block';
+            }
+            return;
+          }
+
+          const isAudio = isAudioOfflineItem(url, item);
           const mimeType = isAudio ? 'audio/mp4' : 'video/mp4';
 
           // Critical fix: Always force explicit video/mp4 MIME type on Blob so HTML5 player decodes without errors!
@@ -1235,10 +1326,19 @@
           return;
         }
 
-        // If not in cache and online, attempt direct network stream
+        // If not in cache and online, attempt direct network stream / document view
         if (typeof navigator !== 'undefined' && navigator.onLine) {
           if (currentBlobUrl && currentBlobUrl.startsWith('blob:')) {
             URL.revokeObjectURL(currentBlobUrl);
+            currentBlobUrl = null;
+          }
+          if (isPdf) {
+            if (pdfFrame) pdfFrame.src = `${url}#toolbar=0`;
+            if (pdfOpenLink) {
+              pdfOpenLink.href = url;
+              pdfOpenLink.style.display = 'inline-block';
+            }
+            return;
           }
           video.src = url;
           video.preload = 'auto';
@@ -1249,17 +1349,21 @@
             });
           }
         } else {
-          // Device is offline and video wasn't found in cache
-          console.warn('Video not found in cache and device is offline');
+          // Device is offline and media wasn't found in cache
+          console.warn('Media not found in cache and device is offline');
+          if (videoWrapper) videoWrapper.style.display = 'block';
+          if (pdfWrapper) pdfWrapper.style.display = 'none';
           if (errOverlay) errOverlay.classList.add('visible');
           const errHeading = document.getElementById('errorOverlayHeading');
           const errDesc = document.getElementById('errorOverlayDesc');
-          if (errHeading) errHeading.textContent = 'Offline Video Unavailable';
-          if (errDesc) errDesc.textContent = 'This lesson was not found in browser storage or the previous download was interrupted. Please delete and re-download when online.';
+          if (errHeading) errHeading.textContent = isPdf ? 'Offline E-Book Unavailable' : 'Offline Video Unavailable';
+          if (errDesc) errDesc.textContent = 'This item was not found in browser storage or the previous download was interrupted. Please delete and re-download when online.';
           if (overlayBtn) overlayBtn.classList.add('hidden');
         }
       } catch (err) {
         console.error('Playback error:', err);
+        if (videoWrapper) videoWrapper.style.display = 'block';
+        if (pdfWrapper) pdfWrapper.style.display = 'none';
         if (errOverlay) errOverlay.classList.add('visible');
       }
     }
@@ -1296,12 +1400,18 @@
           delete currentMap[url];
           localStorage.setItem(METADATA_KEY, JSON.stringify(currentMap));
 
-          // If current playing video was deleted, reset player
+          // If current playing video or active E-Book was deleted, reset player
           const video = document.getElementById('offlineVideo');
+          const pdfFrame = document.getElementById('offlinePdfFrame');
           const playerSection = document.getElementById('playerSection');
-          if (video && (video.src === url || (currentBlobUrl && video.src === currentBlobUrl))) {
-            video.pause();
-            video.src = '';
+          const isCurrentVideo = video && (video.src === url || (currentBlobUrl && video.src === currentBlobUrl));
+          const isCurrentPdf = pdfFrame && currentFailedUrl === url;
+          if (isCurrentVideo || isCurrentPdf) {
+            if (video) {
+              video.pause();
+              video.src = '';
+            }
+            if (pdfFrame) pdfFrame.src = '';
             if (playerSection) playerSection.style.display = 'none';
           }
           loadDownloads();
@@ -1333,6 +1443,8 @@
             video.pause();
             video.src = '';
           }
+          const pdfFrame = document.getElementById('offlinePdfFrame');
+          if (pdfFrame) pdfFrame.src = '';
           if (currentBlobUrl && currentBlobUrl.startsWith('blob:')) {
             URL.revokeObjectURL(currentBlobUrl);
             currentBlobUrl = null;

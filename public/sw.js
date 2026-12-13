@@ -1,5 +1,5 @@
 // Vyoma OTT Service Worker - Push Notifications, Offline App Shell & Offline Video Caching
-const OFFLINE_APP_CACHE = 'vyoma-offline-app-v12';
+const OFFLINE_APP_CACHE = 'vyoma-offline-app-v13';
 const OFFLINE_VIDEO_CACHE = 'vyoma-offline-video-v1';
 // Script/style/font files of the /offline page. Without them the cached page opens offline but
 // fails with "ChunkLoadError" and shows "Something went wrong".
@@ -221,7 +221,13 @@ self.addEventListener('fetch', (event) => {
 
         if (cachedResponse) {
           const rawMime = cachedResponse.headers.get('Content-Type');
-          const mimeType = (rawMime && rawMime.includes('/')) ? rawMime : (url.endsWith('.m4a') ? 'audio/mp4' : 'video/mp4');
+          const cleanPath = url.split('#')[0].split('?')[0].toLowerCase();
+          const fallbackMime = cleanPath.endsWith('.pdf')
+            ? 'application/pdf'
+            : (cleanPath.endsWith('.m4a') || cleanPath.endsWith('.mp3'))
+              ? 'audio/mp4'
+              : 'video/mp4';
+          const mimeType = (rawMime && rawMime.includes('/')) ? rawMime : fallbackMime;
 
           // HTML5 Video Range request handling (Range: bytes=start-end)
           const rangeHeader = req.headers.get('range');

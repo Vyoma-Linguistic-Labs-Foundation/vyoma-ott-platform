@@ -7,13 +7,19 @@ export interface OfflineItemMeta {
   courseId?: string;
   episodeId?: string;
   thumbnailUrl?: string;
+  mediaKind?: OfflineMediaKind;
+  mimeType?: string;
   userId?: string;
   userEmail?: string;
   downloadedAt: number;
   expiresAt: number;
 }
 
-import { isNonDownloadableMedia } from '@/lib/mediaTypes';
+import {
+  detectOfflineMediaKind,
+  isNonDownloadableMedia,
+  type OfflineMediaKind,
+} from '@/lib/mediaTypes';
 
 const CACHE_NAME = 'vyoma-offline-video-v1';
 const METADATA_KEY = 'vyoma_offline_downloads_index_v1';
@@ -81,9 +87,11 @@ export async function getOfflineDownloads(): Promise<OfflineItemMeta[]> {
 
     if (!map[req.url]) {
       const nowTs = Date.now();
+      const detectedKind = detectOfflineMediaKind(req.url);
       const meta: OfflineItemMeta = {
         url: req.url,
-        courseTitle: 'Offline Video',
+        courseTitle: detectedKind === 'pdf' ? 'Offline E-Book' : 'Offline Lesson',
+        mediaKind: detectedKind,
         downloadedAt: nowTs,
         expiresAt: nowTs + EXPIRY_DURATION_MS,
       };
