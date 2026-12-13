@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import MatchBadge from './MatchBadge';
+import { realDescription } from '@/lib/course-text';
 import Link from 'next/link';
 import SeoImage from './SeoImage';
 
@@ -42,7 +44,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
       {items.map((item, i) => {
         const isActive = i === index;
         const bgImg = item.thumbnailUrl || '/assets/Bala-new.jpg';
-        const cleanDesc = (item.description || '').replace(/<[^>]*>/g, ''); // Strip HTML if any
+        const cleanDesc = realDescription(item.description).replace(/<[^>]*>/g, ''); // Strip HTML if any
         const displayDesc = cleanDesc.length > 180 ? cleanDesc.substring(0, 180) + "..." : cleanDesc;
 
         return (
@@ -103,7 +105,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                   maxWidth: 'min(100%, 620px)'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '12px', color: '#c4c4c4', fontSize: '0.85rem', fontWeight: 400, letterSpacing: '0.5px' }}>
-                    <span style={{ color: '#46d369', fontWeight: 700 }}>98% Match</span>
+                    <MatchBadge courseId={item.id} style={{ fontWeight: 700 }} />
                     <span>2026</span>
                     <span>{item.contentType || 'Spiritual Series'}</span>
                     <span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '1px 6px', borderRadius: '3px', fontSize: '0.7rem', color: '#e0e0e0' }}>HD</span>
@@ -162,7 +164,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                   </p>
 
                   <div className="hero-buttons" style={{ display: 'flex', gap: '12px' }}>
-                    <Link href={`/watch/${item.id}`} style={{ 
+                    <Link href={`/watch/${item.id}?play=1`} style={{ 
                       padding: '8px 24px', 
                       fontSize: '0.95rem', 
                       fontWeight: 600,
@@ -176,7 +178,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     }}>
                       <span style={{ fontSize: '1.2rem' }}>▶</span> Play
                     </Link>
-                    <Link href={`/watch/${item.id}`} style={{ 
+                    <Link href={`/watch/${item.id}#course-details`} style={{ 
                       padding: '8px 24px', 
                       fontSize: '0.95rem', 
                       fontWeight: 600,
@@ -248,7 +250,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 transitionDelay: '0.15s'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '8px', color: '#c4c4c4', fontSize: '0.75rem', fontWeight: 400 }}>
-                  <span style={{ color: '#46d369', fontWeight: 700 }}>98% Match</span>
+                  <MatchBadge courseId={item.id} style={{ fontWeight: 700 }} />
                   <span>2026</span>
                   <span>{item.contentType || 'Spiritual'}</span>
                   <span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '1px 4px', borderRadius: '3px' }}>HD</span>
@@ -268,7 +270,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 </h2>
 
                 <div style={{ display: 'flex', gap: '10px', width: '100%', justifyContent: 'center' }}>
-                  <Link href={`/watch/${item.id}`} style={{ 
+                  <Link href={`/watch/${item.id}?play=1`} style={{ 
                     flex: 1,
                     padding: '12px 0', 
                     fontSize: '1rem', 
@@ -284,7 +286,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                   }}>
                     <span style={{ fontSize: '1.2rem' }}>▶</span> Play
                   </Link>
-                  <Link href={`/watch/${item.id}`} style={{ 
+                  <Link href={`/watch/${item.id}#course-details`} style={{ 
                     flex: 1,
                     padding: '12px 0', 
                     fontSize: '1rem', 

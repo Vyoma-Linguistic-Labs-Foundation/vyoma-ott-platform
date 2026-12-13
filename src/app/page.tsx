@@ -325,7 +325,7 @@ export default async function HomePage() {
               title="Trending Now"
               viewAllHref="/trending"
               courses={trendingCourses.map(c => ({
-                id: c.id, title: c.title, image: c.thumbnailUrl || 'https://placehold.co/300x160', match: `${Math.min(100, 95 + c.views)}% Match`, tag: c.accessLevel, createdAt: c.createdAt, showRibbon: c.showRibbon, imageAlt: c.imageAlt, trailerUrl: c.trailerUrl
+                id: c.id, title: c.title, image: c.thumbnailUrl || 'https://placehold.co/300x160', match: undefined, tag: c.accessLevel, createdAt: c.createdAt, showRibbon: c.showRibbon, imageAlt: c.imageAlt, trailerUrl: c.trailerUrl
               }))}
             />
           </div>
@@ -342,7 +342,7 @@ export default async function HomePage() {
                 id: c.id, 
                 title: c.title, 
                 image: c.thumbnailUrl || 'https://placehold.co/300x160', 
-                match: '99% Match', 
+                match: undefined, 
                 tag: c.accessLevel,
                 createdAt: c.createdAt,
                 showRibbon: c.showRibbon,

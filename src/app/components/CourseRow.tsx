@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import Link from 'next/link';
 import HoverVideoPlayer from './HoverVideoPlayer';
+import MatchBadge from './MatchBadge';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
 
 interface CourseRowProps {
@@ -248,7 +249,9 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
                   <div className="poster-title" style={{ fontSize: '0.88rem', fontWeight: 400, letterSpacing: '0.01em', lineHeight: '1.35', color: '#f1f5f9', fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>{course.title ? course.title.replace(/&amp;/g, '&') : ''}</div>
                   {course.subTitle && <div style={{ fontSize: '0.7rem', opacity: 0.8, marginBottom: '5px', color: 'var(--primary)' }}>{course.subTitle ? course.subTitle.replace(/&amp;/g, '&') : ''}</div>}
                   <div className="poster-meta">
-                    <span style={{color: '#46d369', fontWeight: 600}}>{course.match}</span>
+                    {course.match && !/%/.test(String(course.match))
+                      ? <span style={{color: '#46d369', fontWeight: 600}}>{course.match}</span>
+                      : <MatchBadge courseId={course.id} />}
                     {course.durationLeftStr ? (
                        <span className="poster-tag" style={{ background: '#f26422' }}>{course.durationLeftStr}</span>
                     ) : (

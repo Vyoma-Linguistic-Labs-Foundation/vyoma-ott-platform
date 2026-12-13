@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { FAQItem } from './faq-data';
+import { realDescription } from '@/lib/course-text';
 
 export function getBaseUrl(): string {
   const raw = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.vyoma-ott.com';
@@ -92,7 +93,7 @@ export function deriveCourseSeoDefaults(course: {
     : 'Digital Sanskrit | Stream on Vyoma OTT';
 
   const metaTitle = `${cleanTitle} | ${brandAngle}`.slice(0, 75);
-  const rawDesc = stripHtml(course.description);
+  const rawDesc = stripHtml(realDescription(course.description));
   const metaDescription = (
     rawDesc
       ? rawDesc.slice(0, 155)

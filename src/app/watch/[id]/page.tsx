@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { COURSE_ID_REDIRECTS } from '@/lib/course-redirects';
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import { Sparkles, ArrowRight } from 'lucide-react';
@@ -19,6 +20,8 @@ import { isInteractiveGame } from '@/lib/mediaTypes';
 // rendering them on the server for every request was about half of this page's server CPU.
 import { CinematicPlayer, WatchNotesManager } from '@/app/components/ClientOnlyPlayers';
 import WatchlistButton from '@/app/components/WatchlistButton';
+import MatchBadge from '@/app/components/MatchBadge';
+import { realDescription } from '@/lib/course-text';
 import LikeDislikeSystem from '@/app/components/LikeDislikeSystem';
 import SanskritScriptSwitcher from '@/app/components/SanskritScriptSwitcher';
 import AiPronunciationAssistant from '@/app/components/AiPronunciationAssistant';
@@ -28,7 +31,7 @@ import VideoChaptersList from '@/app/components/VideoChaptersList';
 import { extractChaptersFromText, parseTimestamp, formatTimestamp } from '@/lib/timestamps';
 import { getWatchlistStatus, getCourseLikeStatus, getCourseLikesCount } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
-import { hasAccess } from '@/lib/access';
+import { hasAccess, stricterAccessLevel } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
 import {
   buildBreadcrumbSchema,
@@ -121,7 +124,7 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   });
 }
 
-export default async function WatchPage(props: { params: Promise<{ id: string }>, searchParams: Promise<{ ep?: string; t?: string; room?: string }> }) {
+export default async function WatchPage(props: { params: Promise<{ id: string }>, searchParams: Promise<{ ep?: string; t?: string; room?: string; play?: string }> }) {
   const params = await props.params;
   const searchParams = await props.searchParams;
   
@@ -170,8 +173,16 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     ? featureMap.get('FEATURE_GAMIFICATION_STREAKS') === 'true'
     : true;
 
-  // Return proper HTTP 404 when course ID is missing (eliminates soft-404s)
+  // Return proper HTTP 404 when course ID is missing (eliminates soft-404s); a renamed course's
+  // old URL moves to the new one, keeping the episode/time query
   if (!course) {
+    const renamedTo = COURSE_ID_REDIRECTS[courseId];
+    if (renamedTo) {
+      const query = new URLSearchParams(
+        Object.entries(searchParams).filter(([, v]) => typeof v === 'string') as [string, string][]
+      ).toString();
+      permanentRedirect(`/watch/${renamedTo}${query ? `?${query}` : ''}`);
+    }
     notFound();
   }
 
@@ -310,8 +321,12 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   // Determine active thumbnail to display (Episode priority if it has distinct art, satisfying USER requirement 3)
   const activePosterUrl = activeEpisode?.thumbnailUrl || course.thumbnailUrl || '/assets/Ayodhyakanda.jpg';
   
-  // Determine textual lock label (Prioritizes episode restriction context)
-  const displayRequiredLevel = isEpisodeLocked ? activeEpisode?.accessLevel : course.accessLevel;
+  // The plan named in the lock message must be the one that actually opens this page: when both
+  // the course and the episode are locked, that is the stricter of the two levels.
+  const displayRequiredLevel =
+    isCourseLocked && isEpisodeLocked ? stricterAccessLevel(course.accessLevel, activeEpisode?.accessLevel)
+    : isEpisodeLocked ? activeEpisode?.accessLevel
+    : course.accessLevel;
 
   // Fetch note if exists for active user
   let noteContent = "";
@@ -339,7 +354,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   }
 
   // ⏱️ Auto-extract YouTube-style chapters from Episode/Course Description
-  const rawDescription = activeEpisode?.description || course.description || "";
+  const rawDescription = activeEpisode?.description || realDescription(course.description);
   const extractedChapters = extractChaptersFromText(rawDescription);
 
   // Merge extracted text chapters into video markers so CinematicPlayer timeline ticks show them
@@ -378,7 +393,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   const courseJsonLd = buildCourseSchema({
     id: course.id,
     title: course.title,
-    description: course.description,
+    description: realDescription(course.description),
     metaDescription: (course as any).metaDescription,
     thumbnailUrl: course.thumbnailUrl,
     category: course.category,
@@ -419,7 +434,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     ? buildVideoObjectSchema({
         id: course.id,
         name: activeEpisode?.title ? `${course.title} — ${activeEpisode.title}` : course.title,
-        description: (course as any).metaDescription || course.description,
+        description: (course as any).metaDescription || realDescription(course.description),
         thumbnailUrl: activePosterUrl,
         uploadDate: activeEpisode?.createdAt || course.createdAt,
         durationSeconds: activeEpisode?.duration || undefined,
@@ -569,6 +584,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                  nextEpisodeTitle={nextEpTitle}
                  initialPosition={initialPosition}
                  subtitleUrl={(activeEpisode as any)?.subtitleUrl || undefined}
+                 autoPlay={searchParams.play === '1'}
                  />
               )}
 
@@ -577,8 +593,9 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
               <AiPronunciationAssistant isEnabled={isAiPronunciationEnabled} />
               <div style={{ marginTop: '15px' }}><SanskritStreakWidget isEnabled={true} /></div>
              
-             {/* CONTENT METADATA & ACTIONS (GLASSMORPHIC) */}
-             <div style={{ 
+             {/* CONTENT METADATA & ACTIONS (GLASSMORPHIC) - target of the home banner's "More Info" */}
+             <div id="course-details" style={{ 
+               scrollMarginTop: '90px',
                marginTop: '30px', 
                background: 'rgba(255,255,255,0.02)', 
                borderRadius: '16px', 
@@ -598,7 +615,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   marginBottom: '15px',
                   letterSpacing: '0.5px' 
                 }}>
-                   <span style={{ color: '#46d369', fontWeight: 600 }}>99% Match</span>
+                   <MatchBadge courseId={course.id} />
                    <span style={{ color: '#444', fontSize: '0.7rem' }}>●</span>
                    <span>HD</span>
                    <span style={{ color: '#444', fontSize: '0.7rem' }}>●</span>
@@ -700,7 +717,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                 )}
 
                 {/* COURSE OVERVIEW DESCRIPTION */}
-                {course.description && (
+                {realDescription(course.description) && (
                   <div className="watch-description" style={{ 
                     color: 'rgba(255,255,255,0.7)', 
                     lineHeight: '1.7', 
@@ -713,7 +730,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     overflowWrap: 'break-word',
                     wordBreak: 'break-word'
                   }}>
-                    <InteractiveTimestampText text={course.description.replace(/&amp;/g, '&')} />
+                    <InteractiveTimestampText text={realDescription(course.description).replace(/&amp;/g, '&')} />
                   </div>
                 )}
                 

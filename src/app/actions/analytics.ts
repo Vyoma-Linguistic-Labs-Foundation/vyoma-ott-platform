@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getMeilisearchClient } from '@/lib/meilisearch';
 import { cookies } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
+import { realDescription } from '@/lib/course-text';
 import {
   decodeHtmlEntities,
   escapeRegex,
@@ -534,10 +535,14 @@ export async function getFeaturedSlider() {
       }
     });
     
-    if (featured.length > 0) return featured;
+    // Import placeholder text ("Imported premium module.") is not a description
+    const clean = <T extends { description: string | null }>(rows: T[]) =>
+      rows.map(r => ({ ...r, description: realDescription(r.description) }));
+
+    if (featured.length > 0) return clean(featured);
     
     // Resilient fallback if no explicit flags set yet
-    return await prisma.course.findMany({
+    return clean(await prisma.course.findMany({
       orderBy: { views: 'desc' },
       take: 5,
       select: {
@@ -550,7 +555,7 @@ export async function getFeaturedSlider() {
         category: true,
         contentType: true
       }
-    });
+    }));
   } catch (error) {
     console.error("Database connection error in getFeaturedSlider:", error);
     return [];

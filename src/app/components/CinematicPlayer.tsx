@@ -186,7 +186,8 @@ export default function CinematicPlayer({
   nextEpisodeUrl,
   nextEpisodeTitle,
   initialPosition,
-  subtitleUrl
+  subtitleUrl,
+  autoPlay = false
 }: { 
   url: string, 
   poster?: string, 
@@ -196,7 +197,9 @@ export default function CinematicPlayer({
   nextEpisodeUrl?: string,
   nextEpisodeTitle?: string,
   initialPosition?: number,
-  subtitleUrl?: string
+  subtitleUrl?: string,
+  /** Start playing as soon as the media is attached (home banner "Play" button) */
+  autoPlay?: boolean
 }) {
   const { playEpisode, isMinimized, setPlaying, isPlaying, updateTime, videoRef, activeEpisodeId: globalEpisodeId, currentTime: globalTime, isMuted, volume, setMuted, setVolume } = useGlobalPlayer();
   // Coming back from the mini player for the same episode: resume where the mini player was
@@ -205,7 +208,8 @@ export default function CinematicPlayer({
     globalEpisodeId === episodeId && globalTime > 0 ? globalTime : initialPosition
   );
   // ...and keep playing if it was playing in the mini player (consumed once, after the source is attached)
-  const resumePlayingRef = useRef(globalEpisodeId === episodeId && globalTime > 0 && isPlaying);
+  // A "Play" link (?play=1) also starts playback on arrival.
+  const resumePlayingRef = useRef(autoPlay || (globalEpisodeId === episodeId && globalTime > 0 && isPlaying));
   // Latest values for the progress heartbeat interval
   const isMinimizedRef = useRef(isMinimized);
   isMinimizedRef.current = isMinimized;

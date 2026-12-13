@@ -101,6 +101,20 @@ export function ownsCourse(user: AccessUser | null | undefined, courseId?: strin
   ));
 }
 
+const ACCESS_RANK: Record<string, number> = {
+  FREE: 0, GOLD: 1, GOLD_MONTHLY: 1, GOLD_YEARLY: 2, PLATINUM: 3, PLATINUM_MONTHLY: 3, PLATINUM_YEARLY: 4, PAID: 5,
+};
+
+/** How restrictive an access level is (higher = fewer people can open it). */
+export function accessRank(level: string | null | undefined): number {
+  return ACCESS_RANK[level || 'FREE'] ?? 0;
+}
+
+/** The stricter of two access levels, i.e. the one a user must satisfy to open both. */
+export function stricterAccessLevel(a: string | null | undefined, b: string | null | undefined): string {
+  return accessRank(b) > accessRank(a) ? (b || 'FREE') : (a || 'FREE');
+}
+
 export function hasAccess(user: AccessUser | null | undefined, required: string | null | undefined, courseId?: string | null): boolean {
   if (!required || required === 'FREE') return true;
 

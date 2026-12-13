@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
+import MatchBadge from '@/app/components/MatchBadge';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
 import { getUserWatchlist } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
@@ -238,9 +239,7 @@ export default async function WatchlistPage() {
                       <span style={{ color: 'var(--primary, #f26422)', fontSize: '0.75rem', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                         {course.category || 'Sanskrit OTT'}
                       </span>
-                      <span style={{ color: '#46d369', fontSize: '0.75rem', fontWeight: 600 }}>
-                        99% Match
-                      </span>
+                      <MatchBadge courseId={course.id} style={{ fontSize: '0.75rem' }} />
                     </div>
 
                     <h3 style={{ 

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { getAvailableSearchCategories, searchContent } from '@/app/actions/analytics';
 import { SEARCH_LANGUAGES } from '@/lib/multilingual-search';
 import Link from 'next/link';
+import { realDescription } from '@/lib/course-text';
 
 export default function SearchBar() {
   const [query, setQuery] = useState('');
@@ -518,7 +519,7 @@ export default function SearchBar() {
                             color: '#a0a5b5',
                             paddingRight: '6px'
                           }}
-                          dangerouslySetInnerHTML={{ __html: item.description || 'No description available for this content.' }}
+                          dangerouslySetInnerHTML={{ __html: realDescription(item.description) || 'No description available for this content.' }}
                         />
                       </div>
                     </div>
