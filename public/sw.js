@@ -1,6 +1,7 @@
 // Vyoma OTT Service Worker - Push Notifications, Offline App Shell & Offline Video Caching
-const OFFLINE_APP_CACHE = 'vyoma-offline-app-v13';
+const OFFLINE_APP_CACHE = 'vyoma-offline-app-v14';
 const OFFLINE_VIDEO_CACHE = 'vyoma-offline-video-v1';
+const OFFLINE_EBOOK_CACHE = 'vyoma-offline-ebook-v1';
 // Script/style/font files of the /offline page. Without them the cached page opens offline but
 // fails with "ChunkLoadError" and shows "Something went wrong".
 const OFFLINE_ASSETS_CACHE = 'vyoma-offline-assets-v1';
@@ -60,7 +61,12 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== OFFLINE_VIDEO_CACHE && key !== OFFLINE_APP_CACHE && key !== OFFLINE_ASSETS_CACHE) {
+          if (
+            key !== OFFLINE_VIDEO_CACHE &&
+            key !== OFFLINE_EBOOK_CACHE &&
+            key !== OFFLINE_APP_CACHE &&
+            key !== OFFLINE_ASSETS_CACHE
+          ) {
             console.log('[SW] Deleting old cache version:', key);
             return caches.delete(key);
           }
@@ -93,6 +99,33 @@ self.addEventListener('fetch', (event) => {
     parsedReqUrl.pathname.startsWith('/login') ||
     parsedReqUrl.pathname.startsWith('/register')
   ) {
+    return;
+  }
+
+  // Offline E-Book HTML Flipbook Package Assets (must run before navigate handler)
+  if (parsedReqUrl.origin === self.location.origin && parsedReqUrl.pathname.startsWith('/offline-ebook/')) {
+    event.respondWith(
+      (async () => {
+        const ebookCache = await caches.open(OFFLINE_EBOOK_CACHE);
+        const cleanUrl = `${parsedReqUrl.origin}${parsedReqUrl.pathname}`;
+        const match =
+          (await ebookCache.match(cleanUrl)) ||
+          (await ebookCache.match(req, { ignoreSearch: true })) ||
+          (await ebookCache.match(decodeURIComponent(cleanUrl)));
+        if (match) return match;
+        return new Response('Offline E-Book asset not cached.', { status: 404 });
+      })()
+    );
+    return;
+  }
+
+  // Graceful offline bridge stub for flipbooks inside offline reader
+  if (parsedReqUrl.origin === self.location.origin && parsedReqUrl.pathname === '/vyoma-progress.js') {
+    event.respondWith(
+      fetch(req).catch(
+        () => new Response('/* offline bridge noop */', { status: 200, headers: { 'Content-Type': 'application/javascript' } })
+      )
+    );
     return;
   }
 

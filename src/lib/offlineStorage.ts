@@ -9,6 +9,7 @@ export interface OfflineItemMeta {
   thumbnailUrl?: string;
   mediaKind?: OfflineMediaKind;
   mimeType?: string;
+  pageCount?: number;
   userId?: string;
   userEmail?: string;
   downloadedAt: number;
@@ -21,9 +22,33 @@ import {
   type OfflineMediaKind,
 } from '@/lib/mediaTypes';
 
-const CACHE_NAME = 'vyoma-offline-video-v1';
+export const CACHE_NAME = 'vyoma-offline-video-v1';
+export const EBOOK_CACHE_NAME = 'vyoma-offline-ebook-v1';
 const METADATA_KEY = 'vyoma_offline_downloads_index_v1';
 const EXPIRY_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 Days in milliseconds (YouTube-style 1-month auto clear)
+
+export function getOfflineEbookBaseUrl(episodeId: string, origin = ''): string {
+  const prefix = origin ? origin.replace(/\/+$/, '') : '';
+  return `${prefix}/offline-ebook/${encodeURIComponent(episodeId)}/`;
+}
+
+async function deleteEbookPackageFromCache(url: string, episodeId?: string): Promise<void> {
+  const ebookCache = await caches.open(EBOOK_CACHE_NAME);
+  const ebookKeys = await ebookCache.keys();
+  const basePrefix = episodeId
+    ? `/offline-ebook/${encodeURIComponent(episodeId)}/`
+    : url.includes('/offline-ebook/')
+      ? url.slice(0, url.lastIndexOf('/') + 1)
+      : '';
+  if (!basePrefix) return;
+  for (const k of ebookKeys) {
+    if (k.url.includes(basePrefix)) {
+      try {
+        await ebookCache.delete(k);
+      } catch {}
+    }
+  }
+}
 
 function getStoredMetadataMap(): Record<string, OfflineItemMeta> {
   if (typeof window === 'undefined') return {};
@@ -56,6 +81,9 @@ export async function getOfflineDownloads(): Promise<OfflineItemMeta[]> {
   const cache = await caches.open(CACHE_NAME);
   const keys = await cache.keys();
   const cachedUrls = new Set(keys.map(k => k.url));
+  const ebookCache = await caches.open(EBOOK_CACHE_NAME);
+  const ebookKeys = await ebookCache.keys();
+  const cachedEbookUrls = new Set(ebookKeys.map(k => k.url));
 
   const now = Date.now();
   const validItems: OfflineItemMeta[] = [];
@@ -63,11 +91,14 @@ export async function getOfflineDownloads(): Promise<OfflineItemMeta[]> {
 
   for (const url of Object.keys(map)) {
     const item = map[url];
+    const isFlipbook = item.mediaKind === 'flipbook' || url.includes('/offline-ebook/');
+    const hasCachedPayload = cachedUrls.has(url) || cachedEbookUrls.has(url);
 
     // Auto-clear if download is past 30-day expiration date, missing from cache, or is non-downloadable game/iframe
-    if (now >= item.expiresAt || !cachedUrls.has(url) || isNonDownloadableMedia(url)) {
+    if (now >= item.expiresAt || !hasCachedPayload || (!isFlipbook && isNonDownloadableMedia(url))) {
       try {
         await cache.delete(url);
+        await deleteEbookPackageFromCache(url, item.episodeId);
       } catch (e) {}
       delete map[url];
       updated = true;
@@ -140,12 +171,15 @@ export async function removeOfflineDownload(url: string): Promise<boolean> {
   if (typeof window === 'undefined' || !('caches' in window)) return false;
 
   try {
+    const map = getStoredMetadataMap();
+    const meta = map[url] || map[decodeURIComponent(url)];
+
     const cache = await caches.open(CACHE_NAME);
     await cache.delete(url);
     await cache.delete(decodeURIComponent(url));
     await cache.delete(encodeURI(decodeURIComponent(url)));
+    await deleteEbookPackageFromCache(url, meta?.episodeId);
 
-    const map = getStoredMetadataMap();
     if (map[url]) {
       delete map[url];
     }
@@ -158,6 +192,12 @@ export async function removeOfflineDownload(url: string): Promise<boolean> {
     console.error('Failed to delete offline download:', e);
     return false;
   }
+}
+
+export async function findStoredOfflineByEpisodeId(episodeId?: string): Promise<OfflineItemMeta | null> {
+  if (!episodeId || typeof window === 'undefined') return null;
+  const items = await getOfflineDownloads();
+  return items.find((item) => item.episodeId === episodeId) || null;
 }
 
 /**

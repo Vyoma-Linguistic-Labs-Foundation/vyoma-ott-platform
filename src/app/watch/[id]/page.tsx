@@ -779,6 +779,8 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                               courseId={course.id}
                               episodeId={activeEpisode?.id}
                               thumbnailUrl={activePosterUrl}
+                              contentType={course.contentType}
+                              category={course.category}
                               isLoggedIn={true}
                             />
                          </div>
@@ -811,7 +813,10 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                        <EpisodeListExpander 
                          episodes={processedEpisodes} 
                          courseId={courseId} 
+                         courseTitle={course.title}
                          courseThumbnail={course.thumbnailUrl} 
+                         contentType={course.contentType}
+                         category={course.category}
                          room={room}
                          isLoggedIn={!!user}
                        />

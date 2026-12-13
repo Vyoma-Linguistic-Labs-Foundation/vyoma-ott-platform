@@ -22,12 +22,24 @@ interface ExpanderEpisode {
 interface EpisodeListExpanderProps {
   episodes: ExpanderEpisode[];
   courseId: string;
+  courseTitle?: string;
   courseThumbnail: string | null;
+  contentType?: string | null;
+  category?: string | null;
   room?: string | null;
   isLoggedIn?: boolean;
 }
 
-export default function EpisodeListExpander({ episodes, courseId, courseThumbnail, room, isLoggedIn = false }: EpisodeListExpanderProps) {
+export default function EpisodeListExpander({
+  episodes,
+  courseId,
+  courseTitle,
+  courseThumbnail,
+  contentType,
+  category,
+  room,
+  isLoggedIn = false,
+}: EpisodeListExpanderProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   // Threshold for expanding: show only first 6 episodes initially
@@ -45,7 +57,7 @@ export default function EpisodeListExpander({ episodes, courseId, courseThumbnai
       <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
         {visibleEpisodes.map((ep) => {
           const epThumb = ep.thumbnailUrl || courseThumbnail || '/assets/Ayodhyakanda.jpg';
-          const isInteractiveEp = isInteractiveGame(ep.videoUrl);
+          const isInteractiveEp = isInteractiveGame(ep.videoUrl, contentType, category);
           const cleanDesc = ep.description ? ep.description.replace(/&amp;/g, '&').trim() : '';
           const displayDesc = isInteractiveEp
             ? (cleanDesc && cleanDesc !== 'Lesson episode module.' ? cleanDesc : 'Interactive game-based learning activity.')
@@ -124,7 +136,7 @@ export default function EpisodeListExpander({ episodes, courseId, courseThumbnai
                       <span style={{ background: 'rgba(70, 211, 105, 0.12)', border: '1px solid rgba(70,211,105,0.2)', color: '#46d369', padding: '4px 10px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.5px' }}>
                         ● ACCESS GRANTED
                       </span>
-                      {isInteractiveGame(ep.videoUrl) ? (
+                      {isInteractiveEp ? (
                         <span 
                           style={{ 
                             background: 'rgba(147, 51, 234, 0.15)', 
@@ -148,11 +160,13 @@ export default function EpisodeListExpander({ episodes, courseId, courseThumbnai
                           <DownloadButton
                             compact
                             videoUrl={ep.videoUrl}
-                            courseTitle="Vyoma Course"
+                            courseTitle={courseTitle || "Vyoma Course"}
                             episodeTitle={ep.title}
                             courseId={courseId}
                             episodeId={ep.id}
                             thumbnailUrl={epThumb}
+                            contentType={contentType}
+                            category={category}
                             isLoggedIn={isLoggedIn}
                           />
                         )

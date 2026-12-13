@@ -14,6 +14,7 @@ import {
   detectOfflineMediaKind,
   isPdfMediaUrl,
   resolveOfflineMimeType,
+  type OfflineMediaKind,
 } from '@/lib/mediaTypes';
 import NavBar from '@/app/components/NavBar';
 import { useNetworkStatus } from '@/lib/useNetworkStatus';
@@ -87,7 +88,7 @@ function OfflinePlayerContent() {
   const [loading, setLoading] = useState(true);
   const [activeItem, setActiveItem] = useState<OfflineItemMeta | null>(null);
   const [activeBlobUrl, setActiveBlobUrl] = useState<string | null>(null);
-  const [activeMediaKind, setActiveMediaKind] = useState<'video' | 'audio' | 'pdf'>('video');
+  const [activeMediaKind, setActiveMediaKind] = useState<OfflineMediaKind>('video');
   // Real reachability, not navigator.onLine (which stays true with Wi-Fi off on many laptops)
   const { status: networkStatus, recheck } = useNetworkStatus();
   const isOnline = networkStatus === 'online';
@@ -165,9 +166,9 @@ function OfflinePlayerContent() {
     refreshDownloads();
   }, [playParam]);
 
-  // Synchronize activeBlobUrl with video element whenever non-PDF source changes
+  // Synchronize activeBlobUrl with video element whenever non-E-Book source changes
   useEffect(() => {
-    if (activeMediaKind === 'pdf') {
+    if (activeMediaKind === 'pdf' || activeMediaKind === 'flipbook') {
       setIsPlaying(false);
       setVideoDurationStr('');
       return;
@@ -267,17 +268,24 @@ function OfflinePlayerContent() {
           }
 
           const cachedMime = cachedResponse.headers.get('content-type') || item.mimeType || blob.type;
-          const resolvedKind = detectOfflineMediaKind(item.url, cachedMime);
-          const mimeType = resolveOfflineMimeType(item.url, cachedMime);
+          const resolvedKind = item.mediaKind === 'flipbook' || item.url.includes('/offline-ebook/')
+            ? 'flipbook'
+            : detectOfflineMediaKind(item.url, cachedMime);
           setActiveMediaKind(resolvedKind);
-
-          const playableBlob = new Blob([blob], { type: mimeType });
 
           if (activeBlobUrl && activeBlobUrl.startsWith('blob:')) {
             URL.revokeObjectURL(activeBlobUrl);
           }
-          const blobUrl = URL.createObjectURL(playableBlob);
-          setActiveBlobUrl(blobUrl);
+
+          if (resolvedKind === 'flipbook') {
+            // Serve the cached HTML package directly via Service Worker path so relative JS/CSS/page assets resolve cleanly
+            setActiveBlobUrl(item.url);
+          } else {
+            const mimeType = resolveOfflineMimeType(item.url, cachedMime);
+            const playableBlob = new Blob([blob], { type: mimeType });
+            const blobUrl = URL.createObjectURL(playableBlob);
+            setActiveBlobUrl(blobUrl);
+          }
 
           playerContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           return;
@@ -316,7 +324,7 @@ function OfflinePlayerContent() {
       onConfirm: async () => {
         if (activeItem?.url === url) {
           setActiveItem(null);
-          if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+          if (activeBlobUrl && activeBlobUrl.startsWith('blob:')) URL.revokeObjectURL(activeBlobUrl);
           setActiveBlobUrl(null);
           if (videoRef.current) {
             videoRef.current.pause();
@@ -338,7 +346,7 @@ function OfflinePlayerContent() {
       confirmText: 'Yes, Clear All',
       onConfirm: async () => {
         setActiveItem(null);
-        if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+        if (activeBlobUrl && activeBlobUrl.startsWith('blob:')) URL.revokeObjectURL(activeBlobUrl);
         setActiveBlobUrl(null);
         if (videoRef.current) {
           videoRef.current.pause();
@@ -497,10 +505,10 @@ function OfflinePlayerContent() {
                 marginBottom: '36px'
               }}
             >
-              {activeMediaKind === 'pdf' && activeBlobUrl && !videoError ? (
+              {(activeMediaKind === 'pdf' || activeMediaKind === 'flipbook') && activeBlobUrl && !videoError ? (
                 <div style={{ position: 'relative', width: '100%', height: '78vh', minHeight: '520px', background: '#111827' }}>
                   <iframe
-                    src={`${activeBlobUrl}#toolbar=0`}
+                    src={activeMediaKind === 'pdf' ? `${activeBlobUrl}#toolbar=0` : activeBlobUrl}
                     title={getCleanTitles(activeItem).title}
                     style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }}
                   />
@@ -579,7 +587,7 @@ function OfflinePlayerContent() {
                     }}>
                       <AlertTriangle size={48} color="#ef4444" style={{ marginBottom: '12px' }} />
                       <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff', marginBottom: '6px' }}>
-                        {activeMediaKind === 'pdf' ? 'Offline E-Book File Not Found' : 'Offline Video File Not Found'}
+                        {(activeMediaKind === 'pdf' || activeMediaKind === 'flipbook') ? 'Offline E-Book File Not Found' : 'Offline Video File Not Found'}
                       </div>
                       <div style={{ fontSize: '0.88rem', color: '#94a3b8', maxWidth: '400px', marginBottom: '18px', lineHeight: 1.5 }}>
                         This item could not be loaded from offline storage. Please check your internet connection to stream or re-download.
@@ -626,7 +634,7 @@ function OfflinePlayerContent() {
                   </div>
                 </div>
 
-                {activeMediaKind === 'pdf' ? (
+                {(activeMediaKind === 'pdf' || activeMediaKind === 'flipbook') ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <span style={{
                       background: 'rgba(56, 189, 248, 0.14)',
@@ -773,7 +781,11 @@ function OfflinePlayerContent() {
                 const daysLeft = getRemainingDays(item.expiresAt);
                 const progressWidth = Math.min(100, (daysLeft / 30) * 100);
                 const isCurrentlyPlaying = activeItem?.url === item.url;
-                const isEbookItem = item.mediaKind === 'pdf' || isPdfMediaUrl(item.url);
+                const isEbookItem =
+                  item.mediaKind === 'pdf' ||
+                  item.mediaKind === 'flipbook' ||
+                  isPdfMediaUrl(item.url) ||
+                  item.url.includes('/offline-ebook/');
 
                 return (
                   <div

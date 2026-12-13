@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { isNonDownloadableMedia, withoutSignature } from '@/lib/mediaTypes';
+import { extractMediaUrl, isOwnMediaUrl, isSigningEnabled, signMediaUrl } from '@/lib/cloudfront-signing';
+import { isEbookContent, isNonDownloadableMedia, withoutSignature } from '@/lib/mediaTypes';
+import { getAllowedCdnHosts, isUrlInsideFlipbookFolder } from '@/lib/offline-ebook';
 import { hasAccess } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
@@ -21,14 +23,6 @@ export async function GET(request: NextRequest) {
     return new NextResponse('Missing URL parameter', { status: 400 });
   }
 
-  // Reject interactive games and embedded web modules gracefully
-  if (isNonDownloadableMedia(url)) {
-    return NextResponse.json(
-      { error: 'Interactive games and embedded web modules are played live in the browser and cannot be downloaded as offline video files.' },
-      { status: 400 }
-    );
-  }
-
   // 2. Validate URL and block SSRF attacks against internal or unauthorized hosts (Bug #22 fix)
   let parsedUrl: URL;
   try {
@@ -37,17 +31,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid URL parameter format' }, { status: 400 });
   }
 
-  const allowedHostnames = [
-    'digitalsanskrit.b-cdn.net',
-    'd3a8qbwm8iliew.cloudfront.net',
-    request.nextUrl.hostname
-  ];
-  // Our own CloudFront media CDN (MEDIA_CDN_URL); prod URLs arrive already signed by the watch page
-  if (process.env.MEDIA_CDN_URL) {
-    try { allowedHostnames.push(new URL(process.env.MEDIA_CDN_URL).hostname); } catch {}
-  }
-
-  if (!allowedHostnames.includes(parsedUrl.hostname)) {
+  const allowedHostnames = getAllowedCdnHosts(request.nextUrl.hostname);
+  if (!allowedHostnames.has(parsedUrl.hostname.toLowerCase())) {
     console.warn(`[SSRF Prevention] Refused offline proxy request to untrusted host: ${parsedUrl.hostname}`);
     return NextResponse.json(
       { error: 'Forbidden: Media downloads are strictly restricted to authorized Vyoma CDN sources.' },
@@ -55,20 +40,41 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // 3. Entitlement: only an episode's own media, and only for users whose plan or purchase covers it
+  // 3. Entitlement: only an episode's own media (or flipbook folder asset for an E-Book), and only for authorized users
   const episodeId = request.nextUrl.searchParams.get('episodeId');
   if (!episodeId) {
     return NextResponse.json({ error: 'Missing episode for this download.' }, { status: 400 });
   }
   const episode = await prisma.episode.findUnique({
     where: { id: episodeId },
-    select: { videoUrl: true, audioUrl: true, accessLevel: true, course: { select: { id: true, accessLevel: true } } },
+    select: {
+      videoUrl: true,
+      audioUrl: true,
+      accessLevel: true,
+      course: { select: { id: true, accessLevel: true, contentType: true, category: true } },
+    },
   });
+
+  // Reject interactive games and non-ebook embedded web modules gracefully
+  const contentType = episode?.course?.contentType;
+  const category = episode?.course?.category;
+  if (isNonDownloadableMedia(url, contentType, category)) {
+    return NextResponse.json(
+      { error: 'Interactive games and embedded web modules are played live in the browser and cannot be downloaded offline.' },
+      { status: 400 }
+    );
+  }
+
   const requested = withoutSignature(parsedUrl.toString());
-  const belongsToEpisode = !!episode && [episode.videoUrl, episode.audioUrl].some(
-    u => !!u && withoutSignature(new URL(u, request.nextUrl.origin).toString()) === requested
-  );
-  if (!episode || !belongsToEpisode) {
+  const isEbook = isEbookContent(episode?.videoUrl || url, contentType, category);
+  const belongsDirectly = !!episode && [episode.videoUrl, episode.audioUrl].some((raw) => {
+    const u = extractMediaUrl(raw);
+    return !!u && withoutSignature(new URL(u, request.nextUrl.origin).toString()) === requested;
+  });
+  const belongsToFlipbookPackage =
+    !!episode && isEbook && isUrlInsideFlipbookFolder(parsedUrl.toString(), episode.videoUrl);
+
+  if (!episode || (!belongsDirectly && !belongsToFlipbookPackage)) {
     return NextResponse.json({ error: 'This file does not belong to the selected episode.' }, { status: 403 });
   }
   const episodeCourseId = episode.course?.id;
@@ -80,9 +86,10 @@ export async function GET(request: NextRequest) {
   const courseId = request.nextUrl.searchParams.get('courseId') || episodeCourseId || null;
   const courseTitle = request.nextUrl.searchParams.get('courseTitle');
   const episodeTitle = request.nextUrl.searchParams.get('episodeTitle');
+  const skipAudit = request.nextUrl.searchParams.get('audit') === '0';
 
   const rangeHeader = request.headers.get('range');
-  const isInitialRequest = !rangeHeader || rangeHeader.startsWith('bytes=0-');
+  const isInitialRequest = !skipAudit && (!rangeHeader || rangeHeader.startsWith('bytes=0-'));
 
   if (isInitialRequest) {
     try {
@@ -122,9 +129,13 @@ export async function GET(request: NextRequest) {
       upstreamHeaders['range'] = rangeHeader;
     }
 
-    const targetUrl = url.startsWith('http://') || url.startsWith('https://')
+    const rawTargetUrl = url.startsWith('http://') || url.startsWith('https://')
       ? url
       : `${request.nextUrl.origin}${url.startsWith('/') ? '' : '/'}${url}`;
+    const targetUrl =
+      isSigningEnabled() && isOwnMediaUrl(rawTargetUrl) && !new URL(rawTargetUrl).searchParams.has('Signature')
+        ? signMediaUrl(rawTargetUrl)
+        : rawTargetUrl;
 
     const response = await fetch(targetUrl, {
       method: 'GET',

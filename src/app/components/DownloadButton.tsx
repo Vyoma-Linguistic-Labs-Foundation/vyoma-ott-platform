@@ -2,16 +2,20 @@
 
 import { useState, useEffect } from 'react';
 import { 
+  EBOOK_CACHE_NAME,
+  findStoredOfflineByEpisodeId,
+  getOfflineEbookBaseUrl,
   saveOfflineDownloadMeta, 
   getOfflineDownloads, 
   removeOfflineDownload,
   getRemainingDays,
-  OfflineItemMeta
 } from '@/lib/offlineStorage';
 import {
   detectOfflineMediaKind,
+  extractClientMediaUrl,
+  isEbookContent,
+  isFlipbookHtmlUrl,
   isNonDownloadableMedia,
-  isPdfMediaUrl,
   resolveOfflineMimeType,
   withoutSignature,
 } from '@/lib/mediaTypes';
@@ -25,6 +29,8 @@ interface DownloadButtonProps {
   courseId?: string;
   episodeId?: string;
   thumbnailUrl?: string;
+  contentType?: string | null;
+  category?: string | null;
   compact?: boolean;
   isLoggedIn?: boolean;
 }
@@ -36,31 +42,43 @@ export default function DownloadButton({
   courseId,
   episodeId,
   thumbnailUrl,
+  contentType,
+  category,
   compact = false,
   isLoggedIn = true,
 }: DownloadButtonProps) {
   const [status, setStatus] = useState<'IDLE' | 'DOWNLOADING' | 'CACHED' | 'ERROR'>('IDLE');
   const [progress, setProgress] = useState(0);
   const [remainingDays, setRemainingDays] = useState<number | null>(null);
+  const [cachedMetaUrl, setCachedMetaUrl] = useState<string | null>(null);
   const [showClearModal, setShowClearModal] = useState(false);
 
-  useEffect(() => {
-    if (!videoUrl || typeof window === 'undefined' || !('caches' in window) || isLoggedIn === false || isNonDownloadableMedia(videoUrl)) return;
+  const cleanMediaUrl = extractClientMediaUrl(videoUrl);
+  const blockedMedia = !cleanMediaUrl || isNonDownloadableMedia(videoUrl, contentType, category);
 
-    // Check if cached and valid
-    getOfflineDownloads().then((downloads) => {
-      const match = downloads.find((d) => withoutSignature(d.url) === withoutSignature(videoUrl));
+  useEffect(() => {
+    if (blockedMedia || typeof window === 'undefined' || !('caches' in window) || isLoggedIn === false) return;
+
+    // Check if cached and valid (matches single-file URL OR packaged flipbook episodeId)
+    Promise.all([
+      getOfflineDownloads(),
+      findStoredOfflineByEpisodeId(episodeId),
+    ]).then(([downloads, epMatch]) => {
+      const urlMatch = downloads.find((d) => withoutSignature(d.url) === withoutSignature(cleanMediaUrl));
+      const match = urlMatch || epMatch;
       if (match) {
         setStatus('CACHED');
         setRemainingDays(getRemainingDays(match.expiresAt));
+        setCachedMetaUrl(match.url);
       } else {
         setStatus('IDLE');
+        setCachedMetaUrl(null);
       }
     });
-  }, [videoUrl, isLoggedIn]);
+  }, [cleanMediaUrl, blockedMedia, episodeId, isLoggedIn]);
 
-  // NEVER show or render download button if user is not authenticated OR media is an interactive game/iframe
-  if (isLoggedIn === false || isNonDownloadableMedia(videoUrl)) {
+  // NEVER show or render download button if user is not authenticated OR media is an interactive game/embed
+  if (isLoggedIn === false || blockedMedia) {
     return null;
   }
 
@@ -68,10 +86,10 @@ export default function DownloadButton({
     e.preventDefault();
     e.stopPropagation();
 
-    if (!videoUrl || isNonDownloadableMedia(videoUrl)) {
+    if (!cleanMediaUrl || blockedMedia) {
       showVyomaAlert({
         title: 'Online Only Module',
-        message: 'Interactive games and HTML5 modules are played live in the browser and cannot be downloaded as offline video files.',
+        message: 'Interactive games and live web modules are played online in the browser and cannot be downloaded.',
         variant: 'info',
       });
       return;
@@ -83,6 +101,131 @@ export default function DownloadButton({
     setProgress(5);
 
     try {
+      const isFlipbook = isFlipbookHtmlUrl(videoUrl, contentType, category);
+
+      if (isFlipbook) {
+        if (!episodeId) {
+          throw new Error('Missing episode ID for offline E-Book package.');
+        }
+        if ('serviceWorker' in navigator) {
+          try {
+            await navigator.serviceWorker.register('/sw.js');
+            await Promise.race([
+              navigator.serviceWorker.ready,
+              new Promise((resolve) => setTimeout(resolve, 1500)),
+            ]);
+          } catch {}
+        }
+
+        const manifestRes = await fetch(`/api/offline-ebook-manifest?episodeId=${encodeURIComponent(episodeId)}`);
+        if (manifestRes.status === 401) {
+          showVyomaAlert({
+            title: 'Authentication Required',
+            message: 'Please log in to download E-Books for offline viewing.',
+            variant: 'warning',
+          });
+          window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+          setStatus('IDLE');
+          setProgress(0);
+          return;
+        }
+        const manifestData = await manifestRes.json().catch(() => null);
+        if (!manifestRes.ok || !manifestData) {
+          const msg = manifestData?.error || `E-Book manifest failed (HTTP ${manifestRes.status})`;
+          if (manifestRes.status === 403 || manifestRes.status === 400) {
+            await showVyomaAlert({
+              title: 'Offline E-Book Unavailable',
+              message: msg,
+              variant: 'info',
+            });
+            setStatus('IDLE');
+            setProgress(0);
+            return;
+          }
+          throw new Error(msg);
+        }
+
+        if (manifestData.kind === 'flipbook' && Array.isArray(manifestData.assets)) {
+          const ebookCache = await caches.open(EBOOK_CACHE_NAME);
+          const offlineBase = getOfflineEbookBaseUrl(episodeId, window.location.origin);
+          const assets: Array<{ path: string; upstreamUrl: string }> = manifestData.assets;
+          const entryPath: string = manifestData.entryPath || 'index.html';
+          const entryCacheUrl = `${offlineBase}${entryPath}`;
+          const totalAssets = Math.max(1, assets.length);
+          let completed = 0;
+
+          const BATCH_SIZE = 6;
+          for (let i = 0; i < assets.length; i += BATCH_SIZE) {
+            const batch = assets.slice(i, i + BATCH_SIZE);
+            await Promise.all(
+              batch.map(async (asset) => {
+                const proxyParams = new URLSearchParams({
+                  url: asset.upstreamUrl,
+                  courseId: courseId || '',
+                  episodeId,
+                  audit: '0',
+                });
+                const assetRes = await fetch(`/api/offline-proxy?${proxyParams.toString()}`);
+                if (!assetRes.ok) {
+                  if (asset.path === entryPath) {
+                    throw new Error(`Failed to fetch E-Book page (HTTP ${assetRes.status})`);
+                  }
+                  completed += 1;
+                  return;
+                }
+                const assetBlob = await assetRes.blob();
+                const headers = new Headers();
+                const ct = assetRes.headers.get('content-type');
+                if (ct) headers.set('Content-Type', ct);
+                headers.set('Content-Length', String(assetBlob.size));
+                await ebookCache.put(
+                  `${offlineBase}${asset.path}`,
+                  new Response(assetBlob, { status: 200, statusText: 'OK', headers })
+                );
+                completed += 1;
+                setProgress(Math.min(97, 10 + Math.round((completed / totalAssets) * 87)));
+              })
+            );
+          }
+
+          const cachedEntry = await ebookCache.match(entryCacheUrl);
+          if (!cachedEntry) {
+            throw new Error('Could not verify saved offline E-Book package.');
+          }
+
+          await ebookCache.put(
+            `${offlineBase}__manifest.json`,
+            new Response(
+              JSON.stringify({
+                episodeId,
+                entryPath,
+                totalPageCount: manifestData.totalPageCount || 0,
+                pagePaths: Array.isArray(manifestData.pagePaths) ? manifestData.pagePaths : [],
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } }
+            )
+          );
+
+          const meta = await saveOfflineDownloadMeta({
+            url: entryCacheUrl,
+            courseTitle,
+            episodeTitle,
+            courseId,
+            episodeId,
+            thumbnailUrl,
+            mediaKind: 'flipbook',
+            mimeType: 'text/html; charset=utf-8',
+            pageCount: manifestData.totalPageCount || undefined,
+          });
+
+          setCachedMetaUrl(entryCacheUrl);
+          setProgress(100);
+          setStatus('CACHED');
+          setRemainingDays(getRemainingDays(meta.expiresAt));
+          return;
+        }
+      }
+
       const cache = await caches.open('vyoma-offline-video-v1');
 
       // 1. Audit telemetry in background via lightweight JSON POST
@@ -90,7 +233,7 @@ export default function DownloadButton({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          url: videoUrl,
+          url: cleanMediaUrl,
           courseId: courseId || '',
           episodeId: episodeId || '',
           courseTitle: courseTitle || '',
@@ -103,12 +246,12 @@ export default function DownloadButton({
       // 2. High-speed Direct CDN download (avoids Vercel's 4.5MB serverless response limit and enables full streaming)
       let response: Response;
       try {
-        response = await fetch(videoUrl);
+        response = await fetch(cleanMediaUrl);
         if (!response.ok) throw new Error(`Direct CDN fetch status ${response.status}`);
       } catch (directErr) {
         console.warn('Direct fetch failed, falling back to offline proxy:', directErr);
         const queryParams = new URLSearchParams({
-          url: videoUrl,
+          url: cleanMediaUrl,
           courseId: courseId || '',
           episodeId: episodeId || '',
           courseTitle: courseTitle || '',
@@ -120,7 +263,7 @@ export default function DownloadButton({
       if (response.status === 401) {
         showVyomaAlert({
           title: 'Authentication Required',
-          message: 'Please log in to download videos for offline viewing.',
+          message: 'Please log in to download content for offline viewing.',
           variant: 'warning',
         });
         window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
@@ -129,13 +272,13 @@ export default function DownloadButton({
         return;
       }
 
-      if (!response.ok) throw new Error('Video download request failed: HTTP ' + response.status);
+      if (!response.ok) throw new Error('Download request failed: HTTP ' + response.status);
 
       const contentLength = response.headers.get('content-length');
       const totalBytes = contentLength ? parseInt(contentLength, 10) : 0;
       const responseMime = response.headers.get('content-type');
-      const resolvedKind = detectOfflineMediaKind(videoUrl, responseMime);
-      const resolvedMime = resolveOfflineMimeType(videoUrl, responseMime);
+      const resolvedKind = detectOfflineMediaKind(cleanMediaUrl, responseMime, contentType, category);
+      const resolvedMime = resolveOfflineMimeType(cleanMediaUrl, responseMime, contentType, category);
 
       if (resolvedKind === 'pdf' && (responseMime || '').toLowerCase().includes('text/html')) {
         throw new Error('Could not download E-Book PDF cleanly. Please try again.');
@@ -188,20 +331,20 @@ export default function DownloadButton({
       });
 
       // Save under multiple key representations (raw, decoded, encoded) so matching is 100% resilient
-      const decodedUrl = decodeURIComponent(videoUrl);
+      const decodedUrl = decodeURIComponent(cleanMediaUrl);
       const encodedUrl = encodeURI(decodedUrl);
 
-      await cache.put(videoUrl, responseToCache.clone());
-      if (decodedUrl !== videoUrl) {
+      await cache.put(cleanMediaUrl, responseToCache.clone());
+      if (decodedUrl !== cleanMediaUrl) {
         await cache.put(decodedUrl, responseToCache.clone());
       }
-      if (encodedUrl !== videoUrl && encodedUrl !== decodedUrl) {
+      if (encodedUrl !== cleanMediaUrl && encodedUrl !== decodedUrl) {
         await cache.put(encodedUrl, responseToCache);
       }
 
       // Save metadata with 30-day expiration
       const meta = await saveOfflineDownloadMeta({
-        url: videoUrl,
+        url: cleanMediaUrl,
         courseTitle,
         episodeTitle,
         courseId,
@@ -211,6 +354,7 @@ export default function DownloadButton({
         mimeType: resolvedMime,
       });
 
+      setCachedMetaUrl(cleanMediaUrl);
       setProgress(100);
       setStatus('CACHED');
       setRemainingDays(getRemainingDays(meta.expiresAt));
@@ -229,11 +373,13 @@ export default function DownloadButton({
   };
 
   const confirmClear = async () => {
-    if (videoUrl) {
-      await removeOfflineDownload(videoUrl);
+    const keyToDelete = cachedMetaUrl || cleanMediaUrl;
+    if (keyToDelete) {
+      await removeOfflineDownload(keyToDelete);
       setStatus('IDLE');
       setProgress(0);
       setRemainingDays(null);
+      setCachedMetaUrl(null);
     }
     setShowClearModal(false);
   };
@@ -242,9 +388,9 @@ export default function DownloadButton({
     setShowClearModal(false);
   };
 
-  if (!videoUrl) return null;
+  if (!cleanMediaUrl) return null;
 
-  const isPdfDoc = isPdfMediaUrl(videoUrl);
+  const isEbookDoc = isEbookContent(videoUrl, contentType, category);
   const titleForModal = episodeTitle || courseTitle;
 
   return (
@@ -339,7 +485,7 @@ export default function DownloadButton({
             )}
             <span style={{ position: 'relative', zIndex: 1 }}>
               {status === 'DOWNLOADING' && `⏳ Downloading ${progress}%`}
-              {status === 'IDLE' && (isPdfDoc ? '⬇ Offline E-Book' : '⬇ Offline Download')}
+              {status === 'IDLE' && (isEbookDoc ? '⬇ Offline E-Book' : '⬇ Offline Download')}
               {status === 'ERROR' && <span style={{ color: '#ff4d4f' }}>⚠ Failed</span>}
             </span>
           </button>
@@ -428,7 +574,7 @@ export default function DownloadButton({
               {status === 'DOWNLOADING' ? (
                 <>⏳ Downloading Offline... {progress}%</>
               ) : (
-                <>{isPdfDoc ? '⬇ Download E-Book Offline (30 Days)' : '⬇ Download Offline (30 Days)'}</>
+                <>{isEbookDoc ? '⬇ Download E-Book Offline (30 Days)' : '⬇ Download Offline (30 Days)'}</>
               )}
             </span>
           </button>

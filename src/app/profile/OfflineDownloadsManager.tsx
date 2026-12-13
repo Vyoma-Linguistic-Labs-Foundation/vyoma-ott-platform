@@ -182,7 +182,11 @@ export default function OfflineDownloadsManager() {
               year: 'numeric',
             });
             const watchHref = `/offline?play=${encodeURIComponent(item.url)}`;
-            const isEbook = item.mediaKind === 'pdf' || isPdfMediaUrl(item.url);
+            const isEbook =
+              item.mediaKind === 'pdf' ||
+              item.mediaKind === 'flipbook' ||
+              isPdfMediaUrl(item.url) ||
+              item.url.includes('/offline-ebook/');
 
             return (
               <div

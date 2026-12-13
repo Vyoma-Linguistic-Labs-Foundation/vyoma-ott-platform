@@ -889,6 +889,11 @@
       return clean.endsWith('.pdf');
     }
 
+    function isFlipbookOfflineItem(url, item) {
+      if (item && item.mediaKind === 'flipbook') return true;
+      return String(url || '').toLowerCase().includes('/offline-ebook/');
+    }
+
     function isAudioOfflineItem(url, item) {
       if (item && item.mediaKind === 'audio') return true;
       const clean = String(url || '').split('?')[0].split('#')[0].toLowerCase();
@@ -950,7 +955,7 @@
 
       urls.forEach((url) => {
         const item = map[url];
-        const isPdf = isPdfOfflineItem(url, item);
+        const isEbook = isPdfOfflineItem(url, item) || isFlipbookOfflineItem(url, item);
         const daysLeft = calculateDaysRemaining(item.expiresAt);
         const progressWidth = Math.min(100, (daysLeft / 30) * 100);
         const { title, subtitle } = getCleanTitles(item);
@@ -961,7 +966,7 @@
         card.innerHTML = `
           <div class="thumb-wrap">
             <img class="thumb-img" src="${item.thumbnailUrl || '/assets/Ayodhyakanda.jpg'}" onerror="this.src='/favicon.ico'" alt="${title}">
-            <div class="thumb-tag">${isPdf ? '📖 E-BOOK OFFLINE' : '✓ OFFLINE READY'}</div>
+            <div class="thumb-tag">${isEbook ? '📖 E-BOOK OFFLINE' : '✓ OFFLINE READY'}</div>
           </div>
           <div class="card-body">
             <div class="card-title">${title}</div>
@@ -983,7 +988,7 @@
 
             <div class="card-actions">
               <button class="btn-play" onclick="playOfflineVideo('${encodeURIComponent(url)}')">
-                <span>${isPdf ? '📖' : '▶'}</span> ${isPdf ? 'READ E-BOOK' : 'PLAY LESSON'}
+                <span>${isEbook ? '📖' : '▶'}</span> ${isEbook ? 'READ E-BOOK' : 'PLAY LESSON'}
               </button>
               <button class="btn-delete" title="Delete Download" onclick="deleteItem('${encodeURIComponent(url)}')">
                 🗑
@@ -1237,16 +1242,18 @@
       const errOverlay = document.getElementById('playerErrorOverlay');
 
       const isPdf = isPdfOfflineItem(url, item);
+      const isFlipbook = isFlipbookOfflineItem(url, item);
+      const isEbook = isPdf || isFlipbook;
       if (video) {
         video.pause();
-        if (isPdf) video.src = '';
+        if (isEbook) video.src = '';
       }
       if (pdfFrame) pdfFrame.src = '';
-      if (videoWrapper) videoWrapper.style.display = isPdf ? 'none' : 'block';
-      if (pdfWrapper) pdfWrapper.style.display = isPdf ? 'block' : 'none';
-      if (pdfReaderBadge) pdfReaderBadge.style.display = isPdf ? 'inline-flex' : 'none';
+      if (videoWrapper) videoWrapper.style.display = isEbook ? 'none' : 'block';
+      if (pdfWrapper) pdfWrapper.style.display = isEbook ? 'block' : 'none';
+      if (pdfReaderBadge) pdfReaderBadge.style.display = isEbook ? 'inline-flex' : 'none';
       if (pdfOpenLink) pdfOpenLink.style.display = 'none';
-      if (speedPills) speedPills.style.display = isPdf ? 'none' : 'flex';
+      if (speedPills) speedPills.style.display = isEbook ? 'none' : 'flex';
 
       if (errOverlay) errOverlay.classList.remove('visible');
       if (overlayBtn) overlayBtn.classList.remove('hidden');
@@ -1256,7 +1263,7 @@
       const daysLeft = calculateDaysRemaining(item.expiresAt);
 
       titleEl.textContent = title;
-      subEl.innerHTML = `📅 Downloaded: <strong style="color:#fff;">${dateStr}</strong> &bull; ⏱️ <strong style="color:#22c55e;">${daysLeft} days remaining</strong> &bull; Stored locally &bull; <span id="playerDurationBadge" style="color:#ffaa77; font-weight:800;">${isPdf ? 'E-Book Offline' : 'Offline Ready'}</span>`;
+      subEl.innerHTML = `📅 Downloaded: <strong style="color:#fff;">${dateStr}</strong> &bull; ⏱️ <strong style="color:#22c55e;">${daysLeft} days remaining</strong> &bull; Stored locally &bull; <span id="playerDurationBadge" style="color:#ffaa77; font-weight:800;">${isEbook ? 'E-Book Offline' : 'Offline Ready'}</span>`;
 
       playerSection.style.display = 'block';
       playerSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1278,6 +1285,19 @@
             if (errHeading) errHeading.textContent = 'Downloaded File Is Incomplete (0 Bytes)';
             if (errDesc) errDesc.textContent = 'This item was saved with 0 bytes due to an interrupted connection. Please delete this item below and re-download when online.';
             if (overlayBtn) overlayBtn.classList.add('hidden');
+            return;
+          }
+
+          if (isFlipbook) {
+            if (currentBlobUrl && currentBlobUrl.startsWith('blob:')) {
+              URL.revokeObjectURL(currentBlobUrl);
+            }
+            currentBlobUrl = null;
+            if (pdfFrame) pdfFrame.src = url;
+            if (pdfOpenLink) {
+              pdfOpenLink.href = url;
+              pdfOpenLink.style.display = 'inline-block';
+            }
             return;
           }
 
@@ -1332,8 +1352,8 @@
             URL.revokeObjectURL(currentBlobUrl);
             currentBlobUrl = null;
           }
-          if (isPdf) {
-            if (pdfFrame) pdfFrame.src = `${url}#toolbar=0`;
+          if (isEbook) {
+            if (pdfFrame) pdfFrame.src = isPdf ? `${url}#toolbar=0` : url;
             if (pdfOpenLink) {
               pdfOpenLink.href = url;
               pdfOpenLink.style.display = 'inline-block';
@@ -1356,7 +1376,7 @@
           if (errOverlay) errOverlay.classList.add('visible');
           const errHeading = document.getElementById('errorOverlayHeading');
           const errDesc = document.getElementById('errorOverlayDesc');
-          if (errHeading) errHeading.textContent = isPdf ? 'Offline E-Book Unavailable' : 'Offline Video Unavailable';
+          if (errHeading) errHeading.textContent = isEbook ? 'Offline E-Book Unavailable' : 'Offline Video Unavailable';
           if (errDesc) errDesc.textContent = 'This item was not found in browser storage or the previous download was interrupted. Please delete and re-download when online.';
           if (overlayBtn) overlayBtn.classList.add('hidden');
         }
@@ -1389,11 +1409,23 @@
         onConfirm: async () => {
           if ('caches' in window) {
             const cacheNames = await caches.keys();
+            const isFlipbook = isFlipbookOfflineItem(url, item);
+            const ebookPrefix = isFlipbook && url.includes('/offline-ebook/')
+              ? url.slice(0, url.lastIndexOf('/') + 1)
+              : '';
             for (const cName of cacheNames) {
               const cache = await caches.open(cName);
               await cache.delete(url);
               await cache.delete(decodeURIComponent(url));
               await cache.delete(encodeURI(decodeURIComponent(url)));
+              if (ebookPrefix) {
+                const keys = await cache.keys();
+                for (const k of keys) {
+                  if (k.url.includes(ebookPrefix)) {
+                    await cache.delete(k);
+                  }
+                }
+              }
             }
           }
           const currentMap = getStoredMap();
@@ -1432,6 +1464,7 @@
           if ('caches' in window) {
             try {
               await caches.delete(CACHE_NAME);
+              await caches.delete('vyoma-offline-ebook-v1');
             } catch (e) {}
           }
           localStorage.removeItem(METADATA_KEY);
