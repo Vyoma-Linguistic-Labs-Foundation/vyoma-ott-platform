@@ -532,10 +532,13 @@ model WatchlistItem {
   @@id([userId, courseId])
 }
 
+// A user's rating of a course (src/lib/ratings.ts): 0 = not for me, 1 = like, 2 = love.
+// Loved courses are the user's Favorites. Stored in the original "isLike" column (0/1 before
+// "love" existed), so older rows keep their meaning.
 model CourseLike {
   userId    String
   courseId  String
-  isLike    Int      @default(1)
+  rating    Int      @default(1) @map("isLike")
   createdAt DateTime @default(now())
 
   @@id([userId, courseId])

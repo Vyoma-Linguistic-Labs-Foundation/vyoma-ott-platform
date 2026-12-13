@@ -5,7 +5,8 @@
 export const MATCH_DISPLAY_MIN = 50;
 
 // How strongly each kind of engagement says "I like this kind of content"
-export const MATCH_WEIGHT = { completed: 5, liked: 4, started: 3, saved: 3, interest: 2 };
+// (a 👎 rating counts against similar content)
+export const MATCH_WEIGHT = { loved: 6, completed: 5, liked: 4, started: 3, saved: 3, interest: 2, disliked: -4 };
 
 export interface MatchCourse {
   id: string;
@@ -54,8 +55,8 @@ function cosine(a: Features, b: Features): number {
 }
 
 /**
- * Percent match per course id. `engagement` maps a course id to the strongest MATCH_WEIGHT the
- * user showed for it. The user's taste profile is the weighted sum of the features of those
+ * Percent match per course id. `engagement` maps a course id to the MATCH_WEIGHT the user
+ * showed for it (negative for 👎; such courses get no score). The user's taste profile is the weighted sum of the features of those
  * courses plus the words of their interests; each course scores its cosine similarity to it.
  * Returns {} when there is nothing to go on.
  */
@@ -70,6 +71,7 @@ export function matchScores(courses: MatchCourse[], engagement: Map<string, numb
 
   const scores: Record<string, number> = {};
   for (const [id, f] of featuresById) {
+    if ((engagement.get(id) || 0) < 0) continue; // never suggest what they rated "not for me"
     const pct = Math.round(cosine(profile, f) * 100);
     if (pct > 0) scores[id] = Math.min(pct, 99);
   }

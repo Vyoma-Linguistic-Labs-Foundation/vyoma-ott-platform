@@ -22,14 +22,14 @@ import { CinematicPlayer, WatchNotesManager } from '@/app/components/ClientOnlyP
 import WatchlistButton from '@/app/components/WatchlistButton';
 import MatchBadge from '@/app/components/MatchBadge';
 import { realDescription } from '@/lib/course-text';
-import LikeDislikeSystem from '@/app/components/LikeDislikeSystem';
+import CourseRating from '@/app/components/CourseRating';
 import SanskritScriptSwitcher from '@/app/components/SanskritScriptSwitcher';
 import AiPronunciationAssistant from '@/app/components/AiPronunciationAssistant';
 import SanskritStreakWidget from '@/app/components/SanskritStreakWidget';
 import InteractiveTimestampText from '@/app/components/InteractiveTimestampText';
 import VideoChaptersList from '@/app/components/VideoChaptersList';
 import { extractChaptersFromText, parseTimestamp, formatTimestamp } from '@/lib/timestamps';
-import { getWatchlistStatus, getCourseLikeStatus, getCourseLikesCount } from '@/app/actions/ott';
+import { getWatchlistStatus, getCourseRating, getCourseLikesCount } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
 import { hasAccess, stricterAccessLevel } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
@@ -145,10 +145,10 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   }
 
   // Check custom engagement telemetry & Fetch REAL course (deduped with generateMetadata via cache)
-  const [course, isBookmarked, isLiked, likesCount, featureSettings] = await Promise.all([
+  const [course, isBookmarked, myRating, likesCount, featureSettings] = await Promise.all([
     getCourseWithDetails(courseId),
     getWatchlistStatus(courseId),
-    getCourseLikeStatus(courseId),
+    getCourseRating(courseId),
     getCourseLikesCount(courseId),
     prisma.systemSetting.findMany({
       where: {
@@ -741,7 +741,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                      <WatchlistButton courseId={course.id} initialStatus={isBookmarked} />
 
                      {/* DYNAMIC SENTIMENT TRACKING */}
-                     <LikeDislikeSystem courseId={course.id} initialStatus={isLiked} initialLikesCount={likesCount} />
+                     <CourseRating courseId={course.id} initialRating={myRating} initialLikesCount={likesCount} />
 
                      {/* COMPILING DOWNSTREAM TRIGGERS - ONLY SHOWN WHEN LOGGED IN (OR LIVE GAME BADGE) */}
                      {isGameContent ? (

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { PlayCircle, Bookmark, Search as SearchIcon, Sparkles } from 'lucide-react';
+import { PlayCircle, Bookmark, Heart, Search as SearchIcon, Sparkles } from 'lucide-react';
 import CourseRow from './CourseRow';
 
 type PersonalData = {
   continueWatching: any[];
   watchlist: any[];
+  favorites?: any[];
   aiRecommended: any[];
   searchQuery: string;
   searchMatches: any[];
@@ -32,6 +33,7 @@ export default function PersonalRows() {
 
   if (!data) return null;
   const { continueWatching, watchlist, aiRecommended, searchQuery, searchMatches } = data;
+  const favorites = data.favorites || [];
 
   return (
     <>
@@ -59,12 +61,34 @@ export default function PersonalRows() {
         </div>
       )}
 
+      {/* FAVORITES (courses rated ❤️) */}
+      {favorites.length > 0 && (
+        <div style={{ marginBottom: '25px' }}>
+          <CourseRow
+            icon={<Heart size={24} />}
+            title="Favorites"
+            viewAllHref="/favorites"
+            courses={favorites.map((c: any) => ({
+              id: c.id,
+              title: c.title,
+              image: c.thumbnailUrl || placeholder,
+              match: undefined,
+              tag: c.accessLevel,
+              createdAt: c.createdAt,
+              showRibbon: c.showRibbon,
+              imageAlt: c.imageAlt,
+              trailerUrl: c.trailerUrl,
+            }))}
+          />
+        </div>
+      )}
+
       {/* MY LIST */}
       {watchlist.length > 0 && (
         <div style={{ marginBottom: '25px' }}>
           <CourseRow
             icon={<Bookmark size={24} />}
-            title="My List / Favorites"
+            title="My List"
             viewAllHref="/watchlist"
             courses={watchlist.map((c: any) => ({
               id: c.id,

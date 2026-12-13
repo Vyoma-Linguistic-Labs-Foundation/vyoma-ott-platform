@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
-import { getContinueWatching, getUserWatchlist } from '@/app/actions/ott';
+import { getContinueWatching, getUserWatchlist, getUserFavoriteCourses } from '@/app/actions/ott';
 import { getAIRecommendedCourses } from '@/lib/recommendation-engine';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ const searchCourseFields = {
 } as const;
 
 /**
- * Per-visitor rows of the home page: continue watching, my list, "because you searched for",
+ * Per-visitor rows of the home page: continue watching, favorites, my list, "because you searched for",
  * AI recommendations. Loaded by the browser (PersonalRows) so the home page itself can be
  * cached and shared by all visitors.
  */
@@ -56,15 +56,16 @@ export async function GET() {
       return [] as T[];
     });
 
-  const [continueWatching, watchlist, aiRecommended, matches] = await Promise.all([
+  const [continueWatching, watchlist, favorites, aiRecommended, matches] = await Promise.all([
     safe(getContinueWatching(), 'continue watching'),
     safe(getUserWatchlist(), 'watchlist'),
+    safe(getUserFavoriteCourses(), 'favorites'),
     safe(getAIRecommendedCourses(), 'AI recommendations'),
     searchMatches(),
   ]);
 
   return NextResponse.json(
-    { continueWatching, watchlist, aiRecommended, searchQuery, searchMatches: matches },
+    { continueWatching, watchlist, favorites, aiRecommended, searchQuery, searchMatches: matches },
     { headers: { 'Cache-Control': 'private, no-store' } }
   );
 }
