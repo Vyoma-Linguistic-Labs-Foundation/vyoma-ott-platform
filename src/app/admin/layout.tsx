@@ -4,6 +4,8 @@ import { getSessionIdentity } from '@/lib/auth';
 import AdminSidebar from './components/AdminSidebar';
 import '../globals.css';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * Advanced Production-Grade Administrative Gatekeeper.
  * Operates entirely Server-Side to prevent layout leaking or client-side spoofing.
