@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
 import { getSubscriptionLifecycleReport } from '@/lib/subscription-lifecycle-loader';
 import { filterLifecycleRows } from '@/lib/subscription-lifecycle';
 import { paginateList } from '@/lib/order-filters';
+import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,36 +20,10 @@ export default async function AdminSubscriptionLifecyclePage({
   const autoRenew = (sp.autoRenew || 'ALL').trim();
   const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
 
-  const { rows, parityVerifiedCount, parityUnmatchedCount } =
-    await getSubscriptionLifecycleReport();
-  const filtered = filterLifecycleRows(rows, { status, changeType, autoRenew });
-  const paged = paginateList(filtered, requestedPage, 100);
-
-  const buildPageHref = (pageNum: number) => {
-    const qs = new URLSearchParams();
-    if (status && status !== 'ALL') qs.set('status', status);
-    if (changeType && changeType !== 'ALL') qs.set('changeType', changeType);
-    if (autoRenew && autoRenew !== 'ALL') qs.set('autoRenew', autoRenew);
-    if (pageNum > 1) qs.set('page', String(pageNum));
-    const str = qs.toString();
-    return str ? `/admin/subscription-lifecycle?${str}` : '/admin/subscription-lifecycle';
-  };
-
-  const activeCount = rows.filter((r) => r.planStatus === 'ACTIVE').length;
-  const autoRenewCount = rows.filter((r) => r.autoRenewStatus === 'ENABLED').length;
-  const renewalsCount = rows.filter((r) => r.changeType === 'AUTO_RENEWAL').length;
-  const upgradesCount = rows.filter((r) => r.changeType === 'PRORATED_UPGRADE').length;
-
   const exportParams = new URLSearchParams();
   if (status) exportParams.set('status', status);
   if (changeType) exportParams.set('changeType', changeType);
   if (autoRenew) exportParams.set('autoRenew', autoRenew);
-
-  const statusStyle = (planStatus: string) => {
-    if (planStatus === 'ACTIVE') return { bg: 'rgba(70, 211, 105, 0.14)', color: '#46d369' };
-    if (planStatus === 'EXPIRED') return { bg: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24' };
-    return { bg: 'rgba(239, 68, 68, 0.14)', color: '#f87171' };
-  };
 
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif', color: '#fff', paddingBottom: '60px' }}>
@@ -86,6 +62,61 @@ export default async function AdminSubscriptionLifecyclePage({
           Export Lifecycle CSV
         </a>
       </div>
+
+      <Suspense
+        key={`${status}|${changeType}|${autoRenew}|${requestedPage}`}
+        fallback={<TableSectionSkeleton rows={8} kpiCount={3} />}
+      >
+        <LifecycleReportContent
+          status={status}
+          changeType={changeType}
+          autoRenew={autoRenew}
+          requestedPage={requestedPage}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+async function LifecycleReportContent({
+  status,
+  changeType,
+  autoRenew,
+  requestedPage,
+}: {
+  status: string;
+  changeType: string;
+  autoRenew: string;
+  requestedPage: number;
+}) {
+  const { rows, parityVerifiedCount, parityUnmatchedCount } =
+    await getSubscriptionLifecycleReport();
+  const filtered = filterLifecycleRows(rows, { status, changeType, autoRenew });
+  const paged = paginateList(filtered, requestedPage, 100);
+
+  const buildPageHref = (pageNum: number) => {
+    const qs = new URLSearchParams();
+    if (status && status !== 'ALL') qs.set('status', status);
+    if (changeType && changeType !== 'ALL') qs.set('changeType', changeType);
+    if (autoRenew && autoRenew !== 'ALL') qs.set('autoRenew', autoRenew);
+    if (pageNum > 1) qs.set('page', String(pageNum));
+    const str = qs.toString();
+    return str ? `/admin/subscription-lifecycle?${str}` : '/admin/subscription-lifecycle';
+  };
+
+  const activeCount = rows.filter((r) => r.planStatus === 'ACTIVE').length;
+  const autoRenewCount = rows.filter((r) => r.autoRenewStatus === 'ENABLED').length;
+  const renewalsCount = rows.filter((r) => r.changeType === 'AUTO_RENEWAL').length;
+  const upgradesCount = rows.filter((r) => r.changeType === 'PRORATED_UPGRADE').length;
+
+  const statusStyle = (planStatus: string) => {
+    if (planStatus === 'ACTIVE') return { bg: 'rgba(70, 211, 105, 0.14)', color: '#46d369' };
+    if (planStatus === 'EXPIRED') return { bg: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24' };
+    return { bg: 'rgba(239, 68, 68, 0.14)', color: '#f87171' };
+  };
+
+  return (
+    <>
 
       {/* KPI Strip */}
       <div
@@ -352,6 +383,6 @@ export default async function AdminSubscriptionLifecyclePage({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

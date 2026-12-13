@@ -264,12 +264,50 @@ export async function getMasterSalesAuditReport(options: { since?: Date | null }
       prisma.purchase.findMany({
         ...(options.since && { where: { createdAt: { gte: options.since } } }),
         orderBy: { createdAt: 'desc' },
-        include: { user: true, course: true },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              state: true,
+              stateCode: true,
+              gstin: true,
+              address: true,
+              country: true,
+            },
+          },
+          course: {
+            select: {
+              title: true,
+              price: true,
+            },
+          },
+        },
       }),
       prisma.bundlePurchase.findMany({
         ...(options.since && { where: { createdAt: { gte: options.since } } }),
         orderBy: { createdAt: 'desc' },
-        include: { user: true, bundle: true },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              state: true,
+              stateCode: true,
+              gstin: true,
+              address: true,
+              country: true,
+            },
+          },
+          bundle: {
+            select: {
+              title: true,
+              price: true,
+            },
+          },
+        },
       }),
       prisma.telemetryEvent.findMany({
         where: {

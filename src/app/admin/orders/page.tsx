@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
@@ -17,28 +18,56 @@ import {
 import MasterSalesFilterBar from './MasterSalesFilterBar';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 import SyncWpOrdersButton from './SyncWpOrdersButton';
+import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
+
+type OrdersSearchParams = {
+  view?: string;
+  month?: string;
+  year?: string;
+  fy?: string;
+  start?: string;
+  end?: string;
+  type?: string;
+  status?: string;
+  method?: string;
+  q?: string;
+  page?: string;
+};
 
 export default async function OrdersAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    view?: string;
-    month?: string;
-    year?: string;
-    fy?: string;
-    start?: string;
-    end?: string;
-    type?: string;
-    status?: string;
-    method?: string;
-    q?: string;
-    page?: string;
-  }>;
+  searchParams: Promise<OrdersSearchParams>;
 }) {
   await requireStaff('billing');
   const sp = await searchParams;
+  const suspenseKey = JSON.stringify(sp);
+
+  return (
+    <Suspense
+      key={suspenseKey}
+      fallback={
+        <div style={{ fontFamily: 'system-ui, sans-serif' }}>
+          <div style={{ marginBottom: '24px' }}>
+            <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}>
+              Master Sales &amp; Order Report
+            </h1>
+            <p style={{ color: '#888', marginTop: '6px' }}>
+              Streaming Master Sales Ledger, monthly calendar summary, and GST tax totals...
+            </p>
+          </div>
+          <TableSectionSkeleton rows={10} kpiCount={4} />
+        </div>
+      }
+    >
+      <OrdersLedgerContent sp={sp} />
+    </Suspense>
+  );
+}
+
+async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
   const activeFilters = normalizeMasterOrderFilters({
     view: sp.view,
     month: sp.month,

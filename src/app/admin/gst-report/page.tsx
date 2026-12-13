@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
 import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
@@ -7,6 +8,7 @@ import {
   summarizeGstOrders,
 } from '@/lib/gst-report';
 import { paginateList } from '@/lib/order-filters';
+import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,22 +24,6 @@ export default async function AdminGstReportPage({
   const supply = (sp.supply || 'ALL').trim();
   const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
 
-  const allOrders = await getUnifiedFinancialOrders();
-  const availableFys = [...new Set(allOrders.map((o) => o.financialYear))].sort().reverse();
-  const filtered = filterGstReportOrders(allOrders, { fy, month, supply });
-  const summary = summarizeGstOrders(filtered);
-  const paged = paginateList(filtered, requestedPage, 100);
-
-  const buildPageHref = (pageNum: number) => {
-    const qs = new URLSearchParams();
-    if (fy && fy !== 'ALL') qs.set('fy', fy);
-    if (month) qs.set('month', month);
-    if (supply && supply !== 'ALL') qs.set('supply', supply);
-    if (pageNum > 1) qs.set('page', String(pageNum));
-    const str = qs.toString();
-    return str ? `/admin/gst-report?${str}` : '/admin/gst-report';
-  };
-
   const exportParams = new URLSearchParams();
   if (fy) exportParams.set('fy', fy);
   if (month) exportParams.set('month', month);
@@ -45,7 +31,7 @@ export default async function AdminGstReportPage({
 
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif', color: '#fff', paddingBottom: '60px' }}>
-      {/* Header */}
+      {/* Header renders immediately */}
       <div
         style={{
           display: 'flex',
@@ -81,6 +67,51 @@ export default async function AdminGstReportPage({
           Export GST Summary CSV
         </a>
       </div>
+
+      <Suspense
+        key={`${fy}|${month}|${supply}|${requestedPage}`}
+        fallback={<TableSectionSkeleton rows={10} kpiCount={4} />}
+      >
+        <GstReportContent
+          fy={fy}
+          month={month}
+          supply={supply}
+          requestedPage={requestedPage}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+async function GstReportContent({
+  fy,
+  month,
+  supply,
+  requestedPage,
+}: {
+  fy: string;
+  month: string;
+  supply: string;
+  requestedPage: number;
+}) {
+  const allOrders = await getUnifiedFinancialOrders();
+  const availableFys = [...new Set(allOrders.map((o) => o.financialYear))].sort().reverse();
+  const filtered = filterGstReportOrders(allOrders, { fy, month, supply });
+  const summary = summarizeGstOrders(filtered);
+  const paged = paginateList(filtered, requestedPage, 100);
+
+  const buildPageHref = (pageNum: number) => {
+    const qs = new URLSearchParams();
+    if (fy && fy !== 'ALL') qs.set('fy', fy);
+    if (month) qs.set('month', month);
+    if (supply && supply !== 'ALL') qs.set('supply', supply);
+    if (pageNum > 1) qs.set('page', String(pageNum));
+    const str = qs.toString();
+    return str ? `/admin/gst-report?${str}` : '/admin/gst-report';
+  };
+
+  return (
+    <>
 
       {/* Filters */}
       <form
@@ -403,6 +434,6 @@ export default async function AdminGstReportPage({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

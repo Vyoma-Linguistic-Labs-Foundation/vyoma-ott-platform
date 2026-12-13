@@ -1,23 +1,26 @@
+import { Suspense } from 'react';
 import prisma from '@/lib/prisma';
 import { NOT_TRACKED_PARAM, periodLabel, signupSourceWhere } from '@/lib/signup-source-filters';
+import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 const PAGE_SIZE = 100;
+
+type UsersSearchParams = {
+  plan?: string;
+  role?: string;
+  q?: string;
+  region?: string;
+  page?: string;
+  source?: string;
+  medium?: string;
+  campaign?: string;
+  joined?: string;
+};
 
 export default async function UserManagementPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    plan?: string;
-    role?: string;
-    q?: string;
-    region?: string;
-    page?: string;
-    // Sign-up source filters (set by the Sign-ups by Source report, or the Source box below)
-    source?: string;
-    medium?: string;
-    campaign?: string;
-    joined?: string;
-  }>;
+  searchParams: Promise<UsersSearchParams>;
 }) {
   const sp = await searchParams;
 
@@ -32,59 +35,6 @@ export default async function UserManagementPage({
   const filterJoined = sp.joined || '';
   const hasSourceFilter = !!(filterSource || filterMedium || filterCampaign || filterJoined);
 
-  const whereClause: any = {
-    ...signupSourceWhere({ source: filterSource, medium: filterMedium, campaign: filterCampaign, joined: filterJoined }),
-  };
-
-  if (filterPlan) {
-    whereClause.plan = filterPlan;
-  }
-
-  if (filterRole) {
-    whereClause.role = filterRole;
-  }
-
-  if (filterRegion) {
-    if (filterRegion === 'DOMESTIC') {
-      whereClause.country = 'IN';
-    } else if (filterRegion === 'ABROAD') {
-      whereClause.country = { not: 'IN' };
-    }
-  }
-
-  if (searchQuery) {
-    whereClause.OR = [
-      { email: { contains: searchQuery, mode: 'insensitive' } },
-      { name: { contains: searchQuery, mode: 'insensitive' } },
-    ];
-  }
-
-  const [totalUsers, users] = await Promise.all([
-    prisma.user.count({ where: whereClause }),
-    prisma.user.findMany({
-      where: whereClause,
-      orderBy: { createdAt: 'desc' },
-      skip: (currentPage - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-  ]);
-
-  const totalPages = Math.max(1, Math.ceil(totalUsers / PAGE_SIZE));
-
-  const buildPageHref = (pageNum: number) => {
-    const params = new URLSearchParams();
-    if (filterPlan) params.set('plan', filterPlan);
-    if (filterRole) params.set('role', filterRole);
-    if (searchQuery) params.set('q', searchQuery);
-    if (filterRegion) params.set('region', filterRegion);
-    if (filterSource) params.set('source', filterSource);
-    if (filterMedium) params.set('medium', filterMedium);
-    if (filterCampaign) params.set('campaign', filterCampaign);
-    if (filterJoined) params.set('joined', filterJoined);
-    params.set('page', String(pageNum));
-    return `/admin/users?${params.toString()}`;
-  };
-
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '30px', flexWrap: 'wrap', gap: '15px' }}>
@@ -92,9 +42,6 @@ export default async function UserManagementPage({
            <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>User & Role Management</h1>
            <p style={{ color: '#aaa', marginTop: '5px' }}>
              View registered customers, search populations, and manage access tags.
-             <span style={{ marginLeft: '10px', color: '#f26422', fontWeight: 700 }}>
-               {totalUsers.toLocaleString('en-IN')} matching user(s)
-             </span>
            </p>
         </div>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
@@ -107,7 +54,7 @@ export default async function UserManagementPage({
         </div>
       </div>
 
-      {/* Active sign-up source filter (e.g. opened from Sign-ups by Source) */}
+      {/* Active sign-up source filter */}
       {hasSourceFilter && (() => {
         const show = (v: string) => (v === NOT_TRACKED_PARAM ? '(none)' : v);
         const clearParams = new URLSearchParams();
@@ -133,7 +80,7 @@ export default async function UserManagementPage({
         );
       })()}
 
-      {/* QUICK DISCOVERY & FILTER CONSOLE */}
+      {/* QUICK DISCOVERY & FILTER CONSOLE - Renders immediately */}
       <div style={{ background: 'var(--card-bg)', padding: '20px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)', marginBottom: '25px' }}>
          <form method="GET" style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', alignItems: 'flex-end' }}>
             
@@ -190,7 +137,6 @@ export default async function UserManagementPage({
                  placeholder="e.g. instagram"
                  style={{ background: '#000', border: '1px solid #333', color: '#fff', padding: '10px 12px', borderRadius: '6px', outline: 'none', width: '150px' }}
                />
-               {/* Keep the report's exact medium / campaign / period while other filters change */}
                {filterMedium && <input type="hidden" name="medium" value={filterMedium} />}
                {filterCampaign && <input type="hidden" name="campaign" value={filterCampaign} />}
                {filterJoined && <input type="hidden" name="joined" value={filterJoined} />}
@@ -208,6 +154,116 @@ export default async function UserManagementPage({
             </div>
 
          </form>
+      </div>
+
+      {/* STREAMED CUSTOMER TABLE */}
+      <Suspense
+        key={JSON.stringify(sp)}
+        fallback={<TableSectionSkeleton rows={8} showKpis={false} />}
+      >
+        <UsersTableSection
+          filterPlan={filterPlan}
+          filterRole={filterRole}
+          searchQuery={searchQuery}
+          filterRegion={filterRegion}
+          currentPage={currentPage}
+          filterSource={filterSource}
+          filterMedium={filterMedium}
+          filterCampaign={filterCampaign}
+          filterJoined={filterJoined}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+async function UsersTableSection({
+  filterPlan,
+  filterRole,
+  searchQuery,
+  filterRegion,
+  currentPage,
+  filterSource,
+  filterMedium,
+  filterCampaign,
+  filterJoined,
+}: {
+  filterPlan: string;
+  filterRole: string;
+  searchQuery: string;
+  filterRegion: string;
+  currentPage: number;
+  filterSource: string;
+  filterMedium: string;
+  filterCampaign: string;
+  filterJoined: string;
+}) {
+  const whereClause: any = {
+    ...signupSourceWhere({ source: filterSource, medium: filterMedium, campaign: filterCampaign, joined: filterJoined }),
+  };
+
+  if (filterPlan) {
+    whereClause.plan = filterPlan;
+  }
+  if (filterRole) {
+    whereClause.role = filterRole;
+  }
+  if (filterRegion) {
+    if (filterRegion === 'DOMESTIC') {
+      whereClause.country = 'IN';
+    } else if (filterRegion === 'ABROAD') {
+      whereClause.country = { not: 'IN' };
+    }
+  }
+  if (searchQuery) {
+    whereClause.OR = [
+      { email: { contains: searchQuery, mode: 'insensitive' } },
+      { name: { contains: searchQuery, mode: 'insensitive' } },
+    ];
+  }
+
+  const [totalUsers, users] = await Promise.all([
+    prisma.user.count({ where: whereClause }),
+    prisma.user.findMany({
+      where: whereClause,
+      orderBy: { createdAt: 'desc' },
+      skip: (currentPage - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        plan: true,
+        planInterval: true,
+        country: true,
+        signupSource: true,
+        signupMedium: true,
+        signupCampaign: true,
+      },
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(totalUsers / PAGE_SIZE));
+
+  const buildPageHref = (pageNum: number) => {
+    const params = new URLSearchParams();
+    if (filterPlan) params.set('plan', filterPlan);
+    if (filterRole) params.set('role', filterRole);
+    if (searchQuery) params.set('q', searchQuery);
+    if (filterRegion) params.set('region', filterRegion);
+    if (filterSource) params.set('source', filterSource);
+    if (filterMedium) params.set('medium', filterMedium);
+    if (filterCampaign) params.set('campaign', filterCampaign);
+    if (filterJoined) params.set('joined', filterJoined);
+    params.set('page', String(pageNum));
+    return `/admin/users?${params.toString()}`;
+  };
+
+  return (
+    <>
+      <div style={{ marginBottom: '12px', color: '#f26422', fontWeight: 700, fontSize: '0.9rem' }}>
+        {totalUsers.toLocaleString('en-IN')} matching user(s)
       </div>
 
       {/* CUSTOMER CLUSTER TABLE */}
@@ -315,6 +371,6 @@ export default async function UserManagementPage({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

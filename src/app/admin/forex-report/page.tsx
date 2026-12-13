@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
 import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
 import { roundInr2 } from '@/lib/forex';
 import { paginateList } from '@/lib/order-filters';
+import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +16,74 @@ export default async function ForexSalesReportPage({
   await requireStaff('billing');
   const sp = await searchParams;
   const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
+
+  return (
+    <div style={{ fontFamily: 'system-ui, sans-serif', color: '#fff', paddingBottom: '60px' }}>
+      {/* Header renders immediately */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          marginBottom: '24px',
+          flexWrap: 'wrap',
+          gap: '16px',
+        }}
+      >
+        <div>
+          <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}>
+            International &amp; Forex Sales Report
+          </h1>
+          <p style={{ color: '#888', marginTop: '6px', marginBottom: 0 }}>
+            Audit trail of foreign-currency orders, recorded purchase-time FX rates, INR equivalents, zero-rated export GST, and gateway fees.
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <Link
+            href="/admin/orders"
+            style={{
+              background: '#1a1a1a',
+              border: '1px solid #333',
+              color: '#fff',
+              padding: '10px 16px',
+              borderRadius: '8px',
+              fontWeight: 700,
+              textDecoration: 'none',
+              fontSize: '0.85rem',
+            }}
+          >
+            All Orders Ledger
+          </Link>
+          <a
+            href="/api/admin/forex-report/export"
+            download
+            style={{
+              background: '#fff',
+              color: '#000',
+              padding: '10px 18px',
+              borderRadius: '8px',
+              fontWeight: 800,
+              textDecoration: 'none',
+              fontSize: '0.85rem',
+            }}
+          >
+            Export Forex CSV
+          </a>
+        </div>
+      </div>
+
+      <Suspense
+        key={requestedPage}
+        fallback={<TableSectionSkeleton rows={8} kpiCount={4} />}
+      >
+        <ForexReportContent requestedPage={requestedPage} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function ForexReportContent({ requestedPage }: { requestedPage: number }) {
   const allOrders = await getUnifiedFinancialOrders();
 
   const intlOrders = allOrders.filter(
@@ -83,60 +153,7 @@ export default async function ForexSalesReportPage({
   const pagedIntl = paginateList(intlOrders, requestedPage, 100);
 
   return (
-    <div style={{ fontFamily: 'system-ui, sans-serif', color: '#fff', paddingBottom: '60px' }}>
-      {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-end',
-          marginBottom: '24px',
-          flexWrap: 'wrap',
-          gap: '16px',
-        }}
-      >
-        <div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}>
-            International &amp; Forex Sales Report
-          </h1>
-          <p style={{ color: '#888', marginTop: '6px', marginBottom: 0 }}>
-            Audit trail of foreign-currency orders, recorded purchase-time FX rates, INR equivalents, zero-rated export GST, and gateway fees.
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <Link
-            href="/admin/orders"
-            style={{
-              background: '#1a1a1a',
-              border: '1px solid #333',
-              color: '#fff',
-              padding: '10px 16px',
-              borderRadius: '8px',
-              fontWeight: 700,
-              textDecoration: 'none',
-              fontSize: '0.85rem',
-            }}
-          >
-            All Orders Ledger
-          </Link>
-          <a
-            href="/api/admin/forex-report/export"
-            download
-            style={{
-              background: '#fff',
-              color: '#000',
-              padding: '10px 18px',
-              borderRadius: '8px',
-              fontWeight: 800,
-              textDecoration: 'none',
-              fontSize: '0.85rem',
-            }}
-          >
-            Export Forex CSV
-          </a>
-        </div>
-      </div>
+    <>
 
       {/* KPI Strip */}
       <div
@@ -374,6 +391,6 @@ export default async function ForexSalesReportPage({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

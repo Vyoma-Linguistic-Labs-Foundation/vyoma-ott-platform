@@ -59,39 +59,36 @@ export async function logTelemetryEvent(eventType: string, sourceId: string, met
 export async function getTelemetryStats() {
   await requireStaff('staff');
   try {
-    const totalEvents = await prisma.telemetryEvent.count();
-    
-    // Group by eventType
-    const byTypeRaw = await prisma.telemetryEvent.groupBy({
-      by: ['eventType'],
-      _count: {
-        _all: true,
-      },
-    });
-    
+    const [totalEvents, byTypeRaw, topBannersRaw, recentEvents] = await Promise.all([
+      prisma.telemetryEvent.count(),
+      prisma.telemetryEvent.groupBy({
+        by: ['eventType'],
+        _count: {
+          _all: true,
+        },
+      }),
+      prisma.telemetryEvent.groupBy({
+        by: ['sourceId'],
+        where: { eventType: 'BANNER_CLICK' },
+        _count: { _all: true },
+        orderBy: { _count: { sourceId: 'desc' } },
+        take: 10
+      }),
+      prisma.telemetryEvent.findMany({
+        take: 50,
+        orderBy: { createdAt: 'desc' }
+      }),
+    ]);
+
     const byType = byTypeRaw.map(item => ({
       type: item.eventType,
       count: item._count._all
     }));
 
-    // Top Banners
-    const topBannersRaw = await prisma.telemetryEvent.groupBy({
-      by: ['sourceId'],
-      where: { eventType: 'BANNER_CLICK' },
-      _count: { _all: true },
-      orderBy: { _count: { sourceId: 'desc' } },
-      take: 10
-    });
     const topBanners = topBannersRaw.map(item => ({
       sourceId: item.sourceId,
       count: item._count._all
     }));
-
-    // Recent events
-    const recentEvents = await prisma.telemetryEvent.findMany({
-      take: 50,
-      orderBy: { createdAt: 'desc' }
-    });
 
     return { success: true, totalEvents, byType, topBanners, recentEvents };
   } catch (error) {

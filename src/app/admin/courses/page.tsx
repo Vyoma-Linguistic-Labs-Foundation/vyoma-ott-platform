@@ -1,29 +1,56 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import BulkUploader from '../components/BulkUploader';
 import CoursesClientTable from './CoursesClientTable';
+import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
-export default async function AdminCoursesList() {
-  // Fetch real dynamic data directly from prisma
+async function CoursesListSection() {
   const courses = await prisma.course.findMany({
     orderBy: { createdAt: 'desc' },
-    include: {
+    select: {
+      id: true,
+      title: true,
+      category: true,
+      accessLevel: true,
+      contentType: true,
+      thumbnailUrl: true,
+      createdAt: true,
       _count: {
-        select: { episodes: true }
-      }
-    }
+        select: { episodes: true },
+      },
+    },
   });
 
+  return <CoursesClientTable initialCourses={courses} />;
+}
+
+export default function AdminCoursesList() {
   return (
     <div>
-      <div className="admin-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
+      <div
+        className="admin-header"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '30px',
+        }}
+      >
         <div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 900 }}>Course Distribution Hub</h1>
+          <h1 style={{ fontSize: '2rem', fontWeight: 900 }}>
+            Course Distribution Hub
+          </h1>
           <p style={{ color: '#aaa', fontSize: '0.85rem', marginTop: '4px' }}>
-            Manage curriculum catalog items, edit modules, broadcast updates, or provision new assets.
+            Manage curriculum catalog items, edit modules, broadcast updates, or
+            provision new assets.
           </p>
         </div>
-        <Link href="/admin/courses/new" className="btn btn-primary" style={{ padding: '12px 24px', borderRadius: '8px', fontWeight: 800 }}>
+        <Link
+          href="/admin/courses/new"
+          className="btn btn-primary"
+          style={{ padding: '12px 24px', borderRadius: '8px', fontWeight: 800 }}
+        >
           + Add Single Course
         </Link>
       </div>
@@ -32,8 +59,9 @@ export default async function AdminCoursesList() {
         <BulkUploader />
       </div>
 
-      {/* CLIENT SEARCH BAR AND INTERACTIVE TABLE */}
-      <CoursesClientTable initialCourses={courses} />
+      <Suspense fallback={<TableSectionSkeleton rows={8} showKpis={false} />}>
+        <CoursesListSection />
+      </Suspense>
     </div>
   );
 }
