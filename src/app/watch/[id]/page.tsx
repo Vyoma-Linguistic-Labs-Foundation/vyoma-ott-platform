@@ -31,6 +31,7 @@ import VideoChaptersList from '@/app/components/VideoChaptersList';
 import { extractChaptersFromText, parseTimestamp, formatTimestamp } from '@/lib/timestamps';
 import { getWatchlistStatus, getCourseRating, getCourseLikesCount } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
+import { getSystemSettingsMap } from '@/lib/settings';
 import { hasAccess, stricterAccessLevel } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
 import {
@@ -133,39 +134,23 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   const room = (searchParams as any).room || null;
   const tParam = searchParams.t;
 
-  // Fetch authentic user context for tier checks
-  const user = await getCurrentUser();
-
   // Increment ML tracking passively
-  incrementView(courseId).catch(e => {});
+  incrementView(courseId).catch(() => {});
 
-  // Daily Study XP: Logged-in user studying any material earns 1 XP per day
-  if (user) {
-    recordDailyMaterialAccess(courseId, 'COURSE_VIEW').catch(() => {});
-  }
-
-  // Check custom engagement telemetry & Fetch REAL course (deduped with generateMetadata via cache)
-  const [course, isBookmarked, myRating, likesCount, featureSettings] = await Promise.all([
+  // Run all primary lookups & cached settings in parallel instead of awaiting user sequentially first
+  const [user, course, isBookmarked, myRating, likesCount, featureMap] = await Promise.all([
+    getCurrentUser(),
     getCourseWithDetails(courseId),
     getWatchlistStatus(courseId),
     getCourseRating(courseId),
     getCourseLikesCount(courseId),
-    prisma.systemSetting.findMany({
-      where: {
-        key: {
-          in: [
-            'FEATURE_SCRIPT_SWITCHER',
-            'FEATURE_AI_PRONUNCIATION',
-            'FEATURE_GAMIFICATION_STREAKS',
-            'SANSKRIT_HUB_ENABLED',
-            'SANSKRIT_COACH_ENABLED',
-          ],
-        },
-      },
-    }),
+    getSystemSettingsMap(),
   ]);
 
-  const featureMap = new Map(featureSettings.map((s) => [s.key, s.value]));
+  if (user) {
+    recordDailyMaterialAccess(courseId, 'COURSE_VIEW').catch(() => {});
+  }
+
   const featureObj = Object.fromEntries(featureMap.entries());
   const isScriptSwitcherEnabled = featureMap.get('FEATURE_SCRIPT_SWITCHER') === 'true';
   const isAiPronunciationEnabled = isSpeechCoachActiveForWatchPage(featureObj);
@@ -186,106 +171,112 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     notFound();
   }
 
-  // Fetch recommended courses (same category, same content type, or popular in genre)
-  let recommendedCourses: any[] = [];
-  try {
-    const courseCategory = course.category?.trim();
-    const courseContentType = course.contentType;
+  const recSelect = {
+    id: true,
+    title: true,
+    thumbnailUrl: true,
+    imageAlt: true,
+    accessLevel: true,
+    category: true,
+    contentType: true,
+    _count: { select: { episodes: true } },
+  } as const;
 
-    // 1. Primary match: same category AND same contentType
-    recommendedCourses = await prisma.course.findMany({
-      where: {
-        id: { not: course.id },
-        ...(courseCategory ? { category: { equals: courseCategory, mode: 'insensitive' } } : {}),
-        ...(courseContentType ? { contentType: courseContentType } : {})
-      },
-      take: 4,
-      orderBy: { views: 'desc' },
-      include: {
-        episodes: { select: { id: true } }
-      }
-    });
+  const fetchRecommendedCourses = async () => {
+    let list: any[] = [];
+    try {
+      const courseCategory = course.category?.trim();
+      const courseContentType = course.contentType;
 
-    // 2. Secondary match: same category OR same contentType if fewer than 4 found
-    if (recommendedCourses.length < 4) {
-      const excludeIds = [course.id, ...recommendedCourses.map((c: any) => c.id)];
-      const orConditions: any[] = [];
-      if (courseCategory) {
-        orConditions.push({ category: { equals: courseCategory, mode: 'insensitive' } });
-      }
-      if (courseContentType) {
-        orConditions.push({ contentType: courseContentType });
-      }
-
-      if (orConditions.length > 0) {
-        const secondary = await prisma.course.findMany({
-          where: {
-            id: { notIn: excludeIds },
-            OR: orConditions
-          },
-          take: 4 - recommendedCourses.length,
-          orderBy: { views: 'desc' },
-          include: {
-            episodes: { select: { id: true } }
-          }
-        });
-        recommendedCourses = [...recommendedCourses, ...secondary];
-      }
-    }
-
-    // 3. Fallback to top-viewed courses if still under 4
-    if (recommendedCourses.length < 4) {
-      const excludeIds = [course.id, ...recommendedCourses.map((c: any) => c.id)];
-      const fallback = await prisma.course.findMany({
+      list = await prisma.course.findMany({
         where: {
-          id: { notIn: excludeIds }
+          id: { not: course.id },
+          ...(courseCategory ? { category: { equals: courseCategory, mode: 'insensitive' } } : {}),
+          ...(courseContentType ? { contentType: courseContentType } : {}),
         },
-        take: 4 - recommendedCourses.length,
+        take: 4,
         orderBy: { views: 'desc' },
-        include: {
-          episodes: { select: { id: true } }
-        }
+        select: recSelect,
       });
-      recommendedCourses = [...recommendedCourses, ...fallback];
-    }
-  } catch (err) {
-    console.error('Error fetching recommended courses:', err);
-  }
 
-  // Identify currently selected episode (defaults to last watched episode, falling back to first episode if none watched yet)
-  let activeEpisode: any = null;
+      if (list.length < 4) {
+        const excludeIds = [course.id, ...list.map((c: any) => c.id)];
+        const orConditions: any[] = [];
+        if (courseCategory) {
+          orConditions.push({ category: { equals: courseCategory, mode: 'insensitive' } });
+        }
+        if (courseContentType) {
+          orConditions.push({ contentType: courseContentType });
+        }
+        if (orConditions.length > 0) {
+          const secondary = await prisma.course.findMany({
+            where: { id: { notIn: excludeIds }, OR: orConditions },
+            take: 4 - list.length,
+            orderBy: { views: 'desc' },
+            select: recSelect,
+          });
+          list = [...list, ...secondary];
+        }
+      }
+
+      if (list.length < 4) {
+        const excludeIds = [course.id, ...list.map((c: any) => c.id)];
+        const fallback = await prisma.course.findMany({
+          where: { id: { notIn: excludeIds } },
+          take: 4 - list.length,
+          orderBy: { views: 'desc' },
+          select: recSelect,
+        });
+        list = [...list, ...fallback];
+      }
+    } catch (err) {
+      console.error('Error fetching recommended courses:', err);
+    }
+    return list;
+  };
+
+  // Run recommended courses + userNote + active episode/progress resolution concurrently
+  const knownActiveEp =
+    course.episodes.length > 0 && currentEpId
+      ? course.episodes.find((e: any) => e.id === currentEpId) || course.episodes[0]
+      : null;
+
+  const [recommendedCourses, userNoteRow, activeProgOrLastWatched] = await Promise.all([
+    fetchRecommendedCourses(),
+    user
+      ? prisma.userNote
+          .findUnique({
+            where: { userId_courseId: { userId: user.id, courseId: course.id } },
+            select: { content: true },
+          })
+          .catch(() => null)
+      : Promise.resolve(null),
+    course.episodes.length > 0 && user
+      ? knownActiveEp
+        ? prisma.progress.findUnique({
+            where: { userId_episodeId: { userId: user.id, episodeId: knownActiveEp.id } },
+            select: { completed: true, position: true },
+          })
+        : prisma.progress.findFirst({
+            where: { userId: user.id, episode: { courseId: course.id } },
+            orderBy: { updatedAt: 'desc' },
+            select: { completed: true, position: true, episode: true },
+          })
+      : Promise.resolve(null),
+  ]);
+
+  let activeEpisode: any = knownActiveEp;
   let initialPosition = 0;
 
   if (course.episodes.length > 0) {
-    if (currentEpId) {
-      activeEpisode = course.episodes.find((e: any) => e.id === currentEpId) || course.episodes[0];
-    } else if (user) {
-      // Passive lookup of the most recently watched/updated episode of this course for this user
-      const lastWatchedProgress = await prisma.progress.findFirst({
-        where: {
-          userId: user.id,
-          episode: { courseId: course.id }
-        },
-        orderBy: { updatedAt: 'desc' },
-        include: { episode: true }
-      });
-      activeEpisode = lastWatchedProgress?.episode || course.episodes[0];
-    } else {
-      activeEpisode = course.episodes[0];
+    if (!activeEpisode) {
+      activeEpisode = (activeProgOrLastWatched as any)?.episode || course.episodes[0];
     }
 
-    // Determine saving playback seconds if user has started watching this active episode
     if (user && activeEpisode) {
-      const activeProgress = await prisma.progress.findUnique({
-        where: {
-          userId_episodeId: {
-            userId: user.id,
-            episodeId: activeEpisode.id
-          }
-        }
-      });
-      if (activeProgress && !activeProgress.completed) {
-        initialPosition = activeProgress.position || 0;
+      const prog = activeProgOrLastWatched as { completed?: boolean; position?: number } | null;
+      if (prog && !prog.completed) {
+        initialPosition = prog.position || 0;
       }
     }
 
@@ -328,14 +319,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     : isEpisodeLocked ? activeEpisode?.accessLevel
     : course.accessLevel;
 
-  // Fetch note if exists for active user
-  let noteContent = "";
-  try {
-    if (user) {
-      const note = await prisma.userNote.findUnique({ where: { userId_courseId: { userId: user.id, courseId: course.id } } });
-      noteContent = note?.content || "";
-    }
-  } catch(e) {}
+  const noteContent = userNoteRow?.content || "";
 
   // Final playback determination (Bug #52 fix: do not play unrelated fallback video if unconfigured)
   const playUrl = activeEpisode?.videoUrl || activeEpisode?.audioUrl || "";
@@ -944,7 +928,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
             }}>
               {recommendedCourses.map((rec: any) => {
                 const isSameCat = rec.category && course.category && rec.category.toLowerCase() === course.category.toLowerCase();
-                const unitCount = rec.episodes?.length || 0;
+                const unitCount = rec._count?.episodes ?? rec.episodes?.length ?? 0;
                 
                 let contentTypeBadge = '📺 Video';
                 if (rec.contentType === 'AUDIOBOOK') contentTypeBadge = '🎧 Audiobook';

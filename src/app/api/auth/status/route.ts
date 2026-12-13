@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth';
+import { getSessionIdentity } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const user = await getCurrentUser();
+    const user = await getSessionIdentity();
     if (!user) {
       return NextResponse.json({ isLoggedIn: false, user: null });
     }

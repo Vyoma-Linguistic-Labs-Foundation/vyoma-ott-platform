@@ -36,7 +36,7 @@ function timeAgo(dateStr: string): string {
   return `${weeks}w ago`;
 }
 
-export default function NotificationBell() {
+export default function NotificationBell({ isLoggedIn }: { isLoggedIn?: boolean | null } = {}) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -59,12 +59,17 @@ export default function NotificationBell() {
     }
   }, []);
 
-  // Fetch on mount + poll every 30s
+  // Only poll when user is signed in (prevents wasted API calls for anonymous guests)
   useEffect(() => {
+    if (isLoggedIn === false) {
+      setNotifications([]);
+      return;
+    }
+    if (isLoggedIn === null) return;
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
+    const interval = setInterval(fetchNotifications, 60000);
     return () => clearInterval(interval);
-  }, [fetchNotifications]);
+  }, [fetchNotifications, isLoggedIn]);
 
   // Click outside to close
   useEffect(() => {

@@ -3,7 +3,7 @@ import NavBar from '@/app/components/NavBar';
 import AvatarUploader from '@/app/components/AvatarUploader';
 import ReferralLinkBox from '@/app/components/ReferralLinkBox';
 import ProfileNotifications from './ProfileNotifications';
-import { getSystemSetting } from '@/lib/settings';
+import { getSystemSettingsMap } from '@/lib/settings';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -25,46 +25,41 @@ import { getPlanCycleSummary } from '@/lib/access';
 export const dynamic = 'force-dynamic';
 
 export default async function ProfilePage() {
-  // 1. Secure Context Validation
-  const user = await getCurrentUser();
+  // 1. Fetch user context & in-memory settings in parallel
+  const [user, settingsMap] = await Promise.all([
+    getCurrentUser(),
+    getSystemSettingsMap(),
+  ]);
   if (!user) {
     redirect('/login');
   }
 
-  // Push notifications are available once OneSignal keys are saved (Admin → Campaigns)
-  const pushAvailable = Boolean(await getSystemSetting('ONESIGNAL_APP_ID')) && Boolean(await getSystemSetting('ONESIGNAL_API_KEY'));
+  const pushAvailable =
+    Boolean(settingsMap.get('ONESIGNAL_APP_ID')) &&
+    Boolean(settingsMap.get('ONESIGNAL_API_KEY'));
 
-  // Fetch gamification configurations for UI
-  let uiCoinsNameReward = 1;
-  let uiCoinsProfileReward = 10;
-  let roadmapEnabled = false; // Default false
-  let streaksEnabled = true; // Default true
-  try {
-    const nSetting = await prisma.systemSetting.findUnique({ where: { key: 'COINS_NAME_REWARD' } });
-    if (nSetting) uiCoinsNameReward = parseInt(nSetting.value) || 0;
+  const nVal = settingsMap.get('COINS_NAME_REWARD');
+  const pVal = settingsMap.get('COINS_PROFILE_REWARD');
+  const rVal = settingsMap.get('FEATURE_KNOWLEDGE_ROADMAP');
+  const sVal = settingsMap.get('FEATURE_GAMIFICATION_STREAKS');
+  const uiCoinsNameReward = nVal !== undefined ? parseInt(nVal, 10) || 0 : 1;
+  const uiCoinsProfileReward = pVal !== undefined ? parseInt(pVal, 10) || 0 : 10;
+  const roadmapEnabled = rVal === 'true';
+  const streaksEnabled = sVal !== undefined ? sVal === 'true' : true;
 
-    const pSetting = await prisma.systemSetting.findUnique({ where: { key: 'COINS_PROFILE_REWARD' } });
-    if (pSetting) uiCoinsProfileReward = parseInt(pSetting.value) || 0;
-
-    const rSetting = await prisma.systemSetting.findUnique({ where: { key: 'FEATURE_KNOWLEDGE_ROADMAP' } });
-    if (rSetting) roadmapEnabled = rSetting.value === 'true';
-
-    const sSetting = await prisma.systemSetting.findUnique({ where: { key: 'FEATURE_GAMIFICATION_STREAKS' } });
-    if (sSetting) streaksEnabled = sSetting.value === 'true';
-
-    // Auto-grant Display Name reward if name is already populated
-    if (user.name && user.name.trim() !== '' && !user.nameRewardGiven) {
-      await prisma.user.update({
+  if (user.name && user.name.trim() !== '' && !user.nameRewardGiven) {
+    prisma.user
+      .update({
         where: { id: user.id },
         data: {
           coins: { increment: uiCoinsNameReward },
-          nameRewardGiven: true
-        }
-      });
-      user.nameRewardGiven = true;
-      user.coins += uiCoinsNameReward;
-    }
-  } catch (e) {}
+          nameRewardGiven: true,
+        },
+      })
+      .catch(() => {});
+    user.nameRewardGiven = true;
+    user.coins += uiCoinsNameReward;
+  }
 
   // 2. Subscription Lifetime Tracker
   const planSummary = getPlanCycleSummary(user);
@@ -77,41 +72,47 @@ export default async function ProfilePage() {
       ? d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
       : '—';
 
-  // 🎁 REFERRAL ENGAGEMENT TELEMETRY
-  const referralsCount = await prisma.referral.count({
-    where: { referrerId: user.id }
-  });
+  // 3. Parallelize referrals, tiers, and academic analytics queries
+  const [referralsCount, earnedRewards, rawTiers, userProgress] = await Promise.all([
+    prisma.referral.count({ where: { referrerId: user.id } }),
+    prisma.referralReward.findMany({ where: { userId: user.id } }),
+    prisma.referralTier.findMany({ orderBy: { referralsRequired: 'asc' } }),
+    prisma.progress.findMany({
+      where: { userId: user.id },
+      select: {
+        episodeId: true,
+        completed: true,
+        updatedAt: true,
+        episode: {
+          select: {
+            course: {
+              select: {
+                id: true,
+                title: true,
+                thumbnailUrl: true,
+                accessLevel: true,
+                contentType: true,
+                roadmapOrder: true,
+                imageAlt: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+    }),
+  ]);
 
-  const earnedRewards = await prisma.referralReward.findMany({
-    where: { userId: user.id }
-  });
-
-  let tiers = await prisma.referralTier.findMany({
-    orderBy: { referralsRequired: 'asc' }
-  });
-  if (tiers.length === 0) {
-    tiers = [
-      { referralsRequired: 50, rewardName: 'Vyoma Diaries' },
-      { referralsRequired: 100, rewardName: '200rs Voucher for product purchase in digitalsanskritguru.com' },
-      { referralsRequired: 150, rewardName: 'Vyoma T-shirt as reward' },
-      { referralsRequired: 200, rewardName: 'Sanskrit Copper Water Bottle' },
-      { referralsRequired: 250, rewardName: 'Vyoma Premium Leather Satchel' },
-      { referralsRequired: 500, rewardName: 'Lifetime Free Gold Access Voucher' }
-    ] as any[];
-  }
-
-  // 3. ACADEMIC ANALYTICS & ACTIVE PROGRESS AGGREGATOR
-  // Fetches detailed watch telemetry to assemble a real-time syllabus dashboard
-  const userProgress = await prisma.progress.findMany({
-    where: { userId: user.id },
-    include: {
-      episode: {
-        include: { course: true }
-      }
-    },
-    // Newest first, so the first row per course is the episode watched most recently
-    orderBy: { updatedAt: 'desc' }
-  });
+  const tiers = rawTiers.length > 0
+    ? rawTiers
+    : ([
+        { referralsRequired: 50, rewardName: 'Vyoma Diaries' },
+        { referralsRequired: 100, rewardName: '200rs Voucher for product purchase in digitalsanskritguru.com' },
+        { referralsRequired: 150, rewardName: 'Vyoma T-shirt as reward' },
+        { referralsRequired: 200, rewardName: 'Sanskrit Copper Water Bottle' },
+        { referralsRequired: 250, rewardName: 'Vyoma Premium Leather Satchel' },
+        { referralsRequired: 500, rewardName: 'Lifetime Free Gold Access Voucher' },
+      ] as any[]);
 
   // Construct hash-map grouping watched items by parent courses
   const activeMap: Record<string, {

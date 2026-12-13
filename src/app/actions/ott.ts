@@ -1,9 +1,22 @@
 "use server";
 
 import prisma from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, getSessionIdentity } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { RATING, isRating, nextRating, countsAsLike, type Rating } from '@/lib/ratings';
+
+const COURSE_CARD_SELECT = {
+  id: true,
+  title: true,
+  thumbnailUrl: true,
+  accessLevel: true,
+  createdAt: true,
+  showRibbon: true,
+  imageAlt: true,
+  trailerUrl: true,
+  category: true,
+  contentType: true,
+} as const;
 
 /**
  * 1. WATCHLIST CORE LOGIC
@@ -41,7 +54,7 @@ export async function toggleWatchlist(courseId: string) {
 }
 
 export async function getWatchlistStatus(courseId: string) {
-  const user = await getCurrentUser();
+  const user = await getSessionIdentity();
   if (!user) return false;
 
   try {
@@ -55,7 +68,7 @@ export async function getWatchlistStatus(courseId: string) {
 }
 
 export async function getUserWatchlist() {
-  const user = await getCurrentUser();
+  const user = await getSessionIdentity();
   if (!user) return [];
 
   try {
@@ -67,12 +80,11 @@ export async function getUserWatchlist() {
     if (!items || items.length === 0) return [];
 
     const ids = items.map(i => i.courseId);
-    // Fetch actual course models
     const courses = await prisma.course.findMany({
-      where: { id: { in: ids } }
+      where: { id: { in: ids } },
+      select: COURSE_CARD_SELECT,
     });
     
-    // Keep order
     return ids.map(id => courses.find(c => c.id === id)).filter(Boolean);
   } catch (e) {
     return [];
@@ -135,7 +147,7 @@ export async function getCourseLikesCount(courseId: string): Promise<number> {
 
 /** The current user's rating of the course (0, 1, 2), or null. */
 export async function getCourseRating(courseId: string): Promise<Rating | null> {
-  const user = await getCurrentUser();
+  const user = await getSessionIdentity();
   if (!user) return null;
   try {
     const existing = await prisma.courseLike.findUnique({
@@ -154,16 +166,20 @@ export async function getCourseLikeStatus(courseId: string) {
 }
 
 async function coursesRated(ratings: number[]) {
-  const user = await getCurrentUser();
+  const user = await getSessionIdentity();
   if (!user) return [];
   try {
     const rows = await prisma.courseLike.findMany({
       where: { userId: user.id, rating: { in: ratings } },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
+      select: { courseId: true },
     });
     if (rows.length === 0) return [];
     const ids = rows.map(l => l.courseId);
-    const courses = await prisma.course.findMany({ where: { id: { in: ids } } });
+    const courses = await prisma.course.findMany({
+      where: { id: { in: ids } },
+      select: COURSE_CARD_SELECT,
+    });
     return ids.map(id => courses.find(c => c.id === id)).filter(Boolean) as typeof courses;
   } catch (e) {
     console.error("Failed to fetch rated courses:", e);
@@ -186,30 +202,33 @@ export async function getUserFavoriteCourses() {
  * 3. CONTINUE WATCHING LOGIC
  */
 export async function getContinueWatching() {
-  const user = await getCurrentUser();
+  const user = await getSessionIdentity();
   if (!user) return [];
 
   try {
-    // Fetch dynamic progress where they haven't marked it completed and position > 0
     const inProgress = await prisma.progress.findMany({
       where: {
         userId: user.id,
         completed: false,
         position: { gt: 0 }
       },
-      include: {
+      select: {
+        position: true,
         episode: {
-          include: {
-            course: true
-          }
-        }
+          select: {
+            id: true,
+            title: true,
+            duration: true,
+            course: {
+              select: COURSE_CARD_SELECT,
+            },
+          },
+        },
       },
-      // Most recently watched first (updatedAt changes on every progress save; id is only the
-      // creation order, so re-watching an older course never moved it to the front)
       orderBy: {
         updatedAt: 'desc'
       },
-      take: 50 // several rows can belong to one course; de-duplicated below
+      take: 50
     });
 
     // Map into unique course objects, attaching progress details

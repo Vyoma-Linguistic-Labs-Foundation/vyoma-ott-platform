@@ -35,9 +35,17 @@ async function loadTrendingCourses() {
       { createdAt: 'desc' }
     ],
     take: 24,
-    include: {
-      episodes: { select: { id: true } }
-    }
+    select: {
+      id: true,
+      title: true,
+      category: true,
+      accessLevel: true,
+      contentType: true,
+      thumbnailUrl: true,
+      imageAlt: true,
+      views: true,
+      _count: { select: { episodes: true } },
+    },
   });
 }
 
@@ -194,7 +202,7 @@ export default async function TrendingPage() {
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', fontSize: '0.78rem', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px' }}>
-                        <span style={{ fontWeight: 300 }}>{course.episodes?.length || 0} {course.contentType === 'GAME' ? 'Activities' : 'Units'}</span>
+                        <span style={{ fontWeight: 300 }}>{course._count?.episodes || 0} {course.contentType === 'GAME' ? 'Activities' : 'Units'}</span>
                         <span style={{ color: course.contentType === 'GAME' ? '#c084fc' : 'var(--primary, #f26422)', fontWeight: 600 }}>
                           {course.contentType === 'GAME' ? 'PLAY NOW 🎮' : 'WATCH NOW →'}
                         </span>

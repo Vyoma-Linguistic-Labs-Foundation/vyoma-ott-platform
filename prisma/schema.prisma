@@ -81,6 +81,11 @@ model User {
   studyRoomMessages StudyRoomMessage[]
   pushSubscriptions PushSubscription[]
   authenticatorDevices AdminAuthenticatorDevice[]
+
+  @@index([plan])
+  @@index([role])
+  @@index([country])
+  @@index([createdAt])
 }
 
 model AdminAuthenticatorDevice {
@@ -130,6 +135,12 @@ model Course {
   notes        UserNote[]
   reviews      Review[]
   bundles      Bundle[]
+
+  @@index([createdAt])
+  @@index([views])
+  @@index([contentType])
+  @@index([accessLevel])
+  @@index([featuredInSlider])
 }
 
 model Episode {
@@ -151,6 +162,8 @@ model Episode {
   updatedAt   DateTime @updatedAt
 
   progress    Progress[]
+
+  @@index([courseId, order])
 }
 
 model Progress {
@@ -167,6 +180,8 @@ model Progress {
   episode   Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
 
   @@unique([userId, episodeId])
+  @@index([episodeId])
+  @@index([userId, updatedAt])
 }
 
 model Purchase {
@@ -204,6 +219,9 @@ model Purchase {
   course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@index([userId, courseId])
+  @@index([createdAt])
+  @@index([razorpayPaymentId])
+  @@index([courseId])
 }
 
 model Plan {
@@ -305,6 +323,9 @@ model QuizResult {
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([quizId])
 }
 
 model Certificate {
@@ -316,6 +337,9 @@ model Certificate {
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([courseId])
 }
 
 model UserNote {
@@ -343,6 +367,9 @@ model Review {
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, approved, createdAt])
+  @@index([userId])
 }
 
 model Referral {
@@ -350,6 +377,8 @@ model Referral {
   referrerId     String   // User ID who shared their referral link
   referredEmail  String   @unique // Registered email of the referred friend
   createdAt      DateTime @default(now())
+
+  @@index([referrerId])
 }
 
 model ReferralReward {
@@ -360,6 +389,9 @@ model ReferralReward {
   status         String   @default("PENDING") // PENDING, DELIVERED
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId])
 }
 
 model Bundle {
@@ -413,6 +445,8 @@ model BundlePurchase {
   bundle    Bundle   @relation(fields: [bundleId], references: [id], onDelete: Cascade)
 
   @@index([userId, bundleId])
+  @@index([createdAt])
+  @@index([razorpayPaymentId])
 }
 
 model InvoiceSequence {
@@ -665,6 +699,8 @@ model TelemetryEvent {
 
   @@index([eventType, sourceId])
   @@index([createdAt])
+  @@index([userId])
+  @@index([eventType, createdAt])
 }
 
 model Testimonial {

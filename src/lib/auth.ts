@@ -116,6 +116,10 @@ export const getSessionIdentity = cache(async () => {
         planInterval: true,
         planStartedAt: true,
         planExpiresAt: true,
+        country: true,
+        coins: true,
+        forcePasswordChange: true,
+        pushOffers: true,
         sessionVersion: true,
         createdAt: true,
       },
@@ -123,6 +127,36 @@ export const getSessionIdentity = cache(async () => {
     if (!user || user.sessionVersion !== verified.version) {
       return null;
     }
+
+    // Active subscription expiration enforcement (without heavy joins)
+    if (user.plan !== 'FREE') {
+      let end: Date;
+      if (user.planExpiresAt) {
+        end = new Date(user.planExpiresAt);
+      } else {
+        const referenceDate = user.planStartedAt || user.createdAt;
+        const start = new Date(referenceDate);
+        const totalDays = user.planInterval === 'YEARLY' ? 365 : 30;
+        end = new Date(start.getTime() + totalDays * 24 * 60 * 60 * 1000);
+      }
+
+      if (Date.now() > end.getTime()) {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            plan: 'FREE',
+            planInterval: null,
+            planStartedAt: null,
+            planExpiresAt: null,
+          },
+        });
+        user.plan = 'FREE';
+        user.planInterval = null;
+        user.planStartedAt = null;
+        user.planExpiresAt = null;
+      }
+    }
+
     return user;
   } catch (e) {
     console.error('Database Error in getSessionIdentity:', e);

@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
+  experimental: {
+    optimizePackageImports: ['@aws-sdk/client-s3', '@google/genai'],
+  },
   ...(process.env.BUILD_STANDALONE === 'true' ? { output: 'standalone' } : {}),
   outputFileTracingIncludes: {
     '/*': ['./global-bundle.pem'],
@@ -25,6 +28,8 @@ const nextConfig: NextConfig = {
     '/api/**': ['./public/uploads/**/*', './public/assets/**/*'],
   },
   images: {
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 86400,
     remotePatterns: [
       {
         protocol: 'https',

@@ -15,6 +15,11 @@ import { useProfileLogoutInView } from '@/lib/profile-logout-visibility';
 import { logoutUser } from '@/app/actions/auth';
 import { getCachedAuthStatus, setCachedAuthStatus, clearAuthStatusCache } from '@/lib/auth-status-cache';
 
+const NAV_SHELL_CACHE_TTL_MS = 60_000;
+let cachedNavMenus: { data: any[]; expiresAt: number } | null = null;
+let cachedNavFeatures: { data: any; expiresAt: number } | null = null;
+let lastAuthFetchedAt = 0;
+
 export default function NavBar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -24,7 +29,7 @@ export default function NavBar() {
   const profileLogoutInView = useProfileLogoutInView();
   const showNavLogout = pathname !== '/profile' || !profileLogoutInView;
   const [scrolled, setScrolled] = useState(false);
-  const [menus, setMenus] = useState<any[]>([]);
+  const [menus, setMenus] = useState<any[]>(() => cachedNavMenus?.data || []);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   // null = not known yet: neither Login/Register nor Profile/Logout is shown, so a logged-in
   // user never sees Login / Register flash while the status loads
@@ -32,7 +37,7 @@ export default function NavBar() {
   const [userPlanData, setUserPlanData] = useState<any>(null);
   const [showFindMyPlan, setShowFindFindMyPlan] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [features, setFeatures] = useState<any>({ shortsEnabled: true, blogEnabled: true, streaksEnabled: true });
+  const [features, setFeatures] = useState<any>(() => cachedNavFeatures?.data || { shortsEnabled: true, blogEnabled: true, streaksEnabled: true });
   
   // 📱 Mobile responsive state managers
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -48,32 +53,49 @@ export default function NavBar() {
   }, []);
 
   useEffect(() => {
-    fetch('/api/navigation')
-      .then(res => res.json())
-      .then(data => setMenus(data))
-      .catch(e => console.error("Failed to fetch dynamic menu system."));
-      
-    fetch('/api/auth/status')
-      .then(res => res.json())
-      .then(data => {
-        setIsLoggedIn(!!data.isLoggedIn);
-        setUserPlanData(data);
-        setCachedAuthStatus(data);
-        // Accounts flagged by an admin must set a new password before using the site
-        // (previously enforced in the root layout, which made every page uncacheable)
-        if (data?.user?.forcePasswordChange && window.location.pathname !== '/change-password') {
-          router.replace('/change-password');
-        }
-      })
-      .catch(e => console.error("Failed to fetch auth status."));
+    const now = Date.now();
+    if (cachedNavMenus && cachedNavMenus.expiresAt > now) {
+      setMenus(cachedNavMenus.data);
+    } else {
+      fetch('/api/navigation')
+        .then(res => res.json())
+        .then(data => {
+          cachedNavMenus = { data, expiresAt: Date.now() + NAV_SHELL_CACHE_TTL_MS };
+          setMenus(data);
+        })
+        .catch(() => console.error("Failed to fetch dynamic menu system."));
+    }
 
-    fetch('/api/features')
-      .then(res => res.json())
-      .then(data => setFeatures(data))
-      .catch(e => console.error("Failed to fetch features."));
+    const knownAuth = getCachedAuthStatus();
+    if (!knownAuth || now - lastAuthFetchedAt > 15_000) {
+      lastAuthFetchedAt = now;
+      fetch('/api/auth/status')
+        .then(res => res.json())
+        .then(data => {
+          setIsLoggedIn(!!data.isLoggedIn);
+          setUserPlanData(data);
+          setCachedAuthStatus(data);
+          if (data?.user?.forcePasswordChange && window.location.pathname !== '/change-password') {
+            router.replace('/change-password');
+          }
+        })
+        .catch(() => console.error("Failed to fetch auth status."));
+    }
+
+    if (cachedNavFeatures && cachedNavFeatures.expiresAt > now) {
+      setFeatures(cachedNavFeatures.data);
+    } else {
+      fetch('/api/features')
+        .then(res => res.json())
+        .then(data => {
+          cachedNavFeatures = { data, expiresAt: Date.now() + NAV_SHELL_CACHE_TTL_MS };
+          setFeatures(data);
+        })
+        .catch(() => console.error("Failed to fetch features."));
+    }
 
     const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [pathname]);
 
@@ -209,7 +231,7 @@ export default function NavBar() {
           </div>
 
           <div title="Notifications" style={{ marginRight: '10px' }}>
-            <NotificationBell />
+            <NotificationBell isLoggedIn={isLoggedIn} />
           </div>
 
           {isLoggedIn === null ? null : isLoggedIn ? (

@@ -16,6 +16,10 @@ import {
 } from '@/lib/multilingual-search';
 
 const geminiTranslationCache = new Map<string, string[]>();
+const HOME_CATALOG_CACHE_TTL_MS = 60 * 1000;
+let cachedSearchCategories: { data: string[]; expiresAt: number } | null = null;
+let cachedTrendingNow: { data: any[]; expiresAt: number } | null = null;
+let cachedFeaturedSlider: { data: any[]; expiresAt: number } | null = null;
 
 async function expandWithGeminiIfConfigured(cleanQuery: string): Promise<string[]> {
   if (!cleanQuery || cleanQuery.length < 2) return [];
@@ -71,14 +75,20 @@ async function expandWithGeminiIfConfigured(cleanQuery: string): Promise<string[
 }
 
 export async function getAvailableSearchCategories(): Promise<string[]> {
+  const now = Date.now();
+  if (cachedSearchCategories && cachedSearchCategories.expiresAt > now) {
+    return cachedSearchCategories.data;
+  }
   try {
     const courses = await prisma.course.findMany({
       select: { category: true },
     });
-    return extractTopicCategoriesWithCounts(courses).map((c) => c.name);
+    const data = extractTopicCategoriesWithCounts(courses).map((c) => c.name);
+    cachedSearchCategories = { data, expiresAt: now + HOME_CATALOG_CACHE_TTL_MS };
+    return data;
   } catch (err) {
     console.error('Failed loading search categories:', err);
-    return [];
+    return cachedSearchCategories ? cachedSearchCategories.data : [];
   }
 }
 
@@ -493,8 +503,12 @@ export async function searchContent(
 }
 
 export async function getTrendingNow() {
+  const now = Date.now();
+  if (cachedTrendingNow && cachedTrendingNow.expiresAt > now) {
+    return cachedTrendingNow.data;
+  }
   try {
-    return await prisma.course.findMany({
+    const data = await prisma.course.findMany({
       orderBy: { views: 'desc' },
       take: 10,
       select: {
@@ -511,13 +525,19 @@ export async function getTrendingNow() {
         contentType: true
       }
     });
+    cachedTrendingNow = { data, expiresAt: now + HOME_CATALOG_CACHE_TTL_MS };
+    return data;
   } catch (error) {
     console.error("Database connection error in getTrendingNow:", error);
-    return [];
+    return cachedTrendingNow ? cachedTrendingNow.data : [];
   }
 }
 
 export async function getFeaturedSlider() {
+  const now = Date.now();
+  if (cachedFeaturedSlider && cachedFeaturedSlider.expiresAt > now) {
+    return cachedFeaturedSlider.data;
+  }
   try {
     const featured = await prisma.course.findMany({
       where: { featuredInSlider: true },
@@ -539,10 +559,14 @@ export async function getFeaturedSlider() {
     const clean = <T extends { description: string | null }>(rows: T[]) =>
       rows.map(r => ({ ...r, description: realDescription(r.description) }));
 
-    if (featured.length > 0) return clean(featured);
+    if (featured.length > 0) {
+      const data = clean(featured);
+      cachedFeaturedSlider = { data, expiresAt: now + HOME_CATALOG_CACHE_TTL_MS };
+      return data;
+    }
     
     // Resilient fallback if no explicit flags set yet
-    return clean(await prisma.course.findMany({
+    const fallback = clean(await prisma.course.findMany({
       orderBy: { views: 'desc' },
       take: 5,
       select: {
@@ -556,8 +580,10 @@ export async function getFeaturedSlider() {
         contentType: true
       }
     }));
+    cachedFeaturedSlider = { data: fallback, expiresAt: now + HOME_CATALOG_CACHE_TTL_MS };
+    return fallback;
   } catch (error) {
     console.error("Database connection error in getFeaturedSlider:", error);
-    return [];
+    return cachedFeaturedSlider ? cachedFeaturedSlider.data : [];
   }
 }

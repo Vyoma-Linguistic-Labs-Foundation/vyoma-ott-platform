@@ -1,7 +1,7 @@
 "use server";
 
 import prisma from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, getSessionIdentity } from '@/lib/auth';
 import crypto from 'crypto';
 
 // Use Indian Standard Time (Asia/Kolkata) as base timezone for daily streak calculations to prevent UTC day-shift bugs
@@ -9,7 +9,7 @@ const getISTDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/
 
 export async function getUserGamificationStats() {
   try {
-    const user = await getCurrentUser();
+    const user = await getSessionIdentity();
     
     // Default guest stats if not logged in
     if (!user) {
@@ -23,9 +23,10 @@ export async function getUserGamificationStats() {
       };
     }
 
-    // Read real user record from Database
+    // Read real user gamification fields only
     const userRecord = await prisma.user.findUnique({
-      where: { id: user.id }
+      where: { id: user.id },
+      select: { streakDays: true, xpPoints: true, lastActiveDate: true },
     });
 
     if (!userRecord) {

@@ -1,5 +1,5 @@
 import prisma from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { getSessionIdentity } from '@/lib/auth';
 import { cookies } from 'next/headers';
 
 interface WeightedVector {
@@ -12,9 +12,8 @@ interface WeightedVector {
  * to score and rank universal catalogs.
  */
 export async function getAIRecommendedCourses() {
-  // 1. RETRIEVE ACTIVE SENSORY PROFILE AND RECENT SEARCH INTENT
-  const user = await getCurrentUser();
-  
+  const user = await getSessionIdentity();
+
   let lastSearch = '';
   try {
     const cookieStore = await cookies();
@@ -23,74 +22,81 @@ export async function getAIRecommendedCourses() {
     console.error("Failed to read search cookie in recommendations:", e);
   }
 
-  // If both are absent, return empty (gracefully fallback)
   if (!user && !lastSearch) {
     return [];
   }
 
   try {
-    // 2. AGGREGATE SIGNALS FOR PREFERENCE VECTOR CONSTRUCTION
     const preferenceVector: WeightedVector = {};
     const alreadyWatchedIds = new Set<string>();
-    
-    // A. Parse User Explicit Interests Dossier (High Weight: 10)
-    if (user && user.interests) {
-      const explicitTokens = user.interests.toLowerCase()
+
+    // Fetch user interests, progress categories, and watchlist IDs in parallel
+    const [userInterestsRow, watchProgress, watchlistItems] = user
+      ? await Promise.all([
+          prisma.user.findUnique({
+            where: { id: user.id },
+            select: { interests: true },
+          }),
+          prisma.progress.findMany({
+            where: { userId: user.id },
+            take: 100,
+            orderBy: { updatedAt: 'desc' },
+            select: {
+              episode: {
+                select: {
+                  course: { select: { id: true, category: true } },
+                },
+              },
+            },
+          }),
+          prisma.watchlistItem
+            .findMany({
+              where: { userId: user.id },
+              select: { courseId: true },
+            })
+            .catch(() => []),
+        ])
+      : [null, [], []];
+
+    const wlCourseIds = watchlistItems.map(w => w.courseId).filter(Boolean);
+    const watchlistCourses = wlCourseIds.length > 0
+      ? await prisma.course
+          .findMany({
+            where: { id: { in: wlCourseIds } },
+            select: { category: true },
+          })
+          .catch(() => [])
+      : [];
+
+    if (userInterestsRow?.interests) {
+      const explicitTokens = userInterestsRow.interests
+        .toLowerCase()
         .replace(/[^\w\s]/gi, ' ')
         .split(/\s+/)
-        .filter(t => t.length > 3); // Remove small stop words
+        .filter(t => t.length > 3);
 
       for (const token of explicitTokens) {
         preferenceVector[token] = (preferenceVector[token] || 0) + 10;
       }
     }
 
-    // B. Gather Categories from Watch Progress (Medium Weight: 5)
-    if (user) {
-      const watchProgress = await prisma.progress.findMany({
-        where: { userId: user.id },
-        include: { episode: { include: { course: true } } }
-      });
-
-      for (const p of watchProgress) {
-        if (!p.episode?.course) continue;
-        const course = p.episode.course;
-        alreadyWatchedIds.add(course.id);
-        
-        if (course.category) {
-          const catToken = course.category.toLowerCase();
-          preferenceVector[catToken] = (preferenceVector[catToken] || 0) + 5;
-        }
+    for (const p of watchProgress) {
+      const course = p.episode?.course;
+      if (!course) continue;
+      alreadyWatchedIds.add(course.id);
+      if (course.category) {
+        const catToken = course.category.toLowerCase();
+        preferenceVector[catToken] = (preferenceVector[catToken] || 0) + 5;
       }
     }
 
-    // C. Gather Categories from Wishlist (Low Weight: 3)
-    if (user) {
-      let watchlistCourses: any[] = [];
-      try {
-        const wlRaw = await prisma.watchlistItem.findMany({
-          where: { userId: user.id }
-        });
-        const courseIds = wlRaw.map(w => w.courseId);
-        if (courseIds.length > 0) {
-          const courses = await prisma.course.findMany({
-            where: { id: { in: courseIds } }
-          });
-          watchlistCourses = courses;
-        }
-      } catch (e) {
-        // Fallback silently if WatchlistItem schema differs
-      }
-
-      for (const wc of watchlistCourses) {
-        if (wc.category) {
-          const catToken = wc.category.toLowerCase();
-          preferenceVector[catToken] = (preferenceVector[catToken] || 0) + 3;
-        }
+    for (const wc of watchlistCourses) {
+      if (wc.category) {
+        const catToken = wc.category.toLowerCase();
+        preferenceVector[catToken] = (preferenceVector[catToken] || 0) + 3;
       }
     }
 
-    // D. Parse Recent Search Query (Weight: 8)
     if (lastSearch) {
       const searchTokens = lastSearch.toLowerCase()
         .replace(/[^\w\s]/gi, ' ')
@@ -102,13 +108,24 @@ export async function getAIRecommendedCourses() {
       }
     }
 
-    // 4. LOAD UNIVERSAL CATALOG CANDIDATES
-    // Exclude courses user has already fully/partially completed to show FRESH items!
     const candidates = await prisma.course.findMany({
-      where: {
-        id: { notIn: Array.from(alreadyWatchedIds) }
+      where: alreadyWatchedIds.size > 0
+        ? { id: { notIn: Array.from(alreadyWatchedIds) } }
+        : undefined,
+      take: 150,
+      orderBy: { views: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        category: true,
+        thumbnailUrl: true,
+        accessLevel: true,
+        createdAt: true,
+        showRibbon: true,
+        imageAlt: true,
+        trailerUrl: true,
       },
-      take: 150
     });
 
     // If user has sparse history and sparse profile, return fallback top items

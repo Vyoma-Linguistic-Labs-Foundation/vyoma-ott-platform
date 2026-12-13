@@ -51,8 +51,15 @@ export default async function GenreShowcase({ contentType, title, description }:
             ],
           },
           orderBy: { createdAt: 'desc' },
-          include: {
-            episodes: { select: { id: true } },
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            accessLevel: true,
+            contentType: true,
+            thumbnailUrl: true,
+            imageAlt: true,
+            _count: { select: { episodes: true } },
           },
         })
         .catch(() => []);
@@ -198,7 +205,7 @@ export default async function GenreShowcase({ contentType, title, description }:
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', fontSize: '0.78rem', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px' }}>
-                        <span>{course.episodes.length} {course.episodes.length === 1 ? 'Unit' : 'Units'}</span>
+                        <span>{course._count?.episodes ?? 0} {(course._count?.episodes ?? 0) === 1 ? 'Unit' : 'Units'}</span>
                         <span style={{ color: 'var(--primary, #f26422)', fontWeight: 800 }}>EXPLORE →</span>
                       </div>
                     </div>
