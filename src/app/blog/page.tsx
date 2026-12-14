@@ -76,7 +76,7 @@ export default async function BlogListingPage() {
                   `}</style>
                   
                   {b.thumbnailUrl && (
-                    <div style={{ width: '300px', minHeight: '200px', position: 'relative', background: '#111', flexShrink: 0 }}>
+                    <div className="blog-card-thumb" style={{ width: '300px', minHeight: '200px', position: 'relative', background: '#111', flexShrink: 0 }}>
                       <SeoImage
                         src={b.thumbnailUrl}
                         alt={`${b.title} — Vyoma Insights`}
@@ -87,10 +87,10 @@ export default async function BlogListingPage() {
                     </div>
                   )}
                   
-                  <div style={{ padding: '40px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                  <div className="blog-card-body" style={{ padding: '40px', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                     <h2 style={{ fontSize: '1.8rem', fontWeight: 800, margin: '0 0 15px 0' }}>{b.title}</h2>
                     <p style={{ color: '#aaa', fontSize: '1.1rem', lineHeight: 1.6, margin: '0 0 25px 0' }}>{b.excerpt}</p>
-                    <div style={{ display: 'flex', gap: '20px', alignItems: 'center', color: '#777', fontSize: '0.9rem' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 20px', alignItems: 'center', color: '#777', fontSize: '0.9rem' }}>
                       <span>✍️ {b.author}</span>
                       <span>📅 {new Date(b.createdAt).toLocaleDateString()}</span>
                     </div>

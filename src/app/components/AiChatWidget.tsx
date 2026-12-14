@@ -204,7 +204,7 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
   };
 
   return (
-    <div style={{ position: 'fixed', bottom: '30px', right: '30px', zIndex: 10000, fontFamily: 'var(--font-geist-sans), sans-serif' }}>
+    <div style={{ position: 'fixed', bottom: 'clamp(12px, 3vw, 24px)', right: 'clamp(12px, 3vw, 28px)', zIndex: 10000, fontFamily: 'var(--font-geist-sans), sans-serif' }}>
       
       {/* Expanding Chat Panel */}
       {isOpen && (
@@ -212,8 +212,8 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
           position: 'absolute',
           bottom: '80px',
           right: 0,
-          width: '380px',
-          height: '520px',
+          width: 'min(380px, calc(100vw - 24px))',
+          height: 'min(520px, calc(100dvh - 104px))',
           background: 'rgba(15, 23, 42, 0.85)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',

@@ -430,14 +430,14 @@ export default async function ProfilePage() {
          
          {/* 1. BIOMETRIC IDENTITY STRIP */}
          <ProfileQuickNav />
-         <div id="overview" style={{ display: 'grid', gridTemplateColumns: '3fr 1.5fr', gap: '30px', marginBottom: '40px' }}>
+         <div id="overview" className="responsive-split" style={{ display: 'grid', gridTemplateColumns: '3fr 1.5fr', gap: '30px', marginBottom: '40px' }}>
             
-            <div style={{ background: '#111', border: '1px solid #222', borderRadius: '20px', padding: '40px', display: 'flex', alignItems: 'center', gap: '30px' }}>
-               <div style={{ position: 'relative' }}>
+            <div className="profile-identity-card" style={{ background: '#111', border: '1px solid #222', borderRadius: '20px', padding: '40px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '30px', minWidth: 0 }}>
+               <div style={{ position: 'relative', flexShrink: 0 }}>
                   <img src={user.avatarUrl || defaultAvatar} alt="Avatar" style={{ width: '120px', height: '120px', borderRadius: '50%', objectFit: 'cover', border: '4px solid #222' }} />
                   <div style={{ position: 'absolute', bottom: 0, right: 0, background: '#46d369', width: '25px', height: '25px', borderRadius: '50%', border: '4px solid #111' }}></div>
                </div>
-               <div>
+               <div style={{ minWidth: 0, flex: '1 1 220px' }}>
                   <h1 style={{ fontSize: 'clamp(1.6rem, 2.4vw, 2.2rem)', fontWeight: 700, margin: 0 }}>{user.name || "Learner"}</h1>
                   <p style={{ color: '#aaa', margin: '5px 0 15px 0', fontSize: '1rem', fontWeight: 300 }}>{user.email}</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>

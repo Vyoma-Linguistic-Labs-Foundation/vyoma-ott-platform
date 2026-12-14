@@ -242,7 +242,8 @@ export default function SponsorsClient({
         <div style={{ background: '#0a0f18', padding: '25px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
           <h3 style={{ marginBottom: '20px', fontWeight: 800, color: '#fff' }}>Registered Sponsors</h3>
           
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+          <div style={{ width: '100%', overflowX: 'auto' }}>
+          <table style={{ width: '100%', minWidth: '460px', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
             <thead>
               <tr style={{ textAlign: 'left', color: '#555', borderBottom: '1px solid #222' }}>
                 <th style={{ padding: '10px 0', width: '80px' }}>Logo</th>
@@ -314,6 +315,7 @@ export default function SponsorsClient({
               )}
             </tbody>
           </table>
+          </div>
         </div>
 
       </div>

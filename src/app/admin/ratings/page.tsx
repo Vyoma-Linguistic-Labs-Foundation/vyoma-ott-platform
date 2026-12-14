@@ -37,7 +37,8 @@ export default async function RatingsReportPage() {
   const table = (rows: Row[], empty: string) => rows.length === 0 ? (
     <p style={ui.hint}>{empty}</p>
   ) : (
-    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+    <div style={{ width: '100%', overflowX: 'auto' }}>
+    <table style={{ width: '100%', minWidth: '540px', borderCollapse: 'collapse' }}>
       <thead>
         <tr><th style={th}>Course</th><th style={th}>Type</th><th style={th}>❤️ Love</th><th style={th}>👍 Like</th><th style={th}>👎 Not for me</th></tr>
       </thead>
@@ -53,6 +54,7 @@ export default async function RatingsReportPage() {
         ))}
       </tbody>
     </table>
+    </div>
   );
 
   return (

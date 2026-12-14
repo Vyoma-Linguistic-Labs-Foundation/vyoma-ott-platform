@@ -67,10 +67,10 @@ export default function AiSalesBot() {
       {isOpen && (
         <div style={{
           position: 'fixed',
-          bottom: '24px',
-          right: '24px',
-          width: '320px',
-          height: '450px',
+          bottom: 'clamp(12px, 3vw, 24px)',
+          right: 'clamp(12px, 3vw, 24px)',
+          width: 'min(320px, calc(100vw - 24px))',
+          height: 'min(450px, calc(100dvh - 96px))',
           background: 'var(--background-secondary, #1a1a1a)',
           border: '1px solid rgba(255,255,255,0.1)',
           borderRadius: '12px',

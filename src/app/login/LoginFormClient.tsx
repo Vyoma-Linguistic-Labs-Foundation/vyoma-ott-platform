@@ -137,6 +137,8 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
       fontFamily: 'inherit',
       color: 'white',
       position: 'relative',
+      padding: '84px 16px 32px',
+      boxSizing: 'border-box',
       animation: 'fadeIn 0.5s ease-out'
     }}>
       {/* Load Google Identity Services SDK */}
@@ -144,8 +146,8 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
         <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" />
       )}
 
-      <div style={{ position: 'absolute', top: '30px', left: '5%' }}>
-         <Link href="/"><img src="/assets/logo-200-x-70-px.png" alt="Vyoma" style={{ height: '45px' }} /></Link>
+      <div style={{ position: 'absolute', top: '20px', left: '20px' }}>
+         <Link href="/"><img src="/assets/logo-200-x-70-px.png" alt="Vyoma" style={{ height: '42px' }} /></Link>
       </div>
       
       <div className="auth-container" style={{ 
@@ -157,7 +159,7 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
         border: '1px solid rgba(255,255,255,0.05)',
         boxShadow: '0 30px 60px rgba(0,0,0,0.4)',
         textAlign: 'center',
-        margin: '20px',
+        boxSizing: 'border-box',
         animation: 'slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
         overflow: 'hidden'
       }}>

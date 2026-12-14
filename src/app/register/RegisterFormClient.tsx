@@ -149,6 +149,8 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
       justifyContent: 'center',
       fontFamily: 'inherit',
       color: 'white',
+      padding: '84px 16px 32px',
+      boxSizing: 'border-box',
       position: 'relative'
     }}>
       {/* Load Google SDK */}
@@ -156,20 +158,20 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
         <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" />
       )}
 
-      <div style={{ position: 'absolute', top: '30px', left: '5%' }}>
-         <Link href="/"><img src="/assets/logo-200-x-70-px.png" alt="Vyoma" style={{ height: '45px' }} /></Link>
+      <div style={{ position: 'absolute', top: '20px', left: '20px' }}>
+         <Link href="/"><img src="/assets/logo-200-x-70-px.png" alt="Vyoma" style={{ height: '42px' }} /></Link>
       </div>
       
-      <div style={{ 
+      <div className="auth-container" style={{ 
         position: 'relative',
         width: '100%', 
         maxWidth: '450px', 
         backgroundColor: 'rgba(0, 0, 0, 0.75)', 
         borderRadius: '10px', 
-        padding: '60px 68px 40px',
+        padding: '50px 50px 40px',
         backdropFilter: 'blur(10px)',
         boxShadow: '0 10px 40px rgba(0,0,0,0.5)',
-        margin: '20px'
+        boxSizing: 'border-box'
       }}>
         {/* Close Icon */}
         <Link href="/" style={{ 

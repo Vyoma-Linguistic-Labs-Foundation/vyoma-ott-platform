@@ -114,11 +114,11 @@ export default function GrammarAnalyzerPage() {
       <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '160px 20px 40px 20px' }}>
         
         {/* Title Header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '35px' }}>
-          <div style={{ width: '50px', height: '50px', borderRadius: '16px', background: 'rgba(242, 100, 34, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', border: '1px solid rgba(242, 100, 34, 0.2)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '15px', marginBottom: '35px' }}>
+          <div style={{ width: '50px', height: '50px', flexShrink: 0, borderRadius: '16px', background: 'rgba(242, 100, 34, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', border: '1px solid rgba(242, 100, 34, 0.2)' }}>
             🔌
           </div>
-          <div>
+          <div style={{ minWidth: 0, flex: '1 1 240px' }}>
             <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 800, color: '#fff' }}>AI Sanskrit Grammar & Sandhi Analyzer</h1>
             <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', color: '#94a3b8' }}>Analyze Sanskrit sentences, split Sandhis, and identify grammatical case endings instantly.</p>
           </div>

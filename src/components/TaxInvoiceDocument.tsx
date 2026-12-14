@@ -169,7 +169,7 @@ export default function TaxInvoiceDocument({
           background-color: #ffffff !important;
           color: #000000 !important;
         }
-        .flex-row { display: flex; justify-content: space-between; align-items: center; }
+        .flex-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
         .invoice-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 28px; }
         .invoice-meta-col { text-align: right; font-size: 13px; color: #000000 !important; min-width: 250px; }
         .invoice-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
@@ -205,6 +205,8 @@ export default function TaxInvoiceDocument({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
         }}
       >
         <Link

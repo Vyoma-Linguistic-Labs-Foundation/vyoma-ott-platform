@@ -731,7 +731,8 @@ export default function SettlementsClient({
                         <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#9ca3af', marginBottom: '8px', textTransform: 'uppercase' }}>
                           Included Orders &amp; Gateway Payments ({s.items.length})
                         </div>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
+                        <div style={{ width: '100%', overflowX: 'auto' }}>
+                        <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
                           <thead>
                             <tr style={{ color: '#6b7280', borderBottom: '1px solid #222' }}>
                               <th style={{ padding: '6px' }}>Platform Order ID</th>
@@ -783,6 +784,7 @@ export default function SettlementsClient({
                             ))}
                           </tbody>
                         </table>
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -826,8 +828,8 @@ export default function SettlementsClient({
           </div>
         ) : (
           <>
-            <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
+            <div style={{ maxHeight: '420px', overflowY: 'auto', overflowX: 'auto' }}>
+              <table style={{ width: '100%', minWidth: '640px', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ color: '#888', borderBottom: '1px solid #222' }}>
                     <th style={{ padding: '8px' }}>Invoice Number</th>

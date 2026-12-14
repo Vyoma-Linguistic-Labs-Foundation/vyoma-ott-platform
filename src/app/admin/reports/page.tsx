@@ -222,8 +222,9 @@ async function ReportsFiscalSection({
           📝 Recent Transactions
         </h3>
 
+        <div style={{ width: '100%', overflowX: 'auto' }}>
         <table
-          style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}
+          style={{ width: '100%', minWidth: '640px', borderCollapse: 'collapse', fontSize: '0.9rem' }}
         >
           <thead>
             <tr
@@ -286,6 +287,7 @@ async function ReportsFiscalSection({
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <AdminPagination

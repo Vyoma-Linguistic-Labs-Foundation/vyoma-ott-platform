@@ -214,9 +214,9 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
       {isMinimized && activeEpisodeId && videoUrl && (
         <div style={{
           position: 'fixed',
-          bottom: '30px',
-          right: '30px',
-          width: '320px',
+          bottom: 'clamp(12px, 3vw, 30px)',
+          right: 'clamp(12px, 3vw, 30px)',
+          width: 'min(320px, calc(100vw - 24px))',
           background: '#000',
           borderRadius: '12px',
           overflow: 'hidden',

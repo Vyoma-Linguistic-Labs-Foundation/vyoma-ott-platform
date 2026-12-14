@@ -414,6 +414,7 @@ export default async function GamificationPage() {
               style={{
                 maxHeight: '320px',
                 overflowY: 'auto',
+                overflowX: 'auto',
                 borderRadius: '8px',
                 border: '1px solid rgba(255,255,255,0.06)',
               }}

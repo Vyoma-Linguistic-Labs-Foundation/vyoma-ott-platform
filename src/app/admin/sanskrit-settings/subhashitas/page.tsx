@@ -1078,7 +1078,8 @@ export default function SubhashitasPage() {
             <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: '1.6', marginBottom: '15px' }}>
               Supports CSV files, TXT files, or Word (<code>.docx</code>) tables with the following headers:
             </p>
-            <table style={{ width: '100%', fontSize: '0.8rem', textAlign: 'left', borderCollapse: 'collapse', marginBottom: '15px' }}>
+            <div style={{ width: '100%', overflowX: 'auto' }}>
+            <table style={{ width: '100%', minWidth: '420px', fontSize: '0.8rem', textAlign: 'left', borderCollapse: 'collapse', marginBottom: '15px' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                   <th style={{ padding: '8px 0', color: '#fff' }}>Column</th>
@@ -1120,6 +1121,7 @@ export default function SubhashitasPage() {
                 </tr>
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}

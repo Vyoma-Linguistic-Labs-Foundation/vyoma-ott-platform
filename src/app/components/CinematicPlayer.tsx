@@ -2216,9 +2216,9 @@ export default function CinematicPlayer({
         {/* 🔮 X-Ray Side Panel Overlay */}
         {activeXray && !isPlaying && (
           <div style={{
-            position: 'absolute', top: 0, right: 0, bottom: 0, width: '350px',
+            position: 'absolute', top: 0, right: 0, bottom: 0, width: 'min(350px, 100%)', maxWidth: '100%',
             background: 'linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 20%, rgba(0,0,0,0.95) 100%)',
-            zIndex: 5, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '40px 30px',
+            zIndex: 5, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 'clamp(16px, 3vw, 40px) clamp(16px, 2.5vw, 30px)', boxSizing: 'border-box',
             borderLeft: '1px solid rgba(255,255,255,0.05)',
             backdropFilter: 'blur(10px)',
             animation: 'slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1)',

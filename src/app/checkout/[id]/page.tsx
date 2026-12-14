@@ -127,9 +127,9 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
              <p style={{ color: '#666', fontSize: '0.9rem' }}>Complete secure micro-transaction to bind this course to your profile permanently.</p>
              
              <div style={{ marginTop: '40px', background: '#000', borderRadius: '16px', padding: '25px', border: '1px solid #222' }}>
-                <div style={{ display: 'flex', gap: '15px' }}>
-                   <img src={course.thumbnailUrl || '/assets/Ayodhyakanda.jpg'} alt={(course as any).imageAlt || course.title || 'Course cover'} style={{ width: '100px', height: '60px', borderRadius: '8px', objectFit: 'cover' }} />
-                   <div>
+                <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', alignItems: 'center' }}>
+                   <img src={course.thumbnailUrl || '/assets/Ayodhyakanda.jpg'} alt={(course as any).imageAlt || course.title || 'Course cover'} style={{ width: '100px', height: '60px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0 }} />
+                   <div style={{ minWidth: 0, flex: '1 1 160px' }}>
                       <div style={{ fontSize: '1rem', fontWeight: 'bold' }}>{course.title}</div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--primary)', marginTop: '4px', fontWeight: 'bold' }}>INDIVIDUAL LIFETIME ACCESS</div>
                    </div>
@@ -157,7 +157,7 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
                </div>
              )}
 
-             <div style={{ marginTop: '30px', fontSize: '0.75rem', color: '#555', display: 'flex', alignItems: 'center', gap: '10px' }}>
+             <div style={{ marginTop: '30px', fontSize: '0.75rem', color: '#555', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px' }}>
                 <span>🔒 SSL Encrypted</span>
                 <span>•</span>
                 <span>📄 Instant Invoice Generated</span>
@@ -167,7 +167,7 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
           </div>
 
           {/* ACTION PANEL */}
-          <div style={{ padding: '40px', background: 'linear-gradient(145deg, #151515, #0d0d0d)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <div className="responsive-checkout-right" style={{ padding: '40px', background: 'linear-gradient(145deg, #151515, #0d0d0d)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
              <div style={{ background: '#000', padding: '20px', borderRadius: '12px', border: '1px solid #222', marginBottom: '30px' }}>
                 <div style={{ color: '#777', fontSize: '0.7rem', fontWeight: 'bold', textTransform: 'uppercase' }}>Purchasing Profile</div>
                 <div style={{ fontWeight: 'bold', marginTop: '5px', fontSize: '0.95rem' }}>{user.name || user.email}</div>

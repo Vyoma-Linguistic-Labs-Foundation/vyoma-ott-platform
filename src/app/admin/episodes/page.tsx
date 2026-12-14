@@ -72,10 +72,10 @@ export default async function AdminEpisodesPage() {
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
                {episodes.map(ep => (
-                  <div key={ep.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                     <div>
+                  <div key={ep.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', padding: '20px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                     <div style={{ minWidth: 0, flex: '1 1 260px' }}>
                         <div style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#fff' }}>{ep.title}</div>
-                        <div style={{ fontSize: '0.8rem', marginTop: '5px', display: 'flex', gap: '15px', color: '#aaa' }}>
+                        <div style={{ fontSize: '0.8rem', marginTop: '5px', display: 'flex', flexWrap: 'wrap', gap: '6px 15px', color: '#aaa' }}>
                            <span>📚 Parent Course: <strong style={{ color: 'var(--primary)' }}>{ep.course.title}</strong></span>
                            <span>🔢 Position Order: <strong style={{ color: '#fff' }}>{ep.order}</strong></span>
                         </div>
@@ -84,7 +84,7 @@ export default async function AdminEpisodesPage() {
                         </div>
                      </div>
                      
-                     <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                     <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <Link href={`/admin/episodes/${ep.id}`} style={{ background: 'rgba(70,211,105,0.1)', color: '#46d369', border: '1px solid rgba(70,211,105,0.3)', padding: '8px 12px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 'bold', cursor: 'pointer', textDecoration: 'none' }}>
                            ✎ Edit
                         </Link>
