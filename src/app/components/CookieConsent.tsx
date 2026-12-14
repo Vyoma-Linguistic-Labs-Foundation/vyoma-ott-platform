@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { setAnalyticsConsent } from '@/lib/analytics';
 
 export default function CookieConsent() {
   const [isVisible, setIsVisible] = useState(false);
@@ -28,6 +29,7 @@ export default function CookieConsent() {
 
   const handleConsent = (action: 'accept' | 'reject') => {
     localStorage.setItem('cookieConsent', action);
+    setAnalyticsConsent(action === 'accept');
     setIsVisible(false);
     
     if (action === 'accept') {

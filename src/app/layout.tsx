@@ -9,6 +9,8 @@ import { getSystemSettingsMap } from "@/lib/settings";
 import OneSignalRegistry from "./components/OneSignalRegistry";
 import { GlobalPlayerProvider } from "./components/GlobalPlayerProvider";
 import SiteWidgets from "./components/SiteWidgets";
+import AnalyticsTags from "./components/AnalyticsTags";
+import { analyticsFromSettings, type AnalyticsConfig } from "@/lib/analytics-config";
 import VyomaDialogHost from "./components/VyomaDialogHost";
 import CookieConsent from "./components/CookieConsent";
 import { buildOrganizationSchema, buildWebSiteSchema, getBaseUrl, serializeJsonLd } from "@/lib/seo-schema";
@@ -90,9 +92,11 @@ export default async function RootLayout({
   let themeFontFamily = 'Futura';
   let themeFontSize = '16px';
   let themeButtonRadius = '8px';
+  let analytics: AnalyticsConfig = { gtmId: null, ga4Id: null, linkerDomains: [] };
 
   try {
     const settingsMap = await getSystemSettingsMap();
+    analytics = analyticsFromSettings(settingsMap);
     oneSignalAppId = settingsMap.get('ONESIGNAL_APP_ID') || "";
 
     // AI Settings
@@ -198,6 +202,7 @@ export default async function RootLayout({
             __html: serializeJsonLd([buildOrganizationSchema(), buildWebSiteSchema()]),
           }}
         />
+        <AnalyticsTags config={analytics} />
         <GlobalPlayerProvider>
           {children}
           <SiteWidgets

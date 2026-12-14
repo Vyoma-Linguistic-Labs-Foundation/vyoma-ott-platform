@@ -1280,6 +1280,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                        ? `Pay ${currency}${calc.effectiveDue} today • Auto-renews ${currency}${getP(targetPlan)}/${targetPlan.interval.toLowerCase()}`
                        : `Auto-renewing ${targetPlan.interval} mandate`}
                      subscriptionId={subData.subscriptionId}
+                     analyticsItem={{ item_id: `${targetPlan.name}_${targetPlan.interval}`, item_name: `${targetPlan.name} ${targetPlan.interval}`, item_category: 'subscription', item_variant: calc.isUpgrade ? 'upgrade' : 'new' }}
                      publicKey={subData.publicKey as string}
                      prefill={{
                        name: currentUser?.name || '',

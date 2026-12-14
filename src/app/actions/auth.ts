@@ -357,6 +357,7 @@ export async function loginWithGoogleAction(idToken: string, referrerId?: string
 
     // Look up user
     let user = await prisma.user.findUnique({ where: { email } });
+    const isNewUser = !user;
     if (!user) {
       // Auto-register the Google user
       const signupAttribution = await readSignupAttribution();
@@ -420,7 +421,7 @@ export async function loginWithGoogleAction(idToken: string, referrerId?: string
 
     // Log the user in
     await setSessionUser(email);
-    return { success: true };
+    return { success: true, isNewUser };
   } catch (e: any) {
     console.error("Google token authentication failure:", e);
     return { error: 'Authentication failed: ' + e.message };

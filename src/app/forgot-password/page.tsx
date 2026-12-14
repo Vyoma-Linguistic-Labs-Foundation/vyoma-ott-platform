@@ -2,6 +2,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { requestPasswordReset } from '@/app/actions/auth';
+import { track } from '@/lib/analytics';
 
 export default function ForgotPasswordPage() {
   const [error, setError] = useState('');
@@ -19,6 +20,7 @@ export default function ForgotPasswordPage() {
         setError(res.error);
       } else {
         setSuccess(true);
+        track('password_reset_requested');
       }
     });
   };

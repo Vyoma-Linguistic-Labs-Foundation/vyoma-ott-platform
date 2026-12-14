@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { resetPasswordWithToken } from '@/app/actions/auth';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
+import { track } from '@/lib/analytics';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -52,6 +53,7 @@ function ResetPasswordForm() {
         setError(res.error);
       } else {
         setSuccess(true);
+        track('password_reset_completed');
         setTimeout(() => router.push('/login'), 3000);
       }
     });
