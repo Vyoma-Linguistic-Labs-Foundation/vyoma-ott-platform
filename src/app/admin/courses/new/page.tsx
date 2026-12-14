@@ -3,6 +3,7 @@
 import { createCourse } from '../actions';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { showVyomaAlert } from '@/lib/app-dialog';
 
 export default function AddCoursePage() {
   const router = useRouter();
@@ -16,7 +17,13 @@ export default function AddCoursePage() {
 
     try {
       const formData = new FormData(event.currentTarget);
-      await createCourse(formData);
+      const res = await createCourse(formData);
+      const n = res?.notified;
+      if (n && n.success) {
+        await showVyomaAlert({ title: 'Saved and announced', message: `Learners notified: ${n.count} users${n.pushRecipients ? `, ${n.pushRecipients} browser push` : ''}${n.emailQueued ? `, ${n.emailQueued} subscriber emails` : ''}.`, variant: 'success' });
+      } else if (n && !n.success) {
+        await showVyomaAlert({ title: 'Saved, but not announced', message: `The title was saved, but the notification failed (${n.error}). Use Broadcast in the course list to try again.`, variant: 'warning' });
+      }
       router.push('/admin/courses');
       router.refresh();
     } catch (err: any) {
@@ -185,6 +192,17 @@ export default function AddCoursePage() {
               <input type="checkbox" name="hasFreeTrial" id="hasFreeTrial" style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#f26422' }} />
               <label htmlFor="hasFreeTrial" style={{ fontWeight: 800, color: '#f26422', cursor: 'pointer', fontSize: '0.9rem' }}>🎁 Enable Free Trial Access</label>
             </div>
+          </div>
+
+          <div style={{ marginTop: '15px', display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '15px', background: 'rgba(56, 189, 248, 0.05)', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
+            <input type="checkbox" name="notifyLearners" id="notifyLearners" defaultChecked style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#38bdf8', flexShrink: 0 }} />
+            <label htmlFor="notifyLearners" style={{ cursor: 'pointer', fontSize: '0.9rem' }}>
+              <span style={{ fontWeight: 800, color: '#38bdf8' }}>🔔 Notify learners when saved</span>
+              <span style={{ display: 'block', color: '#888', fontSize: '0.78rem', marginTop: 4 }}>
+                Bell notification to all users, browser push to users who allow offers, and email to email-form subscribers.
+                Untick if you will add the content later; then use Broadcast in the course list.
+              </span>
+            </label>
           </div>
         </div>
 

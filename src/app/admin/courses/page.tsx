@@ -16,6 +16,7 @@ async function CoursesListSection() {
       contentType: true,
       thumbnailUrl: true,
       createdAt: true,
+      announcedAt: true,
       _count: {
         select: { episodes: true },
       },
