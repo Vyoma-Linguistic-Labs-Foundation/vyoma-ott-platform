@@ -559,11 +559,6 @@ export const GENRE_ALIAS_TO_SLUG: Record<string, string> = (() => {
       map[alias.toLowerCase()] = slug;
     }
   }
-  map['video'] = 'world-of-chants';
-  map['videos'] = 'world-of-chants';
-  map['e-books'] = 'literature';
-  map['ebooks'] = 'literature';
-  map['ebook'] = 'literature';
   map['evergreen-epics-&-puranas'] = 'evergreen-epics-puranas';
   map['stories-&-subhashitas'] = 'stories-subhashitas';
   map['games-&-activities'] = 'games-activities';
