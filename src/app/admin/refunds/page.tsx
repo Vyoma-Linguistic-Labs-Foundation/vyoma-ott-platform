@@ -4,7 +4,7 @@ import { requireStaff } from '@/lib/auth';
 import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
 import { issueAdminRefundAndCreditNote } from '@/lib/refunds';
 import RefundsClient from './RefundsClient';
-import { REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT } from '@/lib/subscription-cancel';
+import { REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT, SUBSCRIPTION_REPLACED_EVENT } from '@/lib/subscription-cancel';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,7 @@ export default async function AdminRefundsPage() {
     }),
     getUnifiedFinancialOrders(),
     prisma.telemetryEvent.findMany({
-      where: { eventType: { in: [REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT] } },
+      where: { eventType: { in: [REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT, SUBSCRIPTION_REPLACED_EVENT] } },
       orderBy: { createdAt: 'desc' },
       take: 200,
       select: { eventType: true, sourceId: true, metadata: true, createdAt: true },
@@ -27,7 +27,7 @@ export default async function AdminRefundsPage() {
   // Auto-pay that needs a person: a cancel that failed (and never succeeded later) or a charge after refund
   const stoppedOk = new Set<string>();
   for (const e of autopayEvents) {
-    if (e.eventType !== REFUND_CANCELLED_EVENT) continue;
+    if (e.eventType === CHARGE_AFTER_REFUND_EVENT) continue;
     try { if (JSON.parse(e.metadata || '{}').cancelled === true && e.sourceId) stoppedOk.add(e.sourceId); } catch {}
   }
   const autopayAlerts = autopayEvents
@@ -39,8 +39,10 @@ export default async function AdminRefundsPage() {
         key: `${e.eventType}-${e.sourceId}-${e.createdAt.toISOString()}`,
         when: e.createdAt.toISOString().slice(0, 16).replace('T', ' '),
         text: e.eventType === CHARGE_AFTER_REFUND_EVENT
-          ? `Refunded subscription ${e.sourceId} was charged again (payment ${meta.paymentId || '?'}). Refund that payment; no plan was granted.`
-          : `Auto-pay ${e.sourceId} could not be stopped after refund ${meta.creditNoteNumber || ''}: ${meta.error || 'unknown error'}. Cancel it in the Razorpay dashboard.`,
+          ? `Stopped (${meta.stoppedBecause || 'refunded'}) subscription ${e.sourceId} was charged again (payment ${meta.paymentId || '?'}). Refund that payment; no plan was granted.`
+          : e.eventType === SUBSCRIPTION_REPLACED_EVENT
+            ? `Old auto-pay ${e.sourceId} could not be stopped after the member changed plan (${meta.error || 'unknown error'}). Cancel it in the Razorpay dashboard.`
+            : `Auto-pay ${e.sourceId} could not be stopped after refund ${meta.creditNoteNumber || ''}: ${meta.error || 'unknown error'}. Cancel it in the Razorpay dashboard.`,
       };
     });
 

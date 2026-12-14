@@ -6,9 +6,9 @@ import { getRazorpayClient } from '@/lib/razorpay';
  * subscriptions were stopped that way so a late charge on them never grants the plan again.
  */
 
-import { recurringSubscriptionIds, isAlreadyStopped, paidUntil, REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT } from './subscription-cancel-rules';
+import { recurringSubscriptionIds, isAlreadyStopped, paidUntil, REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT, SUBSCRIPTION_REPLACED_EVENT } from './subscription-cancel-rules';
 
-export { recurringSubscriptionIds, isAlreadyStopped, paidUntil, REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT };
+export { recurringSubscriptionIds, isAlreadyStopped, paidUntil, REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT, SUBSCRIPTION_REPLACED_EVENT };
 
 /**
  * Cancels each subscription immediately (not at cycle end) and records it. Never throws: a failure
@@ -49,12 +49,50 @@ export async function cancelSubscriptionsAfterRefund(
   return results;
 }
 
-/** True when the platform stopped this subscription because its payment was refunded. */
-export async function wasStoppedByRefund(subscriptionId: string | null | undefined): Promise<boolean> {
-  if (!subscriptionId) return false;
+/**
+ * Why the platform stopped this subscription, if it did: refunded, or replaced by an upgrade.
+ * Such a subscription must never grant a plan again, even if Razorpay still charges it.
+ */
+export async function stoppedSubscriptionReason(subscriptionId: string | null | undefined): Promise<'refunded' | 'replaced' | null> {
+  if (!subscriptionId) return null;
   const hit = await prisma.telemetryEvent.findFirst({
-    where: { eventType: REFUND_CANCELLED_EVENT, sourceId: subscriptionId },
-    select: { id: true },
+    where: { eventType: { in: [REFUND_CANCELLED_EVENT, SUBSCRIPTION_REPLACED_EVENT] }, sourceId: subscriptionId },
+    select: { eventType: true },
   });
-  return Boolean(hit);
+  if (!hit) return null;
+  return hit.eventType === REFUND_CANCELLED_EVENT ? 'refunded' : 'replaced';
+}
+
+/**
+ * Cancels the subscription an upgrade replaced. Retries (0.5 s, 1 s, 2 s) because a failure leaves
+ * two active mandates. Recorded either way; a final failure is logged at error level for finance.
+ */
+export async function cancelReplacedSubscription(oldId: string, ctx: { userId: string; newSubscriptionId: string }): Promise<boolean> {
+  let cancelled = false;
+  let error: string | undefined;
+  for (let attempt = 0; attempt < 4 && !cancelled; attempt++) {
+    if (attempt > 0) await new Promise(r => setTimeout(r, 500 * 2 ** (attempt - 1)));
+    try {
+      const client = await getRazorpayClient();
+      await client.subscriptions.cancel(oldId, false);
+      cancelled = true;
+    } catch (e: any) {
+      if (isAlreadyStopped(e)) cancelled = true;
+      else error = e?.error?.description || e?.message || String(e);
+    }
+  }
+  await prisma.telemetryEvent.create({
+    data: {
+      eventType: SUBSCRIPTION_REPLACED_EVENT,
+      sourceId: oldId,
+      userId: ctx.userId,
+      metadata: JSON.stringify({ subscriptionId: oldId, replacedBy: ctx.newSubscriptionId, cancelled, error: error ?? null, at: new Date().toISOString() }),
+    },
+  }).catch(e => console.error('Replaced-subscription telemetry error:', e));
+  if (cancelled) {
+    console.log(JSON.stringify({ level: 'info', event: 'mandate_transition', msg: 'old subscription cancelled', subscriptionId: oldId, userId: ctx.userId }));
+  } else {
+    console.error(JSON.stringify({ level: 'error', event: 'mandate_transition', msg: 'FAILED to cancel old subscription after upgrade - cancel it in the Razorpay dashboard', subscriptionId: oldId, userId: ctx.userId, error }));
+  }
+  return cancelled;
 }

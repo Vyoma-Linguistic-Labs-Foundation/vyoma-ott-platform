@@ -1,7 +1,7 @@
 // Stopping Razorpay auto-pay after a refund (src/lib/subscription-cancel-rules.ts).  Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recurringSubscriptionIds, isAlreadyStopped, paidUntil } from '../src/lib/subscription-cancel-rules.ts';
+import { recurringSubscriptionIds, isAlreadyStopped, paidUntil, effectivePlanEnd, RENEWAL_GRACE_DAYS } from '../src/lib/subscription-cancel-rules.ts';
 
 test('only real Razorpay subscriptions are stopped, each once', () => {
   assert.deepEqual(recurringSubscriptionIds('sub_A', 'sub_A', null, undefined, 'MANUAL-1234', ''), ['sub_A']);
@@ -25,4 +25,12 @@ test('cancelling keeps access until the end of the paid period', () => {
   assert.equal(paidUntil(null, razorpayEnd, now).toISOString(), '2027-06-03T00:00:00.000Z');
   assert.equal(paidUntil('2026-01-01T00:00:00Z', null, now).getTime(), now); // never in the past
   assert.equal(paidUntil('not a date', undefined, now).getTime(), now);
+});
+
+test('auto-renewing members get a grace period while a failed renewal is retried', () => {
+  const end = new Date('2026-12-14T00:00:00Z');
+  assert.equal(RENEWAL_GRACE_DAYS, 3);
+  assert.equal(effectivePlanEnd(end, 'sub_X').toISOString(), '2026-12-17T00:00:00.000Z');
+  assert.equal(effectivePlanEnd(end, null).toISOString(), end.toISOString()); // auto-renew off: ends on time
+  assert.equal(effectivePlanEnd(end, 'MANUAL-1').toISOString(), end.toISOString());
 });

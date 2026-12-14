@@ -2,6 +2,8 @@
 
 export const REFUND_CANCELLED_EVENT = 'SUBSCRIPTION_REFUND_CANCELLED';
 export const CHARGE_AFTER_REFUND_EVENT = 'CHARGE_AFTER_REFUND';
+/** An old subscription replaced by an upgrade / plan change (cancel result in metadata). */
+export const SUBSCRIPTION_REPLACED_EVENT = 'SUBSCRIPTION_REPLACED';
 
 /** Razorpay subscription ids worth acting on (manual/admin plans use MANUAL-…). */
 export function recurringSubscriptionIds(...ids: (string | null | undefined)[]): string[] {
@@ -30,3 +32,15 @@ export function paidUntil(planExpiresAt: Date | string | null | undefined, curre
 }
 
 export const CANCEL_REASONS = ['Too expensive', 'Not using it enough', 'Missing content I want', 'Technical problems', 'Switching to another plan later', 'Other'] as const;
+
+/** Days a member keeps access after the plan end while Razorpay retries a failed renewal. */
+export const RENEWAL_GRACE_DAYS = 3;
+
+/**
+ * When the plan really ends: the end date itself, or, while auto-renew is still on (a renewal is
+ * due or being retried), the end date plus the grace period.
+ */
+export function effectivePlanEnd(end: Date, razorpaySubscriptionId: string | null | undefined): Date {
+  const autoRenewOn = typeof razorpaySubscriptionId === 'string' && razorpaySubscriptionId.startsWith('sub_');
+  return autoRenewOn ? new Date(end.getTime() + RENEWAL_GRACE_DAYS * 24 * 60 * 60 * 1000) : end;
+}

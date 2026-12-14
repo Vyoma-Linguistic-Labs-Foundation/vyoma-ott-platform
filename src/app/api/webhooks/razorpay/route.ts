@@ -2,8 +2,9 @@ import { applyVerifiedSubscription } from '@/lib/subscription-activation';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
-import { sendPurchaseSuccess, sendCancelNotification } from '@/lib/mail';
-import { wasStoppedByRefund, cancelSubscriptionsAfterRefund, paidUntil, CHARGE_AFTER_REFUND_EVENT } from '@/lib/subscription-cancel';
+import { sendPurchaseSuccess, sendCancelNotification, sendPaymentFailedNotification } from '@/lib/mail';
+import { stoppedSubscriptionReason, cancelSubscriptionsAfterRefund, cancelReplacedSubscription, paidUntil, CHARGE_AFTER_REFUND_EVENT } from '@/lib/subscription-cancel';
+import { RENEWAL_GRACE_DAYS } from '@/lib/subscription-cancel-rules';
 import { syncContact, trackEvent } from '@/lib/mailmodo';
 import { getRazorpayWebhookSecret } from '@/lib/razorpay';
 
@@ -60,24 +61,26 @@ export async function POST(req: Request) {
       );
       const paymentEntity = event.payload?.payment?.entity;
 
-      // A subscription the platform stopped because it was refunded must never grant a plan again.
-      // If Razorpay still charged it (cancel failed or raced the renewal), flag it for finance to refund.
-      if (await wasStoppedByRefund(razorpaySubscriptionId)) {
+      // A subscription the platform stopped (refunded, or replaced by an upgrade) must never grant a
+      // plan again. If Razorpay still charged it (cancel failed or raced the renewal), flag it for finance.
+      const stoppedBecause = await stoppedSubscriptionReason(razorpaySubscriptionId);
+      if (stoppedBecause) {
         if (event.event === 'subscription.charged') {
-          console.error(JSON.stringify({ level: 'error', event: 'refund_autopay', msg: 'CHARGE on a refunded subscription - refund this payment', subscriptionId: razorpaySubscriptionId, paymentId: paymentEntity?.id ?? null, amount: paymentEntity?.amount ?? null }));
+          console.error(JSON.stringify({ level: 'error', event: 'refund_autopay', msg: `CHARGE on a ${stoppedBecause} subscription - refund this payment`, subscriptionId: razorpaySubscriptionId, paymentId: paymentEntity?.id ?? null, amount: paymentEntity?.amount ?? null }));
           await prisma.telemetryEvent.create({
             data: {
               eventType: CHARGE_AFTER_REFUND_EVENT,
               sourceId: razorpaySubscriptionId,
               userId: notes.userId || null,
-              metadata: JSON.stringify({ subscriptionId: razorpaySubscriptionId, paymentId: paymentEntity?.id ?? null, amountSubunits: paymentEntity?.amount ?? null, currency: paymentEntity?.currency ?? null, at: new Date().toISOString() }),
+              metadata: JSON.stringify({ subscriptionId: razorpaySubscriptionId, stoppedBecause, paymentId: paymentEntity?.id ?? null, amountSubunits: paymentEntity?.amount ?? null, currency: paymentEntity?.currency ?? null, at: new Date().toISOString() }),
             },
           }).catch(e => console.error('Charge-after-refund telemetry error:', e));
           // Try once more to stop further charges
-          await cancelSubscriptionsAfterRefund([razorpaySubscriptionId], { userId: notes.userId || null, creditNoteNumber: '-', reason: 'Charged after refund' });
+          if (stoppedBecause === 'replaced') await cancelReplacedSubscription(razorpaySubscriptionId, { userId: notes.userId || '', newSubscriptionId: '-' });
+          else await cancelSubscriptionsAfterRefund([razorpaySubscriptionId], { userId: notes.userId || null, creditNoteNumber: '-', reason: 'Charged after being refunded' });
         }
         await recordProcessed(eventId, event.event);
-        return NextResponse.json({ success: true, ignored: 'refunded_subscription' });
+        return NextResponse.json({ success: true, ignored: `${stoppedBecause}_subscription` });
       }
 
       let user = razorpaySubscriptionId
@@ -303,7 +306,8 @@ export async function POST(req: Request) {
             : { plan: 'FREE', planInterval: null, razorpaySubscriptionId: null, planExpiresAt: new Date() },
         });
 
-        sendCancelNotification(user.email, keepsPlan ? accessUntil : null).catch(e => {});
+        if (halted) sendPaymentFailedNotification(user.email, { final: true }).catch(() => {});
+        else sendCancelNotification(user.email, keepsPlan ? accessUntil : null).catch(e => {});
         syncContact(user.id);
         trackEvent(user.email, 'subscription_cancelled', { plan: user.plan, reason: event.event });
 
@@ -386,6 +390,15 @@ export async function POST(req: Request) {
       const errorDescription = paymentEntity?.error_description || paymentEntity?.error_reason || 'Recurring payment failure';
 
       const user = subscriptionId ? await prisma.user.findFirst({ where: { razorpaySubscriptionId: subscriptionId } }) : null;
+
+      // Tell the member once per renewal (Razorpay retries and sends several failures)
+      if (user && subscriptionId) {
+        const recentFailure = await prisma.telemetryEvent.findFirst({
+          where: { eventType: 'SUBSCRIPTION_PAYMENT_FAILED', sourceId: subscriptionId, createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
+          select: { id: true },
+        });
+        if (!recentFailure) sendPaymentFailedNotification(user.email, { final: false, graceDays: RENEWAL_GRACE_DAYS }).catch(() => {});
+      }
 
       await prisma.telemetryEvent.create({
         data: {

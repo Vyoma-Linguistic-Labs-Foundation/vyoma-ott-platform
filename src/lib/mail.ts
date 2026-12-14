@@ -214,6 +214,34 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string) {
   }
 }
 
+/**
+ * Renewal payment trouble. `final: false` → the charge failed and Razorpay will retry (access continues
+ * for a few days); `final: true` → retries are over and the paid plan has ended.
+ */
+export async function sendPaymentFailedNotification(to: string, opts: { final: boolean; graceDays?: number }) {
+  const transporter = await getDynamicTransporter();
+  if (!transporter) return;
+  const platformUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://digitalsanskrit.com';
+  const html = getLuxuryWrap(opts.final ? `
+    <h1>We could not renew your subscription</h1>
+    <p>Your renewal payment failed after several attempts, so your paid plan has ended and your account is now on the free plan. Your progress and certificates stay.</p>
+    <p>Subscribe again to get full access back.</p>
+    <a href="${platformUrl}/subscribe" class="btn">Subscribe again</a>
+  ` : `
+    <h1>Your renewal payment did not go through</h1>
+    <p>We tried to renew your subscription but the payment failed. We will try again automatically.</p>
+    <p>You keep full access for the next ${opts.graceDays ?? 3} days. Please make sure your card or UPI mandate is active and has enough balance.</p>
+    <p>If it keeps failing, you can subscribe again from the plans page.</p>
+    <a href="${platformUrl}/subscribe" class="btn">View plans</a>
+  `, opts.final ? 'Your subscription renewal failed.' : 'Your renewal payment did not go through.');
+  await transporter.sendMail({
+    from: `"Vyoma" <${(transporter.options as any).auth?.user}>`,
+    to,
+    subject: opts.final ? 'Your Vyoma subscription could not be renewed' : 'Action needed: renewal payment failed',
+    html,
+  }).catch(console.error);
+}
+
 export async function sendPurchaseSuccess(to: string, planName: string, amount: number) {
   const transporter = await getDynamicTransporter();
   if (!transporter) return;
