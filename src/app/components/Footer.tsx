@@ -18,7 +18,6 @@ import {
   Award,
   Sparkles,
   Landmark,
-  MessageSquareQuote,
   Mail,
   Smartphone,
 } from 'lucide-react';
@@ -242,16 +241,13 @@ export default function Footer({ userPlanData }: FooterProps) {
             }}>
               Foundation &amp; Support
             </h3>
-            {/* Privacy, Terms and Refund policies are in the legal bar at the bottom (listed once) */}
+            {/* Policies are in the legal bar at the bottom; Testimonials is in the header's top bar */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <Link href="/about-us" style={footerLinkStyle}>
                 <Landmark size={14} color="var(--primary)" aria-hidden="true" /> About Vyoma Foundation
               </Link>
               <Link href="/faq" style={footerLinkStyle}>
                 <HelpCircle size={14} color="#38bdf8" aria-hidden="true" /> Help &amp; Support FAQ
-              </Link>
-              <Link href="/testimonials" style={footerLinkStyle}>
-                <MessageSquareQuote size={14} color="#fbbf24" aria-hidden="true" /> Community Testimonials
               </Link>
               <a href={`mailto:${SUPPORT_EMAIL}`} style={footerLinkStyle}>
                 <Mail size={14} color="#22c55e" aria-hidden="true" /> Contact Support
