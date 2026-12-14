@@ -5,6 +5,7 @@ import { describeRazorpayError } from '@/lib/razorpay-errors';
 import { getRazorpayClient, getRazorpayPublicKey } from '@/lib/razorpay';
 import { getCurrentUser } from '@/lib/auth';
 import prisma from '@/lib/prisma';
+import { resolveOfferForCheckout } from '@/lib/offer-resolve';
 import { computePlanProration, type UpgradePricingMode } from '@/lib/proration';
 
 interface OrderParams {
@@ -122,6 +123,8 @@ export async function createRazorpaySubscription(params: {
   totalCount?: number;
   planName?: string;
   upgradeMode?: UpgradePricingMode;
+  /** Coupon code typed by the customer. Without one, the best automatic offer (if any) applies. */
+  offerCode?: string;
 }) {
   try {
     const user = await getCurrentUser();
@@ -179,7 +182,24 @@ export async function createRazorpaySubscription(params: {
     }
 
     const isUpgrade = proration.isUpgrade;
-    const upfrontAmount = isUpgrade ? proration.effectiveDue : recurringAmount;
+
+    // Offers: new INR subscriptions only. Razorpay applies the discount (offer_id) to the first
+    // N payments; the plan and the mandate stay at the full price, so billing returns to normal after.
+    const offerResult = await resolveOfferForCheckout({
+      user: dbUser || user,
+      code: params.offerCode,
+      planName: detectedPlanName,
+      interval: normalizedInterval,
+      currency: normalizedCurrency,
+      isUpgrade,
+      listPrice: recurringAmount,
+    });
+    if (offerResult.ok === false) throw new Error(offerResult.reason);
+    const appliedOffer = offerResult.ok ? offerResult.offer : null;
+
+    const upfrontAmount = isUpgrade
+      ? proration.effectiveDue
+      : appliedOffer ? appliedOffer.discountedPrice : recurringAmount;
 
     const publicKey = await getRazorpayPublicKey();
     const recurringSubunits = Math.round(recurringAmount * 100);
@@ -231,12 +251,21 @@ export async function createRazorpaySubscription(params: {
           firstChargeSubunits: String(upfrontSubunits),
           upgradeMode: params.upgradeMode || 'PRORATED',
           isUpgrade: isUpgrade ? 'true' : 'false',
+          listPriceSubunits: String(recurringSubunits),
+          ...(appliedOffer ? {
+            offerId: appliedOffer.offerId,
+            offerCode: appliedOffer.code || 'AUTO',
+            offerCycles: String(appliedOffer.cycles),
+            offerPriceSubunits: String(Math.round(appliedOffer.discountedPrice * 100)),
+          } : {}),
           ...(isUpgrade ? {
             upfrontDue: String(upfrontAmount),
             recurringAmount: String(recurringAmount),
           } : {})
         }
       };
+
+      if (appliedOffer) subscriptionPayload.offer_id = appliedOffer.razorpayOfferId;
 
       let scheduledStartAtIso: string | undefined;
 
@@ -269,6 +298,20 @@ export async function createRazorpaySubscription(params: {
       // 3. Create subscription tied to this plan (and deferred start_at + upfront addon if upgrade)
       const subscription = await client.subscriptions.create(subscriptionPayload);
 
+      if (appliedOffer) {
+        await prisma.offerRedemption.create({
+          data: {
+            offerId: appliedOffer.offerId,
+            userId: user.id,
+            subscriptionId: subscription.id,
+            planKey: `${detectedPlanName.toUpperCase()}_${normalizedInterval}`,
+            listPrice: recurringAmount,
+            discountedPrice: appliedOffer.discountedPrice,
+            cycles: appliedOffer.cycles,
+          },
+        }).catch((e) => console.error('Offer redemption record failed:', e));
+      }
+
       return {
         success: true,
         subscriptionId: subscription.id,
@@ -278,11 +321,22 @@ export async function createRazorpaySubscription(params: {
         startAt: scheduledStartAtIso,
         isUpgrade,
         currency: normalizedCurrency,
+        offer: appliedOffer ? {
+          name: appliedOffer.name,
+          code: appliedOffer.code,
+          cycles: appliedOffer.cycles,
+          listPrice: appliedOffer.listPrice,
+          discountedPrice: appliedOffer.discountedPrice,
+        } : null,
         isSandboxFallback: false
       };
 
     } catch (sdkError: any) {
       console.error("⚠️ Razorpay subscription failed:", sdkError?.statusCode, sdkError?.error?.description || sdkError?.message);
+      // The Razorpay offer has its own minimum order amount (e.g. ₹50 off needs a bigger plan)
+      if (appliedOffer && /offer/i.test(String(sdkError?.error?.description || ''))) {
+        throw new Error('This offer cannot be used on the selected plan. Remove the code to continue at the normal price, or choose another plan.');
+      }
       throw new Error(describeRazorpayError(sdkError));
     }
 

@@ -8,7 +8,7 @@ import {
   Palette, Settings, Folder, Handshake, Coins, ShoppingCart, Landmark, Globe, BarChart2, 
   TrendingUp, Target, CreditCard, Ticket, Megaphone, Mail, Search, 
   Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw, RefreshCw, Flag, Heart,
-  ChevronDown, ChevronRight, IndianRupee
+  ChevronDown, ChevronRight, IndianRupee, BadgePercent
 } from 'lucide-react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
 import { performLogout } from '@/lib/logout-client';
@@ -48,6 +48,7 @@ const FINANCE_ICONS: Record<FinanceMenuItem['iconKey'], any> = {
   reports: BarChart2,
   subscriptions: CreditCard,
   vouchers: Ticket,
+  offers: BadgePercent,
 };
 
 export default function AdminSidebar({ userRole }: { userRole: string }) {

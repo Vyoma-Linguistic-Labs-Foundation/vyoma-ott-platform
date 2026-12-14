@@ -293,6 +293,54 @@ model SubscriptionVoucher {
   createdAt   DateTime @default(now())
 }
 
+/// A discount on new Gold/Platinum subscriptions (INR only), linked to a Razorpay Subscription Offer.
+/// The discount itself is applied by Razorpay through razorpayOfferId; the fields below must mirror
+/// that offer so the subscribe page can show the right price before payment.
+model Offer {
+  id              String    @id @default(cuid())
+  name            String
+  displayText     String?
+  code            String?   @unique // customers type this; null = applied automatically (e.g. festival sale)
+  razorpayOfferId String    // offer_... from Razorpay Dashboard -> Offers (Offers on Subscriptions)
+  discountType    String    // PERCENT | FLAT
+  discountValue   Float     // percent (1-99) or flat rupees per payment
+  cycles          Int       @default(1) // number of discounted payments; normal price after that
+  paymentMethod   String    @default("UPI") // UPI | CARD | ANY - must match the Razorpay offer's "Applicable On"
+  plans           String    @default("") // comma list like "GOLD_MONTHLY,PLATINUM_YEARLY"; empty = all plans
+  eligibility     String    @default("ALL") // ALL | NEW (never paid before) | FREE (currently on Free)
+  startsAt        DateTime?
+  endsAt          DateTime?
+  maxRedemptions  Int?      // total uses across all customers; null = unlimited
+  perUserLimit    Int       @default(1)
+  active          Boolean   @default(true)
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  redemptions     OfferRedemption[]
+
+  @@index([active])
+}
+
+/// One subscription started with an offer. PENDING when the mandate is created, REDEEMED once the
+/// first payment is verified. Usage limits count REDEEMED rows.
+model OfferRedemption {
+  id                String   @id @default(cuid())
+  offerId           String
+  offer             Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  userId            String
+  subscriptionId    String   @unique
+  status            String   @default("PENDING") // PENDING | REDEEMED
+  planKey           String   // e.g. GOLD_MONTHLY
+  listPrice         Float    // normal price per payment (INR)
+  discountedPrice   Float    // price per discounted payment (INR)
+  cycles            Int
+  createdAt         DateTime @default(now())
+  redeemedAt        DateTime?
+
+  @@index([offerId, status])
+  @@index([userId])
+}
+
 model Quiz {
   id            String   @id @default(cuid())
   title         String

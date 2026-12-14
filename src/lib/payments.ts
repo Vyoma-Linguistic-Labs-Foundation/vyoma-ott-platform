@@ -151,8 +151,18 @@ export async function verifySubscriptionPayment(input: {
     throw new PaymentVerificationError('Payment has not gone through.');
   }
   const expected = Number(notes.firstChargeSubunits);
-  if (!expected || payment.amount !== expected || (notes.currency && payment.currency !== notes.currency)) {
+  // With an offer, Razorpay applies the discount itself (offer_id), so accept anything from the
+  // discounted price up to the full price: the subscription and its notes were created by the
+  // server, so the amount cannot come from the browser.
+  const listPrice = Number(notes.listPriceSubunits) || expected;
+  const amountOk = notes.offerId
+    ? payment.amount >= 100 && payment.amount <= listPrice
+    : payment.amount === expected;
+  if (!expected || !amountOk || (notes.currency && payment.currency !== notes.currency)) {
     throw new PaymentVerificationError('Paid amount does not match the subscription.');
+  }
+  if (notes.offerId && payment.amount !== expected) {
+    console.warn(JSON.stringify({ level: 'warn', event: 'offer_amount_mismatch', subscriptionId, expected, paid: payment.amount, offerId: notes.offerId, msg: 'Razorpay offer discount differs from the offer saved in admin - check both match' }));
   }
 
   const feeBreakdown = normalizeRazorpayFeeAndTax(payment?.fee, payment?.tax);

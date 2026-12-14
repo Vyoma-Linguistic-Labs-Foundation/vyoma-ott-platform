@@ -257,8 +257,10 @@ export async function POST(req: Request) {
               billingAddress: billing.billingAddress,
               chargeDate: now.toISOString(),
               amount: chargeAmount,
-              basePriceGross: chargeAmount,
-              discountGross: 0,
+              // Discounted renewal (offer for N payments): record the normal price and the discount
+              basePriceGross: Math.max(chargeAmount, (Number(notes.listPriceSubunits) || 0) / 100),
+              discountGross: Math.max(0, Number(((Number(notes.listPriceSubunits) || 0) / 100 - chargeAmount).toFixed(2))),
+              ...(notes.offerId ? { offerId: notes.offerId, offerCode: notes.offerCode || null } : {}),
             })
           }
         });

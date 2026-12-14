@@ -12,7 +12,8 @@ export interface FinanceMenuItem {
     | 'lifecycle'
     | 'reports'
     | 'subscriptions'
-    | 'vouchers';
+    | 'vouchers'
+    | 'offers';
   gradient: string;
   glow: string;
 }
@@ -98,6 +99,15 @@ export const FINANCE_MENU_ITEMS: FinanceMenuItem[] = [
     iconKey: 'vouchers',
     gradient: 'linear-gradient(135deg, #fb7185 0%, #be123c 100%)',
     glow: 'rgba(251, 113, 133, 0.4)',
+  },
+  {
+    href: '/admin/offers',
+    label: 'Offers & Coupons',
+    description: 'Discount codes & festival offers on subscriptions',
+    matchPrefixes: ['/admin/offers'],
+    iconKey: 'offers',
+    gradient: 'linear-gradient(135deg, #fbbf24 0%, #b45309 100%)',
+    glow: 'rgba(251, 191, 36, 0.4)',
   },
 ];
 
