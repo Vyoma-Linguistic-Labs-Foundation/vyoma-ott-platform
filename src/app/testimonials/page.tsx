@@ -4,6 +4,7 @@ import { isProductionBuild } from '@/lib/build-phase';
 import NavBar from '@/app/components/NavBar';
 import Link from 'next/link';
 import { buildBreadcrumbSchema, buildPageMetadata, serializeJsonLd } from '@/lib/seo-schema';
+import { clampTestimonialRating } from '@/lib/testimonials';
 
 export const revalidate = 60;
 
@@ -72,7 +73,10 @@ export default async function TestimonialsPage() {
                 transition: 'transform 0.3s'
               }}>
                 <div style={{ color: '#ffd700', fontSize: '1.2rem', marginBottom: '15px' }}>
-                  {'★'.repeat(t.rating)}{'☆'.repeat(5 - t.rating)}
+                  {(() => {
+                    const stars = clampTestimonialRating(t.rating);
+                    return `${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}`;
+                  })()}
                 </div>
                 <p style={{ color: '#e0e0e0', fontSize: '1.05rem', lineHeight: 1.6, fontStyle: 'italic', flex: 1 }}>"{t.content}"</p>
                 
