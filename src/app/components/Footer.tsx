@@ -291,27 +291,16 @@ export default function Footer({ userPlanData }: FooterProps) {
           margin: '0 auto',
           padding: '24px 24px 0',
           display: 'flex',
-          justifyContent: 'space-between',
+          justifyContent: 'center',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '16px',
           fontSize: '0.82rem',
-          color: '#94a3b8'
+          color: '#94a3b8',
+          textAlign: 'center',
         }}>
           <div style={{ fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif", fontWeight: 400 }}>
             © 2026 Vyoma Linguistic Labs Foundation. All rights reserved. <Link href="/" style={{ color: '#cbd5e1', textDecoration: 'underline', fontWeight: 400 }}>digitalsanskrit.com</Link>
-          </div>
-
-          <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
-            <Link href="/privacy-policy" style={{ color: '#cbd5e1', textDecoration: 'none', fontWeight: 400, fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>
-              Privacy Policy
-            </Link>
-            <Link href="/terms-and-conditions" style={{ color: '#cbd5e1', textDecoration: 'none', fontWeight: 400, fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>
-              Terms & Conditions
-            </Link>
-            <Link href="/shipping-and-cancellation-and-refund-policy" style={{ color: '#cbd5e1', textDecoration: 'none', fontWeight: 400, fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>
-              Refund & Cancellation Policy
-            </Link>
           </div>
         </div>
       </footer>
