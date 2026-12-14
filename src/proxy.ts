@@ -7,12 +7,20 @@ import {
   encodeAttribution,
 } from '@/lib/attribution';
 import { detectAttackVector } from '@/lib/security-shield';
+import { mediaTypePathForSlug } from '@/lib/media-type-paths';
 
 /**
  * Enterprise request interceptor (Next.js 16 proxy convention).
  * Captures incoming paths, blocks attack vectors, hardens headers, and resolves geo currency.
  */
 export function proxy(request: NextRequest) {
+  // "/genre/Video", "/genre/E-books" … are media types, not genres: real 308 to the media page
+  // (done here, before rendering, so it is a proper permanent redirect for browsers and Google)
+  if (request.nextUrl.pathname.startsWith('/genre/')) {
+    const mediaPath = mediaTypePathForSlug(request.nextUrl.pathname.slice('/genre/'.length).split('/')[0]);
+    if (mediaPath) return NextResponse.redirect(new URL(mediaPath, request.url), 308);
+  }
+
   const wafCheck = detectAttackVector(request.nextUrl.pathname, request.nextUrl.search);
   if (wafCheck.blocked) {
     return NextResponse.json(
