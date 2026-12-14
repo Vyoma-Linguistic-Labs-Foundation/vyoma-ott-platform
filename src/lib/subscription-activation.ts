@@ -1,5 +1,6 @@
 import { getRazorpayClient } from './razorpay';
 import { withPaymentLock } from './payments';
+import { cancelReplacedSubscription } from './subscription-cancel';
 import { computePlanProration, type UpgradePricingMode } from './proration';
 import { sendPurchaseSuccess } from './mail';
 import { syncContact, trackEvent } from './mailmodo';
@@ -186,16 +187,10 @@ export async function applyVerifiedSubscription(input: {
   if (!applied) return false;
   const { user, oldSubscriptionId, invoiceId } = applied;
 
-  // Deactivate prior Razorpay recurring mandate AFTER saving new mandate ID
+  // Deactivate prior Razorpay recurring mandate AFTER saving new mandate ID (retried; recorded so a
+  // late charge on it never grants the old plan back)
   if (oldSubscriptionId && oldSubscriptionId.startsWith('sub_') && oldSubscriptionId !== razorpaySubscriptionId) {
-    try {
-      const client = await getRazorpayClient();
-      await client.subscriptions.cancel(oldSubscriptionId);
-      console.log(`[Mandate Transition] Successfully cancelled prior mandate ${oldSubscriptionId} for user ${user.id}`);
-    } catch (err: any) {
-      // Both mandates may now charge: must be cancelled by hand in the Razorpay dashboard
-      console.error(`[Mandate Transition] FAILED to cancel prior mandate ${oldSubscriptionId} for user ${user.id}:`, err.message);
-    }
+    await cancelReplacedSubscription(oldSubscriptionId, { userId: user.id, newSubscriptionId: razorpaySubscriptionId });
   }
 
   // Email confirmation with the amount actually paid

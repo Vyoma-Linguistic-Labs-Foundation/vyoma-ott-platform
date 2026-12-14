@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import prisma from '@/lib/prisma';
 import { getRazorpayClient } from '@/lib/razorpay';
+import { cancelSubscriptionsAfterRefund, recurringSubscriptionIds } from '@/lib/subscription-cancel';
 import {
   getIndianFinancialYear,
   isValidIndianGstin,
@@ -53,6 +54,8 @@ export interface ResolvedOriginalOrder {
   isIntraState: boolean;
   isExport: boolean;
   razorpayPaymentId: string | null;
+  /** Razorpay subscription the refunded payment belongs to, when known. */
+  subscriptionId?: string | null;
 }
 
 export async function resolveOrderForRefund(params: {
@@ -210,6 +213,7 @@ export async function resolveOrderForRefund(params: {
       isIntraState: pos.isIntraState,
       isExport: pos.isExport,
       razorpayPaymentId: meta.paymentId || meta.razorpayPaymentId || null,
+      subscriptionId: typeof meta.subscriptionId === 'string' ? meta.subscriptionId : null,
     };
   }
 
@@ -302,7 +306,10 @@ export async function processRefundAndIssueCreditNote(input: {
   const gatewayRefundId =
     input.gatewayRefundId || `MANUAL_RFND_${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
 
-  return prisma.$transaction(async (tx) => {
+  // Razorpay subscriptions to stop once the plan is taken away (filled inside the transaction)
+  let subscriptionsToStop: string[] = [];
+
+  const creditNote = await prisma.$transaction(async (tx) => {
     const creditNoteNumber = await allocateNextCreditNoteNumber(tx, refundDate);
 
     const creditNote = await tx.creditNote.create({
@@ -359,6 +366,9 @@ export async function processRefundAndIssueCreditNote(input: {
           .catch(() => null);
       } else if (original.originalOrderType === 'SUBSCRIPTION' && original.userId) {
         const u = await tx.user.findUnique({ where: { id: original.userId } });
+        // The refunded subscription and the user's current one: both must stop charging, or the
+        // next renewal bills a refunded customer and the webhook grants the plan again.
+        subscriptionsToStop = recurringSubscriptionIds(original.subscriptionId, u?.razorpaySubscriptionId);
         if (u && u.plan !== 'FREE') {
           await tx.user.update({
             where: { id: u.id },
@@ -375,6 +385,15 @@ export async function processRefundAndIssueCreditNote(input: {
 
     return creditNote;
   });
+
+  if (subscriptionsToStop.length > 0) {
+    await cancelSubscriptionsAfterRefund(subscriptionsToStop, {
+      userId: original?.userId ?? null,
+      creditNoteNumber: creditNote.creditNoteNumber,
+      reason,
+    });
+  }
+  return creditNote;
 }
 
 /**

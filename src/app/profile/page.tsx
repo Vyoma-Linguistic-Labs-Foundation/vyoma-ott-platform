@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
+import AutoRenewControl from './AutoRenewControl';
 import { validatePhone } from '@/lib/phoneValidation';
 import SkillConstellation from './SkillConstellation';
 import SanskritStreakWidget from '@/app/components/SanskritStreakWidget';
@@ -479,6 +480,13 @@ export default async function ProfilePage() {
                  </div>
                )}
                
+               {planSummary.isPaid && !planSummary.expired && (
+                 <AutoRenewControl
+                   autoRenew={Boolean(user.razorpaySubscriptionId?.startsWith('sub_'))}
+                   expiresAt={planSummary.expiresAt ? planSummary.expiresAt.toISOString() : null}
+                 />
+               )}
+
                <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '15px', marginTop: '5px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   
                   {/* 1. UPGRADE TRIGGERS */}
