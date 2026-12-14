@@ -136,6 +136,9 @@ function RedeemContent() {
                   <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fff', marginTop: '5px' }}>
                      {redeemedMeta?.durationLabel || (redeemedMeta?.months ? `${redeemedMeta?.months} Months` : '15 Days')} {redeemedMeta?.plan} Access
                   </div>
+                  {redeemedMeta?.note && (
+                     <div style={{ color: '#cbd5e1', fontSize: '0.85rem', marginTop: '8px' }}>{redeemedMeta.note}</div>
+                  )}
                   {redeemedMeta?.sponsoredBy && (
                      <div style={{ color: '#46d369', fontSize: '0.85rem', fontWeight: 700, marginTop: '8px', fontStyle: 'italic' }}>
                         {redeemedMeta.sponsoredBy}

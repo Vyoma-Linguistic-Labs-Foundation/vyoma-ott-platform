@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
 import crypto from 'crypto';
+import { voucherState, voucherDurationLabel } from '@/lib/voucher-grant';
 
 export default async function VoucherManager() {
   let vouchers: any[] = [];
@@ -22,8 +23,15 @@ export default async function VoucherManager() {
     "use server";
     await requireStaff('billing');
     const count = parseInt((formData.get('count') as string) || '1', 10);
-    const plan = formData.get('plan') as string;
-    const sponsor = (formData.get('sponsor') as string) || 'Platform Admin';
+    const plan = formData.get('plan') === 'PLATINUM' ? 'PLATINUM' : 'GOLD';
+    const sponsor = ((formData.get('sponsor') as string) || 'Platform Admin').slice(0, 200);
+    // Duration: "d15" = 15 days, "m3" = 3 calendar months
+    const duration = String(formData.get('duration') || 'm12');
+    const days = duration.startsWith('d') ? Math.min(366, Math.max(1, parseInt(duration.slice(1), 10) || 15)) : null;
+    const months = duration.startsWith('m') ? Math.min(36, Math.max(1, parseInt(duration.slice(1), 10) || 12)) : 0;
+    // Optional last day to redeem (India time, end of that day)
+    const expiryRaw = String(formData.get('expiresOn') || '');
+    const expiresAt = /^\d{4}-\d{2}-\d{2}$/.test(expiryRaw) ? new Date(`${expiryRaw}T23:59:59+05:30`) : null;
 
     function generateCode() {
       return 'VYOMA-' + crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -39,7 +47,9 @@ export default async function VoucherManager() {
             id,
             code,
             plan,
-            months: 12,
+            months,
+            days,
+            expiresAt,
             isUsed: false,
             sponsoredBy: sponsor,
           },
@@ -48,6 +58,14 @@ export default async function VoucherManager() {
         console.error('Failed to generate voucher:', e);
       }
     }
+    revalidatePath('/admin/vouchers');
+  }
+
+  async function disableVoucher(formData: FormData) {
+    "use server";
+    await requireStaff('billing');
+    const id = String(formData.get('id') || '');
+    if (id) await prisma.subscriptionVoucher.updateMany({ where: { id, isUsed: false }, data: { disabled: true } });
     revalidatePath('/admin/vouchers');
   }
 
@@ -108,9 +126,30 @@ export default async function VoucherManager() {
                   color: '#fff',
                 }}
               >
-                <option value="GOLD">GOLD Annual</option>
-                <option value="PLATINUM">PLATINUM Annual</option>
+                <option value="GOLD">GOLD</option>
+                <option value="PLATINUM">PLATINUM</option>
               </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: '#666', marginBottom: '5px' }}>
+                Access Duration
+              </label>
+              <select name="duration" defaultValue="m12" style={{ width: '100%', padding: '10px', background: '#111', border: '1px solid #333', borderRadius: '6px', color: '#fff' }}>
+                <option value="d7">7 days</option>
+                <option value="d15">15 days</option>
+                <option value="m1">1 month</option>
+                <option value="m3">3 months</option>
+                <option value="m6">6 months</option>
+                <option value="m12">1 year</option>
+                <option value="m24">2 years</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', color: '#666', marginBottom: '5px' }}>
+                Redeem By (optional, India time)
+              </label>
+              <input type="date" name="expiresOn" style={{ width: '100%', padding: '10px', background: '#111', border: '1px solid #333', borderRadius: '6px', color: '#fff', colorScheme: 'dark' }} />
+              <div style={{ fontSize: '0.7rem', color: '#555', marginTop: 4 }}>Leave empty for codes that never expire.</div>
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', color: '#666', marginBottom: '5px' }}>
@@ -227,14 +266,16 @@ export default async function VoucherManager() {
                 <tr style={{ textAlign: 'left', color: '#888', borderBottom: '1px solid #222' }}>
                   <th style={{ padding: '12px 10px' }}>Secure Code</th>
                   <th style={{ padding: '12px 10px' }}>Plan</th>
+                  <th style={{ padding: '12px 10px' }}>Duration</th>
                   <th style={{ padding: '12px 10px' }}>State</th>
                   <th style={{ padding: '12px 10px' }}>Sponsor</th>
+                  <th style={{ padding: '12px 10px' }}></th>
                 </tr>
               </thead>
               <tbody>
                 {vouchers.length === 0 ? (
                   <tr>
-                    <td colSpan={4} style={{ padding: '24px', textAlign: 'center', color: '#555' }}>
+                    <td colSpan={6} style={{ padding: '24px', textAlign: 'center', color: '#555' }}>
                       No minted vouchers found.
                     </td>
                   </tr>
@@ -253,20 +294,26 @@ export default async function VoucherManager() {
                         {v.code}
                       </td>
                       <td style={{ padding: '12px 10px', whiteSpace: 'nowrap' }}>{v.plan}</td>
+                      <td style={{ padding: '12px 10px', whiteSpace: 'nowrap', color: '#bbb' }}>
+                        {voucherDurationLabel(v)}
+                        {v.expiresAt && <div style={{ fontSize: '0.68rem', color: '#777' }}>redeem by {new Date(v.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}</div>}
+                      </td>
                       <td style={{ padding: '12px 10px', whiteSpace: 'nowrap' }}>
-                        <span
-                          style={{
-                            fontSize: '0.7rem',
-                            padding: '2px 6px',
-                            borderRadius: '4px',
-                            background: v.isUsed ? '#333' : '#111',
-                            color: v.isUsed ? '#666' : '#f26422',
-                          }}
-                        >
-                          {v.isUsed ? 'CONSUMED' : 'ACTIVE'}
-                        </span>
+                        {(() => {
+                          const st = voucherState(v);
+                          const color = st === 'ACTIVE' ? '#f26422' : st === 'USED' ? '#666' : '#ff6b6b';
+                          return <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: '#111', color }}>{st === 'USED' ? 'CONSUMED' : st}</span>;
+                        })()}
                       </td>
                       <td style={{ padding: '12px 10px', color: '#999' }}>{v.sponsoredBy}</td>
+                      <td style={{ padding: '12px 10px' }}>
+                        {voucherState(v) === 'ACTIVE' && (
+                          <form action={disableVoucher}>
+                            <input type="hidden" name="id" value={v.id} />
+                            <button type="submit" title="Stop this code from being redeemed" style={{ background: 'none', border: '1px solid #442', color: '#ff6b6b', borderRadius: 6, padding: '4px 10px', fontSize: '0.72rem', cursor: 'pointer' }}>Disable</button>
+                          </form>
+                        )}
+                      </td>
                     </tr>
                   ))
                 )}

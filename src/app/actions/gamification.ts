@@ -258,6 +258,7 @@ export async function redeemXpForGiftVoucher(xpAmount?: number) {
         code: randomCode,
         plan: "PLATINUM",
         months: 0,
+        days: 15,
         sponsoredBy: `Daily Sanskrit Gamification XP Reward (15 Days Free Platinum)`,
         isUsed: false
       }

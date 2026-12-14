@@ -1,3 +1,4 @@
+import { voucherState, voucherDurationLabel } from '@/lib/voucher-grant';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSessionIdentity } from '@/lib/auth';
@@ -32,7 +33,8 @@ export async function GET(req: Request) {
       'Voucher ID',
       'Secure Code',
       'Plan',
-      'Duration (Months)',
+      'Duration',
+      'Redeem By',
       'State',
       'Sponsor',
       'Redeemed By Email',
@@ -46,8 +48,9 @@ export async function GET(req: Request) {
         v.id,
         v.code,
         v.plan,
-        v.months === 0 ? '0.5 (15 Days)' : v.months,
-        v.isUsed ? 'CONSUMED' : 'ACTIVE',
+        voucherDurationLabel(v),
+        v.expiresAt ? new Date(v.expiresAt).toISOString().slice(0, 10) : '',
+        voucherState(v) === 'USED' ? 'CONSUMED' : voucherState(v),
         v.sponsoredBy || 'Platform Admin',
         redeemer?.email || '',
         v.usedById || '',
