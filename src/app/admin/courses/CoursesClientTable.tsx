@@ -14,6 +14,7 @@ interface CourseItem {
   contentType?: string | null;
   thumbnailUrl: string | null;
   createdAt: Date | string;
+  announcedAt?: Date | string | null;
   _count: {
     episodes: number;
   };
@@ -311,7 +312,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                   <td style={{ padding: '15px 12px', fontWeight: 'bold', color: '#46d369' }}>{course._count?.episodes || 0}</td>
                   <td style={{ padding: '15px 20px 15px 12px', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-                      <BroadcastButton courseId={course.id} courseTitle={course.title} />
+                      <BroadcastButton courseId={course.id} courseTitle={course.title} announcedAt={course.announcedAt ? new Date(course.announcedAt).toISOString() : null} />
                       <Link href={`/admin/courses/${course.id}`} style={{ background: 'rgba(70,211,105,0.1)', border: '1px solid rgba(70,211,105,0.3)', color: '#46d369', padding: '6px 14px', borderRadius: '6px', cursor: 'pointer', textDecoration: 'none', fontSize: '0.8rem', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                         ✎ Edit
                       </Link>
