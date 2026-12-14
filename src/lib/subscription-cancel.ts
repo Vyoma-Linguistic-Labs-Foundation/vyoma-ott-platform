@@ -6,9 +6,9 @@ import { getRazorpayClient } from '@/lib/razorpay';
  * subscriptions were stopped that way so a late charge on them never grants the plan again.
  */
 
-import { recurringSubscriptionIds, isAlreadyStopped, REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT } from './subscription-cancel-rules';
+import { recurringSubscriptionIds, isAlreadyStopped, paidUntil, REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT } from './subscription-cancel-rules';
 
-export { recurringSubscriptionIds, isAlreadyStopped, REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT };
+export { recurringSubscriptionIds, isAlreadyStopped, paidUntil, REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT };
 
 /**
  * Cancels each subscription immediately (not at cycle end) and records it. Never throws: a failure

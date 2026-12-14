@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendPurchaseSuccess, sendCancelNotification } from '@/lib/mail';
-import { wasStoppedByRefund, cancelSubscriptionsAfterRefund, CHARGE_AFTER_REFUND_EVENT } from '@/lib/subscription-cancel';
+import { wasStoppedByRefund, cancelSubscriptionsAfterRefund, paidUntil, CHARGE_AFTER_REFUND_EVENT } from '@/lib/subscription-cancel';
 import { syncContact, trackEvent } from '@/lib/mailmodo';
 import { getRazorpayWebhookSecret } from '@/lib/razorpay';
 
@@ -289,19 +289,21 @@ export async function POST(req: Request) {
       });
 
       if (user) {
-        // Demote user plan to FREE and revoke subscription mandate
+        const halted = event.event === 'subscription.halted';
+        // Cancelled (member stopped the mandate in their bank / UPI app, or Razorpay ended it):
+        // they keep the plan until the end of the period they already paid for, just no renewal.
+        // Halted (renewal payments kept failing): the plan ends now.
+        const accessUntil = halted ? new Date() : paidUntil(user.planExpiresAt, subscriptionEntity?.current_end);
+        const keepsPlan = !halted && accessUntil.getTime() > Date.now();
+
         await prisma.user.update({
           where: { id: user.id },
-          data: {
-            plan: 'FREE',
-            planInterval: null,
-            razorpaySubscriptionId: null,
-            planExpiresAt: new Date()
-          }
+          data: keepsPlan
+            ? { razorpaySubscriptionId: null, planExpiresAt: accessUntil }
+            : { plan: 'FREE', planInterval: null, razorpaySubscriptionId: null, planExpiresAt: new Date() },
         });
 
-        // Dispatch cancellation notice email
-        sendCancelNotification(user.email).catch(e => {});
+        sendCancelNotification(user.email, keepsPlan ? accessUntil : null).catch(e => {});
         syncContact(user.id);
         trackEvent(user.email, 'subscription_cancelled', { plan: user.plan, reason: event.event });
 
@@ -309,23 +311,23 @@ export async function POST(req: Request) {
         await prisma.telemetryEvent.create({
           data: {
             eventType: 'SUBSCRIPTION_CANCELLED',
-            sourceId: `${user.plan} -> FREE`,
+            sourceId: keepsPlan ? `${user.plan} (no renewal)` : `${user.plan} -> FREE`,
             userId: user.id,
             metadata: JSON.stringify({
               subscriptionId: razorpaySubscriptionId,
               email: user.email,
               previousPlan: user.plan,
-              plan: 'FREE',
+              plan: keepsPlan ? user.plan : 'FREE',
               interval: user.planInterval,
               country: user.country || 'IN',
               amount: 0,
               prorationCredit: 0,
               startDate: user.planStartedAt ? new Date(user.planStartedAt).toISOString() : cancelDate.toISOString(),
-              endDate: cancelDate.toISOString(),
+              endDate: accessUntil.toISOString(),
               nextRenewalDate: null,
               autoRenew: false,
-              changeType: event.event === 'subscription.halted' ? 'HALTED' : 'CANCELLED',
-              reason: subscriptionEntity?.cancel_reason || 'Mandate Halted / Cancelled',
+              changeType: halted ? 'HALTED' : 'CANCELLED',
+              reason: subscriptionEntity?.cancel_reason || (halted ? 'Renewal payments failed' : 'Mandate cancelled'),
               timestamp: cancelDate.toISOString()
             })
           }

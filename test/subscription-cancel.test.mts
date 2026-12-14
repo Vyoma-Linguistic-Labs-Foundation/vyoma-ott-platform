@@ -1,7 +1,7 @@
 // Stopping Razorpay auto-pay after a refund (src/lib/subscription-cancel-rules.ts).  Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recurringSubscriptionIds, isAlreadyStopped } from '../src/lib/subscription-cancel-rules.ts';
+import { recurringSubscriptionIds, isAlreadyStopped, paidUntil } from '../src/lib/subscription-cancel-rules.ts';
 
 test('only real Razorpay subscriptions are stopped, each once', () => {
   assert.deepEqual(recurringSubscriptionIds('sub_A', 'sub_A', null, undefined, 'MANUAL-1234', ''), ['sub_A']);
@@ -14,4 +14,15 @@ test('an already-cancelled subscription counts as stopped', () => {
   assert.equal(isAlreadyStopped({ error: { description: 'Subscription is not cancellable in completed status.' } }), true);
   assert.equal(isAlreadyStopped({ message: 'Authentication failed' }), false);
   assert.equal(isAlreadyStopped(undefined), false);
+});
+
+test('cancelling keeps access until the end of the paid period', () => {
+  const now = Date.parse('2026-12-14T00:00:00Z');
+  const ourExpiry = '2027-06-01T00:00:00Z';
+  const razorpayEnd = Date.parse('2027-06-03T00:00:00Z') / 1000;
+  assert.equal(paidUntil(ourExpiry, razorpayEnd, now).toISOString(), '2027-06-03T00:00:00.000Z'); // later of the two
+  assert.equal(paidUntil(ourExpiry, null, now).toISOString(), '2027-06-01T00:00:00.000Z');
+  assert.equal(paidUntil(null, razorpayEnd, now).toISOString(), '2027-06-03T00:00:00.000Z');
+  assert.equal(paidUntil('2026-01-01T00:00:00Z', null, now).getTime(), now); // never in the past
+  assert.equal(paidUntil('not a date', undefined, now).getTime(), now);
 });
