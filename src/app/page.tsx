@@ -21,6 +21,7 @@ import HomeScrollRestoration from './components/HomeScrollRestoration';
 import SeoImage from './components/SeoImage';
 import { buildPageMetadata } from '@/lib/seo-schema';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
+import { resolveEffectiveContentType } from '@/lib/content-classification';
 import { PlayCircle, Search as SearchIcon, Sparkles, Flame, CreditCard, LayoutTemplate, Smile, Headphones, Gift, BookOpen, Star, Mic, Video, Gamepad2 } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -236,7 +237,7 @@ export default async function HomePage() {
         return await prisma.course.findMany({ 
           where: { isPrivate: false },
           orderBy: { createdAt: 'desc' }, 
-          take: 100,
+          take: 200,
           select: {
             id: true,
             title: true,
@@ -247,7 +248,12 @@ export default async function HomePage() {
             trailerUrl: true,
             createdAt: true,
             showRibbon: true,
-            imageAlt: true
+            imageAlt: true,
+            episodes: {
+              select: { videoUrl: true },
+              orderBy: { order: 'asc' },
+              take: 2,
+            }
           }
         }); 
       } catch (e: any) { 
@@ -365,34 +371,53 @@ export default async function HomePage() {
         )}
 
         {dynamicSections.map((section: any) => {
-          const matching = allCourses.filter(c => {
-            // Clean Category comparison
-            const dbCatClean = (c.category || '').replace(/&amp;/g, '&').trim();
-            const targetCatClean = (section.category || '').replace(/&amp;/g, '&').trim();
-            
-            return dbCatClean.toLowerCase().includes(targetCatClean.toLowerCase()) ||
-                   targetCatClean.toLowerCase().includes(dbCatClean.toLowerCase()) ||
-                   dbCatClean === targetCatClean || 
-                   c.category === section.category ||
-                   (targetCatClean === 'EBOOK' && c.contentType === 'EBOOK') ||
-                   (targetCatClean === 'PODCAST' && c.contentType === 'PODCAST') ||
-                   (targetCatClean === 'GAME' && c.contentType === 'GAME');
-          });
-          
-          if (matching.length === 0 && allCourses.length > 5) return null;
-          
           const rawCleanTitle = (section.title || '').replace(/📖|🌟|🎙️|📽️|🎮|👶|🌸/g, '').trim();
           const cleanTitle =
             section.id === 'row3' && rawCleanTitle === 'Featured Podcasts'
               ? 'Audiobooks & Podcasts'
               : rawCleanTitle;
+          const lowerTitle = cleanTitle.toLowerCase();
+
+          const matching = allCourses.filter(c => {
+            const dbCatClean = (c.category || '').replace(/&amp;/g, '&').trim();
+            const targetCatClean = (section.category || '').replace(/&amp;/g, '&').trim();
+            const effectiveType = resolveEffectiveContentType({
+              contentType: c.contentType,
+              category: c.category,
+              title: c.title,
+              episodeUrls: Array.isArray((c as any).episodes) ? (c as any).episodes.map((ep: any) => ep.videoUrl) : [],
+            });
+
+            if (lowerTitle.includes('e-book') || lowerTitle.includes('ebook')) {
+              return effectiveType === 'EBOOK';
+            }
+            if (lowerTitle.includes('game')) {
+              return effectiveType === 'GAME';
+            }
+            if (lowerTitle.includes('podcast') || lowerTitle.includes('audiobook')) {
+              return effectiveType === 'PODCAST' || effectiveType === 'AUDIOBOOK';
+            }
+            if (lowerTitle.includes('video')) {
+              return effectiveType === 'VIDEO';
+            }
+
+            return dbCatClean.toLowerCase().includes(targetCatClean.toLowerCase()) ||
+                   targetCatClean.toLowerCase().includes(dbCatClean.toLowerCase()) ||
+                   dbCatClean === targetCatClean || 
+                   c.category === section.category ||
+                   (targetCatClean === 'EBOOK' && effectiveType === 'EBOOK') ||
+                   (targetCatClean === 'PODCAST' && effectiveType === 'PODCAST') ||
+                   (targetCatClean === 'GAME' && effectiveType === 'GAME');
+          });
+          
+          if (matching.length === 0 && allCourses.length > 5) return null;
+          
           let IconToUse = LayoutTemplate;
           const resolvedSectionLanding = resolveCategoryLanding(cleanTitle);
           let rowViewAllHref = resolvedSectionLanding.config
             ? `/genre/${resolvedSectionLanding.config.slug}`
             : `/genre/${encodeURIComponent(cleanTitle.replace(/\s+/g, '-').toLowerCase())}`;
           
-          const lowerTitle = cleanTitle.toLowerCase();
           if (lowerTitle.includes('e-book') || lowerTitle.includes('ebook')) {
             IconToUse = BookOpen;
             rowViewAllHref = '/ebook';

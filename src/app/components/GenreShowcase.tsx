@@ -8,6 +8,7 @@ import BackToHomeButton from '@/app/components/BackToHomeButton';
 import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
 import { MEDIA_HUB_CONFIGS } from '@/lib/seo-categories';
+import { resolveEffectiveContentType } from '@/lib/content-classification';
 import {
   buildBreadcrumbSchema,
   buildCollectionListSchema,
@@ -26,31 +27,12 @@ export default async function GenreShowcase({ contentType, title, description }:
   const upperType = contentType.toUpperCase() as keyof typeof MEDIA_HUB_CONFIGS;
   const hubConfig = MEDIA_HUB_CONFIGS[upperType];
 
-  // Construct flexible category search terms
-  const searchCategories: string[] = [contentType];
-  if (upperType === 'EBOOK') {
-    searchCategories.push('E-book', 'Ebooks', 'Ebook');
-  } else if (upperType === 'PODCAST' || upperType === 'AUDIOBOOK') {
-    searchCategories.push('Podcast', 'Audiobook', 'Audio', 'Podcasts');
-  } else if (upperType === 'GAME') {
-    searchCategories.push('Game', 'Games', 'Games & Activities');
-  }
-
-  const contentTypesToSearch =
-    upperType === 'PODCAST' || upperType === 'AUDIOBOOK' ? ['PODCAST', 'AUDIOBOOK'] : [upperType];
-
-  const courses = isProductionBuild()
+  const allPublicCourses = isProductionBuild()
     ? []
     : await prisma.course
         .findMany({
           where: {
             isPrivate: false,
-            OR: [
-              { contentType: { in: contentTypesToSearch } },
-              ...searchCategories.map((cat) => ({
-                category: { contains: cat, mode: 'insensitive' as const },
-              })),
-            ],
           },
           orderBy: { createdAt: 'desc' },
           select: {
@@ -61,10 +43,25 @@ export default async function GenreShowcase({ contentType, title, description }:
             contentType: true,
             thumbnailUrl: true,
             imageAlt: true,
+            episodes: {
+              select: { videoUrl: true },
+              orderBy: { order: 'asc' },
+              take: 3,
+            },
             _count: { select: { episodes: true } },
           },
         })
         .catch(() => []);
+
+  const courses = allPublicCourses.filter(
+    (course) =>
+      resolveEffectiveContentType({
+        contentType: course.contentType,
+        category: course.category,
+        title: course.title,
+        episodeUrls: course.episodes.map((ep) => ep.videoUrl),
+      }) === upperType
+  );
 
   const hubPath = hubConfig?.path || `/${contentType.toLowerCase()}`;
   const cleanHeading = hubConfig?.heading || title;

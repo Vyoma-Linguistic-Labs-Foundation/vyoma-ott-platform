@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     });
 
     await invalidateCourseCatalogCaches();
-    for (const path of ['/', '/explore', '/trending', '/whats-new', '/admin/courses', `/admin/courses/${courseId}`, `/watch/${courseId}`]) {
+    for (const path of ['/', '/explore', '/trending', '/whats-new', '/video', '/ebook', '/audiobook', '/podcast', '/game', '/program', '/admin/courses', `/admin/courses/${courseId}`, `/watch/${courseId}`]) {
       try {
         revalidatePath(path);
       } catch {}

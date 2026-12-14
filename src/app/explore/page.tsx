@@ -41,6 +41,11 @@ async function loadCourses() {
       showRibbon: true,
       views: true,
       price: true,
+      episodes: {
+        select: { videoUrl: true },
+        orderBy: { order: 'asc' },
+        take: 2,
+      },
     },
     orderBy: { createdAt: 'desc' }
   });

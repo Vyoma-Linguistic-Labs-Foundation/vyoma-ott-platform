@@ -6,10 +6,11 @@ import { requireAdmin } from '@/lib/auth';
 import { deriveCourseSeoDefaults } from '@/lib/seo-schema';
 import { notifyNewContent, type NotifyResult } from '@/lib/new-content-notify';
 import { invalidateCourseCatalogCaches } from '@/app/actions/analytics';
+import { resolveEffectiveContentType } from '@/lib/content-classification';
 
 async function revalidateCatalogPaths(courseId?: string) {
   await invalidateCourseCatalogCaches();
-  const paths = ['/', '/explore', '/trending', '/whats-new', '/admin/courses'];
+  const paths = ['/', '/explore', '/trending', '/whats-new', '/video', '/ebook', '/audiobook', '/podcast', '/game', '/program', '/admin/courses'];
   if (courseId) paths.push(`/watch/${courseId}`, `/admin/courses/${courseId}`);
   for (const p of paths) {
     try {
@@ -145,12 +146,20 @@ export async function bulkCreateCourses(coursesData: any[]) {
   await requireAdmin();
   try {
     for (const item of coursesData) {
+      const category = item.category || 'Imported';
+      const contentType = resolveEffectiveContentType({
+        contentType: item.contentType,
+        category,
+        title: item.title,
+        episodeUrls: item.videoUrl ? [item.videoUrl] : [],
+      });
       const course = await prisma.course.create({
         data: {
           title: item.title || 'Untitled Imported',
           description: item.description || '',
           thumbnailUrl: item.thumbnailUrl || '',
-          category: item.category || 'Imported',
+          category,
+          contentType,
           accessLevel: item.accessLevel || 'FREE',
           price: parseFloat(item.price) || 0,
           priceUSD: parseFloat(item.priceUSD) || 0

@@ -14,6 +14,10 @@ import {
   matchesTopicCategory,
   scoreMultilingualDocument,
 } from '@/lib/multilingual-search';
+import {
+  matchesExploreContentTypeFilter,
+  resolveEffectiveContentType,
+} from '@/lib/content-classification';
 
 function AnimatedCounter({ target, duration = 1200 }: { target: number; duration?: number }) {
   const [count, setCount] = useState(0);
@@ -107,16 +111,20 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
     let gameCount = 0;
 
     (initialCourses || []).forEach((c: any) => {
-      const type = (c.contentType || 'VIDEO').toUpperCase();
-      const cat = (c.category || '').toLowerCase();
-      
-      if (type === 'EBOOK' || cat.includes('ebook') || cat.includes('e-book')) {
+      const effectiveType = resolveEffectiveContentType({
+        contentType: c.contentType,
+        category: c.category,
+        title: c.title,
+        episodeUrls: Array.isArray(c.episodes) ? c.episodes.map((ep: any) => ep.videoUrl) : [],
+      });
+
+      if (effectiveType === 'EBOOK') {
         ebookCount++;
-      } else if (type === 'GAME' || cat.includes('game')) {
+      } else if (effectiveType === 'GAME') {
         gameCount++;
-      } else if (type === 'AUDIOBOOK' || type === 'PODCAST' || cat.includes('audiobook') || cat.includes('podcast')) {
+      } else if (effectiveType === 'AUDIOBOOK' || effectiveType === 'PODCAST') {
         audioCount++;
-      } else {
+      } else if (effectiveType === 'VIDEO' || effectiveType === 'PROGRAM') {
         videoCount++;
       }
     });
@@ -135,20 +143,18 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
     const baseFiltered = initialCourses.filter(c => {
       if (selectedCategory !== 'All' && !matchesTopicCategory(c.category, selectedCategory)) return false;
       if (selectedAccess !== 'All' && (c.accessLevel || '').toUpperCase() !== selectedAccess) return false;
-      if (selectedContentType !== 'All') {
-        const courseCt = (c.contentType || '').toUpperCase();
-        const lowerCats = decodeHtmlEntities(c.category).toLowerCase();
-        if (selectedContentType === 'AUDIOBOOK') {
-          if (courseCt !== 'AUDIOBOOK' && !lowerCats.includes('audiobook')) return false;
-        } else if (selectedContentType === 'EBOOK') {
-          if (courseCt !== 'EBOOK' && !lowerCats.includes('ebook') && !lowerCats.includes('e-book')) return false;
-        } else if (selectedContentType === 'PODCAST') {
-          if (courseCt !== 'PODCAST' && !lowerCats.includes('podcast')) return false;
-        } else if (selectedContentType === 'GAME') {
-          if (courseCt !== 'GAME' && !lowerCats.includes('game')) return false;
-        } else {
-          if (courseCt !== selectedContentType) return false;
-        }
+      if (
+        !matchesExploreContentTypeFilter(
+          {
+            contentType: c.contentType,
+            category: c.category,
+            title: c.title,
+            episodeUrls: Array.isArray(c.episodes) ? c.episodes.map((ep: any) => ep.videoUrl) : [],
+          },
+          selectedContentType
+        )
+      ) {
+        return false;
       }
       const searchFields = [c.title, c.description, c.category, c.seoKeywords, c.imageAlt, c.contentType];
       if (selectedLanguage !== 'All' && !matchesLanguageFilter(searchFields, selectedLanguage)) {
@@ -321,10 +327,10 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
 
           {/* AUDIO & PODCASTS */}
           <div 
-            onClick={() => setSelectedContentType(selectedContentType === 'AUDIOBOOK' ? 'All' : 'AUDIOBOOK')}
+            onClick={() => setSelectedContentType(selectedContentType === 'AUDIO' ? 'All' : 'AUDIO')}
             style={{
-              background: selectedContentType === 'AUDIOBOOK' ? 'rgba(168, 85, 247, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-              border: `1px solid ${selectedContentType === 'AUDIOBOOK' ? '#a855f7' : 'rgba(255, 255, 255, 0.06)'}`,
+              background: selectedContentType === 'AUDIO' ? 'rgba(168, 85, 247, 0.2)' : 'rgba(255, 255, 255, 0.03)',
+              border: `1px solid ${selectedContentType === 'AUDIO' ? '#a855f7' : 'rgba(255, 255, 255, 0.06)'}`,
               borderRadius: '16px',
               padding: '18px 20px',
               cursor: 'pointer',
@@ -697,7 +703,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
             <h2 style={{ fontSize: 'clamp(1.25rem, 1.8vw, 1.5rem)', fontWeight: 700, margin: 0, color: '#fff' }}>
               {selectedCategory === 'All' ? 'All Content' : (selectedCategory ? selectedCategory.replace(/&amp;/g, '&') : '')}
               {selectedAccess !== 'All' && <span style={{ opacity: 0.5, fontSize: '1rem', marginLeft: '10px', fontWeight: 500 }}>| {selectedAccess}</span>}
-              {selectedContentType !== 'All' && <span style={{ opacity: 0.5, fontSize: '1rem', marginLeft: '10px', fontWeight: 500 }}>| {selectedContentType}</span>}
+              {selectedContentType !== 'All' && <span style={{ opacity: 0.5, fontSize: '1rem', marginLeft: '10px', fontWeight: 500 }}>| {selectedContentType === 'AUDIO' ? 'AUDIO & PODCASTS' : selectedContentType}</span>}
               {selectedLanguage !== 'All' && <span style={{ opacity: 0.5, fontSize: '1rem', marginLeft: '10px', fontWeight: 500 }}>| {selectedLanguage}</span>}
             </h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }}>
