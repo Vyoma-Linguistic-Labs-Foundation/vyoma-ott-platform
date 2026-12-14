@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildFxLookupKey,
   computeForexFromConversion,
   normalizeCountryCode,
   resolveTaxCountryLabel,
@@ -46,4 +47,6 @@ test('normalizeCountryCode and resolveTaxCountryLabel distinguish domestic vs ov
   assert.equal(normalizeCountryCode('sg'), 'SG');
   assert.equal(resolveTaxCountryLabel('IN'), 'India (GST 18%)');
   assert.equal(resolveTaxCountryLabel('GB'), 'GB (Export Zero-Rated 0% GST)');
+  assert.equal(buildFxLookupKey('usd', '2026-08-10T15:22:42.000Z', 'daily'), 'USD_DAY_2026-08-10');
+  assert.equal(buildFxLookupKey('eur', '2026-08-10T15:22:42.000Z', 'monthly'), 'EUR_MONTH_2026-08');
 });

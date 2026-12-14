@@ -92,4 +92,5 @@ test('buildSubscriptionLifecycleRow derives active mandate, prorated upgrade, ca
   const all = [upgradeRow, renewalRow, cancelledRow];
   assert.equal(filterLifecycleRows(all, { status: 'ACTIVE' }).length, 2);
   assert.equal(filterLifecycleRows(all, { autoRenew: 'CANCELLED' }).length, 1);
+  assert.equal(filterLifecycleRows(all, { q: 'vikram CANCELLED' }).length, 1);
 });

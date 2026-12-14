@@ -7,7 +7,8 @@ import {
   normalizeGstin,
   resolvePlaceOfSupply,
 } from '@/lib/invoice';
-import { computeForexFromConversion } from '@/lib/forex';
+import { computeForexFromConversion, fetchFxRateToInr } from '@/lib/forex';
+import { invalidateFinancialLedgerCache } from '@/lib/financial-ledger';
 import {
   buildWpTelemetryEventRow,
   parseWpDateIst,
@@ -147,9 +148,23 @@ export async function syncWpOrdersChunk(params: {
   }
 
   const missingOrders = uniqueOrders.filter((o) => !existingSet.has(`wp-ord-${String(o.ID).trim()}`));
+  const fxLookupCache = new Map<string, { rate: number; source: string }>();
+  for (const ord of missingOrders) {
+    const cur = (ord.currency || 'INR').trim().toUpperCase();
+    if (!cur || cur === 'INR') continue;
+    const dt = parseWpDateIst(ord.date_created);
+    const key = `${cur}_${dt.toISOString().slice(0, 10)}`;
+    if (!fxLookupCache.has(key)) {
+      fxLookupCache.set(key, await fetchFxRateToInr(cur, dt, 'daily'));
+    }
+  }
+
   const rowsToInsert = missingOrders.map((order) => {
     const email = order.billing_email ? String(order.billing_email).toLowerCase().trim() : '';
     const user = email ? userByEmail.get(email) || null : null;
+    const cur = (order.currency || 'INR').trim().toUpperCase();
+    const dt = parseWpDateIst(order.date_created);
+    const explicitFx = cur && cur !== 'INR' ? fxLookupCache.get(`${cur}_${dt.toISOString().slice(0, 10)}`) || null : null;
     return buildWpTelemetryEventRow(
       order,
       user,
@@ -165,7 +180,8 @@ export async function syncWpOrdersChunk(params: {
         normalizeGstin,
         resolvePlaceOfSupply,
         computeForexFromConversion,
-      }
+      },
+      explicitFx
     );
   });
 
@@ -176,6 +192,10 @@ export async function syncWpOrdersChunk(params: {
       skipDuplicates: true,
     });
     insertedCount += res.count;
+  }
+
+  if (insertedCount > 0) {
+    invalidateFinancialLedgerCache();
   }
 
   for (const [fy, lastNumber] of fyMaxSeq.entries()) {

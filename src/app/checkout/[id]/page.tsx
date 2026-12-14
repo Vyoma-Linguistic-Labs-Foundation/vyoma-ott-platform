@@ -103,6 +103,8 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
     });
 
     if (purchaseId) {
+      const { invalidateFinancialLedgerCache } = await import('@/lib/financial-ledger');
+      invalidateFinancialLedgerCache();
       // 💬 WhatsApp order confirmation (payment verified above). Not awaited, so it never delays the redirect.
       const { queueOrderConfirmation } = await import('@/lib/whatsapp');
       queueOrderConfirmation(user!, course!.title, paid.paymentId, purchaseId);

@@ -3,21 +3,61 @@ import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
 import crypto from 'crypto';
 import { voucherState, voucherDurationLabel } from '@/lib/voucher-grant';
+import AdminPagination from '../components/AdminPagination';
 
-export default async function VoucherManager() {
+export default async function VoucherManager({
+  searchParams,
+}: {
+  searchParams?: Promise<{ q?: string; page?: string }>;
+}) {
+  const sp = searchParams ? await searchParams : {};
+  const q = (sp?.q || '').trim();
+  const requestedPage = Math.max(1, parseInt(sp?.page || '1', 10) || 1);
+  const pageSize = 50;
+
   let vouchers: any[] = [];
   let totalVouchers = 0;
+  let matchingCount = 0;
+  const whereClause: any = q
+    ? {
+        OR: [
+          { code: { contains: q, mode: 'insensitive' } },
+          { plan: { contains: q, mode: 'insensitive' } },
+          { sponsoredBy: { contains: q, mode: 'insensitive' } },
+          { usedById: { contains: q, mode: 'insensitive' } },
+        ],
+      }
+    : {};
+
   try {
-    const [latest, total] = await Promise.all([
-      prisma.subscriptionVoucher.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: 50,
-      }),
+    const [matchedTotal, overallTotal] = await Promise.all([
+      prisma.subscriptionVoucher.count({ where: whereClause }),
       prisma.subscriptionVoucher.count(),
     ]);
-    vouchers = latest;
-    totalVouchers = total;
+    matchingCount = matchedTotal;
+    totalVouchers = overallTotal;
+
+    const totalPages = Math.max(1, Math.ceil(matchingCount / pageSize));
+    const currentPage = Math.max(1, Math.min(requestedPage, totalPages));
+    vouchers = await prisma.subscriptionVoucher.findMany({
+      where: whereClause,
+      orderBy: { createdAt: 'desc' },
+      skip: (currentPage - 1) * pageSize,
+      take: pageSize,
+    });
   } catch {}
+
+  const totalPages = Math.max(1, Math.ceil(matchingCount / pageSize));
+  const currentPage = Math.max(1, Math.min(requestedPage, totalPages));
+  const skip = (currentPage - 1) * pageSize;
+
+  const buildPageHref = (pageNum: number) => {
+    const qs = new URLSearchParams();
+    if (q) qs.set('q', q);
+    if (pageNum > 1) qs.set('page', String(pageNum));
+    const str = qs.toString();
+    return str ? `/admin/vouchers?${str}` : '/admin/vouchers';
+  };
 
   async function generateVouchers(formData: FormData) {
     "use server";
@@ -206,11 +246,51 @@ export default async function VoucherManager() {
             }}
           >
             <div>
-              <h3 style={{ margin: 0, fontWeight: 800 }}>Generated Vault (Last 50)</h3>
+              <h3 style={{ margin: 0, fontWeight: 800 }}>Generated Vault</h3>
               <p style={{ margin: '4px 0 0 0', fontSize: '0.78rem', color: '#777' }}>
-                Showing latest {vouchers.length} of {totalVouchers} total minted vouchers
+                Showing {vouchers.length} of {matchingCount} matching ({totalVouchers} total minted vouchers)
               </p>
             </div>
+            <form method="GET" action="/admin/vouchers" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <input
+                type="text"
+                name="q"
+                defaultValue={q}
+                placeholder="Search code, plan, sponsor..."
+                style={{
+                  background: '#000',
+                  border: '1px solid #333',
+                  color: '#fff',
+                  padding: '7px 11px',
+                  borderRadius: '7px',
+                  fontSize: '0.8rem',
+                  minWidth: '200px',
+                }}
+              />
+              <button
+                type="submit"
+                style={{
+                  background: '#f26422',
+                  color: '#fff',
+                  border: 'none',
+                  padding: '7px 12px',
+                  borderRadius: '7px',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Search
+              </button>
+              {q && (
+                <a
+                  href="/admin/vouchers"
+                  style={{ color: '#9ca3af', fontSize: '0.78rem', textDecoration: 'underline' }}
+                >
+                  Reset
+                </a>
+              )}
+            </form>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <a
                 href="/api/admin/vouchers/export?scope=last50"
@@ -320,6 +400,16 @@ export default async function VoucherManager() {
               </tbody>
             </table>
           </div>
+
+          <AdminPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={matchingCount}
+            startIndex={matchingCount === 0 ? 0 : skip + 1}
+            endIndex={Math.min(skip + vouchers.length, matchingCount)}
+            itemLabel="vouchers"
+            buildPageHref={buildPageHref}
+          />
         </div>
       </div>
     </div>

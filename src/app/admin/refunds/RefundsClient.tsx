@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import AdminPagination from '../components/AdminPagination';
+import { matchesFinanceSearch, paginateList } from '@/lib/order-filters';
 
 export interface SerializedCreditNote {
   id: string;
@@ -62,6 +64,46 @@ export default function RefundsClient({
   const [reason, setReason] = useState('');
   const [executeGatewayRefund, setExecuteGatewayRefund] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [noteQuery, setNoteQuery] = useState('');
+  const [orderQuery, setOrderQuery] = useState('');
+  const [notesPage, setNotesPage] = useState(1);
+
+  const filteredRefundableOrders = useMemo(() => {
+    if (!orderQuery.trim()) return refundableOrders.slice(0, 150);
+    return refundableOrders
+      .filter((o) =>
+        matchesFinanceSearch([o.id, o.invoiceNumber, o.label, o.razorpayPaymentId], orderQuery)
+      )
+      .slice(0, 150);
+  }, [refundableOrders, orderQuery]);
+
+  const filteredCreditNotes = useMemo(() => {
+    if (!noteQuery.trim()) return creditNotes;
+    return creditNotes.filter((cn) =>
+      matchesFinanceSearch(
+        [
+          cn.id,
+          cn.creditNoteNumber,
+          cn.originalOrderId,
+          cn.originalInvoiceNumber,
+          cn.customerName,
+          cn.customerEmail,
+          cn.customerGstin,
+          cn.placeOfSupply,
+          cn.gatewayRefundId,
+          cn.gatewayPaymentId,
+          cn.acquirerRrn,
+          cn.reason,
+          cn.status,
+          cn.currency,
+          cn.refundAmount.toFixed(2),
+        ],
+        noteQuery
+      )
+    );
+  }, [creditNotes, noteQuery]);
+
+  const pagedNotes = paginateList(filteredCreditNotes, notesPage, 50);
 
   const selectedOrder = refundableOrders.find((o) => o.id === selectedOrderId) || null;
 
@@ -216,8 +258,15 @@ export default function RefundsClient({
         >
           <div>
             <label style={{ display: 'block', fontSize: '0.7rem', color: '#888', fontWeight: 700, marginBottom: '5px', textTransform: 'uppercase' }}>
-              Original Order / Invoice
+              Original Order / Invoice ({refundableOrders.length.toLocaleString('en-IN')} eligible)
             </label>
+            <input
+              type="text"
+              value={orderQuery}
+              onChange={(e) => setOrderQuery(e.target.value)}
+              placeholder="Filter orders by Invoice #, Order ID, email, or payment ID..."
+              style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '7px 10px', borderRadius: '8px', fontSize: '0.8rem', marginBottom: '6px' }}
+            />
             <select
               name="originalOrderId"
               value={selectedOrderId}
@@ -228,7 +277,7 @@ export default function RefundsClient({
               required
               style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '9px 10px', borderRadius: '8px', fontSize: '0.82rem' }}
             >
-              {refundableOrders.map((o) => (
+              {filteredRefundableOrders.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.label}
                 </option>
@@ -308,6 +357,64 @@ export default function RefundsClient({
         </form>
       </div>
 
+      {/* Search Credit Notes */}
+      <div
+        style={{
+          background: '#111',
+          border: '1px solid #222',
+          borderRadius: '12px',
+          padding: '14px 16px',
+          marginBottom: '16px',
+          display: 'flex',
+          gap: '12px',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+        }}
+      >
+        <input
+          type="text"
+          value={noteQuery}
+          onChange={(e) => {
+            setNoteQuery(e.target.value);
+            setNotesPage(1);
+          }}
+          placeholder="Search Credit Notes by CN #, Invoice #, Order ID, Customer Email, Gateway Refund Ref, RRN, or Reason..."
+          style={{
+            flex: '1 1 320px',
+            background: '#000',
+            border: '1px solid #333',
+            color: '#fff',
+            padding: '9px 12px',
+            borderRadius: '8px',
+            fontSize: '0.85rem',
+          }}
+        />
+        {noteQuery && (
+          <button
+            type="button"
+            onClick={() => {
+              setNoteQuery('');
+              setNotesPage(1);
+            }}
+            style={{
+              background: '#1f2937',
+              color: '#cbd5e1',
+              border: '1px solid #374151',
+              padding: '8px 12px',
+              borderRadius: '8px',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Clear
+          </button>
+        )}
+        <span style={{ fontSize: '0.8rem', color: '#9ca3af' }}>
+          Matching: <strong style={{ color: '#fff' }}>{filteredCreditNotes.length}</strong> credit note(s)
+        </span>
+      </div>
+
       {/* Refunds & Credit Notes Table */}
       <div
         style={{
@@ -330,14 +437,14 @@ export default function RefundsClient({
             </tr>
           </thead>
           <tbody>
-            {creditNotes.length === 0 && (
+            {pagedNotes.pageItems.length === 0 && (
               <tr>
                 <td colSpan={7} style={{ padding: '32px', textAlign: 'center', color: '#666' }}>
-                  No refunds or credit notes issued yet. Incoming Razorpay `refund.processed` / `payment.refunded` webhooks and admin refunds automatically issue sequential `CN/` Credit Notes here.
+                  No matching refunds or credit notes found.
                 </td>
               </tr>
             )}
-            {creditNotes.map((cn) => (
+            {pagedNotes.pageItems.map((cn) => (
               <tr key={cn.id} style={{ borderBottom: '1px solid #1b1b1b' }}>
                 <td style={{ padding: '14px', whiteSpace: 'nowrap' }}>
                   <Link
@@ -397,6 +504,16 @@ export default function RefundsClient({
           </tbody>
         </table>
       </div>
+
+      <AdminPagination
+        currentPage={pagedNotes.currentPage}
+        totalPages={pagedNotes.totalPages}
+        totalItems={pagedNotes.totalItems}
+        startIndex={pagedNotes.startIndex}
+        endIndex={pagedNotes.endIndex}
+        itemLabel="credit notes"
+        onPageChange={(p) => setNotesPage(p)}
+      />
     </div>
   );
 }

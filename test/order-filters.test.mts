@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildYearMonthCalendarSummary,
   filterMasterSalesOrders,
+  matchesFinanceSearch,
   paginateList,
   summarizeFilteredMasterOrders,
 } from '../src/lib/order-filters.ts';
@@ -37,6 +38,9 @@ function mockRow(overrides: Partial<UnifiedOrderRow>): UnifiedOrderRow {
     sgstAmount: 37.38,
     igstRate: 0,
     igstAmount: 0,
+    cgstAmountInr: 37.37,
+    sgstAmountInr: 37.38,
+    igstAmountInr: 0,
     totalTaxAmount: 74.75,
     amount: 490,
     taxEquationBalanced: true,
@@ -74,6 +78,8 @@ test('filterMasterSalesOrders filters cleanly by Month, Full Year, FY, Custom Ra
   assert.equal(filterMasterSalesOrders(sample, { view: 'RANGE', startDate: '2026-08-01', endDate: '2026-08-08' }).length, 1);
   assert.equal(filterMasterSalesOrders(sample, { q: 'WP-35951' })[0].id, 'aug_cancel');
   assert.equal(filterMasterSalesOrders(sample, { status: 'PAID' }).length, 3);
+  assert.equal(filterMasterSalesOrders(sample, { q: 'Bengaluru PAID USD' }).length, 1);
+  assert.equal(matchesFinanceSearch(['OTT/26-27/00218', 'Kerala (32)', 'IGST'], 'kerala igst'), true);
 });
 
 test('buildYearMonthCalendarSummary & summarizeFilteredMasterOrders compute exact 12-month buckets', () => {

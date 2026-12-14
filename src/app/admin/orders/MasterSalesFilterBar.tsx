@@ -584,11 +584,11 @@ export default function MasterSalesFilterBar({
 
         <div>
           <label style={{ display: 'block', fontSize: '0.68rem', color: '#888', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
-            Search Order / Email / Inv
+            Search All Finance Fields
           </label>
           <input
             type="text"
-            placeholder="WP-36963, email, OTT/..."
+            placeholder="Order, Invoice, Pay ID, Name, Email, State, GSTIN, SAC..."
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
             style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '7px 10px', borderRadius: '7px', fontSize: '0.8rem' }}

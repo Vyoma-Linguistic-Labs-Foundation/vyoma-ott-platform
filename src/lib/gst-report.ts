@@ -1,4 +1,5 @@
 import type { UnifiedOrderRow } from './financial-ledger';
+import { matchesFinanceSearch } from './finance-search.mjs';
 
 function roundCurrency(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -67,11 +68,12 @@ export function getGstSupplyCategory(row: Pick<UnifiedOrderRow, 'isOverseas' | '
 
 export function filterGstReportOrders(
   orders: UnifiedOrderRow[],
-  filters?: { fy?: string; month?: string; supply?: string }
+  filters?: { fy?: string; month?: string; supply?: string; q?: string }
 ): UnifiedOrderRow[] {
   const fy = (filters?.fy || '').trim();
   const month = (filters?.month || '').trim(); // YYYY-MM in IST
   const supply = (filters?.supply || 'ALL').trim().toUpperCase();
+  const q = (filters?.q || '').trim();
 
   return orders.filter((row) => {
     // Unpaid cancelled orders do not generate GSTR-1 GST liability
@@ -87,11 +89,34 @@ export function filterGstReportOrders(
       }).slice(0, 7);
       if (istMonth !== month) return false;
     }
-    if (supply === 'LOCAL_INTRA') return !row.isOverseas && row.isIntraState;
-    if (supply === 'OUT_OF_STATE_INTER') return !row.isOverseas && !row.isIntraState;
-    if (supply === 'EXPORT_ZERO') return row.isOverseas;
-    if (supply === 'B2B') return row.invoiceType === 'B2B';
-    if (supply === 'B2C') return row.invoiceType === 'B2C';
+    if (supply === 'LOCAL_INTRA' && (row.isOverseas || !row.isIntraState)) return false;
+    if (supply === 'OUT_OF_STATE_INTER' && (row.isOverseas || row.isIntraState)) return false;
+    if (supply === 'EXPORT_ZERO' && !row.isOverseas) return false;
+    if (supply === 'B2B' && row.invoiceType !== 'B2B') return false;
+    if (supply === 'B2C' && row.invoiceType !== 'B2C') return false;
+    if (q) {
+      const matched = matchesFinanceSearch(
+        [
+          row.id,
+          row.invoiceNumber,
+          row.invoiceType,
+          row.customerGstin,
+          row.billingState,
+          row.placeOfSupplyState,
+          row.stateCode,
+          row.hsnCode,
+          row.user?.name,
+          row.user?.email,
+          row.customerId,
+          row.productName,
+          row.taxableValueInr.toFixed(2),
+          getGstSupplyCategory(row),
+          row.isOverseas ? 'export zero-rated' : row.isIntraState ? 'cgst sgst' : 'igst',
+        ],
+        q
+      );
+      if (!matched) return false;
+    }
     return true;
   });
 }
@@ -110,43 +135,47 @@ export function summarizeGstOrders(orders: UnifiedOrderRow[]): GstSummaryTotals 
 
   for (const row of orders) {
     const taxable = row.taxableValueInr;
+    const cgstInr = row.cgstAmountInr ?? row.cgstAmount;
+    const sgstInr = row.sgstAmountInr ?? row.sgstAmount;
+    const igstInr = row.igstAmountInr ?? row.igstAmount;
+    const totalTaxInr = roundCurrency(cgstInr + sgstInr + igstInr);
 
     if (row.isOverseas) {
-      if (row.cgstAmount !== 0 || row.sgstAmount !== 0 || row.igstAmount !== 0) {
+      if (cgstInr !== 0 || sgstInr !== 0 || igstInr !== 0) {
         splitVerified = false;
       }
       exportZeroRated.count += 1;
       exportZeroRated.taxableValueInr = roundCurrency(exportZeroRated.taxableValueInr + taxable);
-      exportZeroRated.totalTax = roundCurrency(exportZeroRated.totalTax + row.totalTaxAmount);
+      exportZeroRated.totalTax = roundCurrency(exportZeroRated.totalTax + totalTaxInr);
     } else if (row.isIntraState) {
-      if (row.igstAmount !== 0 || row.cgstRate !== 9 || row.sgstRate !== 9) {
+      if (igstInr !== 0 || row.cgstRate !== 9 || row.sgstRate !== 9) {
         splitVerified = false;
       }
       localIntra.count += 1;
       localIntra.taxableValue = roundCurrency(localIntra.taxableValue + taxable);
-      localIntra.cgstAmount = roundCurrency(localIntra.cgstAmount + row.cgstAmount);
-      localIntra.sgstAmount = roundCurrency(localIntra.sgstAmount + row.sgstAmount);
-      localIntra.totalTax = roundCurrency(localIntra.totalTax + row.totalTaxAmount);
-      localIntra.totalValue = roundCurrency(localIntra.totalValue + row.amount);
+      localIntra.cgstAmount = roundCurrency(localIntra.cgstAmount + cgstInr);
+      localIntra.sgstAmount = roundCurrency(localIntra.sgstAmount + sgstInr);
+      localIntra.totalTax = roundCurrency(localIntra.totalTax + totalTaxInr);
+      localIntra.totalValue = roundCurrency(localIntra.totalValue + row.inrEquivalentAmount);
     } else {
-      if (row.cgstAmount !== 0 || row.sgstAmount !== 0 || row.igstRate !== 18) {
+      if (cgstInr !== 0 || sgstInr !== 0 || row.igstRate !== 18) {
         splitVerified = false;
       }
       interState.count += 1;
       interState.taxableValue = roundCurrency(interState.taxableValue + taxable);
-      interState.igstAmount = roundCurrency(interState.igstAmount + row.igstAmount);
-      interState.totalTax = roundCurrency(interState.totalTax + row.totalTaxAmount);
-      interState.totalValue = roundCurrency(interState.totalValue + row.amount);
+      interState.igstAmount = roundCurrency(interState.igstAmount + igstInr);
+      interState.totalTax = roundCurrency(interState.totalTax + totalTaxInr);
+      interState.totalValue = roundCurrency(interState.totalValue + row.inrEquivalentAmount);
     }
 
     if (row.invoiceType === 'B2B') {
       b2b.count += 1;
       b2b.taxableValue = roundCurrency(b2b.taxableValue + taxable);
-      b2b.totalTax = roundCurrency(b2b.totalTax + row.totalTaxAmount);
+      b2b.totalTax = roundCurrency(b2b.totalTax + totalTaxInr);
     } else if (row.invoiceType === 'B2C') {
       b2c.count += 1;
       b2c.taxableValue = roundCurrency(b2c.taxableValue + taxable);
-      b2c.totalTax = roundCurrency(b2c.totalTax + row.totalTaxAmount);
+      b2c.totalTax = roundCurrency(b2c.totalTax + totalTaxInr);
     }
 
     const posKey = row.placeOfSupplyState;
@@ -164,10 +193,10 @@ export function summarizeGstOrders(orders: UnifiedOrderRow[]): GstSummaryTotals 
     };
     posBucket.count += 1;
     posBucket.taxableValue = roundCurrency(posBucket.taxableValue + taxable);
-    posBucket.cgstAmount = roundCurrency(posBucket.cgstAmount + row.cgstAmount);
-    posBucket.sgstAmount = roundCurrency(posBucket.sgstAmount + row.sgstAmount);
-    posBucket.igstAmount = roundCurrency(posBucket.igstAmount + row.igstAmount);
-    posBucket.totalTax = roundCurrency(posBucket.totalTax + row.totalTaxAmount);
+    posBucket.cgstAmount = roundCurrency(posBucket.cgstAmount + cgstInr);
+    posBucket.sgstAmount = roundCurrency(posBucket.sgstAmount + sgstInr);
+    posBucket.igstAmount = roundCurrency(posBucket.igstAmount + igstInr);
+    posBucket.totalTax = roundCurrency(posBucket.totalTax + totalTaxInr);
     posBucket.totalInvoiceValue = roundCurrency(posBucket.totalInvoiceValue + row.inrEquivalentAmount);
     posMap.set(posKey, posBucket);
 
@@ -186,10 +215,10 @@ export function summarizeGstOrders(orders: UnifiedOrderRow[]): GstSummaryTotals 
     };
     sacBucket.count += 1;
     sacBucket.taxableValue = roundCurrency(sacBucket.taxableValue + taxable);
-    sacBucket.cgstAmount = roundCurrency(sacBucket.cgstAmount + row.cgstAmount);
-    sacBucket.sgstAmount = roundCurrency(sacBucket.sgstAmount + row.sgstAmount);
-    sacBucket.igstAmount = roundCurrency(sacBucket.igstAmount + row.igstAmount);
-    sacBucket.totalTax = roundCurrency(sacBucket.totalTax + row.totalTaxAmount);
+    sacBucket.cgstAmount = roundCurrency(sacBucket.cgstAmount + cgstInr);
+    sacBucket.sgstAmount = roundCurrency(sacBucket.sgstAmount + sgstInr);
+    sacBucket.igstAmount = roundCurrency(sacBucket.igstAmount + igstInr);
+    sacBucket.totalTax = roundCurrency(sacBucket.totalTax + totalTaxInr);
     sacBucket.totalInvoiceValue = roundCurrency(sacBucket.totalInvoiceValue + row.inrEquivalentAmount);
     sacMap.set(sacKey, sacBucket);
   }

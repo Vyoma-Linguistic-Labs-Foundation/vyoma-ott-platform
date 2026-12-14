@@ -267,6 +267,9 @@ export async function POST(req: Request) {
         return null;
       });
 
+      const { invalidateFinancialLedgerCache } = await import('@/lib/financial-ledger');
+      invalidateFinancialLedgerCache();
+
       sendPurchaseSuccess(user.email, `${renewedPlan || user.plan || 'PREMIUM'} (Auto-Renewed)`, chargeAmount).catch(e => {});
       syncContact(user.id);
       trackEvent(user.email, 'subscription_renewed', { plan: renewedPlan || user.plan, amount: chargeAmount });

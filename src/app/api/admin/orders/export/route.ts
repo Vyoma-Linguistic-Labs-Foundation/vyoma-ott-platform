@@ -73,7 +73,7 @@ export async function GET(req: Request) {
     ];
 
     const rows = orders.map((order) => [
-      order.invoiceNumber || 'UNNUMBERED',
+      order.invoiceNumber || (order.paymentStatus === 'CANCELLED' ? 'CANCELLED - NO INVOICE' : `REF-${order.id.slice(-6).toUpperCase()}`),
       order.id,
       order.razorpayPaymentId || 'AWAITING PAYMENT',
       order.razorpayOrderId || '',

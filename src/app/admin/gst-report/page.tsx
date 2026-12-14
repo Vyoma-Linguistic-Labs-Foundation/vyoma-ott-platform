@@ -8,6 +8,7 @@ import {
   summarizeGstOrders,
 } from '@/lib/gst-report';
 import { paginateList } from '@/lib/order-filters';
+import AdminPagination from '../components/AdminPagination';
 import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
@@ -15,19 +16,21 @@ export const dynamic = 'force-dynamic';
 export default async function AdminGstReportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ fy?: string; month?: string; supply?: string; page?: string }>;
+  searchParams: Promise<{ fy?: string; month?: string; supply?: string; q?: string; page?: string }>;
 }) {
   await requireStaff('billing');
   const sp = await searchParams;
   const fy = (sp.fy || 'ALL').trim();
   const month = (sp.month || '').trim();
   const supply = (sp.supply || 'ALL').trim();
+  const q = (sp.q || '').trim();
   const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
 
   const exportParams = new URLSearchParams();
   if (fy) exportParams.set('fy', fy);
   if (month) exportParams.set('month', month);
   if (supply) exportParams.set('supply', supply);
+  if (q) exportParams.set('q', q);
 
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif', color: '#fff', paddingBottom: '60px' }}>
@@ -69,13 +72,14 @@ export default async function AdminGstReportPage({
       </div>
 
       <Suspense
-        key={`${fy}|${month}|${supply}|${requestedPage}`}
+        key={`${fy}|${month}|${supply}|${q}|${requestedPage}`}
         fallback={<TableSectionSkeleton rows={10} kpiCount={4} />}
       >
         <GstReportContent
           fy={fy}
           month={month}
           supply={supply}
+          q={q}
           requestedPage={requestedPage}
         />
       </Suspense>
@@ -87,16 +91,18 @@ async function GstReportContent({
   fy,
   month,
   supply,
+  q,
   requestedPage,
 }: {
   fy: string;
   month: string;
   supply: string;
+  q: string;
   requestedPage: number;
 }) {
   const allOrders = await getUnifiedFinancialOrders();
   const availableFys = [...new Set(allOrders.map((o) => o.financialYear))].sort().reverse();
-  const filtered = filterGstReportOrders(allOrders, { fy, month, supply });
+  const filtered = filterGstReportOrders(allOrders, { fy, month, supply, q });
   const summary = summarizeGstOrders(filtered);
   const paged = paginateList(filtered, requestedPage, 100);
 
@@ -105,6 +111,7 @@ async function GstReportContent({
     if (fy && fy !== 'ALL') qs.set('fy', fy);
     if (month) qs.set('month', month);
     if (supply && supply !== 'ALL') qs.set('supply', supply);
+    if (q) qs.set('q', q);
     if (pageNum > 1) qs.set('page', String(pageNum));
     const str = qs.toString();
     return str ? `/admin/gst-report?${str}` : '/admin/gst-report';
@@ -177,6 +184,19 @@ async function GstReportContent({
           </select>
         </div>
 
+        <div style={{ flex: '1 1 240px', minWidth: '220px' }}>
+          <label style={{ display: 'block', fontSize: '0.7rem', color: '#888', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
+            Search Invoice / GSTIN / State / Customer
+          </label>
+          <input
+            type="text"
+            name="q"
+            defaultValue={q}
+            placeholder="OTT/..., Maharashtra, IGST, SAC, email, GSTIN..."
+            style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem' }}
+          />
+        </div>
+
         <button
           type="submit"
           style={{
@@ -193,7 +213,7 @@ async function GstReportContent({
           Apply Filters
         </button>
 
-        {(fy !== 'ALL' || month !== '' || supply !== 'ALL') && (
+        {(fy !== 'ALL' || month !== '' || supply !== 'ALL' || q !== '') && (
           <Link
             href="/admin/gst-report"
             style={{
@@ -398,16 +418,16 @@ async function GstReportContent({
                   ₹{order.taxableValueInr.toFixed(2)}
                 </td>
                 <td style={{ padding: '10px 12px', textAlign: 'right' }}>{order.cgstRate.toFixed(2)}%</td>
-                <td style={{ padding: '10px 12px', textAlign: 'right', color: order.cgstAmount > 0 ? '#46d369' : '#666' }}>
-                  ₹{order.cgstAmount.toFixed(2)}
+                <td style={{ padding: '10px 12px', textAlign: 'right', color: (order.cgstAmountInr ?? order.cgstAmount) > 0 ? '#46d369' : '#666' }}>
+                  ₹{(order.cgstAmountInr ?? order.cgstAmount).toFixed(2)}
                 </td>
                 <td style={{ padding: '10px 12px', textAlign: 'right' }}>{order.sgstRate.toFixed(2)}%</td>
-                <td style={{ padding: '10px 12px', textAlign: 'right', color: order.sgstAmount > 0 ? '#46d369' : '#666' }}>
-                  ₹{order.sgstAmount.toFixed(2)}
+                <td style={{ padding: '10px 12px', textAlign: 'right', color: (order.sgstAmountInr ?? order.sgstAmount) > 0 ? '#46d369' : '#666' }}>
+                  ₹{(order.sgstAmountInr ?? order.sgstAmount).toFixed(2)}
                 </td>
                 <td style={{ padding: '10px 12px', textAlign: 'right' }}>{order.igstRate.toFixed(2)}%</td>
-                <td style={{ padding: '10px 12px', textAlign: 'right', color: order.igstAmount > 0 ? '#38bdf8' : '#666' }}>
-                  ₹{order.igstAmount.toFixed(2)}
+                <td style={{ padding: '10px 12px', textAlign: 'right', color: (order.igstAmountInr ?? order.igstAmount) > 0 ? '#38bdf8' : '#666' }}>
+                  ₹{(order.igstAmountInr ?? order.igstAmount).toFixed(2)}
                 </td>
               </tr>
             ))}
@@ -415,25 +435,15 @@ async function GstReportContent({
         </table>
       </div>
 
-      {paged.totalPages > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginTop: '14px', padding: '12px 16px', background: '#111', border: '1px solid #222', borderRadius: '10px', fontSize: '0.8rem' }}>
-          <span style={{ color: '#9ca3af' }}>
-            Page <strong style={{ color: '#fff' }}>{paged.currentPage}</strong> of <strong style={{ color: '#fff' }}>{paged.totalPages}</strong> • Showing {paged.startIndex.toLocaleString('en-IN')}–{paged.endIndex.toLocaleString('en-IN')} of {paged.totalItems.toLocaleString('en-IN')} GST invoices
-          </span>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {paged.currentPage > 1 && (
-              <Link href={buildPageHref(paged.currentPage - 1)} style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontWeight: 700 }}>
-                ← Previous
-              </Link>
-            )}
-            {paged.currentPage < paged.totalPages && (
-              <Link href={buildPageHref(paged.currentPage + 1)} style={{ padding: '6px 12px', borderRadius: '6px', background: '#f26422', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>
-                Next →
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
+      <AdminPagination
+        currentPage={paged.currentPage}
+        totalPages={paged.totalPages}
+        totalItems={paged.totalItems}
+        startIndex={paged.startIndex}
+        endIndex={paged.endIndex}
+        itemLabel="GST invoices"
+        buildPageHref={buildPageHref}
+      />
     </>
   );
 }

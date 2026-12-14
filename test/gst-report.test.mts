@@ -31,8 +31,14 @@ function makeOrder(overrides: Partial<UnifiedOrderRow>): UnifiedOrderRow {
     sgstAmount: 90,
     igstRate: 0,
     igstAmount: 0,
+    cgstAmountInr: 90,
+    sgstAmountInr: 90,
+    igstAmountInr: 0,
     totalTaxAmount: 180,
     amount: 1180,
+    taxEquationBalanced: true,
+    paymentStatus: 'PAID',
+    paymentMethod: 'RAZORPAY',
     gatewayFee: 0,
     gatewayTax: 0,
     gatewayTotalFees: 0,
@@ -69,6 +75,9 @@ test('summarizeGstOrders separates Local CGST+SGST vs Out-of-State IGST vs Overs
       sgstAmount: 0,
       igstRate: 18,
       igstAmount: 180,
+      cgstAmountInr: 0,
+      sgstAmountInr: 0,
+      igstAmountInr: 180,
     }),
     makeOrder({
       id: '3',
@@ -89,6 +98,9 @@ test('summarizeGstOrders separates Local CGST+SGST vs Out-of-State IGST vs Overs
       sgstAmount: 0,
       igstRate: 0,
       igstAmount: 0,
+      cgstAmountInr: 0,
+      sgstAmountInr: 0,
+      igstAmountInr: 0,
       totalTaxAmount: 0,
       amount: 50,
       billingState: 'Foreign (US)',
@@ -113,4 +125,5 @@ test('summarizeGstOrders separates Local CGST+SGST vs Out-of-State IGST vs Overs
   assert.equal(filterGstReportOrders(orders, { supply: 'LOCAL_INTRA' }).length, 1);
   assert.equal(filterGstReportOrders(orders, { supply: 'OUT_OF_STATE_INTER' }).length, 1);
   assert.equal(filterGstReportOrders(orders, { supply: 'B2B' }).length, 1);
+  assert.equal(filterGstReportOrders(orders, { q: 'Maharashtra 27AAECV2657F1Z4' }).length, 1);
 });

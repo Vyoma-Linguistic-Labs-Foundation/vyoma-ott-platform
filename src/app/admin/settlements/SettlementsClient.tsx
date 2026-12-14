@@ -1,8 +1,10 @@
 "use client";
 
-import { Fragment, useState, useTransition } from 'react';
+import { Fragment, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import AdminPagination from '../components/AdminPagination';
+import { matchesFinanceSearch, paginateList } from '@/lib/order-filters';
 
 export interface SerializedSettlementItem {
   id: string;
@@ -81,6 +83,48 @@ export default function SettlementsClient({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [csvText, setCsvText] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [settlementPage, setSettlementPage] = useState(1);
+  const [unsettledPage, setUnsettledPage] = useState(1);
+
+  const filteredSettlements = useMemo(() => {
+    if (!searchQuery.trim()) return settlements;
+    return settlements.filter((s) =>
+      matchesFinanceSearch(
+        [
+          s.settlementId,
+          s.utr,
+          s.status,
+          s.reconciliationStatus,
+          s.bankStatementUtr,
+          s.reconciliationNotes,
+          s.netDeposit.toFixed(2),
+          s.grossAmount.toFixed(2),
+          ...s.items.flatMap((i) => [
+            i.invoiceNumber,
+            i.platformOrderId,
+            i.razorpayEntityId,
+            i.razorpayOrderId,
+            i.method,
+          ]),
+        ],
+        searchQuery
+      )
+    );
+  }, [settlements, searchQuery]);
+
+  const filteredUnsettled = useMemo(() => {
+    if (!searchQuery.trim()) return unsettledOrders;
+    return unsettledOrders.filter((u) =>
+      matchesFinanceSearch(
+        [u.invoiceNumber, u.platformOrderId, u.razorpayPaymentId, u.amount.toFixed(2)],
+        searchQuery
+      )
+    );
+  }, [unsettledOrders, searchQuery]);
+
+  const pagedSettlements = paginateList(filteredSettlements, settlementPage, 25);
+  const pagedUnsettled = paginateList(filteredUnsettled, unsettledPage, 50);
 
   const totals = settlements.reduce(
     (acc, s) => {
@@ -391,6 +435,67 @@ export default function SettlementsClient({
         </form>
       </div>
 
+      {/* Search Settlements & Unsettled Orders */}
+      <div
+        style={{
+          background: '#111',
+          border: '1px solid #222',
+          borderRadius: '12px',
+          padding: '14px 16px',
+          marginBottom: '18px',
+          display: 'flex',
+          gap: '12px',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+        }}
+      >
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            setSettlementPage(1);
+            setUnsettledPage(1);
+          }}
+          placeholder="Search Settlements & Unsettled Orders by Settlement ID, UTR, Invoice #, Order ID, Payment ID, Amount, or Status..."
+          style={{
+            flex: '1 1 340px',
+            background: '#000',
+            border: '1px solid #333',
+            color: '#fff',
+            padding: '9px 12px',
+            borderRadius: '8px',
+            fontSize: '0.85rem',
+          }}
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setSettlementPage(1);
+              setUnsettledPage(1);
+            }}
+            style={{
+              background: '#1f2937',
+              color: '#cbd5e1',
+              border: '1px solid #374151',
+              padding: '8px 12px',
+              borderRadius: '8px',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Clear
+          </button>
+        )}
+        <span style={{ fontSize: '0.8rem', color: '#9ca3af' }}>
+          <strong style={{ color: '#fff' }}>{filteredSettlements.length}</strong> batch(es) •{' '}
+          <strong style={{ color: '#fff' }}>{filteredUnsettled.length}</strong> unsettled
+        </span>
+      </div>
+
       {/* Main Settlements Table */}
       <div
         style={{
@@ -415,14 +520,14 @@ export default function SettlementsClient({
             </tr>
           </thead>
           <tbody>
-            {settlements.length === 0 && (
+            {pagedSettlements.pageItems.length === 0 && (
               <tr>
                 <td colSpan={8} style={{ padding: '32px', textAlign: 'center', color: '#666' }}>
-                  No settlements recorded yet. Click &ldquo;Sync Razorpay Settlements&rdquo; or configure the Razorpay `settlement.processed` webhook.
+                  No settlements match your search or none recorded yet. Click &ldquo;Sync Razorpay Settlements&rdquo; or configure the Razorpay `settlement.processed` webhook.
                 </td>
               </tr>
             )}
-            {settlements.map((s) => {
+            {pagedSettlements.pageItems.map((s) => {
               const badge = statusBadge(s.reconciliationStatus);
               const isExpanded = expandedId === s.id;
               const isEditing = editingId === s.id;
@@ -688,6 +793,16 @@ export default function SettlementsClient({
         </table>
       </div>
 
+      <AdminPagination
+        currentPage={pagedSettlements.currentPage}
+        totalPages={pagedSettlements.totalPages}
+        totalItems={pagedSettlements.totalItems}
+        startIndex={pagedSettlements.startIndex}
+        endIndex={pagedSettlements.endIndex}
+        itemLabel="settlement batches"
+        onPageChange={(p) => setSettlementPage(p)}
+      />
+
       {/* Unsettled Paid Orders Waiting Payout */}
       <div
         style={{
@@ -695,48 +810,60 @@ export default function SettlementsClient({
           border: '1px solid rgba(255,255,255,0.1)',
           borderRadius: '12px',
           padding: '20px',
+          marginTop: '24px',
         }}
       >
         <h3 style={{ margin: '0 0 6px', fontSize: '1.05rem', fontWeight: 800 }}>
-          Unsettled Captured Orders ({unsettledOrders.length})
+          Unsettled Captured Orders ({filteredUnsettled.length})
         </h3>
         <p style={{ color: '#888', fontSize: '0.8rem', margin: '0 0 12px' }}>
           Razorpay-paid orders in our platform ledger not yet linked to a settled payout batch.
         </p>
 
-        {unsettledOrders.length === 0 ? (
+        {pagedUnsettled.pageItems.length === 0 ? (
           <div style={{ color: '#46d369', fontSize: '0.85rem', fontWeight: 600 }}>
-            All captured Razorpay payments are mapped to gateway settlements.
+            All matching captured Razorpay payments are mapped to gateway settlements.
           </div>
         ) : (
-          <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
-              <thead>
-                <tr style={{ color: '#888', borderBottom: '1px solid #222' }}>
-                  <th style={{ padding: '8px' }}>Invoice Number</th>
-                  <th style={{ padding: '8px' }}>Platform Order ID</th>
-                  <th style={{ padding: '8px' }}>Razorpay Payment ID</th>
-                  <th style={{ padding: '8px' }}>Captured Date</th>
-                  <th style={{ padding: '8px', textAlign: 'right' }}>Gross Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {unsettledOrders.slice(0, 30).map((u) => (
-                  <tr key={u.platformOrderId} style={{ borderBottom: '1px solid #1a1a1a' }}>
-                    <td style={{ padding: '8px', fontFamily: 'monospace' }}>
-                      <Link href={`/admin/invoices/${u.platformOrderId}`} style={{ color: '#38bdf8' }}>
-                        {u.invoiceNumber || u.platformOrderId.slice(0, 10)}
-                      </Link>
-                    </td>
-                    <td style={{ padding: '8px', fontFamily: 'monospace', color: '#ccc' }}>{u.platformOrderId}</td>
-                    <td style={{ padding: '8px', fontFamily: 'monospace', color: '#9ca3af' }}>{u.razorpayPaymentId}</td>
-                    <td style={{ padding: '8px', color: '#9ca3af' }}>{new Date(u.createdAt).toLocaleDateString('en-IN')}</td>
-                    <td style={{ padding: '8px', textAlign: 'right', fontWeight: 700 }}>₹{u.amount.toFixed(2)}</td>
+          <>
+            <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
+                <thead>
+                  <tr style={{ color: '#888', borderBottom: '1px solid #222' }}>
+                    <th style={{ padding: '8px' }}>Invoice Number</th>
+                    <th style={{ padding: '8px' }}>Platform Order ID</th>
+                    <th style={{ padding: '8px' }}>Razorpay Payment ID</th>
+                    <th style={{ padding: '8px' }}>Captured Date</th>
+                    <th style={{ padding: '8px', textAlign: 'right' }}>Gross Amount</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {pagedUnsettled.pageItems.map((u) => (
+                    <tr key={u.platformOrderId} style={{ borderBottom: '1px solid #1a1a1a' }}>
+                      <td style={{ padding: '8px', fontFamily: 'monospace' }}>
+                        <Link href={`/admin/invoices/${u.platformOrderId}`} style={{ color: '#38bdf8' }}>
+                          {u.invoiceNumber || u.platformOrderId.slice(0, 10)}
+                        </Link>
+                      </td>
+                      <td style={{ padding: '8px', fontFamily: 'monospace', color: '#ccc' }}>{u.platformOrderId}</td>
+                      <td style={{ padding: '8px', fontFamily: 'monospace', color: '#9ca3af' }}>{u.razorpayPaymentId}</td>
+                      <td style={{ padding: '8px', color: '#9ca3af' }}>{new Date(u.createdAt).toLocaleDateString('en-IN')}</td>
+                      <td style={{ padding: '8px', textAlign: 'right', fontWeight: 700 }}>₹{u.amount.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <AdminPagination
+              currentPage={pagedUnsettled.currentPage}
+              totalPages={pagedUnsettled.totalPages}
+              totalItems={pagedUnsettled.totalItems}
+              startIndex={pagedUnsettled.startIndex}
+              endIndex={pagedUnsettled.endIndex}
+              itemLabel="unsettled orders"
+              onPageChange={(p) => setUnsettledPage(p)}
+            />
+          </>
         )}
       </div>
     </div>

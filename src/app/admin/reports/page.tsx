@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import prisma from '@/lib/prisma';
+import AdminPagination from '../components/AdminPagination';
 import {
   PanelListSkeleton,
   TableSectionSkeleton,
@@ -11,10 +12,14 @@ async function ReportsFiscalSection({
   startDateStr,
   endDateStr,
   selectedPlan,
+  q,
+  requestedPage,
 }: {
   startDateStr: string;
   endDateStr: string;
   selectedPlan: string;
+  q: string;
+  requestedPage: number;
 }) {
   const whereClause: any = {};
   if (startDateStr || endDateStr) {
@@ -28,29 +33,59 @@ async function ReportsFiscalSection({
   }
   if (selectedPlan) {
     whereClause.course = {
+      ...(whereClause.course || {}),
       accessLevel: selectedPlan,
     };
   }
+  if (q) {
+    whereClause.OR = [
+      { id: { contains: q, mode: 'insensitive' } },
+      { invoiceNumber: { contains: q, mode: 'insensitive' } },
+      { razorpayPaymentId: { contains: q, mode: 'insensitive' } },
+      { user: { email: { contains: q, mode: 'insensitive' } } },
+      { user: { name: { contains: q, mode: 'insensitive' } } },
+      { course: { title: { contains: q, mode: 'insensitive' } } },
+    ];
+  }
 
-  const [transactions, revenueAgg, totalOrderCount] = await Promise.all([
-    prisma.purchase.findMany({
-      where: whereClause,
-      take: 150,
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        createdAt: true,
-        amount: true,
-        user: { select: { email: true } },
-        course: { select: { title: true } },
-      },
-    }),
+  const pageSize = 50;
+  const [revenueAgg, totalOrderCount] = await Promise.all([
     prisma.purchase.aggregate({
       where: whereClause,
       _sum: { amount: true },
     }),
     prisma.purchase.count({ where: whereClause }),
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(totalOrderCount / pageSize));
+  const currentPage = Math.max(1, Math.min(requestedPage, totalPages));
+  const skip = (currentPage - 1) * pageSize;
+
+  const transactions = await prisma.purchase.findMany({
+    where: whereClause,
+    skip,
+    take: pageSize,
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      invoiceNumber: true,
+      createdAt: true,
+      amount: true,
+      user: { select: { email: true } },
+      course: { select: { title: true } },
+    },
+  });
+
+  const buildPageHref = (pageNum: number) => {
+    const qs = new URLSearchParams();
+    if (startDateStr) qs.set('start', startDateStr);
+    if (endDateStr) qs.set('end', endDateStr);
+    if (selectedPlan) qs.set('plan', selectedPlan);
+    if (q) qs.set('q', q);
+    if (pageNum > 1) qs.set('page', String(pageNum));
+    const str = qs.toString();
+    return str ? `/admin/reports?${str}` : '/admin/reports';
+  };
 
   const totalRevenue = revenueAgg._sum.amount || 0;
   const count = totalOrderCount;
@@ -252,6 +287,16 @@ async function ReportsFiscalSection({
           </tbody>
         </table>
       </div>
+
+      <AdminPagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalOrderCount}
+        startIndex={totalOrderCount === 0 ? 0 : skip + 1}
+        endIndex={Math.min(skip + transactions.length, totalOrderCount)}
+        itemLabel="transactions"
+        buildPageHref={buildPageHref}
+      />
     </>
   );
 }
@@ -649,12 +694,14 @@ async function ReportsEngagementSection() {
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ start?: string; end?: string; plan?: string }>;
+  searchParams: Promise<{ start?: string; end?: string; plan?: string; q?: string; page?: string }>;
 }) {
   const sp = await searchParams;
   const startDateStr = sp.start || '';
   const endDateStr = sp.end || '';
   const selectedPlan = sp.plan || '';
+  const q = (sp.q || '').trim();
+  const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
 
   return (
     <div
@@ -790,6 +837,35 @@ export default async function ReportsPage({
               <option value="ABROAD">ABROAD</option>
             </select>
           </div>
+          <div style={{ flex: '1 1 220px' }}>
+            <label
+              style={{
+                display: 'block',
+                color: '#aaa',
+                fontSize: '0.75rem',
+                fontWeight: 'bold',
+                textTransform: 'uppercase',
+                marginBottom: '6px',
+              }}
+            >
+              Search Txn / Invoice / Email / Course
+            </label>
+            <input
+              type="text"
+              name="q"
+              defaultValue={q}
+              placeholder="Transaction ID, OTT/..., email, title..."
+              style={{
+                width: '100%',
+                background: '#000',
+                border: '1px solid #333',
+                color: '#fff',
+                padding: '10px',
+                borderRadius: '6px',
+                outline: 'none',
+              }}
+            />
+          </div>
           <div style={{ display: 'flex', gap: '10px' }}>
             <button
               type="submit"
@@ -805,7 +881,7 @@ export default async function ReportsPage({
             >
               🔍 Apply Filter
             </button>
-            {(startDateStr || endDateStr || selectedPlan) && (
+            {(startDateStr || endDateStr || selectedPlan || q) && (
               <a
                 href="/admin/reports"
                 style={{
@@ -827,13 +903,15 @@ export default async function ReportsPage({
 
       {/* PART 1: FISCAL TRANSACTIONS STREAM */}
       <Suspense
-        key={`${startDateStr}|${endDateStr}|${selectedPlan}`}
+        key={`${startDateStr}|${endDateStr}|${selectedPlan}|${q}|${requestedPage}`}
         fallback={<TableSectionSkeleton rows={6} kpiCount={3} />}
       >
         <ReportsFiscalSection
           startDateStr={startDateStr}
           endDateStr={endDateStr}
           selectedPlan={selectedPlan}
+          q={q}
+          requestedPage={requestedPage}
         />
       </Suspense>
 

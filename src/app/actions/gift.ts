@@ -160,6 +160,8 @@ export async function purchaseGiftVoucher(params: GiftParams) {
     if (!mintedEventId) {
       return { success: false, error: "This payment has already been used to create gift codes. Check the recipient's email." };
     }
+    const { invalidateFinancialLedgerCache } = await import('@/lib/financial-ledger');
+    invalidateFinancialLedgerCache();
 
     // 3. Dispatch Dynamic Gift E-Card email automatically
     sendGiftVoucherEmail(

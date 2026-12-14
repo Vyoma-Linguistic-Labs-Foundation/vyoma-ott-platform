@@ -263,6 +263,8 @@ export default async function ProfilePage() {
         profileRewardGiven
       }
     });
+    const { invalidateFinancialLedgerCache } = await import('@/lib/financial-ledger');
+    invalidateFinancialLedgerCache();
     syncContact(user!.id);
     revalidatePath('/profile');
     return { success: true };

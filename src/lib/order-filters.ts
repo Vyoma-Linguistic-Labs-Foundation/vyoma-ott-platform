@@ -1,4 +1,7 @@
 import type { UnifiedOrderRow } from './financial-ledger.ts';
+import { matchesFinanceSearch } from './finance-search.mjs';
+
+export { matchesFinanceSearch };
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -121,19 +124,39 @@ export function filterMasterSalesOrders(
     if (f.method !== 'ALL' && row.paymentMethod.toUpperCase() !== f.method) return false;
 
     if (f.q) {
-      const haystack = [
-        row.id,
-        row.invoiceNumber || '',
-        row.razorpayOrderId || '',
-        row.razorpayPaymentId || '',
-        row.productName || '',
-        row.user?.name || '',
-        row.user?.email || '',
-        row.customerId || '',
-      ]
-        .join(' ')
-        .toLowerCase();
-      if (!haystack.includes(f.q)) return false;
+      const matched = matchesFinanceSearch(
+        [
+          row.id,
+          row.invoiceNumber || (row.paymentStatus === 'CANCELLED' ? 'CANCELLED NO INVOICE' : ''),
+          row.invoiceType,
+          row.type,
+          row.financialYear,
+          row.razorpayOrderId,
+          row.razorpayPaymentId,
+          row.productName,
+          row.user?.name,
+          row.user?.email,
+          row.customerId,
+          row.customerGstin,
+          row.placeOfSupply,
+          row.placeOfSupplyState,
+          row.billingState,
+          row.stateCode,
+          row.customerCountry,
+          row.currency,
+          row.paymentStatus,
+          row.paymentMethod,
+          row.hsnCode,
+          row.billingAddress,
+          row.fxSource,
+          row.taxCountryApplied,
+          row.amount.toFixed(2),
+          row.inrEquivalentAmount.toFixed(2),
+          row.isOverseas ? 'export overseas zero-rated' : row.isIntraState ? 'intra cgst sgst' : 'inter igst',
+        ],
+        f.q
+      );
+      if (!matched) return false;
     }
 
     return true;

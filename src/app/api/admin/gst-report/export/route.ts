@@ -17,9 +17,10 @@ export async function GET(req: Request) {
     const fy = searchParams.get('fy') || 'ALL';
     const month = searchParams.get('month') || '';
     const supply = searchParams.get('supply') || 'ALL';
+    const q = searchParams.get('q') || '';
 
     const allOrders = await getUnifiedFinancialOrders();
-    const filtered = filterGstReportOrders(allOrders, { fy, month, supply });
+    const filtered = filterGstReportOrders(allOrders, { fy, month, supply, q });
 
     const headers = [
       'Invoice Number',
@@ -42,7 +43,7 @@ export async function GET(req: Request) {
     ];
 
     const rows = filtered.map((order) => [
-      order.invoiceNumber || 'UNNUMBERED',
+      order.invoiceNumber || `REF-${order.id.slice(-6).toUpperCase()}`,
       new Date(order.createdAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
       getGstSupplyCategory(order),
       order.customerGstin || '',
@@ -51,11 +52,11 @@ export async function GET(req: Request) {
       order.hsnCode,
       order.taxableValueInr.toFixed(2),
       order.cgstRate.toFixed(2),
-      order.cgstAmount.toFixed(2),
+      (order.cgstAmountInr ?? order.cgstAmount).toFixed(2),
       order.sgstRate.toFixed(2),
-      order.sgstAmount.toFixed(2),
+      (order.sgstAmountInr ?? order.sgstAmount).toFixed(2),
       order.igstRate.toFixed(2),
-      order.igstAmount.toFixed(2),
+      (order.igstAmountInr ?? order.igstAmount).toFixed(2),
       order.inrEquivalentAmount.toFixed(2),
       order.invoiceType,
       order.id,

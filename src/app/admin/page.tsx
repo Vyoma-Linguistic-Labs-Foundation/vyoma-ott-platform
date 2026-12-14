@@ -1,4 +1,5 @@
-import { cache, Suspense } from 'react';
+import { Suspense } from 'react';
+import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import FinanceQuickMenu from './components/FinanceQuickMenu';
@@ -16,24 +17,114 @@ import {
   Users,
   Eye,
   BookOpen,
+  RefreshCw,
 } from 'lucide-react';
 
-const getTotalCourseViews = cache(async () => {
-  const agg = await prisma.course.aggregate({ _sum: { views: true } });
-  return agg._sum.views || 0;
-});
+const getTotalCourseViews = unstable_cache(
+  async () => {
+    const agg = await prisma.course.aggregate({ _sum: { views: true } });
+    return agg._sum.views || 0;
+  },
+  ['admin-total-course-views'],
+  { tags: ['admin-dashboard', 'admin-courses'], revalidate: 120 }
+);
 
-async function OverviewKpiGrid() {
-  const [totalUsers, premiumUsers, totalCourses, totalImpressions, revenueStats] =
-    await Promise.all([
-      prisma.user.count(),
-      prisma.user.count({ where: { plan: { in: ['GOLD', 'PLATINUM'] } } }),
-      prisma.course.count(),
+const getCachedOverviewKpis = unstable_cache(
+  async () => {
+    const [totalUsers, premiumUsers, totalCourses, totalImpressions, revenueStats] =
+      await Promise.all([
+        prisma.user.count(),
+        prisma.user.count({ where: { plan: { in: ['GOLD', 'PLATINUM'] } } }),
+        prisma.course.count(),
+        getTotalCourseViews(),
+        prisma.purchase.aggregate({ _sum: { amount: true } }),
+      ]);
+    return {
+      totalUsers,
+      premiumUsers,
+      totalCourses,
+      totalImpressions,
+      totalRevenue: revenueStats._sum.amount || 0,
+    };
+  },
+  ['admin-overview-kpis'],
+  { tags: ['admin-dashboard', 'admin-finance', 'admin-users'], revalidate: 120 }
+);
+
+const getCachedAssetImpact = unstable_cache(
+  async () => {
+    const [topEngaged, totalImpressions] = await Promise.all([
+      prisma.course.findMany({
+        take: 5,
+        orderBy: { views: 'desc' },
+        select: { id: true, title: true, views: true },
+      }),
       getTotalCourseViews(),
-      prisma.purchase.aggregate({ _sum: { amount: true } }),
+    ]);
+    return { topEngaged, totalImpressions };
+  },
+  ['admin-asset-impact'],
+  { tags: ['admin-dashboard', 'admin-courses'], revalidate: 120 }
+);
+
+const getCachedRecentTransactions = unstable_cache(
+  async () => {
+    return prisma.purchase.findMany({
+      take: 5,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        amount: true,
+        createdAt: true,
+        userId: true,
+        user: { select: { email: true } },
+      },
+    });
+  },
+  ['admin-live-transactions'],
+  { tags: ['admin-dashboard', 'admin-finance'], revalidate: 120 }
+);
+
+const getCachedReferralRewardsPanel = unstable_cache(
+  async () => {
+    const [rewards, pendingCount] = await Promise.all([
+      prisma.referralReward.findMany({
+        take: 25,
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.referralReward.count({ where: { status: 'PENDING' } }),
     ]);
 
-  const totalRevenue = revenueStats._sum.amount || 0;
+    const rewardUserIds = Array.from(new Set(rewards.map((r) => r.userId)));
+    const rewardUsers =
+      rewardUserIds.length > 0
+        ? await prisma.user.findMany({
+            where: { id: { in: rewardUserIds } },
+            select: { id: true, name: true, email: true },
+          })
+        : [];
+
+    return { rewards, pendingCount, rewardUsers };
+  },
+  ['admin-referral-rewards'],
+  { tags: ['admin-dashboard', 'admin-referrals'], revalidate: 120 }
+);
+
+const getCachedRecentProfiles = unstable_cache(
+  async () => {
+    return prisma.user.findMany({
+      take: 5,
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, email: true, plan: true, createdAt: true },
+    });
+  },
+  ['admin-recent-profiles'],
+  { tags: ['admin-dashboard', 'admin-users'], revalidate: 120 }
+);
+
+async function OverviewKpiGrid() {
+  const { totalUsers, premiumUsers, totalCourses, totalImpressions, totalRevenue } =
+    await getCachedOverviewKpis();
   const avgRevenuePerUser =
     totalUsers > 0 ? (totalRevenue / totalUsers).toFixed(2) : '0';
 
@@ -325,14 +416,7 @@ async function OverviewKpiGrid() {
 }
 
 async function AssetImpactPanel() {
-  const [topEngaged, totalImpressions] = await Promise.all([
-    prisma.course.findMany({
-      take: 5,
-      orderBy: { views: 'desc' },
-      select: { id: true, title: true, views: true },
-    }),
-    getTotalCourseViews(),
-  ]);
+  const { topEngaged, totalImpressions } = await getCachedAssetImpact();
 
   return (
     <div
@@ -454,17 +538,7 @@ async function AssetImpactPanel() {
 }
 
 async function LiveTransactionsPanel() {
-  const recentTransactions = await prisma.purchase.findMany({
-    take: 5,
-    orderBy: { createdAt: 'desc' },
-    select: {
-      id: true,
-      amount: true,
-      createdAt: true,
-      userId: true,
-      user: { select: { email: true } },
-    },
-  });
+  const recentTransactions = await getCachedRecentTransactions();
 
   return (
     <div
@@ -606,22 +680,7 @@ async function LiveTransactionsPanel() {
 }
 
 async function ReferralRewardsPanel() {
-  const [rewards, pendingCount] = await Promise.all([
-    prisma.referralReward.findMany({
-      take: 25,
-      orderBy: { createdAt: 'desc' },
-    }),
-    prisma.referralReward.count({ where: { status: 'PENDING' } }),
-  ]);
-
-  const rewardUserIds = Array.from(new Set(rewards.map((r) => r.userId)));
-  const rewardUsers =
-    rewardUserIds.length > 0
-      ? await prisma.user.findMany({
-          where: { id: { in: rewardUserIds } },
-          select: { id: true, name: true, email: true },
-        })
-      : [];
+  const { rewards, pendingCount, rewardUsers } = await getCachedReferralRewardsPanel();
 
   const rewardUserMap = new Map(rewardUsers.map((u) => [u.id, u]));
 
@@ -785,6 +844,8 @@ async function ReferralRewardsPanel() {
                           '@/app/actions/referrals'
                         );
                         await fulfillReward(reward.id);
+                        revalidateTag('admin-dashboard', 'max');
+                        revalidatePath('/admin');
                       }}
                     >
                       <button
@@ -830,11 +891,7 @@ async function ReferralRewardsPanel() {
 }
 
 async function RecentProfilesPanel() {
-  const latestUsers = await prisma.user.findMany({
-    take: 5,
-    orderBy: { createdAt: 'desc' },
-    select: { id: true, email: true, plan: true, createdAt: true },
-  });
+  const latestUsers = await getCachedRecentProfiles();
 
   return (
     <div
@@ -893,6 +950,14 @@ async function RecentProfilesPanel() {
   );
 }
 
+async function refreshDashboardCache() {
+  'use server';
+  const { invalidateFinancialLedgerCache } = await import('@/lib/financial-ledger');
+  invalidateFinancialLedgerCache();
+  revalidateTag('admin-dashboard', 'max');
+  revalidatePath('/admin');
+}
+
 export default function AdminDashboard() {
   return (
     <div style={{ paddingBottom: '60px' }}>
@@ -922,6 +987,28 @@ export default function AdminDashboard() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <form action={refreshDashboardCache} style={{ margin: 0 }}>
+            <button
+              type="submit"
+              title="Dashboard metrics are cached (120s TTL) for fast loads — click to force refresh"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px',
+                background: 'rgba(56, 189, 248, 0.1)',
+                border: '1px solid rgba(56, 189, 248, 0.3)',
+                color: '#38bdf8',
+                padding: '10px 16px',
+                borderRadius: '8px',
+                fontWeight: 'bold',
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+              }}
+            >
+              <RefreshCw size={14} strokeWidth={2.5} />
+              Refresh Cache
+            </button>
+          </form>
           <FinanceQuickMenu />
           <Link
             href="/admin/users/import"

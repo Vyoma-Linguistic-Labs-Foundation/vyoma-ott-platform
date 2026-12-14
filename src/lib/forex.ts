@@ -142,39 +142,83 @@ export function computeForexFromConversion(input: {
   };
 }
 
-const fxRateCache = new Map<string, { rate: number; fetchedAt: number }>();
-const CACHE_TTL_MS = 60 * 60 * 1000;
+const fxRateCache = new Map<string, { rate: number; source: string; fetchedAt: number }>();
+const FX_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+export type FxRateMode = 'auto' | 'daily' | 'monthly';
+
+function toUtcDateKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function clampToTodayDateKey(date: Date): { dateKey: string; isFuture: boolean } {
+  const todayKey = toUtcDateKey(new Date());
+  const targetKey = toUtcDateKey(date);
+  if (targetKey > todayKey) {
+    return { dateKey: todayKey, isFuture: true };
+  }
+  return { dateKey: targetKey, isFuture: false };
+}
+
+function getMonthBounds(date: Date): { yearMonth: string; start: string; end: string } {
+  const { dateKey } = clampToTodayDateKey(date);
+  const yearMonth = dateKey.slice(0, 7);
+  const [y, m] = yearMonth.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  const todayKey = toUtcDateKey(new Date());
+  const start = `${yearMonth}-01`;
+  const end = lastDay > todayKey ? todayKey : lastDay;
+  return { yearMonth, start, end: end < start ? start : end };
+}
 
 /**
- * Fetches live or date-historical FX rate -> INR via Frankfurter (ECB reference rates),
- * falling back safely to env / default rate so checkout never blocks on third-party network latency.
+ * Fetches the monthly average FX rate -> INR (e.g. "2026-08") via Frankfurter ECB time-series.
  */
-export async function fetchFxRateToInr(
+export async function fetchMonthlyFxRateToInr(
   currency: string,
-  date?: Date
+  date: Date = new Date()
 ): Promise<{ rate: number; source: string }> {
   const cur = normalizeCurrencyCode(currency);
   if (cur === 'INR') return { rate: 1, source: 'DOMESTIC_INR' };
 
-  const dateKey = date ? date.toISOString().slice(0, 10) : 'latest';
-  const cacheKey = `${cur}_${dateKey}`;
+  const { yearMonth, start, end } = getMonthBounds(date);
+  const cacheKey = `${cur}_MONTH_${yearMonth}`;
   const cached = fxRateCache.get(cacheKey);
-  if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
-    return { rate: cached.rate, source: date ? 'HISTORICAL_FX_API' : 'LIVE_FX_API' };
+  if (cached && Date.now() - cached.fetchedAt < FX_CACHE_TTL_MS) {
+    return { rate: cached.rate, source: cached.source };
   }
 
   try {
-    const endpoint = date
-      ? `https://api.frankfurter.app/${dateKey}?from=${encodeURIComponent(cur)}&to=INR`
-      : `https://api.frankfurter.app/latest?from=${encodeURIComponent(cur)}&to=INR`;
-    const res = await fetch(endpoint, { signal: AbortSignal.timeout(2500) });
+    const endpoint =
+      start === end
+        ? `https://api.frankfurter.app/${start}?from=${encodeURIComponent(cur)}&to=INR`
+        : `https://api.frankfurter.app/${start}..${end}?from=${encodeURIComponent(cur)}&to=INR`;
+    const res = await fetch(endpoint, { signal: AbortSignal.timeout(3000) });
     if (res.ok) {
-      const json = (await res.json()) as { rates?: Record<string, number> };
-      const apiRate = Number(json?.rates?.INR);
-      if (Number.isFinite(apiRate) && apiRate > 0) {
-        const rate = roundRate4(apiRate);
-        fxRateCache.set(cacheKey, { rate, fetchedAt: Date.now() });
-        return { rate, source: date ? 'HISTORICAL_FX_API' : 'LIVE_FX_API' };
+      const json = (await res.json()) as {
+        rates?: Record<string, number | Record<string, number>>;
+      };
+      const ratesObj = json?.rates;
+      if (ratesObj) {
+        let sum = 0;
+        let count = 0;
+        if (typeof ratesObj.INR === 'number') {
+          sum = ratesObj.INR;
+          count = 1;
+        } else {
+          for (const dayRates of Object.values(ratesObj)) {
+            if (dayRates && typeof dayRates === 'object' && typeof dayRates.INR === 'number' && dayRates.INR > 0) {
+              sum += dayRates.INR;
+              count += 1;
+            }
+          }
+        }
+        if (count > 0 && sum > 0) {
+          const rate = roundRate4(sum / count);
+          const source = `MONTHLY_FX_AVG (${yearMonth})`;
+          fxRateCache.set(cacheKey, { rate, source, fetchedAt: Date.now() });
+          return { rate, source };
+        }
       }
     }
   } catch {
@@ -182,6 +226,158 @@ export async function fetchFxRateToInr(
   }
 
   return { rate: getFallbackExchangeRate(cur), source: 'FALLBACK_RATE' };
+}
+
+/**
+ * Fetches live, daily historical, or monthly-average FX rate -> INR via Frankfurter (ECB reference rates).
+ * Automatically falls back from daily date lookup -> monthly average -> live latest -> env/default rate.
+ */
+export async function fetchFxRateToInr(
+  currency: string,
+  date?: Date,
+  mode: 'daily' | 'monthly' = 'daily'
+): Promise<{ rate: number; source: string }> {
+  const cur = normalizeCurrencyCode(currency);
+  if (cur === 'INR') return { rate: 1, source: 'DOMESTIC_INR' };
+
+  if (mode === 'monthly') {
+    return fetchMonthlyFxRateToInr(cur, date || new Date());
+  }
+
+  const clamped = date ? clampToTodayDateKey(date) : null;
+  const dateKey = clamped && !clamped.isFuture ? clamped.dateKey : 'latest';
+  const cacheKey = `${cur}_DAY_${dateKey}`;
+  const cached = fxRateCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < FX_CACHE_TTL_MS) {
+    return { rate: cached.rate, source: cached.source };
+  }
+
+  try {
+    const endpoint =
+      dateKey !== 'latest'
+        ? `https://api.frankfurter.app/${dateKey}?from=${encodeURIComponent(cur)}&to=INR`
+        : `https://api.frankfurter.app/latest?from=${encodeURIComponent(cur)}&to=INR`;
+    const res = await fetch(endpoint, { signal: AbortSignal.timeout(2500) });
+    if (res.ok) {
+      const json = (await res.json()) as { rates?: Record<string, number> };
+      const apiRate = Number(json?.rates?.INR);
+      if (Number.isFinite(apiRate) && apiRate > 0) {
+        const rate = roundRate4(apiRate);
+        const source = dateKey !== 'latest' ? 'DAILY_FX_API' : 'LIVE_FX_API';
+        fxRateCache.set(cacheKey, { rate, source, fetchedAt: Date.now() });
+        return { rate, source };
+      }
+    }
+  } catch {
+    // Silent fallback to monthly/latest below
+  }
+
+  if (date) {
+    const monthly = await fetchMonthlyFxRateToInr(cur, date);
+    if (monthly.source !== 'FALLBACK_RATE') {
+      fxRateCache.set(cacheKey, { rate: monthly.rate, source: monthly.source, fetchedAt: Date.now() });
+      return monthly;
+    }
+  }
+
+  return { rate: getFallbackExchangeRate(cur), source: 'FALLBACK_RATE' };
+}
+
+export function getCachedFxRate(currency: string, date?: Date, mode: 'daily' | 'monthly' = 'daily') {
+  const cur = normalizeCurrencyCode(currency);
+  if (cur === 'INR') return { rate: 1, source: 'DOMESTIC_INR' };
+  if (mode === 'monthly') {
+    const { yearMonth } = getMonthBounds(date || new Date());
+    const hit = fxRateCache.get(`${cur}_MONTH_${yearMonth}`);
+    return hit && Date.now() - hit.fetchedAt < FX_CACHE_TTL_MS
+      ? { rate: hit.rate, source: hit.source }
+      : null;
+  }
+  const clamped = date ? clampToTodayDateKey(date) : null;
+  const dateKey = clamped && !clamped.isFuture ? clamped.dateKey : 'latest';
+  const hit = fxRateCache.get(`${cur}_DAY_${dateKey}`);
+  return hit && Date.now() - hit.fetchedAt < FX_CACHE_TTL_MS
+    ? { rate: hit.rate, source: hit.source }
+    : null;
+}
+
+/**
+ * Pre-warms and resolves historical daily or monthly FX rates across a batch of foreign orders
+ * in deduplicated parallel requests so Forex & Master Sales reports reflect automatic day/month rates.
+ */
+export async function resolveBatchFxRatesForOrders<
+  T extends { currency: string; createdAt: Date | string; fxSource?: string; exchangeRateApplied?: number }
+>(
+  orders: T[],
+  mode: FxRateMode = 'auto'
+): Promise<Map<string, { rate: number; source: string }>> {
+  const lookupMode: 'daily' | 'monthly' = mode === 'monthly' ? 'monthly' : 'daily';
+  const uniqueTasks = new Map<string, { currency: string; date: Date }>();
+
+  for (const o of orders) {
+    const cur = normalizeCurrencyCode(o.currency);
+    if (cur === 'INR') continue;
+
+    // In 'auto' mode, keep valid gateway settlement or already-recorded API rates;
+    // automatically fetch for missing or FALLBACK_RATE entries.
+    if (
+      mode === 'auto' &&
+      o.fxSource &&
+      o.fxSource !== 'FALLBACK_RATE' &&
+      o.fxSource !== 'RECORDED_FX' &&
+      typeof o.exchangeRateApplied === 'number' &&
+      o.exchangeRateApplied > 0
+    ) {
+      continue;
+    }
+    if (mode === 'daily' && o.fxSource === 'RAZORPAY_BASE_AMOUNT') {
+      continue;
+    }
+
+    const dt = new Date(o.createdAt);
+    const key =
+      lookupMode === 'monthly'
+        ? `${cur}_MONTH_${getMonthBounds(dt).yearMonth}`
+        : `${cur}_DAY_${clampToTodayDateKey(dt).dateKey}`;
+    if (!uniqueTasks.has(key) && !getCachedFxRate(cur, dt, lookupMode)) {
+      uniqueTasks.set(key, { currency: cur, date: dt });
+    }
+  }
+
+  const entries = [...uniqueTasks.entries()];
+  const CONCURRENCY = 6;
+  for (let i = 0; i < entries.length; i += CONCURRENCY) {
+    const batch = entries.slice(i, i + CONCURRENCY);
+    await Promise.all(
+      batch.map(async ([, task]) => {
+        await fetchFxRateToInr(task.currency, task.date, lookupMode);
+      })
+    );
+  }
+
+  const resolved = new Map<string, { rate: number; source: string }>();
+  for (const o of orders) {
+    const cur = normalizeCurrencyCode(o.currency);
+    if (cur === 'INR') continue;
+    const dt = new Date(o.createdAt);
+    const cached = getCachedFxRate(cur, dt, lookupMode);
+    if (cached && cached.source !== 'FALLBACK_RATE') {
+      const key =
+        lookupMode === 'monthly'
+          ? `${cur}_MONTH_${getMonthBounds(dt).yearMonth}`
+          : `${cur}_DAY_${clampToTodayDateKey(dt).dateKey}`;
+      resolved.set(key, cached);
+    }
+  }
+  return resolved;
+}
+
+export function buildFxLookupKey(currency: string, date: Date | string, mode: 'daily' | 'monthly'): string {
+  const cur = normalizeCurrencyCode(currency);
+  const dt = new Date(date);
+  return mode === 'monthly'
+    ? `${cur}_MONTH_${getMonthBounds(dt).yearMonth}`
+    : `${cur}_DAY_${clampToTodayDateKey(dt).dateKey}`;
 }
 
 /**
@@ -206,7 +402,7 @@ export async function resolvePurchaseForex(input: {
     return computeForexFromConversion(input);
   }
 
-  const live = await fetchFxRateToInr(currency, input.date);
+  const live = await fetchFxRateToInr(currency, input.date, 'daily');
   return computeForexFromConversion({
     ...input,
     explicitRate: live.rate,

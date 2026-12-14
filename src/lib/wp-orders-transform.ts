@@ -90,7 +90,8 @@ export function buildWpTelemetryEventRow(
   order: WpOrderPayload,
   user: WpDbUserMatch | null,
   allocateInvoiceNumber: (fy: string) => string,
-  helpers: WpTransformHelpers
+  helpers: WpTransformHelpers,
+  explicitFx?: { rate: number; source: string } | null
 ) {
   const orderId = String(order.ID).trim();
   const eventId = `wp-ord-${orderId}`;
@@ -115,26 +116,6 @@ export function buildWpTelemetryEventRow(
   const cleanGstin = helpers.normalizeGstin(user?.gstin);
   const validGstin = helpers.isValidIndianGstin(cleanGstin) ? cleanGstin : null;
 
-  const pos = helpers.resolvePlaceOfSupply({
-    placeOfSupply: wpStateRaw || user?.state,
-    userStateCode: matchedState?.code || user?.stateCode,
-    customerGstin: validGstin,
-    country,
-  });
-
-  const fx = helpers.computeForexFromConversion({
-    currency,
-    majorAmount: paidAmount,
-    country,
-    fxSource: currency === 'INR' ? 'DOMESTIC_INR' : 'HISTORICAL_FX_API',
-  });
-
-  const { plan, interval, productName } = inferWpOrderProductDetails(order, safeOrderTotal, currency);
-
-  const invoiceNumber = isCancelledOrFailed
-    ? null
-    : allocateInvoiceNumber(helpers.getIndianFinancialYear(orderDate));
-
   const billingAddress =
     (order.billing_address || '').trim() ||
     [order.billing_city, order.billing_state, order.billing_country]
@@ -143,6 +124,32 @@ export function buildWpTelemetryEventRow(
       .join(', ') ||
     user?.address ||
     'Registered Subscriber';
+
+  const pos = helpers.resolvePlaceOfSupply({
+    placeOfSupply: wpStateRaw || user?.state,
+    userStateCode: matchedState?.code || user?.stateCode,
+    userCity: order.billing_city,
+    billingAddress,
+    customerGstin: validGstin,
+    country,
+  });
+
+  const fx = helpers.computeForexFromConversion({
+    currency,
+    majorAmount: paidAmount,
+    country,
+    explicitRate: explicitFx?.rate ?? null,
+    fxSource:
+      currency === 'INR'
+        ? 'DOMESTIC_INR'
+        : explicitFx?.source || 'HISTORICAL_FX_API',
+  });
+
+  const { plan, interval, productName } = inferWpOrderProductDetails(order, safeOrderTotal, currency);
+
+  const invoiceNumber = isCancelledOrFailed
+    ? null
+    : allocateInvoiceNumber(helpers.getIndianFinancialYear(orderDate));
 
   const paymentStatus = isCancelledOrFailed ? 'CANCELLED' : isPending ? 'PENDING' : 'PAID';
 

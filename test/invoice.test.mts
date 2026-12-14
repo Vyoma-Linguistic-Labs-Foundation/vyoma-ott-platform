@@ -4,8 +4,10 @@ import {
   amountToWords,
   computeGstBreakup,
   extractStateFromGstin,
+  findGstState,
   formatInvoiceNumber,
   getIndianFinancialYear,
+  inferGstStateFromText,
   isValidIndianGstin,
   resolvePlaceOfSupply,
 } from '../src/lib/invoice.ts';
@@ -49,6 +51,30 @@ test('place of supply resolves B2B GSTIN state, intra-state Karnataka, and expor
   assert.equal(exp.stateCode, '96');
   assert.equal(exp.isExport, true);
   assert.equal(exp.isIntraState, false);
+
+  // Spelling variants and city inference + out-of-state customer overriding defaulted Karnataka (29)
+  assert.equal(findGstState('Tamilnadu')?.code, '33');
+  assert.equal(findGstState('Maharastra')?.code, '27');
+  assert.equal(inferGstStateFromText('PUTHILLAM, CHIRAMUDI NORTH, PANDALAM')?.code, '32');
+
+  const keralaOrderWithDefaultPos = resolvePlaceOfSupply({
+    placeOfSupply: 'Karnataka (29)',
+    userState: 'Kerala',
+    userStateCode: '32',
+    country: 'IN',
+  });
+  assert.equal(keralaOrderWithDefaultPos.stateCode, '32');
+  assert.equal(keralaOrderWithDefaultPos.isIntraState, false);
+
+  const manualKarnatakaOverride = resolvePlaceOfSupply({
+    placeOfSupply: 'Karnataka (29)',
+    userState: 'Kerala',
+    userStateCode: '32',
+    country: 'IN',
+    posManuallyUpdated: true,
+  });
+  assert.equal(manualKarnatakaOverride.stateCode, '29');
+  assert.equal(manualKarnatakaOverride.isIntraState, true);
 });
 
 test('GST breakup balances exactly for intra-state, inter-state, discount, and export', () => {

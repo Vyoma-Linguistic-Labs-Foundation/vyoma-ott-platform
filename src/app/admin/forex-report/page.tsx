@@ -2,8 +2,9 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
 import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
-import { roundInr2 } from '@/lib/forex';
-import { paginateList } from '@/lib/order-filters';
+import { roundInr2, type FxRateMode } from '@/lib/forex';
+import { matchesFinanceSearch, paginateList } from '@/lib/order-filters';
+import AdminPagination from '../components/AdminPagination';
 import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
@@ -11,11 +12,26 @@ export const dynamic = 'force-dynamic';
 export default async function ForexSalesReportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; fxMode?: string; month?: string; currency?: string }>;
 }) {
   await requireStaff('billing');
   const sp = await searchParams;
   const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
+  const q = (sp.q || '').trim();
+  const month = (sp.month || '').trim();
+  const currencyFilter = (sp.currency || 'ALL').trim().toUpperCase();
+  const rawMode = (sp.fxMode || 'auto').trim().toLowerCase();
+  const fxMode: FxRateMode =
+    rawMode === 'daily' || rawMode === 'monthly' ? rawMode : 'auto';
+
+  const exportParams = new URLSearchParams();
+  if (q) exportParams.set('q', q);
+  if (month) exportParams.set('month', month);
+  if (currencyFilter && currencyFilter !== 'ALL') exportParams.set('currency', currencyFilter);
+  if (fxMode !== 'auto') exportParams.set('fxMode', fxMode);
+  const exportHref = exportParams.toString()
+    ? `/api/admin/forex-report/export?${exportParams.toString()}`
+    : '/api/admin/forex-report/export';
 
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif', color: '#fff', paddingBottom: '60px' }}>
@@ -56,7 +72,7 @@ export default async function ForexSalesReportPage({
             All Orders Ledger
           </Link>
           <a
-            href="/api/admin/forex-report/export"
+            href={exportHref}
             download
             style={{
               background: '#fff',
@@ -74,21 +90,71 @@ export default async function ForexSalesReportPage({
       </div>
 
       <Suspense
-        key={requestedPage}
+        key={`${requestedPage}|${q}|${fxMode}|${month}|${currencyFilter}`}
         fallback={<TableSectionSkeleton rows={8} kpiCount={4} />}
       >
-        <ForexReportContent requestedPage={requestedPage} />
+        <ForexReportContent
+          requestedPage={requestedPage}
+          q={q}
+          fxMode={fxMode}
+          month={month}
+          currencyFilter={currencyFilter}
+        />
       </Suspense>
     </div>
   );
 }
 
-async function ForexReportContent({ requestedPage }: { requestedPage: number }) {
-  const allOrders = await getUnifiedFinancialOrders();
+async function ForexReportContent({
+  requestedPage,
+  q,
+  fxMode,
+  month,
+  currencyFilter,
+}: {
+  requestedPage: number;
+  q: string;
+  fxMode: FxRateMode;
+  month: string;
+  currencyFilter: string;
+}) {
+  const allOrders = await getUnifiedFinancialOrders({ fxMode });
 
-  const intlOrders = allOrders.filter(
+  const allForeignOrders = allOrders.filter(
     (order) => order.isOverseas || order.currency !== 'INR'
   );
+  const availableCurrencies = [...new Set(allForeignOrders.map((o) => o.currency))].sort();
+
+  const intlOrders = allForeignOrders.filter((order) => {
+    if (currencyFilter !== 'ALL' && order.currency !== currencyFilter) return false;
+    if (month) {
+      const istMonth = new Date(order.createdAt)
+        .toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+        .slice(0, 7);
+      if (istMonth !== month) return false;
+    }
+    if (q) {
+      return matchesFinanceSearch(
+        [
+          order.id,
+          order.invoiceNumber,
+          order.customerCountry,
+          order.currency,
+          order.user?.name,
+          order.user?.email,
+          order.productName,
+          order.taxCountryApplied,
+          order.fxSource,
+          order.exchangeRateApplied.toFixed(4),
+          order.inrEquivalentAmount.toFixed(2),
+          order.razorpayPaymentId,
+          order.billingAddress,
+        ],
+        q
+      );
+    }
+    return true;
+  });
 
   const totalForeignByCurrency = new Map<string, number>();
   const countryBuckets = new Map<
@@ -152,8 +218,118 @@ async function ForexReportContent({ requestedPage }: { requestedPage: number }) 
 
   const pagedIntl = paginateList(intlOrders, requestedPage, 100);
 
+  const buildPageHref = (pageNum: number) => {
+    const qs = new URLSearchParams();
+    if (q) qs.set('q', q);
+    if (month) qs.set('month', month);
+    if (currencyFilter !== 'ALL') qs.set('currency', currencyFilter);
+    if (fxMode !== 'auto') qs.set('fxMode', fxMode);
+    if (pageNum > 1) qs.set('page', String(pageNum));
+    const str = qs.toString();
+    return str ? `/admin/forex-report?${str}` : '/admin/forex-report';
+  };
+
   return (
     <>
+      {/* Forex Filters, FX Rate Mode & Search Bar */}
+      <form
+        method="GET"
+        action="/admin/forex-report"
+        style={{
+          background: '#111',
+          border: '1px solid #222',
+          borderRadius: '12px',
+          padding: '16px',
+          marginBottom: '22px',
+          display: 'flex',
+          gap: '12px',
+          alignItems: 'flex-end',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div>
+          <label style={{ display: 'block', fontSize: '0.7rem', color: '#888', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
+            Conversion Rate Basis
+          </label>
+          <select
+            name="fxMode"
+            defaultValue={fxMode}
+            style={{ background: '#000', border: '1px solid #333', color: '#fff', padding: '8px 12px', borderRadius: '8px', fontSize: '0.84rem' }}
+          >
+            <option value="auto">Auto (Gateway / Day Rate Fallback)</option>
+            <option value="daily">Daily Rate (Transaction Date ECB)</option>
+            <option value="monthly">Monthly Average Rate (Transaction Month)</option>
+          </select>
+        </div>
+
+        <div>
+          <label style={{ display: 'block', fontSize: '0.7rem', color: '#888', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
+            Month (Optional)
+          </label>
+          <input
+            type="month"
+            name="month"
+            defaultValue={month}
+            style={{ background: '#000', border: '1px solid #333', color: '#fff', padding: '7px 12px', borderRadius: '8px', fontSize: '0.84rem' }}
+          />
+        </div>
+
+        <div>
+          <label style={{ display: 'block', fontSize: '0.7rem', color: '#888', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
+            Currency
+          </label>
+          <select
+            name="currency"
+            defaultValue={currencyFilter}
+            style={{ background: '#000', border: '1px solid #333', color: '#fff', padding: '8px 12px', borderRadius: '8px', fontSize: '0.84rem' }}
+          >
+            <option value="ALL">All Currencies ({allForeignOrders.length})</option>
+            {availableCurrencies.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div style={{ flex: '1 1 240px', minWidth: '220px' }}>
+          <label style={{ display: 'block', fontSize: '0.7rem', color: '#888', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
+            Search International Orders
+          </label>
+          <input
+            type="text"
+            name="q"
+            defaultValue={q}
+            placeholder="Order, Invoice, Email, Country (US/AU), USD..."
+            style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '8px 12px', borderRadius: '8px', fontSize: '0.84rem' }}
+          />
+        </div>
+
+        <button
+          type="submit"
+          style={{
+            background: '#f26422',
+            color: '#fff',
+            border: 'none',
+            padding: '9px 18px',
+            borderRadius: '8px',
+            fontWeight: 800,
+            cursor: 'pointer',
+            fontSize: '0.84rem',
+          }}
+        >
+          Apply
+        </button>
+
+        {(q || month || currencyFilter !== 'ALL' || fxMode !== 'auto') && (
+          <Link
+            href="/admin/forex-report"
+            style={{ color: '#9ca3af', fontSize: '0.82rem', padding: '9px 10px', textDecoration: 'underline' }}
+          >
+            Reset
+          </Link>
+        )}
+      </form>
 
       {/* KPI Strip */}
       <div
@@ -372,25 +548,15 @@ async function ForexReportContent({ requestedPage }: { requestedPage: number }) 
         </table>
       </div>
 
-      {pagedIntl.totalPages > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginTop: '14px', padding: '12px 16px', background: '#111', border: '1px solid #222', borderRadius: '10px', fontSize: '0.8rem' }}>
-          <span style={{ color: '#9ca3af' }}>
-            Page <strong style={{ color: '#fff' }}>{pagedIntl.currentPage}</strong> of <strong style={{ color: '#fff' }}>{pagedIntl.totalPages}</strong> • Showing {pagedIntl.startIndex}–{pagedIntl.endIndex} of {pagedIntl.totalItems} international orders
-          </span>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {pagedIntl.currentPage > 1 && (
-              <Link href={`/admin/forex-report?page=${pagedIntl.currentPage - 1}`} style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontWeight: 700 }}>
-                ← Previous
-              </Link>
-            )}
-            {pagedIntl.currentPage < pagedIntl.totalPages && (
-              <Link href={`/admin/forex-report?page=${pagedIntl.currentPage + 1}`} style={{ padding: '6px 12px', borderRadius: '6px', background: '#f26422', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>
-                Next →
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
+      <AdminPagination
+        currentPage={pagedIntl.currentPage}
+        totalPages={pagedIntl.totalPages}
+        totalItems={pagedIntl.totalItems}
+        startIndex={pagedIntl.startIndex}
+        endIndex={pagedIntl.endIndex}
+        itemLabel="international orders"
+        buildPageHref={buildPageHref}
+      />
     </>
   );
 }

@@ -16,43 +16,43 @@ export interface IndianGstState {
 }
 
 export const INDIAN_GST_STATES: IndianGstState[] = [
-  { code: '01', name: 'Jammu and Kashmir', aliases: ['jk', 'jammu & kashmir'] },
-  { code: '02', name: 'Himachal Pradesh', aliases: ['hp'] },
-  { code: '03', name: 'Punjab', aliases: ['pb'] },
+  { code: '01', name: 'Jammu and Kashmir', aliases: ['jk', 'j&k', 'jammu & kashmir', 'jammu kashmir', 'srinagar', 'jammu'] },
+  { code: '02', name: 'Himachal Pradesh', aliases: ['hp', 'himachal', 'shimla', 'dharamshala'] },
+  { code: '03', name: 'Punjab', aliases: ['pb', 'panjab', 'ludhiana', 'amritsar', 'jalandhar', 'patiala', 'mohali'] },
   { code: '04', name: 'Chandigarh', aliases: ['ch'] },
-  { code: '05', name: 'Uttarakhand', aliases: ['uk', 'ut', 'ua', 'uttaranchal'] },
-  { code: '06', name: 'Haryana', aliases: ['hr'] },
-  { code: '07', name: 'Delhi', aliases: ['dl', 'new delhi', 'nct of delhi'] },
-  { code: '08', name: 'Rajasthan', aliases: ['rj'] },
-  { code: '09', name: 'Uttar Pradesh', aliases: ['up'] },
-  { code: '10', name: 'Bihar', aliases: ['br'] },
-  { code: '11', name: 'Sikkim', aliases: ['sk'] },
-  { code: '12', name: 'Arunachal Pradesh', aliases: ['ar'] },
-  { code: '13', name: 'Nagaland', aliases: ['nl'] },
-  { code: '14', name: 'Manipur', aliases: ['mn'] },
-  { code: '15', name: 'Mizoram', aliases: ['mz'] },
-  { code: '16', name: 'Tripura', aliases: ['tr'] },
-  { code: '17', name: 'Meghalaya', aliases: ['ml'] },
-  { code: '18', name: 'Assam', aliases: ['as'] },
-  { code: '19', name: 'West Bengal', aliases: ['wb'] },
-  { code: '20', name: 'Jharkhand', aliases: ['jh'] },
-  { code: '21', name: 'Odisha', aliases: ['or', 'od', 'odisha', 'orissa'] },
-  { code: '22', name: 'Chhattisgarh', aliases: ['cg', 'ct'] },
-  { code: '23', name: 'Madhya Pradesh', aliases: ['mp'] },
-  { code: '24', name: 'Gujarat', aliases: ['gj'] },
-  { code: '26', name: 'Dadra and Nagar Haveli and Daman and Diu', aliases: ['dn', 'dd', 'daman and diu'] },
-  { code: '27', name: 'Maharashtra', aliases: ['mh', 'mumbai', 'pune'] },
-  { code: '29', name: 'Karnataka', aliases: ['ka', 'bengaluru', 'bangalore'] },
-  { code: '30', name: 'Goa', aliases: ['ga'] },
-  { code: '31', name: 'Lakshadweep', aliases: ['ld'] },
-  { code: '32', name: 'Kerala', aliases: ['kl'] },
-  { code: '33', name: 'Tamil Nadu', aliases: ['tn', 'chennai'] },
-  { code: '34', name: 'Puducherry', aliases: ['py', 'pondicherry'] },
-  { code: '35', name: 'Andaman and Nicobar Islands', aliases: ['an'] },
-  { code: '36', name: 'Telangana', aliases: ['ts', 'tg', 'hyderabad'] },
-  { code: '37', name: 'Andhra Pradesh', aliases: ['ap'] },
-  { code: '38', name: 'Ladakh', aliases: ['la'] },
-  { code: '96', name: 'Foreign Country (Export)', aliases: ['export', 'international', 'abroad'] },
+  { code: '05', name: 'Uttarakhand', aliases: ['uk', 'ut', 'ua', 'uttaranchal', 'uttrakhand', 'dehradun', 'haridwar', 'rishikesh'] },
+  { code: '06', name: 'Haryana', aliases: ['hr', 'hariyana', 'gurgaon', 'gurugram', 'faridabad', 'kurukshetra', 'panchkula', 'ambala'] },
+  { code: '07', name: 'Delhi', aliases: ['dl', 'new delhi', 'nct of delhi', 'delhi ncr'] },
+  { code: '08', name: 'Rajasthan', aliases: ['rj', 'rajastan', 'jaipur', 'udaipur', 'jodhpur', 'kota', 'ajmer'] },
+  { code: '09', name: 'Uttar Pradesh', aliases: ['up', 'uttarpradesh', 'noida', 'greater noida', 'ghaziabad', 'lucknow', 'varanasi', 'kanpur', 'agra', 'prayagraj', 'allahabad', 'mathura', 'vrindavan'] },
+  { code: '10', name: 'Bihar', aliases: ['br', 'patna', 'gaya'] },
+  { code: '11', name: 'Sikkim', aliases: ['sk', 'gangtok'] },
+  { code: '12', name: 'Arunachal Pradesh', aliases: ['ar', 'arunachal', 'itanagar'] },
+  { code: '13', name: 'Nagaland', aliases: ['nl', 'kohima', 'dimapur'] },
+  { code: '14', name: 'Manipur', aliases: ['mn', 'imphal'] },
+  { code: '15', name: 'Mizoram', aliases: ['mz', 'aizawl'] },
+  { code: '16', name: 'Tripura', aliases: ['tr', 'agartala'] },
+  { code: '17', name: 'Meghalaya', aliases: ['ml', 'shillong'] },
+  { code: '18', name: 'Assam', aliases: ['as', 'guwahati', 'dispur'] },
+  { code: '19', name: 'West Bengal', aliases: ['wb', 'westbengal', 'kolkata', 'calcutta', 'howrah', 'siliguri'] },
+  { code: '20', name: 'Jharkhand', aliases: ['jh', 'ranchi', 'jamshedpur', 'dhanbad'] },
+  { code: '21', name: 'Odisha', aliases: ['or', 'od', 'odisha', 'orissa', 'bhubaneswar', 'puri', 'cuttack'] },
+  { code: '22', name: 'Chhattisgarh', aliases: ['cg', 'ct', 'chattisgarh', 'chhatisgarh', 'raipur', 'bilaspur'] },
+  { code: '23', name: 'Madhya Pradesh', aliases: ['mp', 'madhyapradesh', 'bhopal', 'indore', 'ujjain', 'gwalior', 'jabalpur'] },
+  { code: '24', name: 'Gujarat', aliases: ['gj', 'gujrat', 'ahmedabad', 'surat', 'vadodara', 'rajkot', 'gandhinagar'] },
+  { code: '26', name: 'Dadra and Nagar Haveli and Daman and Diu', aliases: ['dn', 'dd', 'daman and diu', 'dadra and nagar haveli', 'daman', 'silvassa'] },
+  { code: '27', name: 'Maharashtra', aliases: ['mh', 'maharastra', 'mumbai', 'pune', 'nagpur', 'thane', 'nashik', 'navi mumbai', 'aurangabad'] },
+  { code: '29', name: 'Karnataka', aliases: ['ka', 'karnatka', 'bengaluru', 'bangalore', 'banglore', 'mysuru', 'mysore', 'mangaluru', 'mangalore', 'udupi', 'hubli', 'dharwad', 'belagavi', 'shivamogga'] },
+  { code: '30', name: 'Goa', aliases: ['ga', 'panaji', 'margao'] },
+  { code: '31', name: 'Lakshadweep', aliases: ['ld', 'kavaratti'] },
+  { code: '32', name: 'Kerala', aliases: ['kl', 'kochi', 'ernakulam', 'thiruvananthapuram', 'trivandrum', 'kozhikode', 'thrissur', 'pandalam', 'kollam', 'palakkad', 'kannur', 'kottayam'] },
+  { code: '33', name: 'Tamil Nadu', aliases: ['tn', 'tamilnadu', 'tamil-nadu', 'chennai', 'coimbatore', 'madurai', 'trichy', 'tiruchirappalli', 'salem', 'thanjavur', 'kanchipuram', 'erode', 'tirunelveli'] },
+  { code: '34', name: 'Puducherry', aliases: ['py', 'pondicherry', 'pondichery'] },
+  { code: '35', name: 'Andaman and Nicobar Islands', aliases: ['an', 'andaman', 'port blair'] },
+  { code: '36', name: 'Telangana', aliases: ['ts', 'tg', 'telengana', 'hyderabad', 'secunderabad', 'warangal'] },
+  { code: '37', name: 'Andhra Pradesh', aliases: ['ap', 'andhrapradesh', 'andhra', 'visakhapatnam', 'vijayawada', 'tirupati', 'guntur', 'rajahmundry'] },
+  { code: '38', name: 'Ladakh', aliases: ['la', 'leh'] },
+  { code: '96', name: 'Foreign Country (Export)', aliases: ['export', 'international', 'abroad', 'overseas', 'foreign country'] },
 ];
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -73,31 +73,79 @@ export function extractStateFromGstin(raw?: string | null): IndianGstState | nul
   return INDIAN_GST_STATES.find((s) => s.code === code) || null;
 }
 
+function normalizeStateLookup(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/\s*\([0-9]{2}\)\s*/g, ' ')
+    .replace(/[-_,.]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function findGstState(input?: string | null): IndianGstState | null {
   const raw = (input || '').trim();
   if (!raw) return null;
 
-  // Match leading or parenthesized 2-digit code e.g. "29", "Karnataka (29)", "29 - Karnataka"
-  const codeMatch = raw.match(/(?:^|\()([0-9]{2})(?:\)|\b)/);
+  // Match GST state code formats: "29", "Karnataka (29)", "29 - Karnataka", "Maharashtra - 27"
+  const codeMatch = raw.match(/(?:^|\(|-\s*)([0-9]{2})(?:\)|\s*-|$)/);
   if (codeMatch) {
     const byCode = INDIAN_GST_STATES.find((s) => s.code === codeMatch[1]);
     if (byCode) return byCode;
   }
 
-  const lower = raw.toLowerCase().replace(/\s*\([0-9]{2}\)\s*/g, '').trim();
+  const normalized = normalizeStateLookup(raw);
+  const collapsed = normalized.replace(/\s+/g, '');
+
   return (
-    INDIAN_GST_STATES.find(
-      (s) => s.name.toLowerCase() === lower || s.aliases?.includes(lower)
-    ) || null
+    INDIAN_GST_STATES.find((s) => {
+      const stateNorm = normalizeStateLookup(s.name);
+      if (stateNorm === normalized || stateNorm.replace(/\s+/g, '') === collapsed) {
+        return true;
+      }
+      return s.aliases?.some((alias) => {
+        const aNorm = normalizeStateLookup(alias);
+        return aNorm === normalized || aNorm.replace(/\s+/g, '') === collapsed;
+      });
+    }) || null
   );
+}
+
+/**
+ * Conservatively infers an Indian GST state from free-form address/city strings
+ * using explicit state names or well-known city names (never short 2-letter codes or street numbers).
+ */
+export function inferGstStateFromText(input?: string | null): IndianGstState | null {
+  const raw = (input || '').trim();
+  if (!raw) return null;
+
+  const normalized = ` ${normalizeStateLookup(raw)} `;
+  for (const state of INDIAN_GST_STATES) {
+    if (state.code === '96') continue;
+    const stateNorm = normalizeStateLookup(state.name);
+    if (stateNorm.length >= 3 && normalized.includes(` ${stateNorm} `)) {
+      return state;
+    }
+    if (state.aliases) {
+      for (const alias of state.aliases) {
+        const aNorm = normalizeStateLookup(alias);
+        if (aNorm.length >= 4 && normalized.includes(` ${aNorm} `)) {
+          return state;
+        }
+      }
+    }
+  }
+  return null;
 }
 
 export function resolvePlaceOfSupply(params: {
   placeOfSupply?: string | null;
   userState?: string | null;
   userStateCode?: string | null;
+  userCity?: string | null;
+  billingAddress?: string | null;
   customerGstin?: string | null;
   country?: string | null;
+  posManuallyUpdated?: boolean;
 }): {
   stateName: string;
   stateCode: string;
@@ -105,29 +153,46 @@ export function resolvePlaceOfSupply(params: {
   isIntraState: boolean;
   isExport: boolean;
 } {
-  const country = (params.country || 'IN').trim().toUpperCase();
-  const isExport = Boolean(country && country !== 'IN');
+  const rawCountry = (params.country || 'IN').trim().toUpperCase();
+  const country = !rawCountry || rawCountry === 'INDIA' ? 'IN' : rawCountry;
+  const fromPos = findGstState(params.placeOfSupply);
+  const isExport = Boolean((country && country !== 'IN') || fromPos?.code === '96');
 
   if (isExport) {
+    const labelCountry = country === 'IN' ? 'INTL' : country;
     return {
-      stateName: `Export (${country})`,
+      stateName: `Export (${labelCountry})`,
       stateCode: '96',
-      placeOfSupplyLabel: `Export Outside India (${country}) - 96`,
+      placeOfSupplyLabel: `Export Outside India (${labelCountry}) - 96`,
       isIntraState: false,
       isExport: true,
     };
   }
 
   const fromGstin = extractStateFromGstin(params.customerGstin);
-  const fromPos = findGstState(params.placeOfSupply);
-  const fromCode = params.userStateCode ? findGstState(params.userStateCode) : null;
+  const fromExplicitCode = params.userStateCode ? findGstState(params.userStateCode) : null;
   const fromUserState = findGstState(params.userState);
+  const fromUserCity = findGstState(params.userCity) || inferGstStateFromText(params.userCity);
+  const fromAddress = inferGstStateFromText(params.billingAddress);
+
+  // If the order's stored Place of Supply was only auto-defaulted to Karnataka (29)
+  // while the customer's explicit profile state/city is in another Indian state, honor
+  // the customer's actual state so out-of-state IGST updates automatically.
+  const isDefaultedKarnatakaPos =
+    !params.posManuallyUpdated &&
+    (!fromPos || fromPos.code === VYOMA_COMPANY_INFO.stateCode);
+  const explicitOutOfStateCustomer = [fromExplicitCode, fromUserState].find(
+    (s) => s && s.code !== VYOMA_COMPANY_INFO.stateCode && s.code !== '96'
+  );
 
   const matched =
     fromGstin ||
+    (isDefaultedKarnatakaPos && explicitOutOfStateCustomer ? explicitOutOfStateCustomer : null) ||
     fromPos ||
-    fromCode ||
+    fromExplicitCode ||
     fromUserState ||
+    fromUserCity ||
+    fromAddress ||
     INDIAN_GST_STATES.find((s) => s.code === '29')!;
 
   return {
@@ -153,6 +218,8 @@ export function buildInvoiceBillingSnapshot(user: {
   const pos = resolvePlaceOfSupply({
     userState: user.state,
     userStateCode: user.stateCode,
+    userCity: user.city,
+    billingAddress: user.address,
     customerGstin,
     country: user.country,
   });

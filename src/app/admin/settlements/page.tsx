@@ -72,7 +72,11 @@ export default async function AdminSettlementsPage() {
     await requireStaff('billing');
     try {
       const res = await syncRazorpaySettlements({ monthsBack });
+      const { invalidateFinancialLedgerCache } = await import('@/lib/financial-ledger');
+      invalidateFinancialLedgerCache();
       revalidatePath('/admin/settlements');
+      revalidatePath('/admin/orders');
+      revalidatePath('/admin/forex-report');
       return {
         success: true,
         message: `Synced ${res.syncedCount} settlement batch(es) and ${res.reconItemsCount} recon transaction(s) from Razorpay.`,

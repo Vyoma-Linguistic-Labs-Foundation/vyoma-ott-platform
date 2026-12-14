@@ -1,3 +1,5 @@
+import { matchesFinanceSearch } from './finance-search.mjs';
+
 export type LifecyclePlanStatus = 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'HALTED';
 export type LifecycleAutoRenewStatus = 'ENABLED' | 'CANCELLED' | 'DISABLED';
 
@@ -203,11 +205,12 @@ export function buildSubscriptionLifecycleRow(input: {
 
 export function filterLifecycleRows(
   rows: SubscriptionLifecycleRow[],
-  filters?: { status?: string; changeType?: string; autoRenew?: string }
+  filters?: { status?: string; changeType?: string; autoRenew?: string; q?: string }
 ): SubscriptionLifecycleRow[] {
   const status = (filters?.status || 'ALL').toUpperCase();
   const changeType = (filters?.changeType || 'ALL').toUpperCase();
   const autoRenew = (filters?.autoRenew || 'ALL').toUpperCase();
+  const q = (filters?.q || '').trim();
 
   return rows.filter((r) => {
     if (status !== 'ALL' && r.planStatus !== status) return false;
@@ -220,6 +223,29 @@ export function filterLifecycleRows(
       } else if (r.changeType !== changeType) {
         return false;
       }
+    }
+    if (q) {
+      const matched = matchesFinanceSearch(
+        [
+          r.subscriptionId,
+          r.customerId,
+          r.customerName,
+          r.customerEmail,
+          r.planName,
+          r.transitionLabel,
+          r.interval,
+          r.planStatus,
+          r.autoRenewStatus,
+          r.changeType,
+          r.masterSalesOrderId,
+          r.invoiceNumber,
+          r.currency,
+          r.billedAmount.toFixed(2),
+          r.prorationNote,
+        ],
+        q
+      );
+      if (!matched) return false;
     }
     return true;
   });

@@ -1,10 +1,14 @@
 import { Suspense } from 'react';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
-import { getMasterSalesAuditReport } from '@/lib/financial-ledger';
-import { findGstState } from '@/lib/invoice';
+import {
+  getMasterSalesAuditReport,
+  invalidateFinancialLedgerCache,
+} from '@/lib/financial-ledger';
+import { findGstState, INDIAN_GST_STATES } from '@/lib/invoice';
+import AdminPagination from '../components/AdminPagination';
 import {
   buildYearMonthCalendarSummary,
   filterMasterSalesOrders,
@@ -156,15 +160,19 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
     const orderId = formData.get('orderId') as string;
     const type = formData.get('type') as string;
     const hsnCode = ((formData.get('hsnCode') as string) || '998439').trim();
-    const placeOfSupply = ((formData.get('placeOfSupply') as string) || '').trim();
-    const derivedStateCode = findGstState(placeOfSupply)?.code;
+    const rawPlaceOfSupply = ((formData.get('placeOfSupply') as string) || '').trim();
+    const matchedState = findGstState(rawPlaceOfSupply);
+    const normalizedPlaceOfSupply = matchedState
+      ? `${matchedState.name} (${matchedState.code})`
+      : rawPlaceOfSupply;
+    const derivedStateCode = matchedState?.code;
 
     if (type === 'COURSE') {
       await prisma.purchase.update({
         where: { id: orderId },
         data: {
           hsnCode,
-          placeOfSupply: placeOfSupply || undefined,
+          placeOfSupply: normalizedPlaceOfSupply || undefined,
           ...(derivedStateCode ? { stateCode: derivedStateCode } : {}),
         },
       });
@@ -173,7 +181,7 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
         where: { id: orderId },
         data: {
           hsnCode,
-          placeOfSupply: placeOfSupply || undefined,
+          placeOfSupply: normalizedPlaceOfSupply || undefined,
           ...(derivedStateCode ? { stateCode: derivedStateCode } : {}),
         },
       });
@@ -187,7 +195,10 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
         } catch {}
         meta.sacCode = hsnCode;
         meta.hsnCode = hsnCode;
-        if (placeOfSupply) meta.placeOfSupply = placeOfSupply;
+        if (normalizedPlaceOfSupply) {
+          meta.placeOfSupply = normalizedPlaceOfSupply;
+          meta.posManuallyUpdated = true;
+        }
         if (derivedStateCode) meta.stateCode = derivedStateCode;
         await prisma.telemetryEvent.update({
           where: { id: cleanId },
@@ -195,7 +206,13 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
         });
       }
     }
+    invalidateFinancialLedgerCache();
     revalidatePath('/admin/orders');
+    revalidatePath('/admin/gst-report');
+    revalidatePath('/admin/forex-report');
+    revalidatePath('/admin/reports');
+    revalidatePath(`/admin/invoices/${orderId}`);
+    revalidateTag('admin-dashboard', 'max');
   }
 
   // Server Action to delete a selected transaction record
@@ -214,7 +231,12 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
       await prisma.telemetryEvent.delete({ where: { id: cleanId } }).catch(() => null);
     }
 
+    invalidateFinancialLedgerCache();
     revalidatePath('/admin/orders');
+    revalidatePath('/admin/gst-report');
+    revalidatePath('/admin/forex-report');
+    revalidatePath('/admin/reports');
+    revalidateTag('admin-dashboard', 'max');
   }
 
   return (
@@ -406,8 +428,9 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
             {orders.map((order) => (
               <tr key={`${order.type}-${order.id}`} style={{ borderBottom: '1px solid #1a1a1a' }}>
                 <td style={{ padding: '14px', whiteSpace: 'nowrap' }}>
-                  <div style={{ fontWeight: 'bold', fontSize: '0.84rem', fontFamily: 'monospace', color: order.invoiceNumber ? '#fff' : '#888' }}>
-                    {order.invoiceNumber || 'UNNUMBERED'}
+                  <div style={{ fontWeight: 'bold', fontSize: '0.84rem', fontFamily: 'monospace', color: order.invoiceNumber ? '#fff' : '#f59e0b' }}>
+                    {order.invoiceNumber ||
+                      (order.paymentStatus === 'CANCELLED' ? 'CANCELLED (NO TAX INVOICE)' : `REF-${order.id.slice(-6).toUpperCase()}`)}
                   </div>
                   <div style={{ color: '#9ca3af', fontSize: '0.71rem', fontFamily: 'monospace', marginTop: '2px' }}>
                     Ord: {order.id}
@@ -525,20 +548,35 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
                     </div>
                     <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
                       <span style={{ fontSize: '0.7rem', color: '#888', width: '35px' }}>PoS:</span>
-                      <input
-                        type="text"
+                      <select
                         name="placeOfSupply"
-                        defaultValue={order.placeOfSupply}
+                        defaultValue={order.placeOfSupplyState}
                         style={{
                           background: '#000',
                           border: '1px solid #333',
                           color: '#ccc',
-                          fontSize: '0.75rem',
+                          fontSize: '0.74rem',
                           padding: '4px',
                           borderRadius: '4px',
                           width: '100%',
                         }}
-                      />
+                      >
+                        {!INDIAN_GST_STATES.some(
+                          (st) => `${st.name} (${st.code})` === order.placeOfSupplyState
+                        ) && (
+                          <option value={order.placeOfSupplyState}>
+                            {order.placeOfSupplyState}
+                          </option>
+                        )}
+                        {INDIAN_GST_STATES.map((st) => {
+                          const label = `${st.name} (${st.code})`;
+                          return (
+                            <option key={st.code} value={label}>
+                              {label}
+                            </option>
+                          );
+                        })}
+                      </select>
                     </div>
                     <button
                       type="submit"
@@ -609,64 +647,15 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
         </table>
       </div>
 
-      {/* Pagination Bar */}
-      {paged.totalPages > 1 && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '12px',
-            marginTop: '16px',
-            padding: '12px 16px',
-            background: '#111',
-            border: '1px solid #222',
-            borderRadius: '10px',
-          }}
-        >
-          <span style={{ fontSize: '0.8rem', color: '#9ca3af' }}>
-            Page <strong style={{ color: '#fff' }}>{paged.currentPage}</strong> of{' '}
-            <strong style={{ color: '#fff' }}>{paged.totalPages}</strong> • Showing{' '}
-            {paged.startIndex.toLocaleString('en-IN')}–{paged.endIndex.toLocaleString('en-IN')} of{' '}
-            {paged.totalItems.toLocaleString('en-IN')} orders
-          </span>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {paged.currentPage > 1 && (
-              <>
-                <Link
-                  href={buildPageHref(1)}
-                  style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700 }}
-                >
-                  « First
-                </Link>
-                <Link
-                  href={buildPageHref(paged.currentPage - 1)}
-                  style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700 }}
-                >
-                  ← Previous
-                </Link>
-              </>
-            )}
-            {paged.currentPage < paged.totalPages && (
-              <>
-                <Link
-                  href={buildPageHref(paged.currentPage + 1)}
-                  style={{ padding: '6px 12px', borderRadius: '6px', background: '#f26422', color: '#fff', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700 }}
-                >
-                  Next →
-                </Link>
-                <Link
-                  href={buildPageHref(paged.totalPages)}
-                  style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700 }}
-                >
-                  Last ({paged.totalPages}) »
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      <AdminPagination
+        currentPage={paged.currentPage}
+        totalPages={paged.totalPages}
+        totalItems={paged.totalItems}
+        startIndex={paged.startIndex}
+        endIndex={paged.endIndex}
+        itemLabel="orders"
+        buildPageHref={buildPageHref}
+      />
     </div>
   );
 }

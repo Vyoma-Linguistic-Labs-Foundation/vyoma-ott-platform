@@ -4,6 +4,7 @@ import { requireStaff } from '@/lib/auth';
 import { getSubscriptionLifecycleReport } from '@/lib/subscription-lifecycle-loader';
 import { filterLifecycleRows } from '@/lib/subscription-lifecycle';
 import { paginateList } from '@/lib/order-filters';
+import AdminPagination from '../components/AdminPagination';
 import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
@@ -11,19 +12,21 @@ export const dynamic = 'force-dynamic';
 export default async function AdminSubscriptionLifecyclePage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; changeType?: string; autoRenew?: string; page?: string }>;
+  searchParams: Promise<{ status?: string; changeType?: string; autoRenew?: string; q?: string; page?: string }>;
 }) {
   await requireStaff('billing');
   const sp = await searchParams;
   const status = (sp.status || 'ALL').trim();
   const changeType = (sp.changeType || 'ALL').trim();
   const autoRenew = (sp.autoRenew || 'ALL').trim();
+  const q = (sp.q || '').trim();
   const requestedPage = Math.max(1, parseInt(sp.page || '1', 10) || 1);
 
   const exportParams = new URLSearchParams();
   if (status) exportParams.set('status', status);
   if (changeType) exportParams.set('changeType', changeType);
   if (autoRenew) exportParams.set('autoRenew', autoRenew);
+  if (q) exportParams.set('q', q);
 
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif', color: '#fff', paddingBottom: '60px' }}>
@@ -64,13 +67,14 @@ export default async function AdminSubscriptionLifecyclePage({
       </div>
 
       <Suspense
-        key={`${status}|${changeType}|${autoRenew}|${requestedPage}`}
+        key={`${status}|${changeType}|${autoRenew}|${q}|${requestedPage}`}
         fallback={<TableSectionSkeleton rows={8} kpiCount={3} />}
       >
         <LifecycleReportContent
           status={status}
           changeType={changeType}
           autoRenew={autoRenew}
+          q={q}
           requestedPage={requestedPage}
         />
       </Suspense>
@@ -82,16 +86,18 @@ async function LifecycleReportContent({
   status,
   changeType,
   autoRenew,
+  q,
   requestedPage,
 }: {
   status: string;
   changeType: string;
   autoRenew: string;
+  q: string;
   requestedPage: number;
 }) {
   const { rows, parityVerifiedCount, parityUnmatchedCount } =
     await getSubscriptionLifecycleReport();
-  const filtered = filterLifecycleRows(rows, { status, changeType, autoRenew });
+  const filtered = filterLifecycleRows(rows, { status, changeType, autoRenew, q });
   const paged = paginateList(filtered, requestedPage, 100);
 
   const buildPageHref = (pageNum: number) => {
@@ -99,6 +105,7 @@ async function LifecycleReportContent({
     if (status && status !== 'ALL') qs.set('status', status);
     if (changeType && changeType !== 'ALL') qs.set('changeType', changeType);
     if (autoRenew && autoRenew !== 'ALL') qs.set('autoRenew', autoRenew);
+    if (q) qs.set('q', q);
     if (pageNum > 1) qs.set('page', String(pageNum));
     const str = qs.toString();
     return str ? `/admin/subscription-lifecycle?${str}` : '/admin/subscription-lifecycle';
@@ -237,6 +244,19 @@ async function LifecycleReportContent({
           </select>
         </div>
 
+        <div style={{ flex: '1 1 240px', minWidth: '220px' }}>
+          <label style={{ display: 'block', fontSize: '0.7rem', color: '#888', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
+            Search Subscription / Customer / Invoice
+          </label>
+          <input
+            type="text"
+            name="q"
+            defaultValue={q}
+            placeholder="Sub ID, email, customer ID, OTT/..., plan..."
+            style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '8px 12px', borderRadius: '8px', fontSize: '0.85rem' }}
+          />
+        </div>
+
         <button
           type="submit"
           style={{
@@ -253,7 +273,7 @@ async function LifecycleReportContent({
           Apply Filters
         </button>
 
-        {(status !== 'ALL' || changeType !== 'ALL' || autoRenew !== 'ALL') && (
+        {(status !== 'ALL' || changeType !== 'ALL' || autoRenew !== 'ALL' || q !== '') && (
           <Link
             href="/admin/subscription-lifecycle"
             style={{ color: '#9ca3af', fontSize: '0.82rem', padding: '9px 10px', textDecoration: 'underline' }}
@@ -364,25 +384,15 @@ async function LifecycleReportContent({
         </table>
       </div>
 
-      {paged.totalPages > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginTop: '14px', padding: '12px 16px', background: '#111', border: '1px solid #222', borderRadius: '10px', fontSize: '0.8rem' }}>
-          <span style={{ color: '#9ca3af' }}>
-            Page <strong style={{ color: '#fff' }}>{paged.currentPage}</strong> of <strong style={{ color: '#fff' }}>{paged.totalPages}</strong> • Showing {paged.startIndex.toLocaleString('en-IN')}–{paged.endIndex.toLocaleString('en-IN')} of {paged.totalItems.toLocaleString('en-IN')} lifecycle events
-          </span>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {paged.currentPage > 1 && (
-              <Link href={buildPageHref(paged.currentPage - 1)} style={{ padding: '6px 12px', borderRadius: '6px', background: '#1a1a1a', border: '1px solid #333', color: '#e5e7eb', textDecoration: 'none', fontWeight: 700 }}>
-                ← Previous
-              </Link>
-            )}
-            {paged.currentPage < paged.totalPages && (
-              <Link href={buildPageHref(paged.currentPage + 1)} style={{ padding: '6px 12px', borderRadius: '6px', background: '#f26422', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>
-                Next →
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
+      <AdminPagination
+        currentPage={paged.currentPage}
+        totalPages={paged.totalPages}
+        totalItems={paged.totalItems}
+        startIndex={paged.startIndex}
+        endIndex={paged.endIndex}
+        itemLabel="lifecycle events"
+        buildPageHref={buildPageHref}
+      />
     </>
   );
 }

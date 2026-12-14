@@ -186,6 +186,8 @@ export async function applyVerifiedSubscription(input: {
 
   if (!applied) return false;
   const { user, oldSubscriptionId, invoiceId } = applied;
+  const { invalidateFinancialLedgerCache } = await import('@/lib/financial-ledger');
+  invalidateFinancialLedgerCache();
 
   // Deactivate prior Razorpay recurring mandate AFTER saving new mandate ID (retried; recorded so a
   // late charge on it never grants the old plan back)

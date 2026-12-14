@@ -85,8 +85,8 @@ export default async function AdminRefundsPage() {
   }
 
   const candidates = allOrders
-    .filter((o) => o.amount - (refundedTotalsByOrder.get(o.id) || 0) > 0.01)
-    .slice(0, 150);
+    .filter((o) => o.paymentStatus !== 'CANCELLED' && o.amount - (refundedTotalsByOrder.get(o.id) || 0) > 0.01)
+    .slice(0, 500);
 
   // Policy check per order: last learning activity per user, and each user's first subscription
   const userIds = [...new Set(candidates.map((o) => o.user?.id).filter((id): id is string => Boolean(id)))];
@@ -160,8 +160,13 @@ export default async function AdminRefundsPage() {
         return ok ? `Auto-pay ${e.sourceId} stopped.` : `⚠ Could not stop auto-pay ${e.sourceId}: cancel it in the Razorpay dashboard now.`;
       }).join(' ');
 
+      const { invalidateFinancialLedgerCache } = await import('@/lib/financial-ledger');
+      invalidateFinancialLedgerCache();
       revalidatePath('/admin/refunds');
       revalidatePath('/admin/orders');
+      revalidatePath('/admin/gst-report');
+      revalidatePath('/admin/forex-report');
+      revalidatePath('/admin/reports');
       return {
         success: true,
         message: `Issued Credit Note ${note.creditNoteNumber} (${note.currency} ${note.refundAmount.toFixed(2)}, Gateway Ref: ${note.gatewayRefundId}).${autopay ? ` ${autopay}` : ''}`,

@@ -3,7 +3,6 @@ import PrintInvoiceButton from '@/components/PrintInvoiceButton';
 import {
   amountToWords,
   computeGstBreakup,
-  formatInvoiceNumber,
   getIndianFinancialYear,
   isValidIndianGstin,
   normalizeGstin,
@@ -64,6 +63,8 @@ export default function TaxInvoiceDocument({
     placeOfSupply: record.placeOfSupply,
     userState: record.user.state,
     userStateCode: record.stateCode || record.user.stateCode,
+    userCity: record.user.city,
+    billingAddress: record.billingAddress || record.user.address,
     customerGstin,
     country: record.user.country,
   });
@@ -86,7 +87,9 @@ export default function TaxInvoiceDocument({
     record.invoiceNumber ||
     (isVirtualPreview
       ? `OTT/${fallbackFy}/DRAFT`
-      : formatInvoiceNumber(fallbackFy, 0));
+      : record.amount === 0
+        ? `CANCELLED/${fallbackFy}`
+        : `REF/${fallbackFy}/${record.id.slice(-5).toUpperCase()}`);
 
   const sacCode = (record.sacCode || '998439').trim();
   const billingLines = [

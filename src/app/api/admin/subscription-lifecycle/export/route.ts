@@ -17,9 +17,10 @@ export async function GET(req: Request) {
     const status = searchParams.get('status') || 'ALL';
     const changeType = searchParams.get('changeType') || 'ALL';
     const autoRenew = searchParams.get('autoRenew') || 'ALL';
+    const q = searchParams.get('q') || '';
 
     const { rows } = await getSubscriptionLifecycleReport();
-    const filtered = filterLifecycleRows(rows, { status, changeType, autoRenew });
+    const filtered = filterLifecycleRows(rows, { status, changeType, autoRenew, q });
 
     const headers = [
       'Subscription ID',
