@@ -441,7 +441,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
       color: '#fff', 
       fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', system-ui, sans-serif",
       position: 'relative',
-      overflowX: 'hidden'
+      overflowX: 'clip'
     }}>
       <script
         type="application/ld+json"
@@ -481,7 +481,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
           <div className="watch-grid">
            
            {/* MAIN PLAYER AREA / OTT LOCK GATEWAY */}
-           <div id="player-container">
+           <div id="player-container" style={{ minWidth: 0, width: '100%' }}>
              
              {isLocked ? (
                 /* PREMIUM OTT DYNAMIC LOCK OVERLAY WITH EPISODE POSTER REVEAL */
@@ -829,7 +829,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
            </div>
 
            {/* STICKY NOTE SIDEBAR INTEGRATION (GLASSMORPHIC TWEAKS) */}
-           <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
+           <div style={{ display: 'flex', flexDirection: 'column', gap: '25px', minWidth: 0 }}>
               <div style={{ position: 'sticky', top: '20px' }}>
                 <CohortIndicator episodeId={activeEpisode?.id || ''} />
                 <WatchNotesManager courseId={course.id} initialNote={noteContent} />

@@ -1324,11 +1324,14 @@ export default function CinematicPlayer({
       )}
       <div 
         ref={playerContainerRef}
+        className="cinematic-player-shell"
         onMouseMove={handleMouseMove}
         onMouseLeave={() => isPlaying && setShowControls(false)}
         style={{ 
           position: 'relative', 
           width: '100%', 
+          maxWidth: '100%',
+          minWidth: 0,
           aspectRatio: '16/9', 
           borderRadius: '12px', 
           overflow: 'hidden', 
@@ -1341,7 +1344,7 @@ export default function CinematicPlayer({
         }}
       >
       {/* 1. Main Video & Overlays Area */}
-      <div style={{ position: 'relative', flex: 1, height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      <div className="cinematic-player-stage" style={{ position: 'relative', flex: '1 1 0%', minWidth: 0, height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         
         {/* Background Canvas for Ambilight */}
         {!isAudio && (
@@ -1542,7 +1545,7 @@ export default function CinematicPlayer({
           top: (isHtml || isPdf) && !docControlsMode ? undefined : 0,
           left: 0, right: 0,
           bottom: 0,
-          height: (isHtml || isPdf) && !docControlsMode ? '60px' : undefined,
+          minHeight: (isHtml || isPdf) && !docControlsMode ? '56px' : undefined,
           background: (isHtml || isPdf) && !docControlsMode 
             ? 'linear-gradient(to top, #0f172a 0%, #1e293b 100%)' 
             : showControls ? 'linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.2) 20%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.2) 85%, rgba(0,0,0,0.6) 100%)' : 'transparent',
@@ -1739,10 +1742,10 @@ export default function CinematicPlayer({
             )}
 
             {/* Control Trays */}
-            <div className="player-controls-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="player-controls-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px 12px', minWidth: 0 }}>
               
               {/* LEFT: Main Actions */}
-              <div className="player-controls-left" style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+              <div className="player-controls-left" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', minWidth: 0 }}>
                 
                 {/* Play/Pause & Skip buttons (only for native videos/audio) */}
                 {!(isHtml || isPdf) && (
@@ -1799,14 +1802,14 @@ export default function CinematicPlayer({
                 )}
 
                 {/* Time Readout */}
-                <div className="time-readout" style={{ color: '#fff', fontSize: '0.85rem', fontFamily: 'monospace', letterSpacing: '0.5px' }}>
+                <div className="time-readout" style={{ color: '#fff', fontSize: '0.82rem', fontFamily: 'monospace', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
                   {formatTime(currentPosition)} <span style={{ color: 'rgba(255,255,255,0.4)' }}>/</span> {formatTime(duration)}
                 </div>
 
               </div>
 
               {/* RIGHT: Dynamic Speed Controls + Screen */}
-              <div className="player-controls-right" style={{ display: 'flex', alignItems: 'center', gap: '15px', position: 'relative' }}>
+              <div className="player-controls-right" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-end', position: 'relative', minWidth: 0 }}>
                 
                 {/* Checkpoints reported by the eBook/game package */}
                 {isNonNativeVideo && checkpointStatus && (
@@ -1879,14 +1882,15 @@ export default function CinematicPlayer({
                       background: 'rgba(255,255,255,0.1)',
                       border: '1px solid rgba(255,255,255,0.2)',
                       color: '#fff',
-                      padding: '5px 12px',
+                      padding: '5px 10px',
                       borderRadius: '20px',
-                      fontSize: '0.8rem',
+                      fontSize: '0.78rem',
                       fontWeight: 900,
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '6px',
+                      gap: '5px',
+                      whiteSpace: 'nowrap',
                       backdropFilter: 'blur(5px)'
                     }}
                     title="Interact with Document Controls"
@@ -1927,14 +1931,15 @@ export default function CinematicPlayer({
                     background: studyRoomId ? 'rgba(242,100,34,0.2)' : 'rgba(255,255,255,0.1)',
                     border: studyRoomId ? '1px solid rgba(242,100,34,0.4)' : '1px solid rgba(255,255,255,0.2)',
                     color: studyRoomId ? '#f26422' : '#fff',
-                    padding: '5px 12px',
+                    padding: '5px 10px',
                     borderRadius: '20px',
-                    fontSize: '0.8rem',
+                    fontSize: '0.78rem',
                     fontWeight: 900,
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '6px',
+                    gap: '5px',
+                    whiteSpace: 'nowrap',
                     backdropFilter: 'blur(5px)'
                   }}
                   title={studyRoomId ? "Study Room Active" : "Start Study Room"}
@@ -2518,16 +2523,23 @@ export default function CinematicPlayer({
 
       {/* 2. Study Room Sidebar Panel */}
       {showStudyRoomSidebar && (
-        <div style={{
-          width: '350px',
-          height: '100%',
-          background: '#0a0f1d',
-          borderLeft: '1px solid rgba(255,255,255,0.1)',
-          display: 'flex',
-          flexDirection: 'column',
-          zIndex: 20,
-          position: 'relative'
-        }}>
+        <div
+          className="study-room-sidebar"
+          style={{
+            width: 'clamp(250px, 34%, 320px)',
+            maxWidth: '100%',
+            flexShrink: 0,
+            minWidth: 0,
+            height: '100%',
+            background: '#0a0f1d',
+            borderLeft: '1px solid rgba(255,255,255,0.1)',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            zIndex: 20,
+            position: 'relative'
+          }}
+        >
           {/* Header */}
           <div style={{ padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
@@ -2576,7 +2588,7 @@ export default function CinematicPlayer({
           {/* Chat Messages Log */}
           <div
             ref={chatScrollContainerRef}
-            style={{ flex: 1, minHeight: 0, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '15px' }}
+            style={{ flex: 1, minHeight: 0, minWidth: 0, padding: '16px', overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', gap: '15px' }}
           >
             {chatMessages.length === 0 ? (
               <div style={{ color: '#666', fontSize: '0.85rem', textAlign: 'center', marginTop: '40px' }}>
@@ -2587,7 +2599,7 @@ export default function CinematicPlayer({
                 {chatMessages.map((msg: any) => {
                   const isMsgSelf = msg.userId === currentUser?.id;
                   return (
-                    <div key={msg.id} style={{ display: 'flex', flexDirection: 'column', alignSelf: isMsgSelf ? 'flex-end' : 'flex-start', maxWidth: '80%' }}>
+                    <div key={msg.id} style={{ display: 'flex', flexDirection: 'column', alignSelf: isMsgSelf ? 'flex-end' : 'flex-start', maxWidth: '85%', minWidth: 0 }}>
                       <span style={{ fontSize: '0.7rem', color: '#888', marginBottom: '2px', textAlign: isMsgSelf ? 'right' : 'left' }}>
                         {msg.userName}
                       </span>
@@ -2600,6 +2612,7 @@ export default function CinematicPlayer({
                         lineHeight: 1.4,
                         borderTopRightRadius: isMsgSelf ? '2px' : '12px',
                         borderTopLeftRadius: isMsgSelf ? '12px' : '2px',
+                        overflowWrap: 'anywhere',
                         wordBreak: 'break-word'
                       }}>
                         {msg.text}
@@ -2612,13 +2625,16 @@ export default function CinematicPlayer({
           </div>
 
           {/* Chat Form Entry */}
-          <div style={{ padding: '15px 20px', borderTop: '1px solid rgba(255,255,255,0.08)', background: '#0a0f1d' }}>
+          <div style={{ padding: '12px 14px', borderTop: '1px solid rgba(255,255,255,0.08)', background: '#0a0f1d', minWidth: 0 }}>
             <form 
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!chatInput.trim() || !studyRoomId) return;
                 const text = chatInput;
                 setChatInput('');
+                if (typeof window !== 'undefined' && window.scrollX !== 0) {
+                  window.scrollTo({ left: 0, top: window.scrollY });
+                }
                 try {
                   await sendStudyRoomMessage(studyRoomId, text, currentUser?.id, currentUser?.name);
                   setChatMessages(prev => [...prev, {
@@ -2632,7 +2648,7 @@ export default function CinematicPlayer({
                   console.error("Error sending message", err);
                 }
               }}
-              style={{ display: 'flex', gap: '8px' }}
+              style={{ display: 'flex', gap: '8px', minWidth: 0, width: '100%' }}
             >
               <input 
                 type="text"
@@ -2641,10 +2657,12 @@ export default function CinematicPlayer({
                 placeholder="Say something to room..."
                 style={{
                   flex: 1,
+                  minWidth: 0,
+                  width: '100%',
                   background: 'rgba(255,255,255,0.04)',
                   border: '1px solid rgba(255,255,255,0.1)',
                   borderRadius: '20px',
-                  padding: '8px 16px',
+                  padding: '8px 14px',
                   color: '#fff',
                   fontSize: '0.85rem',
                   outline: 'none'
@@ -2653,10 +2671,11 @@ export default function CinematicPlayer({
               <button
                 type="submit"
                 style={{
+                  flexShrink: 0,
                   background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
                   border: 'none',
                   color: '#fff',
-                  padding: '8px 16px',
+                  padding: '8px 14px',
                   borderRadius: '20px',
                   fontSize: '0.8rem',
                   fontWeight: 800,
