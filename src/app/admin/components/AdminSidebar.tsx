@@ -11,6 +11,7 @@ import {
   ChevronDown, ChevronRight, IndianRupee
 } from 'lucide-react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
+import { performLogout } from '@/lib/logout-client';
 import { FINANCE_MENU_ITEMS, isFinanceRouteActive, type FinanceMenuItem } from './finance-nav';
 
 function RealisticBadge({ 
@@ -555,9 +556,7 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
         description="Are you sure you want to end your Vyoma Admin session?"
         onConfirm={async () => {
           setShowLogoutModal(false);
-          const { logoutAdmin } = await import('@/app/actions/admin-auth');
-          await logoutAdmin();
-          window.location.href = '/admin/login';
+          await performLogout('/admin/login');
         }}
       />
     </>

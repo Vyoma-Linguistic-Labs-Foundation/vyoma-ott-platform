@@ -146,6 +146,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_BASE_URL=${{ env.BASE_URL }}
             NEXT_PUBLIC_VAPID_PUBLIC_KEY=${{ vars.VAPID_PUBLIC_KEY }}
+            NEXT_DEPLOYMENT_ID=${{ github.sha }}
           cache-from: type=gha,scope=web-${{ env.DEPLOY_ENV }}
           cache-to: type=gha,scope=web-${{ env.DEPLOY_ENV }},mode=max
 

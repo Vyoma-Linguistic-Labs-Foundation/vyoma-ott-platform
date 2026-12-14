@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { isStaleBuildError, reloadForNewBuild } from '@/lib/stale-build';
 
 /**
  * Shown when a page fails while rendering (NFR-012). The real error stays on the server and in
@@ -17,6 +18,8 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error('[page error]', error.digest || '', error.message);
+    // A deploy happened while this tab was open: load the new build instead of an error page
+    if (isStaleBuildError(error)) reloadForNewBuild();
   }, [error]);
 
   return (
