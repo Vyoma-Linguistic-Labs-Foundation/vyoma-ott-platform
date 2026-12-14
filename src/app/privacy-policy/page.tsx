@@ -166,10 +166,10 @@ export default function PrivacyPolicyPage() {
               color: '#cbd5e1'
             }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                📅 <strong>Effective Date:</strong> 19 July 2025
+                📅 <strong>Effective Date:</strong> 19 July 2027
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                🔄 <strong>Last Updated:</strong> 19 July 2025
+                🔄 <strong>Last Updated:</strong> 19 July 2027
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(34, 197, 94, 0.1)', color: '#4ade80', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(34, 197, 94, 0.2)' }}>
                 🛡️ <strong>DPDP Act, 2023 Compliant</strong>
