@@ -59,9 +59,6 @@ export default function PrivacyPolicyPage() {
         html {
           scroll-behavior: smooth;
         }
-        .legal-section {
-          scroll-margin-top: 100px;
-        }
         .toc-pill:hover {
           background: rgba(242, 100, 34, 0.15) !important;
           border-color: rgba(242, 100, 34, 0.5) !important;
@@ -75,15 +72,13 @@ export default function PrivacyPolicyPage() {
         }
       `}</style>
 
-      <main style={{
+      <main className="legal-main" style={{
         minHeight: '100vh',
         background: 'radial-gradient(ellipse at top, #141b2d 0%, #080b12 70%)',
         color: '#e2e8f0',
-        paddingTop: '130px',
-        paddingBottom: '80px',
         fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', 'Inter', system-ui, -apple-system, sans-serif"
       }}>
-        <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 24px' }}>
+        <div className="legal-container">
           
           {/* Back Navigation */}
           <div style={{ marginBottom: '24px' }}>
