@@ -5,6 +5,7 @@ import NavBar from '@/app/components/NavBar';
 import { purchaseGiftVoucher } from '@/app/actions/gift';
 import { createRazorpayOrder } from '@/app/actions/razorpay';
 import { showVyomaAlert } from '@/lib/app-dialog';
+import { trackBeginCheckout, trackPurchase, trackCheckoutExit, type AnalyticsItem } from '@/lib/analytics';
 
 interface RealPlan {
   id?: string;
@@ -261,6 +262,15 @@ export default function GiftClientPage({
         throw new Error("Failed to connect to Razorpay secure gateway. Check your internet connection.");
       }
 
+      const giftItem: AnalyticsItem = {
+        item_id: `GIFT_${String(activePkg.name).toUpperCase()}_${String(activePkg.interval || '').toUpperCase()}`,
+        item_name: `Gift ${activePkg.name} ${activePkg.interval || ''}`.trim(),
+        item_category: 'gift',
+        quantity,
+      };
+      const giftValue = Number(orderPayload.amount) / 100;
+      const giftCurrency = String(orderPayload.currency || currency);
+
       const options = {
         key: orderPayload.publicKey,
         amount: orderPayload.amount,
@@ -271,6 +281,7 @@ export default function GiftClientPage({
         order_id: orderPayload.orderId,
         handler: async function (response: any) {
           console.log("💳 Payment Captured Successfully!", response.razorpay_payment_id);
+          trackPurchase({ transactionId: response.razorpay_payment_id || orderPayload.orderId, value: giftValue, currency: giftCurrency, item: giftItem });
           await finalizeVoucherCreation(finalRel, response);
         },
         prefill: {
@@ -283,6 +294,7 @@ export default function GiftClientPage({
         modal: {
           ondismiss: function () {
             console.log("Razorpay checkout modal closed/cancelled by user.");
+            trackCheckoutExit('dismissed', giftItem);
             setLoading(false);
             setPaymentCancelled(true);
           }
@@ -293,6 +305,7 @@ export default function GiftClientPage({
       
       rzp.on('payment.failed', function (failResponse: any) {
         console.error("Payment failed event:", failResponse);
+        trackCheckoutExit('failed', giftItem, failResponse?.error?.reason || failResponse?.error?.description);
         showVyomaAlert({
           title: 'Payment Declined',
           message: failResponse.error?.description || 'Transaction was declined.',
@@ -302,6 +315,7 @@ export default function GiftClientPage({
         setPaymentCancelled(true);
       });
 
+      trackBeginCheckout(giftItem, giftValue, giftCurrency);
       rzp.open();
 
     } catch (err: any) {

@@ -181,6 +181,7 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
                  description={`Purchase: ${course.title}`}
                  orderId={orderResult.orderId}
                  publicKey={orderResult.publicKey as string}
+                 analyticsItem={{ item_id: course.id, item_name: course.title, item_category: 'course', price: amount }}
                   prefill={{
                     name: user.name || '',
                     email: user.email,

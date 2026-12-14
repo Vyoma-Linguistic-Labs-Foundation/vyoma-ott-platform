@@ -427,6 +427,15 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
               Auth Controls
             </Link>
 
+            <Link href="/admin/tracking-settings" className={pathname.includes('/tracking-settings') ? 'active' : ''}>
+              <RealisticBadge 
+                icon={BarChart2} 
+                gradient="linear-gradient(135deg, #facc15 0%, #ca8a04 100%)" 
+                glow="rgba(250, 204, 21, 0.35)" 
+              />
+              Tracking (GA4 / GTM)
+            </Link>
+
             {isSuper && (
               <Link href="/admin/ai-settings" className={pathname.includes('/ai-settings') ? 'active' : ''}>
                 <RealisticBadge 
