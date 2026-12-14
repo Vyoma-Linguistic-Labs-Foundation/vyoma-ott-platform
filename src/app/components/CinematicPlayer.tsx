@@ -217,7 +217,9 @@ export default function CinematicPlayer({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollContainerRef = useRef<HTMLDivElement>(null);
+  const prevChatCountRef = useRef<number>(0);
+  const prevSidebarOpenRef = useRef<boolean>(false);
   const router = useRouter();
   
   // Format Detection & Iframe Extraction (shared with /api/progress so both pick the same completion rule)
@@ -328,10 +330,12 @@ export default function CinematicPlayer({
   const [subtitlesEnabled, setSubtitlesEnabled] = useState(false);
   const isAudio = audioMode || isAudioFormat;
 
-  // Auto-scroll AI Chat
+  // Scroll only inside the AI Tutor container (never scroll the outer page)
   useEffect(() => {
-    if (aiChatEndRef.current) {
-      aiChatEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    const endEl = aiChatEndRef.current;
+    const container = endEl?.parentElement;
+    if (container) {
+      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
     }
   }, [aiChatMessages, isAiLoading, showAiTutorSidebar]);
 
@@ -695,12 +699,18 @@ export default function CinematicPlayer({
     localTimeRef.current = localTime;
   }, [localTime]);
 
-  // Auto-scroll chat log to bottom when a new message arrives
+  // Scroll only inside the Study Room chat box when opened or new messages arrive (never scroll the page)
   useEffect(() => {
-    if (showStudyRoomSidebar && chatEndRef.current) {
-      chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    const justOpened = showStudyRoomSidebar && !prevSidebarOpenRef.current;
+    const hasNewMessages = chatMessages.length > prevChatCountRef.current;
+    prevSidebarOpenRef.current = showStudyRoomSidebar;
+    prevChatCountRef.current = chatMessages.length;
+
+    if (showStudyRoomSidebar && (justOpened || hasNewMessages) && chatScrollContainerRef.current) {
+      const box = chatScrollContainerRef.current;
+      box.scrollTo({ top: box.scrollHeight, behavior: justOpened ? 'auto' : 'smooth' });
     }
-  }, [chatMessages, showStudyRoomSidebar]);
+  }, [chatMessages.length, showStudyRoomSidebar]);
 
   useEffect(() => {
     if (!studyRoomId || !currentUser) return;
@@ -2564,7 +2574,10 @@ export default function CinematicPlayer({
           </div>
 
           {/* Chat Messages Log */}
-          <div style={{ flex: 1, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '15px' }}>
+          <div
+            ref={chatScrollContainerRef}
+            style={{ flex: 1, minHeight: 0, padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '15px' }}
+          >
             {chatMessages.length === 0 ? (
               <div style={{ color: '#666', fontSize: '0.85rem', textAlign: 'center', marginTop: '40px' }}>
                 No messages yet. Chat live and study together!
@@ -2594,7 +2607,6 @@ export default function CinematicPlayer({
                     </div>
                   );
                 })}
-                <div ref={chatEndRef} />
               </>
             )}
           </div>
