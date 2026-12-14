@@ -13,7 +13,6 @@ import {
   HelpCircle, 
   Gift, 
   Lock, 
-  CreditCard, 
   Globe,
   Award,
   Sparkles
@@ -272,7 +271,7 @@ export default function Footer({ userPlanData }: FooterProps) {
             maxWidth: '1240px',
             margin: '0 auto',
             display: 'flex',
-            justifyContent: 'space-between',
+            justifyContent: 'center',
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: '16px',
@@ -282,21 +281,6 @@ export default function Footer({ userPlanData }: FooterProps) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Lock size={15} color="#22c55e" />
               <span>256-Bit SSL Encrypted &amp; PCI-DSS Secure Transactions</span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#ccc' }}>
-                <CreditCard size={15} /> Verified Payment Gateway:
-              </span>
-              <span style={{ background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 400 }}>
-                🇮🇳 UPI / RuPay (INR)
-              </span>
-              <span style={{ background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 400 }}>
-                🌍 Visa / Mastercard ($ USD)
-              </span>
-              <span style={{ background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 400 }}>
-                Razorpay GEO Billing
-              </span>
             </div>
           </div>
         </div>
