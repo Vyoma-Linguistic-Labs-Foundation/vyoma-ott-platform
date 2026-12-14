@@ -317,7 +317,7 @@ export default function TermsAndConditionsPage() {
               <p style={{ marginBottom: '14px' }}>
                 Vyoma OTT provides three types of subscription access tiers (<strong>&ldquo;Plan/s&rdquo;</strong>):
               </p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px', marginBottom: '20px' }}>
                 <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '12px', padding: '18px' }}>
                   <div style={{ color: '#22c55e', fontWeight: 800, fontSize: '1.1rem', marginBottom: '6px' }}>Free Plan</div>
                   <p style={{ fontSize: '0.9rem', margin: 0, color: '#94a3b8' }}>
@@ -618,7 +618,7 @@ export default function TermsAndConditionsPage() {
                 borderRadius: '14px',
                 padding: '24px',
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
                 gap: '20px'
               }}>
                 <div>

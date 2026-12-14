@@ -312,7 +312,7 @@ export default function PrivacyPolicyPage() {
               <p style={{ marginBottom: '12px' }}>
                 While using our Service, we may ask you to provide us with certain personally identifiable information that can be used to contact or identify you (<strong>&ldquo;Personal Information&rdquo; / &ldquo;Personal Data&rdquo;</strong>). Personal Data may include:
               </p>
-              <ul style={{ paddingLeft: '24px', marginBottom: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+              <ul style={{ paddingLeft: '24px', marginBottom: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '8px' }}>
                 <li style={{ background: 'rgba(255,255,255,0.03)', padding: '6px 12px', borderRadius: '6px' }}>Email address</li>
                 <li style={{ background: 'rgba(255,255,255,0.03)', padding: '6px 12px', borderRadius: '6px' }}>First name and last name</li>
                 <li style={{ background: 'rgba(255,255,255,0.03)', padding: '6px 12px', borderRadius: '6px' }}>Sex / Gender</li>
@@ -406,7 +406,7 @@ export default function PrivacyPolicyPage() {
               <p style={{ marginBottom: '14px' }}>
                 We consider the confidentiality and security of your Personal Information to be of the utmost importance. We employ industry-standard physical, technical, and administrative security measures:
               </p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px', marginBottom: '20px' }}>
                 <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '12px', padding: '16px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#22c55e', fontWeight: 700, marginBottom: '6px' }}>
                     <Lock size={18} /> 256-Bit SSL/TLS Encryption
@@ -459,7 +459,7 @@ export default function PrivacyPolicyPage() {
               <p style={{ marginBottom: '14px' }}>
                 In accordance with the <strong>Digital Personal Data Protection Act, 2023</strong>, you enjoy statutory rights as a Data Principal:
               </p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px', marginBottom: '16px' }}>
                 <div style={{ background: 'rgba(255, 255, 255, 0.02)', padding: '14px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
                   <strong style={{ color: '#ff8c53' }}>1. Right to Access:</strong> You may request a summary of the Personal Data processed by us.
                 </div>
@@ -595,7 +595,7 @@ export default function PrivacyPolicyPage() {
                 borderRadius: '14px',
                 padding: '24px',
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
                 gap: '20px'
               }}>
                 <div>
