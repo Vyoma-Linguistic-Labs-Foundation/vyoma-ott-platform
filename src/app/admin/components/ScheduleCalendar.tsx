@@ -332,6 +332,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
       <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <div style={{ minWidth: '580px' }}>
           <div
+            className="schedule-calendar-grid"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
@@ -358,6 +359,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
           </div>
 
           <div
+            className="schedule-calendar-grid"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',

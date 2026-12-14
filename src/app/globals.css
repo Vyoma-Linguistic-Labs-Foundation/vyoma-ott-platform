@@ -1298,8 +1298,25 @@ footer h3 {
 .admin-layout {
   display: flex;
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: clip;
   background: radial-gradient(circle at 50% 0%, #0d1a30 0%, #030b17 75%);
   color: var(--foreground);
+}
+
+.admin-mobile-toggle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .admin-sidebar {
@@ -1454,6 +1471,29 @@ footer h3 {
   background: transparent;
 }
 
+.admin-content > *,
+.admin-layout [style*="grid-template-columns"] > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-layout input,
+.admin-layout select,
+.admin-layout textarea,
+.admin-layout code,
+.admin-layout pre {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-course-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 24px;
+  align-items: start;
+}
+
 /*
  * Desktop: pin the sidebar to the viewport with position: fixed.
  * position: sticky (above) does not work here because `html, body { overflow-x: hidden }`
@@ -1472,6 +1512,16 @@ footer h3 {
   }
   .admin-content {
     margin-left: 280px; /* same as .admin-sidebar width */
+  }
+}
+
+@media (min-width: 992px) and (max-width: 1320px) {
+  .admin-sidebar {
+    width: 236px;
+  }
+  .admin-content {
+    margin-left: 236px;
+    padding: 28px 24px;
   }
 }
 
@@ -1773,6 +1823,25 @@ footer h3 {
 }
 
 /* Responsive Scaling Overrides */
+@media (max-width: 1240px) {
+  .admin-course-editor-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-layout div[style*="grid-template-columns: 1fr 1.2fr"],
+  .admin-layout div[style*="grid-template-columns: 2.2fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: 2fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: 1.8fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: 1.2fr 1.8fr"],
+  .admin-layout div[style*="grid-template-columns: 1.2fr 0.8fr"],
+  .admin-layout div[style*="grid-template-columns: 1.2fr 1fr"],
+  .admin-layout div[style*="grid-template-columns: 1fr 2fr"],
+  .admin-layout div[style*="grid-template-columns: 1.5fr 1fr 0.5fr"],
+  .admin-layout div[style*="grid-template-columns: 1.5fr 1fr 1fr 0.9fr"] {
+    grid-template-columns: 1fr !important;
+    gap: 20px !important;
+  }
+}
+
 @media (max-width: 991px) {
   .admin-layout {
     flex-direction: column;
@@ -1782,24 +1851,34 @@ footer h3 {
     height: auto;
     border-right: none;
     border-bottom: 1px solid rgba(255,255,255,0.06);
-    padding: 20px 15px;
+    padding: 14px 16px;
     position: static;
   }
+  .admin-mobile-toggle {
+    display: inline-flex;
+  }
   .admin-brand {
-    padding: 0 10px 15px;
-    margin-bottom: 10px;
-    border-bottom: 1px solid rgba(255,255,255,0.04);
+    padding: 0 0 8px;
+    margin-bottom: 0;
+    border-bottom: none;
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    flex-direction: row;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
   }
   .admin-menu {
+    display: none;
+  }
+  .admin-menu.is-open {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 5px !important;
-    padding: 0;
+    margin-top: 10px !important;
+    padding: 12px 0 4px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    max-height: 65vh;
+    overflow-y: auto;
   }
   .admin-menu a,
   .admin-menu button.sidebar-submenu-btn {
@@ -1826,12 +1905,17 @@ footer h3 {
   .admin-content {
     padding: 25px 15px;
   }
+  .admin-title {
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+  }
 }
 
 .admin-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
   margin-bottom: 40px;
 }
 
@@ -3047,6 +3131,9 @@ img, video, iframe {
   .admin-layout .admin-content {
     padding: 16px !important;
   }
+  .admin-layout .admin-header {
+    margin-bottom: 24px;
+  }
   .admin-layout .admin-card {
     padding: 18px !important;
     border-radius: 14px !important;
@@ -3055,18 +3142,19 @@ img, video, iframe {
     padding: 10px 14px !important;
     margin-bottom: 20px !important;
   }
-  .admin-layout form[style*="grid-template-columns"],
-  .admin-layout div[style*="grid-template-columns: 1fr 1fr"],
-  .admin-layout div[style*="grid-template-columns: 1fr 1fr 1fr"],
-  .admin-layout div[style*="grid-template-columns: repeat(3, 1fr)"],
-  .admin-layout div[style*="grid-template-columns: repeat(4, 1fr)"],
-  .admin-layout div[style*="grid-template-columns: 2fr 1fr 1fr"],
-  .admin-layout div[style*="grid-template-columns: 2fr 1fr 2fr"] {
+  .admin-layout form[style*="grid-template-columns"]:not(.schedule-calendar-grid),
+  .admin-layout div[style*="grid-template-columns"]:not(.schedule-calendar-grid) {
     grid-template-columns: 1fr !important;
   }
-  .admin-layout form[style*="grid-template-columns"] > * {
+  .admin-layout form[style*="grid-template-columns"]:not(.schedule-calendar-grid) > *,
+  .admin-layout div[style*="grid-template-columns"]:not(.schedule-calendar-grid) > [style*="grid-column"] {
     grid-column: 1 / -1 !important;
     min-width: 0 !important;
+  }
+  .admin-layout table th,
+  .admin-layout table td {
+    padding: 10px 12px !important;
+    font-size: 0.82rem;
   }
 }
 

@@ -8,7 +8,7 @@ import {
   Palette, Settings, Folder, Handshake, Coins, ShoppingCart, Landmark, Globe, BarChart2, 
   TrendingUp, Target, CreditCard, Ticket, Megaphone, Mail, Search, 
   Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw, RefreshCw, Flag, Heart,
-  ChevronDown, ChevronRight, IndianRupee, BadgePercent
+  ChevronDown, ChevronRight, IndianRupee, BadgePercent, Menu, X
 } from 'lucide-react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
 import { performLogout } from '@/lib/logout-client';
@@ -54,14 +54,16 @@ const FINANCE_ICONS: Record<FinanceMenuItem['iconKey'], any> = {
 export default function AdminSidebar({ userRole }: { userRole: string }) {
   const pathname = usePathname() || '';
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const inFinanceRoute = isFinanceRouteActive(pathname);
   const [financeOpen, setFinanceOpen] = useState(true);
 
   useEffect(() => {
+    setMobileMenuOpen(false);
     if (inFinanceRoute) {
       setFinanceOpen(true);
     }
-  }, [inFinanceRoute]);
+  }, [pathname, inFinanceRoute]);
 
   // Define Access Authority Matrix
   const isSuper = userRole === 'SUPER_ADMIN';
@@ -73,27 +75,39 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
     <>
       <aside className="admin-sidebar">
       <div className="admin-brand">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '36px',
-            height: '36px',
-            borderRadius: '10px',
-            background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
-            boxShadow: '0 4px 14px rgba(242,100,34,0.45), inset 0 1px 1px rgba(255,255,255,0.5)',
-            color: '#fff',
-            flexShrink: 0
-          }}>
-            <Shield size={20} strokeWidth={2.5} />
-          </span>
-          <div>
-            <h2 style={{ margin: 0, fontSize: '1.2rem', letterSpacing: '1px' }}>VYOMA ADMIN</h2>
-            <div style={{ fontSize: '0.65rem', color: '#8f9bb3', letterSpacing: '1px', textTransform: 'uppercase', fontWeight: 700 }}>
-              Mission Control
+        <div className="admin-brand-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', width: '100%' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            <span style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
+              boxShadow: '0 4px 14px rgba(242,100,34,0.45), inset 0 1px 1px rgba(255,255,255,0.5)',
+              color: '#fff',
+              flexShrink: 0
+            }}>
+              <Shield size={20} strokeWidth={2.5} />
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ margin: 0, fontSize: '1.2rem', letterSpacing: '1px' }}>VYOMA ADMIN</h2>
+              <div style={{ fontSize: '0.65rem', color: '#8f9bb3', letterSpacing: '1px', textTransform: 'uppercase', fontWeight: 700 }}>
+                Mission Control
+              </div>
             </div>
           </div>
+          <button
+            type="button"
+            className="admin-mobile-toggle"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={mobileMenuOpen ? 'Close admin navigation menu' : 'Open admin navigation menu'}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            <span>{mobileMenuOpen ? 'Close' : 'Menu'}</span>
+          </button>
         </div>
         <span className="role-badge" style={{ 
           fontSize: '0.65rem', 
@@ -111,7 +125,7 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
         </span>
       </div>
 
-      <nav className="admin-menu">
+      <nav className={`admin-menu ${mobileMenuOpen ? 'is-open' : ''}`}>
         {/* -- SHARED LANDING -- */}
         <Link href="/admin" className={pathname === '/admin' ? 'active' : ''}>
           <RealisticBadge 

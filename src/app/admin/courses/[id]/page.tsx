@@ -143,10 +143,10 @@ export default async function CourseEditorPage(props: any) {
       <h1 style={{ fontSize: '2rem', fontWeight: 900, marginBottom: '5px' }}>Curriculum Orchestrator</h1>
       <p style={{ color: '#888', marginBottom: '30px' }}>Editing: <span style={{color: 'var(--primary)', fontWeight: 'bold'}}>{course.title}</span></p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: '30px' }}>
+      <div className="admin-course-editor-grid">
         
         {/* 1. PARENT COURSE METADATA */}
-        <div>
+        <div style={{ minWidth: 0 }}>
           <CourseMetadataForm course={course} categories={categories} previewPath={previewPath} updateCourseAction={updateCourse} />
           
           <QuizUploader episodes={course.episodes} courseId={course.id} />
@@ -161,9 +161,9 @@ export default async function CourseEditorPage(props: any) {
         </div>
 
         {/* 2. EPISODE INJECTOR & ORDERING (ALBUM STRUCTURE) */}
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ background: 'var(--card-bg, #111)', padding: '25px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', marginBottom: '25px' }}>
-             <h3 style={{ marginBottom: '15px', fontSize: '1.1rem', fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #222', paddingBottom: '10px' }}>
+             <h3 style={{ marginBottom: '15px', fontSize: '1.1rem', fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid #222', paddingBottom: '10px' }}>
                 <span>📺 Curriculum Modules / Episodes</span>
                 <span style={{ fontSize: '0.75rem', background: '#000', padding: '4px 10px', borderRadius: '20px', border: '1px solid #333', fontWeight: 'normal', color: '#aaa' }}>{course.episodes.length} Units Configured</span>
              </h3>
@@ -174,20 +174,20 @@ export default async function CourseEditorPage(props: any) {
                   <div style={{ padding: '40px', textAlign: 'center', color: '#555', border: '1px dashed #222', borderRadius: '8px', fontSize: '0.9rem' }}>No modules instantiated yet. Convert this envelope into an Album by adding modules below.</div>
                 ) : (
                   course.episodes.map((ep) => (
-                    <div key={ep.id} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)', padding: '15px', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                       <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
-                          <div style={{ background: '#000', color: 'var(--primary)', border: '1px solid #333', width: '28px', height: '28px', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 900 }}>{ep.order}</div>
-                          <div>
-                             <div style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                               {ep.title}
+                    <div key={ep.id} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)', padding: '15px', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                       <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flex: '1 1 220px', minWidth: 0 }}>
+                          <div style={{ background: '#000', color: 'var(--primary)', border: '1px solid #333', width: '28px', height: '28px', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 900, flexShrink: 0 }}>{ep.order}</div>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                             <div style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#fff', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', overflowWrap: 'anywhere' }}>
+                               <span>{ep.title}</span>
                                <span style={{ fontSize: '0.65rem', background: '#111', border: '1px solid #333', padding: '2px 6px', borderRadius: '4px', color: '#aaa', fontWeight: 'bold' }}>
                                  🛡️ {ep.accessLevel || 'FREE'}
                                </span>
                              </div>
-                             <div style={{ fontSize: '0.7rem', color: '#666', fontFamily: 'monospace', marginTop: '4px' }}>VIDEO: {ep.videoUrl ? (ep.videoUrl.length > 45 ? ep.videoUrl.substring(0,45)+'...' : ep.videoUrl) : 'None'}</div>
+                             <div style={{ fontSize: '0.7rem', color: '#666', fontFamily: 'monospace', marginTop: '4px', overflowWrap: 'anywhere' }}>VIDEO: {ep.videoUrl ? (ep.videoUrl.length > 45 ? ep.videoUrl.substring(0,45)+'...' : ep.videoUrl) : 'None'}</div>
                           </div>
                        </div>
-                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexShrink: 0 }}>
                            <Link href={`/admin/episodes/${ep.id}`} style={{ background: 'rgba(70,211,105,0.1)', border: '1px solid rgba(70,211,105,0.3)', color: '#46d369', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold', textDecoration: 'none' }}>✎ EDIT</Link>
                            <ConfirmDeleteForm
                               action={deleteEpisode}
@@ -208,18 +208,18 @@ export default async function CourseEditorPage(props: any) {
              <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '20px', background: '#0a0a0a', padding: '20px', borderRadius: '8px', border: '1px solid #222' }}>
                <h4 style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#f26422', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>➕ Append Sequence Module</h4>
                <form action={addEpisode} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                    <div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                    <div style={{ minWidth: 0 }}>
                       <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>Module Title</label>
                       <input required type="text" name="epTitle" placeholder="e.g. Balakanda - Part 1" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }} />
                     </div>
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                       <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>Cloud Streaming/Video URL</label>
                       <input required type="text" name="epVideo" placeholder="https://digitalsanskrit.b-cdn.net/..." style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }} />
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 0.5fr', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>Module Synopsis (Optional)</label>
                       <input type="text" name="epDesc" placeholder="Short context..." style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }} />

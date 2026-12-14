@@ -96,9 +96,9 @@ export default function CourseMetadataForm({
            <textarea required name="description" defaultValue={course.description} rows={4} style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontFamily: 'inherit' }} />
          </div>
          
-         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px' }}>
            {/* 1. Access Restriction Level */}
-           <div>
+           <div style={{ minWidth: 0 }}>
              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
                <label style={{ fontSize: '0.7rem', color: '#888', fontWeight: 'bold', textTransform: 'uppercase' }}>Access Restriction Level</label>
                {showCustomAccessLevel && (
@@ -124,7 +124,7 @@ export default function CourseMetadataForm({
            </div>
 
            {/* 2. Content Type */}
-           <div>
+           <div style={{ minWidth: 0 }}>
              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
                <label style={{ fontSize: '0.7rem', color: '#888', fontWeight: 'bold', textTransform: 'uppercase' }}>Content Type</label>
                {showCustomContentType && (
@@ -150,9 +150,9 @@ export default function CourseMetadataForm({
            </div>
          </div>
 
-         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '15px' }}>
+         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '15px' }}>
            {/* 3. Taxonomy Group / Category */}
-           <div>
+           <div style={{ minWidth: 0 }}>
              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
                <label style={{ fontSize: '0.7rem', color: '#888', fontWeight: 'bold', textTransform: 'uppercase' }}>Taxonomy Group / Genre</label>
                {showCustomCategory && (
@@ -195,8 +195,8 @@ export default function CourseMetadataForm({
            <p style={{ fontSize: '0.7rem', color: '#666', marginTop: '4px' }}>Activates interactive "View Demo" cinema preview mode on frontend (supports HTML, MP4, Web, YouTube).</p>
          </div>
 
-         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
-           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: 'rgba(70, 211, 105, 0.05)', borderRadius: '8px', border: '1px solid rgba(70, 211, 105, 0.15)' }}>
+         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px' }}>
+           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: 'rgba(70, 211, 105, 0.05)', borderRadius: '8px', border: '1px solid rgba(70, 211, 105, 0.15)', minWidth: 0 }}>
               <input type="checkbox" name="showRibbon" id="showRibbon" defaultChecked={course.showRibbon !== false} style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#46d369' }} />
               <label htmlFor="showRibbon" style={{ fontWeight: 800, color: '#46d369', cursor: 'pointer', fontSize: '0.9rem' }}>🏷️ Enable "NEWLY ADDED" Ribbon</label>
            </div>
@@ -312,7 +312,7 @@ export default function CourseMetadataForm({
          <div style={{ padding: '20px', background: 'rgba(255,255,255,0.02)', border: '1px dashed #333', borderRadius: '8px', marginTop: '15px', marginBottom: '15px' }}>
              <h4 style={{ fontSize: '0.95rem', fontWeight: 800, marginBottom: '15px', color: 'var(--primary, #f26422)' }}>🔍 SEO & Marketing Metadata</h4>
              
-             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '15px' }}>
+             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px', marginBottom: '15px' }}>
                 <div>
                    <label style={{ display: 'block', fontSize: '0.7rem', color: '#888', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '5px' }}>Meta Title (SEO Title)</label>
                    <input type="text" name="metaTitle" defaultValue={course.metaTitle || ''} placeholder="e.g. Learn Sanskrit Online" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff' }} />
