@@ -21,6 +21,21 @@ export function setCachedAuthStatus(data: any): void {
   cached = data;
 }
 
+let inflight: Promise<any> | null = null;
+
+/** The remembered status, or one shared /api/auth/status request when nothing is remembered yet. */
+export function loadAuthStatus(): Promise<any> {
+  if (cached) return Promise.resolve(cached);
+  if (!inflight) {
+    inflight = fetch('/api/auth/status', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(data => { cached = data; return data; })
+      .catch(() => ({ isLoggedIn: false, user: null }))
+      .finally(() => { inflight = null; });
+  }
+  return inflight;
+}
+
 export function clearAuthStatusCache(): void {
   cached = null;
   clearMatchScores(); // personal scores belong to the user who just left

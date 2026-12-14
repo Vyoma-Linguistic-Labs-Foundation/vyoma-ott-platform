@@ -28,6 +28,17 @@ export function signEmail(email: string, timestamp: number, sessionVersion?: num
   return crypto.createHmac('sha256', getAuthSecret()).update(data).digest('hex');
 }
 
+/** Signature for links that act without a login (e.g. the unsubscribe link in lead emails). */
+export function signLinkToken(purpose: string, value: string): string {
+  return crypto.createHmac('sha256', getAuthSecret()).update(`${purpose}:${value}`).digest('hex').slice(0, 32);
+}
+
+export function verifyLinkToken(purpose: string, value: string, token: string): boolean {
+  const expected = signLinkToken(purpose, value);
+  return typeof token === 'string' && token.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected));
+}
+
 export function verifySignedCookie(cookieValue: string): { email: string; version: number } | null {
   if (!cookieValue) return null;
   const decoded = decodeURIComponent(cookieValue).trim();

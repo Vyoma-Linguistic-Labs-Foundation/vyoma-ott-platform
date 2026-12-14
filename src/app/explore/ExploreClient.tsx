@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
+import CategoryCta from '../components/CategoryCta';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import SeoImage from '@/app/components/SeoImage';
@@ -217,6 +218,8 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
           Stream Digital Sanskrit videos, bhajans, Ramayana &amp; Mahabharata series, e-books, and audiobooks — or learn step-by-step with Sanskrit From Home structured courses.
         </p>
       </div>
+
+      <CategoryCta categoryName="Sanskrit" />
 
       {/* EXPLORE MATRIX COUNTER BANNER - RUNNING NUMBERS & AUTOMATIC SYNC */}
       <div style={{

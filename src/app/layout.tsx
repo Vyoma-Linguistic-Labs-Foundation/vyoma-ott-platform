@@ -8,6 +8,8 @@ import { getSystemSettingsMap } from "@/lib/settings";
 import OneSignalRegistry from "./components/OneSignalRegistry";
 import { GlobalPlayerProvider } from "./components/GlobalPlayerProvider";
 import SiteWidgets from "./components/SiteWidgets";
+import AnnouncementBar from "./components/AnnouncementBar";
+import { announcementFromSettings, type Announcement } from "@/lib/announcement";
 import VyomaDialogHost from "./components/VyomaDialogHost";
 import CookieConsent from "./components/CookieConsent";
 import { buildOrganizationSchema, buildWebSiteSchema, getBaseUrl, serializeJsonLd } from "@/lib/seo-schema";
@@ -89,9 +91,11 @@ export default async function RootLayout({
   let themeFontFamily = 'Futura';
   let themeFontSize = '16px';
   let themeButtonRadius = '8px';
+  let announcement: Announcement | null = null;
 
   try {
     const settingsMap = await getSystemSettingsMap();
+    announcement = announcementFromSettings(settingsMap);
     oneSignalAppId = settingsMap.get('ONESIGNAL_APP_ID') || "";
 
     // AI Settings
@@ -198,6 +202,7 @@ export default async function RootLayout({
           }}
         />
         <GlobalPlayerProvider>
+          <AnnouncementBar announcement={announcement} />
           {children}
           <SiteWidgets
             chatbotEnabled={chatbotEnabled}

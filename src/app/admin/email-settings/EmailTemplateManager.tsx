@@ -30,6 +30,7 @@ type Kind = 'account' | 'promo';
 /** What each template is, who gets it and which {{placeholders}} it can use. */
 const TEMPLATES: { key: string; name: string; when: string; kind: Kind; placeholders: string[] }[] = [
   { key: 'WELCOME', name: 'Welcome', when: 'Right after someone signs up.', kind: 'account', placeholders: ['name', 'platform_url'] },
+  { key: 'LEAD_WELCOME', name: 'Email sign-up confirmation', when: 'Right after a visitor subscribes with the email form (Admin → Growth & Leads).', kind: 'account', placeholders: ['name', 'platform_url', 'unsubscribe_url'] },
   { key: 'RENEWAL', name: 'Renewal reminder', when: 'When a paid plan is about to end.', kind: 'account', placeholders: ['name', 'platform_url'] },
   { key: 'WINBACK', name: 'Win-back', when: 'To users who have not visited for 7 days.', kind: 'promo', placeholders: ['name', 'first_name', 'platform_url', 'subscribe_url'] },
   { key: 'UPGRADE', name: 'Upgrade', when: 'To free users, inviting them to a paid plan.', kind: 'promo', placeholders: ['name', 'first_name', 'platform_url', 'subscribe_url'] },

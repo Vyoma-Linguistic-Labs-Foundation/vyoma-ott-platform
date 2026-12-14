@@ -79,7 +79,7 @@ export default function EmailCampaignForge({
     const form = e.currentTarget;
     const confirmed = await showVyomaConfirm({
       title: 'Send Email Campaign',
-      message: `Send "${subject}" to ${totalUsersCount} users now? This cannot be undone.`,
+      message: `Send "${subject}" to ${totalUsersCount} people now? This cannot be undone.`,
       variant: 'warning',
       confirmLabel: 'Send Now',
     });
@@ -114,7 +114,7 @@ export default function EmailCampaignForge({
         <div>
           <h2 style={ui.h2}>✉️ Email to all users</h2>
           <p style={{ ...ui.sectionIntro, marginBottom: 0 }}>
-            Goes to the {totalUsersCount} users who allow offers, through {via === 'mailmodo' ? 'Mailmodo' : 'Gmail (Mailmodo is off)'}.
+            Goes to the {totalUsersCount} people who allow offers (users and email sign-ups), through {via === 'mailmodo' ? 'Mailmodo' : 'Gmail (Mailmodo is off)'}.
             The logo, greeting and unsubscribe footer are added for you.
           </p>
         </div>
@@ -169,7 +169,7 @@ export default function EmailCampaignForge({
 
         <div>
           <button type="submit" disabled={isPending || totalUsersCount === 0} style={{ ...ui.primaryBtn, opacity: isPending ? 0.7 : 1, cursor: isPending ? 'wait' : 'pointer' }}>
-            {isPending ? 'Sending…' : `Send email to ${totalUsersCount} users`}
+            {isPending ? 'Sending…' : `Send email to ${totalUsersCount} people`}
           </button>
         </div>
       </form>

@@ -3,7 +3,7 @@ import { getBaseUrl } from '@/lib/seo-schema';
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = getBaseUrl();
-  const disallowed = ['/admin/', '/api/', '/checkout/', '/profile/'];
+  const disallowed = ['/admin/', '/api/', '/checkout/', '/profile/', '/unsubscribe/'];
 
   return {
     rules: [

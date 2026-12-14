@@ -21,8 +21,12 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const appId = await getSetting('ONESIGNAL_APP_ID');
   // The saved REST API key never goes to the browser; the form only shows whether one is set.
   const apiKeySet = Boolean(await getSetting('ONESIGNAL_API_KEY'));
-  // Promotional mail goes to opted-in users only
-  const totalUsersCount = await prisma.user.count({ where: { marketingEmails: true } });
+  // Promotional mail goes to opted-in users and to subscribed email-form leads without an account
+  const [optedInUsers, subscribedLeads] = await Promise.all([
+    prisma.user.count({ where: { marketingEmails: true } }),
+    prisma.lead.count({ where: { status: 'SUBSCRIBED', userId: null } }),
+  ]);
+  const totalUsersCount = optedInUsers + subscribedLeads;
   const emailVia = (await getMailmodoConfig()).enabled ? 'mailmodo' : 'gmail';
   const pushReady = Boolean(appId && apiKeySet);
 
