@@ -26,6 +26,7 @@ export const metadata: Metadata = buildPageMetadata({
 
 async function loadCourses() {
   return prisma.course.findMany({
+    where: { isPrivate: false },
     select: {
       id: true,
       title: true,

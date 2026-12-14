@@ -15,9 +15,12 @@ export type NotifyResult =
 export async function notifyNewContent(courseId: string, opts: { force?: boolean } = {}): Promise<NotifyResult> {
   const course = await prisma.course.findUnique({
     where: { id: courseId },
-    select: { id: true, title: true, contentType: true, thumbnailUrl: true, announcedAt: true },
+    select: { id: true, title: true, contentType: true, thumbnailUrl: true, announcedAt: true, isPrivate: true },
   });
   if (!course) return { success: false, error: 'Course not found' };
+  if (course.isPrivate) {
+    return { success: false, error: 'Cannot announce a Private course. Switch it to Public first.' };
+  }
   if (course.announcedAt && !opts.force) {
     return { success: false, error: 'Already announced', alreadySentAt: course.announcedAt.toISOString() };
   }

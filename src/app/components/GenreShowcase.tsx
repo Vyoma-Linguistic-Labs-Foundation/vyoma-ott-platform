@@ -44,6 +44,7 @@ export default async function GenreShowcase({ contentType, title, description }:
     : await prisma.course
         .findMany({
           where: {
+            isPrivate: false,
             OR: [
               { contentType: { in: contentTypesToSearch } },
               ...searchCategories.map((cat) => ({

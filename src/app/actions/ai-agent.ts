@@ -28,8 +28,9 @@ export async function askAiAgent(
       }
     }
 
-    // 2. Fetch all courses dynamically to act as the chatbot's knowledge base
+    // 2. Fetch public courses dynamically to act as the chatbot's knowledge base
     const courses = await prisma.course.findMany({
+      where: { isPrivate: false },
       select: {
         id: true,
         title: true,

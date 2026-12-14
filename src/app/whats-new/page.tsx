@@ -23,6 +23,7 @@ export const metadata: Metadata = buildPageMetadata({
 
 async function loadNewlyAdded() {
   return prisma.course.findMany({
+    where: { isPrivate: false },
     orderBy: { createdAt: 'desc' },
     take: 12,
     select: { id: true, title: true, thumbnailUrl: true, imageAlt: true, contentType: true, accessLevel: true, createdAt: true },

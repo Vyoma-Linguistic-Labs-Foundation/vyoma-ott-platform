@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import BroadcastButton from './BroadcastButton';
 import { handleDeleteCourse } from './actions';
-import { showVyomaConfirm } from '@/lib/app-dialog';
+import { showVyomaConfirm, showVyomaAlert } from '@/lib/app-dialog';
 
 interface CourseItem {
   id: string;
@@ -13,6 +13,8 @@ interface CourseItem {
   accessLevel: string;
   contentType?: string | null;
   thumbnailUrl: string | null;
+  isPrivate?: boolean;
+  previewPath?: string | null;
   createdAt: Date | string;
   announcedAt?: Date | string | null;
   _count: {
@@ -21,32 +23,92 @@ interface CourseItem {
 }
 
 export default function CoursesClientTable({ initialCourses }: { initialCourses: CourseItem[] }) {
+  const [courses, setCourses] = useState<CourseItem[]>(initialCourses);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedAccessLevel, setSelectedAccessLevel] = useState('ALL');
+  const [selectedVisibility, setSelectedVisibility] = useState<'ALL' | 'PUBLIC' | 'PRIVATE'>('ALL');
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCourses(initialCourses);
+  }, [initialCourses]);
+
+  async function toggleVisibility(course: CourseItem) {
+    const nextPrivate = !Boolean(course.isPrivate);
+    setTogglingId(course.id);
+    try {
+      const res = await fetch('/api/admin/courses/visibility', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ courseId: course.id, isPrivate: nextPrivate }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        await showVyomaAlert({
+          title: 'Visibility update failed',
+          message: data?.error || 'Could not update course visibility.',
+          variant: 'error',
+        });
+        return;
+      }
+      setCourses((prev) =>
+        prev.map((c) =>
+          c.id === course.id
+            ? { ...c, isPrivate: Boolean(data.isPrivate), previewPath: data.previewPath || null }
+            : c
+        )
+      );
+    } catch (err: any) {
+      await showVyomaAlert({
+        title: 'Visibility update failed',
+        message: err?.message || 'Could not update course visibility.',
+        variant: 'error',
+      });
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
+  async function copyPreviewLink(course: CourseItem) {
+    if (!course.previewPath || typeof window === 'undefined') return;
+    const fullUrl = `${window.location.origin}${course.previewPath}`;
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedId(course.id);
+      setTimeout(() => setCopiedId((cur) => (cur === course.id ? null : cur)), 2500);
+    } catch {
+      await showVyomaAlert({
+        title: 'Private Preview Link',
+        message: fullUrl,
+        variant: 'info',
+      });
+    }
+  }
 
   // Extract unique categories for dropdown filter
   const categoriesList = useMemo(() => {
     const set = new Set<string>();
-    initialCourses.forEach(c => {
+    courses.forEach(c => {
       if (c.category) set.add(c.category);
     });
     return Array.from(set).sort();
-  }, [initialCourses]);
+  }, [courses]);
 
   // Extract unique access levels for dropdown filter
   const accessLevelsList = useMemo(() => {
     const set = new Set<string>();
-    initialCourses.forEach(c => {
+    courses.forEach(c => {
       if (c.accessLevel) set.add(c.accessLevel);
     });
     return Array.from(set).sort();
-  }, [initialCourses]);
+  }, [courses]);
 
   // Filter courses dynamically based on search query and selected filters
   const filteredCourses = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return initialCourses.filter(course => {
+    return courses.filter(course => {
       // 1. Text search matching title, category, accessLevel, or contentType
       const matchText = !q || (
         course.title.toLowerCase().includes(q) ||
@@ -61,9 +123,16 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
       // 3. Access Level filter
       const matchAccess = selectedAccessLevel === 'ALL' || course.accessLevel === selectedAccessLevel;
 
-      return matchText && matchCat && matchAccess;
+      // 4. Visibility filter
+      const isPriv = Boolean(course.isPrivate);
+      const matchVis =
+        selectedVisibility === 'ALL' ||
+        (selectedVisibility === 'PRIVATE' && isPriv) ||
+        (selectedVisibility === 'PUBLIC' && !isPriv);
+
+      return matchText && matchCat && matchAccess && matchVis;
     });
-  }, [initialCourses, searchQuery, selectedCategory, selectedAccessLevel]);
+  }, [courses, searchQuery, selectedCategory, selectedAccessLevel, selectedVisibility]);
 
   return (
     <div>
@@ -190,13 +259,35 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
               ))}
             </select>
 
+            {/* Visibility Filter */}
+            <select
+              value={selectedVisibility}
+              onChange={(e) => setSelectedVisibility(e.target.value as 'ALL' | 'PUBLIC' | 'PRIVATE')}
+              style={{
+                background: '#000',
+                border: '1px solid rgba(255,255,255,0.2)',
+                borderRadius: '8px',
+                color: '#fff',
+                padding: '10px 14px',
+                fontSize: '0.85rem',
+                fontWeight: 'bold',
+                outline: 'none',
+                cursor: 'pointer'
+              }}
+            >
+              <option value="ALL">👁️ All Visibility ({courses.length})</option>
+              <option value="PUBLIC">🌐 Public Only</option>
+              <option value="PRIVATE">🔒 Private Only ({courses.filter((c) => c.isPrivate).length})</option>
+            </select>
+
             {/* Clear All Filters Button */}
-            {(searchQuery || selectedCategory !== 'ALL' || selectedAccessLevel !== 'ALL') && (
+            {(searchQuery || selectedCategory !== 'ALL' || selectedAccessLevel !== 'ALL' || selectedVisibility !== 'ALL') && (
               <button
                 onClick={() => {
                   setSearchQuery('');
                   setSelectedCategory('ALL');
                   setSelectedAccessLevel('ALL');
+                  setSelectedVisibility('ALL');
                 }}
                 style={{
                   background: 'rgba(242, 100, 34, 0.15)',
@@ -219,7 +310,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
         {/* RESULTS SUMMARY BAR */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: '#888', paddingTop: '5px' }}>
           <span>
-            Showing <strong style={{ color: '#fff' }}>{filteredCourses.length}</strong> of <strong style={{ color: '#fff' }}>{initialCourses.length}</strong> catalog items
+            Showing <strong style={{ color: '#fff' }}>{filteredCourses.length}</strong> of <strong style={{ color: '#fff' }}>{courses.length}</strong> catalog items
           </span>
           {searchQuery && (
             <span>Filtering by query: &ldquo;<strong style={{ color: 'var(--primary, #f26422)' }}>{searchQuery}</strong>&rdquo;</span>
@@ -229,13 +320,14 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
 
       {/* COURSES TABLE CONTAINER WITH HORIZONTAL SCROLL SAFETY */}
       <div style={{ background: 'var(--card-bg, #0b121e)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', overflowX: 'auto', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
-        <table style={{ width: '100%', minWidth: '900px', borderCollapse: 'collapse' }}>
+        <table style={{ width: '100%', minWidth: '1060px', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'rgba(255,255,255,0.05)', borderBottom: '1px solid rgba(255,255,255,0.1)', textAlign: 'left' }}>
               <th style={{ padding: '15px 12px', whiteSpace: 'nowrap', width: '90px' }}>Thumbnail</th>
               <th style={{ padding: '15px 12px', whiteSpace: 'nowrap' }}>Title</th>
               <th style={{ padding: '15px 12px', whiteSpace: 'nowrap' }}>Category</th>
               <th style={{ padding: '15px 12px', whiteSpace: 'nowrap' }}>Access Tier</th>
+              <th style={{ padding: '15px 12px', whiteSpace: 'nowrap' }}>Visibility &amp; Preview</th>
               <th style={{ padding: '15px 12px', whiteSpace: 'nowrap' }}>Modules</th>
               <th style={{ padding: '15px 20px 15px 12px', whiteSpace: 'nowrap', textAlign: 'right' }}>Actions</th>
             </tr>
@@ -243,8 +335,8 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
           <tbody>
             {filteredCourses.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ padding: '40px', textAlign: 'center', color: '#777' }}>
-                  {searchQuery || selectedCategory !== 'ALL' || selectedAccessLevel !== 'ALL' ? (
+                <td colSpan={7} style={{ padding: '40px', textAlign: 'center', color: '#777' }}>
+                  {searchQuery || selectedCategory !== 'ALL' || selectedAccessLevel !== 'ALL' || selectedVisibility !== 'ALL' ? (
                     <div>
                       <div style={{ fontSize: '1.5rem', marginBottom: '8px' }}>🔍</div>
                       <div>No courses matching your search criteria.</div>
@@ -253,6 +345,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                           setSearchQuery('');
                           setSelectedCategory('ALL');
                           setSelectedAccessLevel('ALL');
+                          setSelectedVisibility('ALL');
                         }}
                         style={{ marginTop: '12px', background: 'var(--primary, #f26422)', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem' }}
                       >
@@ -309,10 +402,69 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                       <span>{course.accessLevel ? course.accessLevel.replace(/_/g, ' ') : ''}</span>
                     </span>
                   </td>
+                  <td style={{ padding: '15px 12px', whiteSpace: 'nowrap' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'flex-start' }}>
+                      <button
+                        type="button"
+                        disabled={togglingId === course.id}
+                        onClick={() => toggleVisibility(course)}
+                        title={course.isPrivate ? 'Click to make Public on frontend' : 'Click to hide in Private Mode'}
+                        style={{
+                          background: course.isPrivate ? 'rgba(251,191,36,0.14)' : 'rgba(70,211,105,0.12)',
+                          border: course.isPrivate ? '1px solid rgba(251,191,36,0.4)' : '1px solid rgba(70,211,105,0.35)',
+                          color: course.isPrivate ? '#fbbf24' : '#46d369',
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          fontSize: '0.74rem',
+                          fontWeight: 800,
+                          cursor: togglingId === course.id ? 'wait' : 'pointer',
+                        }}
+                      >
+                        {togglingId === course.id ? 'Saving...' : course.isPrivate ? '🔒 Private' : '🌐 Public'}
+                      </button>
+                      {course.isPrivate && course.previewPath && (
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            onClick={() => copyPreviewLink(course)}
+                            style={{
+                              background: 'rgba(56,189,248,0.12)',
+                              border: '1px solid rgba(56,189,248,0.35)',
+                              color: '#38bdf8',
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {copiedId === course.id ? '✓ Copied!' : '🔗 Copy Preview'}
+                          </button>
+                          <a
+                            href={course.previewPath}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              background: 'rgba(255,255,255,0.06)',
+                              border: '1px solid rgba(255,255,255,0.14)',
+                              color: '#e2e8f0',
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                            }}
+                          >
+                            ↗ Test
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </td>
                   <td style={{ padding: '15px 12px', fontWeight: 'bold', color: '#46d369' }}>{course._count?.episodes || 0}</td>
                   <td style={{ padding: '15px 20px 15px 12px', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-                      <BroadcastButton courseId={course.id} courseTitle={course.title} announcedAt={course.announcedAt ? new Date(course.announcedAt).toISOString() : null} />
+                      <BroadcastButton courseId={course.id} courseTitle={course.title} isPrivate={Boolean(course.isPrivate)} announcedAt={course.announcedAt ? new Date(course.announcedAt).toISOString() : null} />
                       <Link href={`/admin/courses/${course.id}`} style={{ background: 'rgba(70,211,105,0.1)', border: '1px solid rgba(70,211,105,0.3)', color: '#46d369', padding: '6px 14px', borderRadius: '6px', cursor: 'pointer', textDecoration: 'none', fontSize: '0.8rem', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                         ✎ Edit
                       </Link>

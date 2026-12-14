@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { isCourseAdminRole } from '@/lib/course-visibility';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -23,7 +24,7 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
     where: { id: courseId }
   });
 
-  if (!course) {
+  if (!course || (course.isPrivate && !isCourseAdminRole(user.role))) {
     redirect('/');
   }
 

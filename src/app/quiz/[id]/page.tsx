@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import QuizEngine from '@/app/components/QuizEngine';
 import NavBar from '@/app/components/NavBar';
+import { isCourseAdminRole } from '@/lib/course-visibility';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -30,7 +31,7 @@ export default async function QuizPage(props: { params: Promise<{ id: string }> 
     include: { questions: true }
   });
 
-  if (!course || !quiz) {
+  if (!course || !quiz || (course.isPrivate && !isCourseAdminRole(user.role))) {
     redirect('/');
   }
 

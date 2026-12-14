@@ -234,6 +234,7 @@ export default async function HomePage() {
     (async () => { 
       try { 
         return await prisma.course.findMany({ 
+          where: { isPrivate: false },
           orderBy: { createdAt: 'desc' }, 
           take: 100,
           select: {

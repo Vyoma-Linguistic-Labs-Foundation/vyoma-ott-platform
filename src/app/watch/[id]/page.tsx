@@ -49,6 +49,12 @@ import { buildCourseWatchFaqs, resolveCategoryLanding } from '@/lib/seo-categori
 import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
 import { isSpeechCoachActiveForWatchPage } from '@/lib/sanskrit-config';
+import {
+  canViewCourse,
+  isCourseAdminRole,
+  shouldBypassLockForPrivatePreview,
+} from '@/lib/course-visibility';
+import { verifyCoursePreviewToken } from '@/lib/course-preview-token';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -101,6 +107,14 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
     };
   }
 
+  if ((course as any).isPrivate) {
+    return {
+      title: 'Private Course Preview',
+      description: 'Private testing preview on Vyoma Sanskrit OTT.',
+      robots: { index: false, follow: false },
+    };
+  }
+
   const defaults = deriveCourseSeoDefaults(course);
   const title = (course as any).metaTitle?.trim() || defaults.metaTitle;
   const description =
@@ -125,7 +139,7 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   });
 }
 
-export default async function WatchPage(props: { params: Promise<{ id: string }>, searchParams: Promise<{ ep?: string; t?: string; room?: string; play?: string }> }) {
+export default async function WatchPage(props: { params: Promise<{ id: string }>, searchParams: Promise<{ ep?: string; t?: string; room?: string; play?: string; preview?: string }> }) {
   const params = await props.params;
   const searchParams = await props.searchParams;
   
@@ -133,9 +147,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   const currentEpId = searchParams.ep;
   const room = (searchParams as any).room || null;
   const tParam = searchParams.t;
-
-  // Increment ML tracking passively
-  incrementView(courseId).catch(() => {});
+  const previewToken = typeof searchParams.preview === 'string' ? searchParams.preview : null;
 
   // Run all primary lookups & cached settings in parallel instead of awaiting user sequentially first
   const [user, course, isBookmarked, myRating, likesCount, featureMap] = await Promise.all([
@@ -171,6 +183,23 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     notFound();
   }
 
+  const isCoursePrivate = Boolean((course as any).isPrivate);
+  const canView = canViewCourse({
+    courseId: course.id,
+    isPrivate: isCoursePrivate,
+    userRole: user?.role,
+    previewToken,
+    verifyPreviewToken: verifyCoursePreviewToken,
+  });
+
+  if (!canView) {
+    notFound();
+  }
+
+  if (!isCoursePrivate) {
+    incrementView(courseId).catch(() => {});
+  }
+
   const recSelect = {
     id: true,
     title: true,
@@ -190,6 +219,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
 
       list = await prisma.course.findMany({
         where: {
+          isPrivate: false,
           id: { not: course.id },
           ...(courseCategory ? { category: { equals: courseCategory, mode: 'insensitive' } } : {}),
           ...(courseContentType ? { contentType: courseContentType } : {}),
@@ -210,7 +240,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
         }
         if (orConditions.length > 0) {
           const secondary = await prisma.course.findMany({
-            where: { id: { notIn: excludeIds }, OR: orConditions },
+            where: { isPrivate: false, id: { notIn: excludeIds }, OR: orConditions },
             take: 4 - list.length,
             orderBy: { views: 'desc' },
             select: recSelect,
@@ -222,7 +252,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
       if (list.length < 4) {
         const excludeIds = [course.id, ...list.map((c: any) => c.id)];
         const fallback = await prisma.course.findMany({
-          where: { id: { notIn: excludeIds } },
+          where: { isPrivate: false, id: { notIn: excludeIds } },
           take: 4 - list.length,
           orderBy: { views: 'desc' },
           select: recSelect,
@@ -289,6 +319,22 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     }
   }
 
+  const previewBypass = shouldBypassLockForPrivatePreview({
+    courseId: course.id,
+    isPrivate: isCoursePrivate,
+    userRole: user?.role,
+    previewToken,
+    verifyPreviewToken: verifyCoursePreviewToken,
+  });
+  const activePreviewParam = isCoursePrivate && previewToken && verifyCoursePreviewToken(course.id, previewToken)
+    ? previewToken
+    : null;
+  const attachPreviewQuery = (url: string) => {
+    if (!url || !activePreviewParam) return url;
+    if (!url.startsWith('/media/') && !url.startsWith('/watch/')) return url;
+    return `${url}${url.includes('?') ? '&' : '?'}preview=${encodeURIComponent(activePreviewParam)}`;
+  };
+
 // Identify the next episode in the sequence for AutoPlay Countdown
   let nextEpUrl = undefined;
   let nextEpTitle = undefined;
@@ -296,13 +342,14 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     const activeIdx = course.episodes.findIndex((e: any) => e.id === activeEpisode.id);
     if (activeIdx !== -1 && activeIdx < course.episodes.length - 1) {
       const nextEp = course.episodes[activeIdx + 1];
-      nextEpUrl = `/watch/${course.id}?ep=${nextEp.id}`;
+      nextEpUrl = attachPreviewQuery(`/watch/${course.id}?ep=${nextEp.id}`);
       nextEpTitle = nextEp.title;
     }
   }
 
   // AUTHENTIC ACCESS LEVEL AUDITING (shared with the /media gate: src/lib/access.ts)
-  const checkAccess = (required: string | null | undefined) => hasAccess(user, required, course?.id);
+  const checkAccess = (required: string | null | undefined) =>
+    previewBypass || hasAccess(user, required, course?.id);
 
   // DUAL COMPONENT LEVEL GATING
   const isCourseLocked = !checkAccess(course.accessLevel);
@@ -325,7 +372,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   const playUrl = activeEpisode?.videoUrl || activeEpisode?.audioUrl || "";
   // What the browser loads: signed CloudFront URL / cookie gate for our CDN (prod), else unchanged.
   // Only built when the episode is unlocked, so locked media never gets a signature.
-  const playerUrl = !isLocked && activeEpisode ? playableMediaUrl(activeEpisode.id, playUrl) : '';
+  const playerUrl = !isLocked && activeEpisode ? attachPreviewQuery(playableMediaUrl(activeEpisode.id, playUrl)) : '';
   const displayTitle = activeEpisode ? `${course.title} - ${activeEpisode.title}` : course.title;
   const isGameContent = isInteractiveGame(playUrl, course.contentType, course.category);
 
@@ -477,7 +524,41 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
         </header>
 
         <div style={{ maxWidth: '1600px', margin: '0 auto', padding: '10px 4% 60px' }}>
-          
+          {isCoursePrivate && (
+            <div style={{
+              marginBottom: '18px',
+              padding: '12px 18px',
+              borderRadius: '12px',
+              background: 'rgba(251, 191, 36, 0.12)',
+              border: '1px solid rgba(251, 191, 36, 0.4)',
+              color: '#fde68a',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+              fontSize: '0.88rem',
+              fontWeight: 700,
+            }}>
+              <span>
+                🔒 PRIVATE TESTING PREVIEW — This course is hidden from public learners until switched back to Public in Admin.
+              </span>
+              {isCourseAdminRole(user?.role) && (
+                <Link
+                  href={`/admin/courses/${course.id}`}
+                  style={{
+                    color: '#fbbf24',
+                    textDecoration: 'underline',
+                    fontWeight: 800,
+                    fontSize: '0.84rem',
+                  }}
+                >
+                  Manage Visibility in Admin →
+                </Link>
+              )}
+            </div>
+          )}
+
           <div className="watch-grid">
            
            {/* MAIN PLAYER AREA / OTT LOCK GATEWAY */}
@@ -796,8 +877,8 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     return {
                       ...ep,
                       // Never leak direct CDN video or audio URLs to unauthorized visitors
-                      videoUrl: locked ? '' : playableMediaUrl(ep.id, ep.videoUrl),
-                      audioUrl: locked ? '' : playableMediaUrl(ep.id, ep.audioUrl),
+                      videoUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.videoUrl)),
+                      audioUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.audioUrl)),
                       isActive: activeEpisode?.id === ep.id,
                       isLocked: locked,
                       durationStr: ep.duration ? `${Math.floor(ep.duration / 60)}m ${ep.duration % 60}s` : ''
@@ -818,6 +899,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                          contentType={course.contentType}
                          category={course.category}
                          room={room}
+                         previewToken={activePreviewParam}
                          isLoggedIn={!!user}
                        />
                     </div>

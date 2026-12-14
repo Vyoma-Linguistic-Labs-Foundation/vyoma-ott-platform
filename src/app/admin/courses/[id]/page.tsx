@@ -6,6 +6,8 @@ import CourseMetadataForm from '../../components/CourseMetadataForm';
 import QuizUploader from './quiz-uploader';
 import { requireStaff } from '@/lib/auth';
 import { deriveCourseSeoDefaults } from '@/lib/seo-schema';
+import { getCoursePreviewPath } from '@/lib/course-preview-token';
+import { invalidateCourseCatalogCaches } from '@/app/actions/analytics';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 
 export default async function CourseEditorPage(props: any) {
@@ -64,6 +66,7 @@ export default async function CourseEditorPage(props: any) {
     const imageAlt = (formData.get('imageAlt') as string)?.trim() || seoDefaults.imageAlt;
     const roadmapOrder = parseInt(formData.get('roadmapOrder') as string || '0', 10);
     const hasFreeTrial = formData.get('hasFreeTrial') === 'on';
+    const isPrivate = formData.get('isPrivate') === 'on';
 
     await prisma.course.update({
       where: { id: targetId }, // Use sanitized fetched model ID
@@ -76,6 +79,7 @@ export default async function CourseEditorPage(props: any) {
         contentType, 
         accessLevel, 
         price,
+        isPrivate,
         showRibbon,
         hasFreeTrial,
         seoKeywords,
@@ -85,6 +89,12 @@ export default async function CourseEditorPage(props: any) {
         roadmapOrder
       } as any
     });
+    await invalidateCourseCatalogCaches();
+    revalidatePath('/');
+    revalidatePath('/explore');
+    revalidatePath('/trending');
+    revalidatePath('/whats-new');
+    revalidatePath(`/watch/${targetId}`);
     revalidatePath(`/admin/courses/${courseId}`);
     revalidatePath(`/admin/courses`);
   }
@@ -123,6 +133,8 @@ export default async function CourseEditorPage(props: any) {
     revalidatePath(`/admin/courses/${courseId}`);
   }
 
+  const previewPath = getCoursePreviewPath(course.id);
+
   return (
     <div style={{ paddingBottom: '50px', fontFamily: 'system-ui, sans-serif', color: '#fff' }}>
       <div style={{ marginBottom: '20px' }}>
@@ -135,7 +147,7 @@ export default async function CourseEditorPage(props: any) {
         
         {/* 1. PARENT COURSE METADATA */}
         <div>
-          <CourseMetadataForm course={course} categories={categories} updateCourseAction={updateCourse} />
+          <CourseMetadataForm course={course} categories={categories} previewPath={previewPath} updateCourseAction={updateCourse} />
           
           <QuizUploader episodes={course.episodes} courseId={course.id} />
 

@@ -25,11 +25,11 @@ export const metadata: Metadata = buildPageMetadata({
 
 async function loadTrendingCourses() {
   const viewedCount = await prisma.course.count({
-    where: { views: { gt: 0 } }
+    where: { isPrivate: false, views: { gt: 0 } }
   });
 
   return prisma.course.findMany({
-    where: viewedCount >= 4 ? { views: { gt: 0 } } : undefined,
+    where: viewedCount >= 4 ? { isPrivate: false, views: { gt: 0 } } : { isPrivate: false },
     orderBy: [
       { views: 'desc' },
       { createdAt: 'desc' }

@@ -4,9 +4,10 @@ import prisma from '@/lib/prisma';
 import BulkUploader from '../components/BulkUploader';
 import CoursesClientTable from './CoursesClientTable';
 import { TableSectionSkeleton } from '../components/AdminSkeletons';
+import { getCoursePreviewPath } from '@/lib/course-preview-token';
 
 async function CoursesListSection() {
-  const courses = await prisma.course.findMany({
+  const rawCourses = await prisma.course.findMany({
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,
@@ -15,6 +16,7 @@ async function CoursesListSection() {
       accessLevel: true,
       contentType: true,
       thumbnailUrl: true,
+      isPrivate: true,
       createdAt: true,
       announcedAt: true,
       _count: {
@@ -22,6 +24,11 @@ async function CoursesListSection() {
       },
     },
   });
+
+  const courses = rawCourses.map((c) => ({
+    ...c,
+    previewPath: c.isPrivate ? getCoursePreviewPath(c.id) : null,
+  }));
 
   return <CoursesClientTable initialCourses={courses} />;
 }

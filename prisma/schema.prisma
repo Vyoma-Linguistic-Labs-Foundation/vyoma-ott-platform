@@ -112,6 +112,7 @@ model Course {
   priceUSD    Float?   // Price for individual purchase (USD)
   
   // Intelligence & Marketing Attributes
+  isPrivate        Boolean @default(false) // Private mode: hidden from public frontend; visible to admins & preview links
   featuredInSlider Boolean @default(false)
   showRibbon       Boolean @default(true) // Toggle for 'Newly Added' ribbon
   trailerUrl       String? // Link to cinematic video trailer
@@ -141,6 +142,7 @@ model Course {
   @@index([views])
   @@index([contentType])
   @@index([accessLevel])
+  @@index([isPrivate])
   @@index([featuredInSlider])
 }
 

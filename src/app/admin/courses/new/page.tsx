@@ -9,6 +9,7 @@ export default function AddCoursePage() {
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isPrivateMode, setIsPrivateMode] = useState(false);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,12 +20,18 @@ export default function AddCoursePage() {
       const formData = new FormData(event.currentTarget);
       const res = await createCourse(formData);
       const n = res?.notified;
-      if (n && n.success) {
+      if (res?.isPrivate) {
+        await showVyomaAlert({
+          title: 'Saved in Private Mode',
+          message: 'Course saved privately (hidden from learners). Copy its Preview Link from the Course Hub or Editor to test it.',
+          variant: 'success',
+        });
+      } else if (n && n.success) {
         await showVyomaAlert({ title: 'Saved and announced', message: `Learners notified: ${n.count} users${n.pushRecipients ? `, ${n.pushRecipients} browser push` : ''}${n.emailQueued ? `, ${n.emailQueued} subscriber emails` : ''}.`, variant: 'success' });
       } else if (n && !n.success) {
         await showVyomaAlert({ title: 'Saved, but not announced', message: `The title was saved, but the notification failed (${n.error}). Use Broadcast in the course list to try again.`, variant: 'warning' });
       }
-      router.push('/admin/courses');
+      router.push(res?.isPrivate && res?.courseId ? `/admin/courses/${res.courseId}` : '/admin/courses');
       router.refresh();
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to provision course. Please check your inputs and try again.');
@@ -194,13 +201,31 @@ export default function AddCoursePage() {
             </div>
           </div>
 
-          <div style={{ marginTop: '15px', display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '15px', background: 'rgba(56, 189, 248, 0.05)', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
-            <input type="checkbox" name="notifyLearners" id="notifyLearners" defaultChecked style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#38bdf8', flexShrink: 0 }} />
-            <label htmlFor="notifyLearners" style={{ cursor: 'pointer', fontSize: '0.9rem' }}>
+          <div style={{ marginTop: '15px', display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '15px', background: isPrivateMode ? 'rgba(251, 191, 36, 0.1)' : 'rgba(255, 255, 255, 0.03)', borderRadius: '8px', border: isPrivateMode ? '1px solid rgba(251, 191, 36, 0.4)' : '1px solid rgba(255, 255, 255, 0.1)' }}>
+            <input
+              type="checkbox"
+              name="isPrivate"
+              id="isPrivate"
+              checked={isPrivateMode}
+              onChange={(e) => setIsPrivateMode(e.target.checked)}
+              style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#fbbf24', flexShrink: 0 }}
+            />
+            <label htmlFor="isPrivate" style={{ cursor: 'pointer', fontSize: '0.9rem' }}>
+              <span style={{ fontWeight: 800, color: '#fbbf24' }}>🔒 Set Course to Private Mode (Admin &amp; Preview Link Only)</span>
+              <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.78rem', marginTop: 4 }}>
+                Hidden from the public frontend, homepage, search, and categories until switched back to Public. A private preview link will be generated immediately for testing.
+              </span>
+            </label>
+          </div>
+
+          <div style={{ marginTop: '15px', display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '15px', background: 'rgba(56, 189, 248, 0.05)', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.2)', opacity: isPrivateMode ? 0.5 : 1 }}>
+            <input type="checkbox" name="notifyLearners" id="notifyLearners" defaultChecked disabled={isPrivateMode} style={{ width: '20px', height: '20px', cursor: isPrivateMode ? 'not-allowed' : 'pointer', accentColor: '#38bdf8', flexShrink: 0 }} />
+            <label htmlFor="notifyLearners" style={{ cursor: isPrivateMode ? 'not-allowed' : 'pointer', fontSize: '0.9rem' }}>
               <span style={{ fontWeight: 800, color: '#38bdf8' }}>🔔 Notify learners when saved</span>
               <span style={{ display: 'block', color: '#888', fontSize: '0.78rem', marginTop: 4 }}>
-                Bell notification to all users, browser push to users who allow offers, and email to email-form subscribers.
-                Untick if you will add the content later; then use Broadcast in the course list.
+                {isPrivateMode
+                  ? 'Disabled while course is Private — learners will not be notified until you publish it.'
+                  : 'Bell notification to all users, browser push to users who allow offers, and email to email-form subscribers. Untick if you will add the content later; then use Broadcast in the course list.'}
               </span>
             </label>
           </div>

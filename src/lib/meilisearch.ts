@@ -54,8 +54,9 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
     throw new Error('Meilisearch client is not configured or disabled');
   }
 
-  // 1. Fetch data from DB
+  // 1. Fetch public data from DB (never index private courses)
   const courses = await prisma.course.findMany({
+    where: { isPrivate: false },
     select: {
       id: true,
       title: true,
@@ -70,6 +71,7 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
   });
 
   const episodes = await prisma.episode.findMany({
+    where: { course: { isPrivate: false } },
     include: {
       course: {
         select: {

@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { hasAccess } from '@/lib/access';
 import { extractMediaUrl } from '@/lib/cloudfront-signing';
 import { isEbookContent, isInteractiveGame, isPdfMediaUrl } from '@/lib/mediaTypes';
+import { isCourseAdminRole } from '@/lib/course-visibility';
 import { buildFlipbookManifest, getAllowedCdnHosts } from '@/lib/offline-ebook';
 
 export const dynamic = 'force-dynamic';
@@ -37,12 +38,13 @@ export async function GET(request: NextRequest) {
           accessLevel: true,
           contentType: true,
           category: true,
+          isPrivate: true,
         },
       },
     },
   });
 
-  if (!episode) {
+  if (!episode || (episode.course?.isPrivate && !isCourseAdminRole(user.role))) {
     return NextResponse.json({ error: 'E-Book episode not found.' }, { status: 404 });
   }
 

@@ -110,6 +110,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
     : await prisma.course
         .findMany({
           where: {
+            isPrivate: false,
             OR: [
               {
                 contentType: {

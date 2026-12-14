@@ -27,6 +27,7 @@ interface EpisodeListExpanderProps {
   contentType?: string | null;
   category?: string | null;
   room?: string | null;
+  previewToken?: string | null;
   isLoggedIn?: boolean;
 }
 
@@ -38,6 +39,7 @@ export default function EpisodeListExpander({
   contentType,
   category,
   room,
+  previewToken = null,
   isLoggedIn = false,
 }: EpisodeListExpanderProps) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -65,7 +67,7 @@ export default function EpisodeListExpander({
 
           return (
             <Link 
-              href={ep.isLocked && ep.isActive ? '#' : `/watch/${courseId}?ep=${ep.id}${room ? `&room=${room}` : ''}`} 
+              href={ep.isLocked && ep.isActive ? '#' : `/watch/${courseId}?ep=${ep.id}${room ? `&room=${room}` : ''}${previewToken ? `&preview=${encodeURIComponent(previewToken)}` : ''}`} 
               key={ep.id} 
               className={`episode-item ${ep.isActive ? 'active' : ''}`}
             >

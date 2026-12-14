@@ -23,6 +23,7 @@ export default async function InterestsPage() {
   if (aiRecommended.length === 0) {
     try {
       fallbackCourses = await prisma.course.findMany({
+        where: { isPrivate: false },
         take: 8,
         orderBy: { views: 'desc' }
       });

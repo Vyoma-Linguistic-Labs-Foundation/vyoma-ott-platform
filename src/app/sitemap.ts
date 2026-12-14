@@ -47,6 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const [courses, blogs] = await Promise.all([
       prisma.course.findMany({
+        where: { isPrivate: false },
         select: { id: true, category: true, updatedAt: true },
       }),
       prisma.blogPost.findMany({

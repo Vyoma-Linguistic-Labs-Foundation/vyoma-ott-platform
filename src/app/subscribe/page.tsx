@@ -28,7 +28,7 @@ export default async function SubscribePage() {
     prisma.plan.findMany(),
     getCurrentUser(),
     prisma.course.findMany({
-      where: { accessLevel: 'PAID' },
+      where: { accessLevel: 'PAID', isPrivate: false },
       select: {
         id: true,
         title: true,

@@ -81,7 +81,7 @@ export async function getUserWatchlist() {
 
     const ids = items.map(i => i.courseId);
     const courses = await prisma.course.findMany({
-      where: { id: { in: ids } },
+      where: { isPrivate: false, id: { in: ids } },
       select: COURSE_CARD_SELECT,
     });
     
@@ -177,7 +177,7 @@ async function coursesRated(ratings: number[]) {
     if (rows.length === 0) return [];
     const ids = rows.map(l => l.courseId);
     const courses = await prisma.course.findMany({
-      where: { id: { in: ids } },
+      where: { isPrivate: false, id: { in: ids } },
       select: COURSE_CARD_SELECT,
     });
     return ids.map(id => courses.find(c => c.id === id)).filter(Boolean) as typeof courses;
@@ -210,7 +210,8 @@ export async function getContinueWatching() {
       where: {
         userId: user.id,
         completed: false,
-        position: { gt: 0 }
+        position: { gt: 0 },
+        episode: { course: { isPrivate: false } },
       },
       select: {
         position: true,

@@ -13,7 +13,17 @@ function when(iso: string) {
  * Announces a title to learners (bell + push + email to subscribers). If it was already announced,
  * the admin is told when and must confirm again, so nobody gets the same notification twice by mistake.
  */
-export default function BroadcastButton({ courseId, courseTitle, announcedAt }: { courseId: string; courseTitle: string; announcedAt?: string | null }) {
+export default function BroadcastButton({
+  courseId,
+  courseTitle,
+  announcedAt,
+  isPrivate = false,
+}: {
+  courseId: string;
+  courseTitle: string;
+  announcedAt?: string | null;
+  isPrivate?: boolean;
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -59,19 +69,25 @@ export default function BroadcastButton({ courseId, courseTitle, announcedAt }: 
   return (
     <button
       onClick={handleBroadcast}
-      disabled={loading}
-      title={announcedAt ? `Announced ${when(announcedAt)}` : 'Not announced yet'}
+      disabled={loading || isPrivate}
+      title={
+        isPrivate
+          ? 'Private courses cannot be broadcast. Set course to Public first.'
+          : announcedAt
+          ? `Announced ${when(announcedAt)}`
+          : 'Not announced yet'
+      }
       style={{
         background: 'transparent',
         border: 'none',
-        color: announcedAt ? '#46d369' : '#f26422',
-        cursor: loading ? 'wait' : 'pointer',
+        color: isPrivate ? '#64748b' : announcedAt ? '#46d369' : '#f26422',
+        cursor: isPrivate ? 'not-allowed' : loading ? 'wait' : 'pointer',
         textDecoration: 'none',
         fontSize: '0.9rem',
-        opacity: loading ? 0.5 : 1
+        opacity: isPrivate || loading ? 0.5 : 1
       }}
     >
-      {loading ? 'Sending...' : announcedAt ? 'Announced ✓' : 'Broadcast'}
+      {loading ? 'Sending...' : isPrivate ? 'Private 🔒' : announcedAt ? 'Announced ✓' : 'Broadcast'}
     </button>
   );
 }

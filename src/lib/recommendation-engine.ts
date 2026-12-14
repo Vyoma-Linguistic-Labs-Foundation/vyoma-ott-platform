@@ -110,8 +110,8 @@ export async function getAIRecommendedCourses() {
 
     const candidates = await prisma.course.findMany({
       where: alreadyWatchedIds.size > 0
-        ? { id: { notIn: Array.from(alreadyWatchedIds) } }
-        : undefined,
+        ? { isPrivate: false, id: { notIn: Array.from(alreadyWatchedIds) } }
+        : { isPrivate: false },
       take: 150,
       orderBy: { views: 'desc' },
       select: {

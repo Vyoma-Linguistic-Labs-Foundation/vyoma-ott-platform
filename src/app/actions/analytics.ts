@@ -21,6 +21,12 @@ let cachedSearchCategories: { data: string[]; expiresAt: number } | null = null;
 let cachedTrendingNow: { data: any[]; expiresAt: number } | null = null;
 let cachedFeaturedSlider: { data: any[]; expiresAt: number } | null = null;
 
+export async function invalidateCourseCatalogCaches() {
+  cachedSearchCategories = null;
+  cachedTrendingNow = null;
+  cachedFeaturedSlider = null;
+}
+
 async function expandWithGeminiIfConfigured(cleanQuery: string): Promise<string[]> {
   if (!cleanQuery || cleanQuery.length < 2) return [];
   const cacheKey = cleanQuery.toLowerCase();
@@ -81,6 +87,7 @@ export async function getAvailableSearchCategories(): Promise<string[]> {
   }
   try {
     const courses = await prisma.course.findMany({
+      where: { isPrivate: false },
       select: { category: true },
     });
     const data = extractTopicCategoriesWithCounts(courses).map((c) => c.name);
@@ -225,7 +232,18 @@ export async function searchContent(
         const searchResult = await index.search(cleanQuery, searchOptions);
 
         if (searchResult.hits && searchResult.hits.length > 0) {
-          const hits = searchResult.hits
+          const privateCourses = await prisma.course
+            .findMany({ where: { isPrivate: true }, select: { id: true } })
+            .catch(() => []);
+          const privateCourseIds = new Set(privateCourses.map((c) => c.id));
+
+          const visibleHits = searchResult.hits.filter((hit: any) => {
+            const targetCourseId = hit.type === 'episode' ? hit.courseId : hit.dbId;
+            return !targetCourseId || !privateCourseIds.has(targetCourseId);
+          });
+
+          if (visibleHits.length > 0) {
+          const hits = visibleHits
             .map((hit: any) => {
               const isEpisode = hit.type === 'episode';
               let badge = 'MODULE';
@@ -276,6 +294,7 @@ export async function searchContent(
             engine: 'meilisearch',
             detectedLanguage: expanded.detectedLanguageCode,
           };
+          }
         }
       } catch (meiliError) {
         console.error("Meilisearch Search Failure, falling back to database query:", meiliError);
@@ -299,8 +318,8 @@ export async function searchContent(
       const clauses = [specToWhereClause(filterSpec), specToWhereClause(topicFilterSpec)].filter(
         (c): c is { OR: any[] } => c !== null
       );
-      if (clauses.length === 0) return undefined;
-      return clauses.length === 1 ? clauses[0] : { AND: clauses };
+      if (clauses.length === 0) return { isPrivate: false };
+      return { AND: [{ isPrivate: false }, ...clauses] };
     };
 
     const courseFilterWhere = buildCourseFilterWhere();
@@ -379,7 +398,7 @@ export async function searchContent(
 
     const scoredEpisodes: ScoredCandidate[] = [];
     if (cleanQuery.length >= 2) {
-      const episodeFilterWhere: any = courseFilterWhere ? { course: courseFilterWhere } : undefined;
+      const episodeFilterWhere: any = { course: courseFilterWhere };
       const candidateEpisodes = await prisma.episode.findMany({
         where: episodeFilterWhere,
         orderBy: { order: 'asc' },
@@ -509,6 +528,7 @@ export async function getTrendingNow() {
   }
   try {
     const data = await prisma.course.findMany({
+      where: { isPrivate: false },
       orderBy: { views: 'desc' },
       take: 10,
       select: {
@@ -540,7 +560,7 @@ export async function getFeaturedSlider() {
   }
   try {
     const featured = await prisma.course.findMany({
-      where: { featuredInSlider: true },
+      where: { isPrivate: false, featuredInSlider: true },
       orderBy: { createdAt: 'desc' },
       take: 8,
       select: {
@@ -567,6 +587,7 @@ export async function getFeaturedSlider() {
     
     // Resilient fallback if no explicit flags set yet
     const fallback = clean(await prisma.course.findMany({
+      where: { isPrivate: false },
       orderBy: { views: 'desc' },
       take: 5,
       select: {

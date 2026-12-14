@@ -5,6 +5,18 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { deriveCourseSeoDefaults } from '@/lib/seo-schema';
 import { notifyNewContent, type NotifyResult } from '@/lib/new-content-notify';
+import { invalidateCourseCatalogCaches } from '@/app/actions/analytics';
+
+async function revalidateCatalogPaths(courseId?: string) {
+  await invalidateCourseCatalogCaches();
+  const paths = ['/', '/explore', '/trending', '/whats-new', '/admin/courses'];
+  if (courseId) paths.push(`/watch/${courseId}`, `/admin/courses/${courseId}`);
+  for (const p of paths) {
+    try {
+      revalidatePath(p);
+    } catch {}
+  }
+}
 
 export async function createCourse(formData: FormData) {
   await requireAdmin();
@@ -23,13 +35,14 @@ export async function createCourse(formData: FormData) {
   const featuredInSlider = formData.get('featuredInSlider') === 'on';
   const showRibbon = formData.get('showRibbon') === 'on';
   const hasFreeTrial = formData.get('hasFreeTrial') === 'on';
+  const isPrivate = formData.get('isPrivate') === 'on';
   const seoDefaults = deriveCourseSeoDefaults({ title, description, category, contentType });
   const seoKeywords = (formData.get('seoKeywords') as string)?.trim() || seoDefaults.seoKeywords;
   const metaTitle = (formData.get('metaTitle') as string)?.trim() || seoDefaults.metaTitle;
   const metaDescription = (formData.get('metaDescription') as string)?.trim() || seoDefaults.metaDescription;
   const imageAlt = (formData.get('imageAlt') as string)?.trim() || seoDefaults.imageAlt;
 
-  // Create the Course in the SQLite database
+  // Create the Course in the database
   const course = await prisma.course.create({
     data: {
       title,
@@ -41,6 +54,7 @@ export async function createCourse(formData: FormData) {
       accessLevel,
       price,
       priceUSD,
+      isPrivate,
       featuredInSlider,
       showRibbon,
       hasFreeTrial,
@@ -63,15 +77,15 @@ export async function createCourse(formData: FormData) {
     });
   }
 
-  // "Notify learners" (on by default): bell + push + email to subscribers. A failure here must
-  // not undo the upload; the admin can still use Broadcast from the course list.
+  // "Notify learners" (on by default): bell + push + email to subscribers.
+  // Never broadcast a Private course to learners.
   let notified: NotifyResult | null = null;
-  if (formData.get('notifyLearners') === 'on') {
+  if (!isPrivate && formData.get('notifyLearners') === 'on') {
     notified = await notifyNewContent(course.id).catch((e: any) => ({ success: false as const, error: e?.message || 'Notify failed' }));
   }
 
-  revalidatePath('/admin/courses');
-  return { success: true, courseId: course.id, notified };
+  await revalidateCatalogPaths(course.id);
+  return { success: true, courseId: course.id, isPrivate, notified };
 }
 
 export async function deleteCourse(courseId: string) {
@@ -117,7 +131,7 @@ export async function deleteCourse(courseId: string) {
     await prisma.course.delete({ where: { id: courseId } }).catch(() => {});
   }
 
-  revalidatePath('/admin/courses');
+  await revalidateCatalogPaths(courseId);
 }
 
 export async function handleDeleteCourse(formData: FormData) {
@@ -154,7 +168,7 @@ export async function bulkCreateCourses(coursesData: any[]) {
         });
       }
     }
-    revalidatePath('/admin/courses');
+    await revalidateCatalogPaths();
     return { success: true, count: coursesData.length };
   } catch (err: any) {
     console.error('Bulk upload failed:', err);

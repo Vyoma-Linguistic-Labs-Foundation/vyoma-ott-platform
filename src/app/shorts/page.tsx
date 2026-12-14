@@ -28,7 +28,7 @@ export default async function ShortsPage() {
   // Fetch all courses marked as "SHORT" along with their first video episode
   const user = await getCurrentUser();
   const rawShorts = await prisma.course.findMany({
-    where: { contentType: 'SHORT' },
+    where: { contentType: 'SHORT', isPrivate: false },
     orderBy: { createdAt: 'desc' },
     include: {
       episodes: {

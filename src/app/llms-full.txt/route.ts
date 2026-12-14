@@ -25,6 +25,7 @@ export async function GET() {
   try {
     [courses, blogs, plans] = await Promise.all([
       prisma.course.findMany({
+        where: { isPrivate: false },
         orderBy: [{ views: 'desc' }, { createdAt: 'desc' }],
         select: {
           id: true,

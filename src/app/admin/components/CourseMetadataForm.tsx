@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function CourseMetadataForm({ 
   course, 
   categories, 
+  previewPath,
   updateCourseAction 
 }: { 
   course: any, 
   categories: any[], 
+  previewPath?: string | null,
   updateCourseAction: (fd: FormData) => Promise<void> 
 }) {
   const router = useRouter();
@@ -18,6 +20,12 @@ export default function CourseMetadataForm({
   const [showCustomCategory, setShowCustomCategory] = useState(false);
   const [showCustomContentType, setShowCustomContentType] = useState(false);
   const [showCustomAccessLevel, setShowCustomAccessLevel] = useState(false);
+  const [isPrivateMode, setIsPrivateMode] = useState(Boolean(course.isPrivate));
+  const [copiedPreview, setCopiedPreview] = useState(false);
+
+  useEffect(() => {
+    setIsPrivateMode(Boolean(course.isPrivate));
+  }, [course.isPrivate]);
 
   // Status & Notification States
   const [isPending, startTransition] = useTransition();
@@ -197,6 +205,108 @@ export default function CourseMetadataForm({
               <input type="checkbox" name="hasFreeTrial" id="hasFreeTrial" defaultChecked={course.hasFreeTrial === true} style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#f26422' }} />
               <label htmlFor="hasFreeTrial" style={{ fontWeight: 800, color: '#f26422', cursor: 'pointer', fontSize: '0.9rem' }}>🎁 Enable Free Trial Access</label>
            </div>
+         </div>
+
+         {/* VISIBILITY MODE & PRIVATE PREVIEW LINK */}
+         <div style={{
+           padding: '16px',
+           borderRadius: '10px',
+           background: isPrivateMode ? 'rgba(251, 191, 36, 0.08)' : 'rgba(70, 211, 105, 0.05)',
+           border: isPrivateMode ? '1px solid rgba(251, 191, 36, 0.38)' : '1px solid rgba(70, 211, 105, 0.25)',
+           display: 'flex',
+           flexDirection: 'column',
+           gap: '12px',
+         }}>
+           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+             <input
+               type="checkbox"
+               name="isPrivate"
+               id="isPrivate"
+               checked={isPrivateMode}
+               onChange={(e) => setIsPrivateMode(e.target.checked)}
+               style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#fbbf24', flexShrink: 0, marginTop: '2px' }}
+             />
+             <label htmlFor="isPrivate" style={{ cursor: 'pointer', fontSize: '0.9rem' }}>
+               <span style={{ fontWeight: 800, color: isPrivateMode ? '#fbbf24' : '#46d369', display: 'block' }}>
+                 {isPrivateMode ? '🔒 Private Mode Active (Hidden from Public Frontend)' : '🌐 Public Mode (Visible on Frontend)'}
+               </span>
+               <span style={{ color: '#94a3b8', fontSize: '0.78rem', display: 'block', marginTop: '3px' }}>
+                 Enable Private Mode so only admins or testers with the Preview Link below can view this course until switched back to Public.
+               </span>
+             </label>
+           </div>
+
+           {isPrivateMode && previewPath && (
+             <div style={{
+               padding: '12px',
+               borderRadius: '8px',
+               background: 'rgba(2, 6, 14, 0.7)',
+               border: '1px solid rgba(56, 189, 248, 0.3)',
+               display: 'flex',
+               flexDirection: 'column',
+               gap: '8px',
+             }}>
+               <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                 🔗 Private Testing Preview Link {Boolean(course.isPrivate) ? '' : '(Save changes below to activate Private Mode)'}
+               </div>
+               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                 <code style={{
+                   flex: 1,
+                   minWidth: '200px',
+                   padding: '8px 10px',
+                   background: '#000',
+                   border: '1px solid #334155',
+                   borderRadius: '6px',
+                   color: '#e2e8f0',
+                   fontSize: '0.75rem',
+                   overflowX: 'auto',
+                   whiteSpace: 'nowrap',
+                 }}>
+                   {previewPath}
+                 </code>
+                 <button
+                   type="button"
+                   onClick={async () => {
+                     const fullUrl = typeof window !== 'undefined' ? `${window.location.origin}${previewPath}` : previewPath;
+                     try {
+                       await navigator.clipboard.writeText(fullUrl);
+                       setCopiedPreview(true);
+                       setTimeout(() => setCopiedPreview(false), 2500);
+                     } catch {}
+                   }}
+                   style={{
+                     padding: '8px 12px',
+                     background: 'rgba(56, 189, 248, 0.16)',
+                     border: '1px solid rgba(56, 189, 248, 0.4)',
+                     color: '#38bdf8',
+                     borderRadius: '6px',
+                     fontSize: '0.78rem',
+                     fontWeight: 800,
+                     cursor: 'pointer',
+                   }}
+                 >
+                   {copiedPreview ? '✓ Copied!' : '📋 Copy Link'}
+                 </button>
+                 <a
+                   href={previewPath}
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   style={{
+                     padding: '8px 12px',
+                     background: 'rgba(255, 255, 255, 0.08)',
+                     border: '1px solid rgba(255, 255, 255, 0.18)',
+                     color: '#fff',
+                     borderRadius: '6px',
+                     fontSize: '0.78rem',
+                     fontWeight: 800,
+                     textDecoration: 'none',
+                   }}
+                 >
+                   ↗ Open Preview
+                 </a>
+               </div>
+             </div>
+           )}
          </div>
 
          <div style={{ padding: '20px', background: 'rgba(255,255,255,0.02)', border: '1px dashed #333', borderRadius: '8px', marginTop: '15px', marginBottom: '15px' }}>

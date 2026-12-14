@@ -32,6 +32,7 @@ export async function GET() {
     try {
       return await prisma.course.findMany({
         where: {
+          isPrivate: false,
           OR: [
             { title: { contains: searchQuery } },
             { title: { contains: withAmp } },
