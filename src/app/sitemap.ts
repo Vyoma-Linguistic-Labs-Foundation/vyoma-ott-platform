@@ -15,6 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '', priority: 1.0, freq: 'daily' as const },
     { path: '/explore', priority: 0.9, freq: 'daily' as const },
     { path: '/trending', priority: 0.9, freq: 'daily' as const },
+    { path: '/whats-new', priority: 0.8, freq: 'daily' as const },
     { path: '/video', priority: 0.85, freq: 'weekly' as const },
     { path: '/ebook', priority: 0.85, freq: 'weekly' as const },
     { path: '/audiobook', priority: 0.85, freq: 'weekly' as const },

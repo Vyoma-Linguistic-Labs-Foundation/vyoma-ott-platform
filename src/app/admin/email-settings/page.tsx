@@ -49,7 +49,7 @@ export default async function EmailSettingsPage() {
   const scheduledJobs = (process.env.SCHEDULED_JOBS || '').split(',').map(j => j.trim()).filter(Boolean);
   const dailyEmailsOn = scheduledJobs.includes('lifecycle-emails');
 
-  const templateKeys = ['WELCOME', 'WINBACK', 'RENEWAL', 'UPGRADE'];
+  const templateKeys = ['WELCOME', 'LEAD_WELCOME', 'WINBACK', 'RENEWAL', 'UPGRADE'];
   const savedTemplates = [];
 
   for (const key of templateKeys) {
@@ -67,6 +67,7 @@ export default async function EmailSettingsPage() {
 
   const defaultSubjects = {
     WELCOME: getDefaultSubject('WELCOME'),
+    LEAD_WELCOME: getDefaultSubject('LEAD_WELCOME'),
     WINBACK: getDefaultSubject('WINBACK'),
     RENEWAL: getDefaultSubject('RENEWAL'),
     UPGRADE: getDefaultSubject('UPGRADE'),
@@ -74,6 +75,7 @@ export default async function EmailSettingsPage() {
 
   const defaultBodies = {
     WELCOME: getDefaultBody('WELCOME'),
+    LEAD_WELCOME: getDefaultBody('LEAD_WELCOME'),
     WINBACK: getDefaultBody('WINBACK'),
     RENEWAL: getDefaultBody('RENEWAL'),
     UPGRADE: getDefaultBody('UPGRADE'),

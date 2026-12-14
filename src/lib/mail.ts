@@ -95,6 +95,8 @@ export function getDefaultSubject(key: string): string {
       return 'Action Required: Keep Your Premium Access Active';
     case 'UPGRADE':
       return 'Elevate Your Sanskrit Journey: Upgrade to Premium';
+    case 'LEAD_WELCOME':
+      return 'You are subscribed to Vyoma updates';
     default:
       return 'Notification from Vyoma';
   }
@@ -122,6 +124,12 @@ export function getDefaultBody(key: string): string {
 <p>You are currently on our free plan. Did you know that Premium Gold & Platinum learners get access to unlimited audiobooks, interactive Sanskrit grammar quizzes, and digital certifications?</p>
 <p>Upgrade today and take your learning to the next level.</p>
 <a href="{{platform_url}}/subscribe" class="btn">View Premium Plans</a>`;
+    case 'LEAD_WELCOME':
+      return `<h1>Namaste {{name}}!</h1>
+<p>Thank you for subscribing. We will email you about new Sanskrit courses, releases and special offers from Vyoma.</p>
+<p>Meanwhile, you can start with our free content today.</p>
+<a href="{{platform_url}}/whats-new" class="btn">See what's new</a>
+<p style="font-size:12px;color:#888;margin-top:28px;">Not interested any more? <a href="{{unsubscribe_url}}" style="color:#888;">Unsubscribe</a></p>`;
     default:
       return `<p>Hello {{name}}, you have a new update from Vyoma!</p>`;
   }
@@ -179,6 +187,12 @@ export async function sendTemplatedEmail(to: string, templateKey: string, templa
 export async function sendWelcomeEmail(to: string, name: string) {
   const platformUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
   await sendTemplatedEmail(to, 'WELCOME', { name, platform_url: platformUrl }).catch(console.error);
+}
+
+/** Confirmation to a visitor who subscribed with the email form (not a registered user). */
+export async function sendLeadWelcomeEmail(to: string, name: string, unsubscribeUrl: string) {
+  const platformUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+  await sendTemplatedEmail(to, 'LEAD_WELCOME', { name, platform_url: platformUrl, unsubscribe_url: unsubscribeUrl }).catch(console.error);
 }
 
 export async function sendPasswordResetEmail(to: string, resetUrl: string) {

@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { isProductionBuild } from '@/lib/build-phase';
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
+import CategoryCta from '@/app/components/CategoryCta';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
 import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
@@ -104,6 +105,8 @@ export default async function GenreShowcase({ contentType, title, description }:
           </p>
           <div style={{ height: '3px', background: 'linear-gradient(90deg, #f26422 0%, rgba(242,100,34,0) 100%)', width: '120px', marginTop: '20px', borderRadius: '2px' }} />
         </div>
+
+        <CategoryCta categoryName={cleanHeading} />
 
         {/* INTRODUCTORY EDITORIAL CONTENT */}
         {hubConfig?.introParagraphs?.length ? (

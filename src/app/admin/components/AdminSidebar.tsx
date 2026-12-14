@@ -340,6 +340,15 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
               Campaign Forge
             </Link>
 
+            <Link href="/admin/growth" className={pathname.includes('/admin/growth') ? 'active' : ''}>
+              <RealisticBadge 
+                icon={Mail} 
+                gradient="linear-gradient(135deg, #fbbf24 0%, #d97706 100%)" 
+                glow="rgba(251, 191, 36, 0.4)" 
+              />
+              Growth &amp; Leads
+            </Link>
+
             <Link href="/admin/referrals" className={pathname.includes('/referrals') ? 'active' : ''}>
               <RealisticBadge 
                 icon={Handshake} 

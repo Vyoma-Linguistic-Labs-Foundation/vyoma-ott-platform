@@ -48,7 +48,8 @@ export async function sendTestEmailAction(toEmail: string, templateKey: string, 
   const platformUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
   await sendTemplatedEmail(toEmail, templateKey, {
     name: userName,
-    platform_url: platformUrl
+    platform_url: platformUrl,
+    unsubscribe_url: `${platformUrl}/whats-new`, // test sends have no lead to unsubscribe
   });
   return 'smtp';
 }

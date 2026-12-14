@@ -196,6 +196,29 @@ export function syncContact(userId: string, opts: { preferenceChanged?: boolean 
   })().catch(e => log('error', 'contact sync failed', { userId, error: e?.message, body: e?.body }));
 }
 
+/**
+ * Pushes an email-form lead (a visitor without an account) to the same Mailmodo list, tagged
+ * contact_type = "lead" so segments can tell them apart. Leads that later register are synced as
+ * users instead. Fire-and-forget: never throws.
+ */
+export function syncLeadContact(lead: { email: string; name: string | null; source: string; status: string; createdAt: Date }) {
+  void (async () => {
+    const cfg = await getMailmodoConfig();
+    if (!cfg.enabled || !isSendableEmail(lead.email)) return;
+    const email = lead.email.toLowerCase();
+    const name = (lead.name || '').trim();
+    const res: any = await mmRequest(cfg.apiKey, 'POST', '/addToList', {
+      email,
+      listName: cfg.listName,
+      data: { name, first_name: name.split(/\s+/)[0] || '', contact_type: 'lead', lead_source: lead.source, signup_date: day(lead.createdAt) },
+      created_at: lead.createdAt.toISOString(),
+      timezone: 'Asia/Kolkata',
+    });
+    await rememberListId(res?.listId);
+    await applyPromotionalPreference(cfg.apiKey, email, lead.status === 'SUBSCRIBED');
+  })().catch(e => log('error', 'lead sync failed', { error: e?.message, body: e?.body }));
+}
+
 /** Records a custom event for journeys (e.g. "signed_up but no subscription_purchased in 3 days"). Never throws. */
 export function trackEvent(email: string, eventName: string, props: Record<string, Primitive> = {}) {
   void (async () => {
