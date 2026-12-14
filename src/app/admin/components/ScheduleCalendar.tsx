@@ -95,6 +95,11 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
   const [assignStatus, setAssignStatus] = useState<SubhashitaStatus>('SCHEDULED');
   const [draftTimes, setDraftTimes] = useState<Record<string, string>>({});
 
+  // Sync draft time inputs whenever server items refresh or popup opens on a day
+  useEffect(() => {
+    setDraftTimes({});
+  }, [items, openPopupDay]);
+
   useEffect(() => {
     if (!openPopupDay) return;
     const onKeyDown = (e: KeyboardEvent) => {

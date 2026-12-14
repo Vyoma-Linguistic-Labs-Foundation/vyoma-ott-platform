@@ -26,7 +26,27 @@ export function normalizeScheduledDate(value: string | null | undefined): string
 
 export function normalizeScheduledTime(value: string | null | undefined): string | null {
   const clean = (value || '').trim();
-  return /^([01]\d|2[0-3]):([0-5]\d)$/.test(clean) ? clean : null;
+  if (!clean) return null;
+
+  const amPm = clean.match(/^(\d{1,2}):([0-5]\d)\s*(AM|PM)$/i);
+  if (amPm) {
+    let hours = parseInt(amPm[1], 10);
+    const mins = amPm[2];
+    const period = amPm[3].toUpperCase();
+    if (hours < 1 || hours > 12) return null;
+    if (period === 'AM') {
+      if (hours === 12) hours = 0;
+    } else if (hours !== 12) {
+      hours += 12;
+    }
+    return `${String(hours).padStart(2, '0')}:${mins}`;
+  }
+
+  const m24 = clean.match(/^(\d{1,2}):([0-5]\d)$/);
+  if (!m24) return null;
+  const hours = parseInt(m24[1], 10);
+  if (hours < 0 || hours > 23) return null;
+  return `${String(hours).padStart(2, '0')}:${m24[2]}`;
 }
 
 export function getIstDateAndTime(now: Date = new Date()): { dateIst: string; timeIst: string; dayOfMonth: number } {

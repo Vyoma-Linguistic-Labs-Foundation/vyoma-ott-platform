@@ -20,6 +20,11 @@ test('normalizes Subhashita status, dates, times, and 12h formatting', () => {
   assert.equal(normalizeScheduledDate('12/09/2026'), null);
 
   assert.equal(normalizeScheduledTime('06:30'), '06:30');
+  assert.equal(normalizeScheduledTime('8:05'), '08:05');
+  assert.equal(normalizeScheduledTime('8:00 AM'), '08:00');
+  assert.equal(normalizeScheduledTime('6:45 PM'), '18:45');
+  assert.equal(normalizeScheduledTime('12:00 AM'), '00:00');
+  assert.equal(normalizeScheduledTime('12:15 PM'), '12:15');
   assert.equal(normalizeScheduledTime('23:59'), '23:59');
   assert.equal(normalizeScheduledTime('25:00'), null);
 
