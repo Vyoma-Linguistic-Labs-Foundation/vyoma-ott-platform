@@ -305,6 +305,7 @@ model Offer {
   discountType    String    // PERCENT | FLAT
   discountValue   Float     // percent (1-99) or flat rupees per payment
   cycles          Int       @default(1) // number of discounted payments; normal price after that
+  paymentMethod   String    @default("UPI") // UPI | CARD | ANY - must match the Razorpay offer's "Applicable On"
   plans           String    @default("") // comma list like "GOLD_MONTHLY,PLATINUM_YEARLY"; empty = all plans
   eligibility     String    @default("ALL") // ALL | NEW (never paid before) | FREE (currently on Free)
   startsAt        DateTime?

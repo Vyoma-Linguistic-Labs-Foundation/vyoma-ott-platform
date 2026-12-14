@@ -21,6 +21,7 @@ export interface OfferRules {
   discountType: string;
   discountValue: number;
   cycles: number;
+  paymentMethod?: string;
   plans: string;
   eligibility: string;
   startsAt?: Date | string | null;
@@ -87,6 +88,7 @@ export function validateOfferSettings(input: {
   discountType: string;
   discountValue: number;
   cycles: number;
+  paymentMethod?: string;
   plans: string[];
   eligibility: string;
   startsAt?: Date | null;
@@ -116,6 +118,7 @@ export function validateOfferSettings(input: {
   const badPlan = input.plans.find((p) => !(OFFER_PLAN_KEYS as readonly string[]).includes(p));
   if (badPlan) errors.plans = `Unknown plan ${badPlan}.`;
   if (!['ALL', 'NEW', 'FREE'].includes(input.eligibility)) errors.eligibility = 'Choose who can use it.';
+  if (input.paymentMethod != null && !['UPI', 'CARD', 'ANY'].includes(input.paymentMethod)) errors.paymentMethod = 'Choose UPI, card or both.';
   if (input.startsAt && input.endsAt && input.endsAt.getTime() <= input.startsAt.getTime()) {
     errors.endsAt = 'The end date must be after the start date.';
   }

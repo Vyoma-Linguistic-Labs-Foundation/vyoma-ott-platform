@@ -13,6 +13,7 @@ export interface OfferFormValues {
   discountType: 'PERCENT' | 'FLAT';
   discountValue: string;
   cycles: string;
+  paymentMethod: 'UPI' | 'CARD' | 'ANY';
   plans: string[];
   eligibility: 'ALL' | 'NEW' | 'FREE';
   startsAt: string; // yyyy-mm-ddThh:mm, India time
@@ -24,12 +25,12 @@ export interface OfferFormValues {
 
 export const EMPTY_OFFER: OfferFormValues = {
   name: '', displayText: '', code: '', razorpayOfferId: '', discountType: 'PERCENT', discountValue: '',
-  cycles: '1', plans: [], eligibility: 'ALL', startsAt: '', endsAt: '', maxRedemptions: '', perUserLimit: '1', active: true,
+  cycles: '1', paymentMethod: 'UPI', plans: [], eligibility: 'ALL', startsAt: '', endsAt: '', maxRedemptions: '', perUserLimit: '1', active: true,
 };
 
 const LABELS: Record<string, string> = {
   name: 'Name', code: 'Coupon code', razorpayOfferId: 'Razorpay offer ID', discountType: 'Discount type',
-  discountValue: 'Discount', cycles: 'Discounted payments', plans: 'Plans', eligibility: 'Who can use it',
+  discountValue: 'Discount', cycles: 'Discounted payments', paymentMethod: 'Payment method', plans: 'Plans', eligibility: 'Who can use it',
   startsAt: 'Starts', endsAt: 'Ends', maxRedemptions: 'Total uses', perUserLimit: 'Uses per customer',
 };
 
@@ -57,7 +58,7 @@ export default function OfferForm({ initial, save, onDone }: {
     setNotice(null);
     const fd = new FormData();
     if (v.id) fd.set('id', v.id);
-    (['name', 'displayText', 'code', 'razorpayOfferId', 'discountType', 'discountValue', 'cycles', 'eligibility', 'startsAt', 'endsAt', 'maxRedemptions', 'perUserLimit'] as const)
+    (['name', 'displayText', 'code', 'razorpayOfferId', 'discountType', 'discountValue', 'cycles', 'paymentMethod', 'eligibility', 'startsAt', 'endsAt', 'maxRedemptions', 'perUserLimit'] as const)
       .forEach((k) => fd.set(k, String(v[k])));
     v.plans.forEach((p) => fd.append('plans', p));
     if (v.active) fd.set('active', 'on');
@@ -77,7 +78,7 @@ export default function OfferForm({ initial, save, onDone }: {
   const label: React.CSSProperties = { display: 'block', color: '#aaa', fontSize: '0.78rem', marginBottom: 5 };
   const hint: React.CSSProperties = { color: '#777', fontSize: '0.72rem', marginTop: 4 };
   const input = (k: string): React.CSSProperties => ({
-    width: '100%', padding: '9px 10px', background: '#000', color: '#fff', borderRadius: 6,
+    width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '9px 10px', background: '#000', color: '#fff', borderRadius: 6,
     border: `1px solid ${errors[k] ? '#ff4d4f' : '#333'}`,
   });
   const err = (k: string) => errors[k] ? <div style={{ color: '#ff6b6b', fontSize: '0.75rem', marginTop: 4 }}>{errors[k]}</div> : null;
@@ -114,7 +115,7 @@ export default function OfferForm({ initial, save, onDone }: {
         {err('razorpayOfferId')}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
         <div>
           <label style={label} htmlFor="offer-type">Discount type *</label>
           <select id="offer-type" style={input('discountType')} value={v.discountType} onChange={(e) => set('discountType', e.target.value as any)}>
@@ -134,6 +135,17 @@ export default function OfferForm({ initial, save, onDone }: {
         </div>
       </div>
       <div style={{ ...hint, marginTop: -6 }}>After the discounted payments, auto-pay continues at the normal plan price. The mandate is always for the normal price.</div>
+
+      <div>
+        <label style={label} htmlFor="offer-method">Payment method (same as Razorpay&apos;s &quot;Applicable On&quot;)</label>
+        <select id="offer-method" style={input('paymentMethod')} value={v.paymentMethod} onChange={(e) => set('paymentMethod', e.target.value as any)}>
+          <option value="UPI">UPI only</option>
+          <option value="CARD">Cards only</option>
+          <option value="ANY">UPI and cards</option>
+        </select>
+        <div style={hint}>Customers are told which method to use. If they pay another way, Razorpay refuses the payment (when the offer is set to &quot;Do not allow&quot; on failure).</div>
+        {err('paymentMethod')}
+      </div>
 
       <fieldset style={{ border: `1px solid ${errors.plans ? '#ff4d4f' : '#333'}`, borderRadius: 6, padding: '8px 12px' }}>
         <legend style={{ ...label, padding: '0 4px', marginBottom: 0 }}>Plans (none ticked = all plans)</legend>
@@ -157,7 +169,7 @@ export default function OfferForm({ initial, save, onDone }: {
         </select>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
         <div>
           <label style={label} htmlFor="offer-start">Starts (India time)</label>
           <input id="offer-start" type="datetime-local" style={input('startsAt')} value={v.startsAt} onChange={(e) => set('startsAt', e.target.value)} />
@@ -170,7 +182,7 @@ export default function OfferForm({ initial, save, onDone }: {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
         <div>
           <label style={label} htmlFor="offer-max">Total uses</label>
           <input id="offer-max" type="number" min="1" step="1" style={input('maxRedemptions')} value={v.maxRedemptions} onChange={(e) => set('maxRedemptions', e.target.value)} placeholder="Unlimited" />

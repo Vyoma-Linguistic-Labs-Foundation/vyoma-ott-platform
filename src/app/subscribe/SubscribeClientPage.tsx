@@ -1348,7 +1348,15 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                   )}
                   {appliedOffer && (
                     <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.9rem' }}>
-                      <div style={{ color: '#fbbf24', fontWeight: 600 }}>🎉 {appliedOffer.displayText || appliedOffer.name}</div>
+                      <div style={{ color: '#fbbf24', fontWeight: 600 }}>
+                        🎉 ₹{(appliedOffer.listPrice - appliedOffer.discountedPrice).toFixed(2).replace(/\.00$/, '')} off your first {appliedOffer.cycles > 1 ? `${appliedOffer.cycles} ${intervalWord}s` : intervalWord}
+                      </div>
+                      {appliedOffer.displayText && <div style={{ color: '#8f98a9', fontSize: '0.8rem', marginTop: '-4px' }}>{appliedOffer.displayText}</div>}
+                      {appliedOffer.paymentMethod !== 'ANY' && (
+                        <div style={{ background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', borderRadius: '8px', padding: '8px 10px', color: '#fde68a', fontSize: '0.8rem' }}>
+                          Pay with <strong>{appliedOffer.paymentMethod === 'CARD' ? 'a card' : 'UPI'}</strong> to get this price. Other payment methods are not eligible for this offer.
+                        </div>
+                      )}
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span style={{ color: '#8f98a9' }}>Normal price</span>
                         <span style={{ textDecoration: 'line-through', color: '#8f98a9' }}>₹{appliedOffer.listPrice.toFixed(2)}/{intervalWord}</span>

@@ -15,6 +15,7 @@ export interface ResolvedOffer {
   code: string | null;
   razorpayOfferId: string;
   cycles: number;
+  paymentMethod: string;
   listPrice: number;
   discountedPrice: number;
   discountPerPayment: number;
@@ -81,6 +82,7 @@ export async function resolveOfferForCheckout(input: {
     code: offer.code ?? null,
     razorpayOfferId: offer.razorpayOfferId,
     cycles: Math.max(1, offer.cycles),
+    paymentMethod: offer.paymentMethod || 'UPI',
     listPrice: check.listPrice,
     discountedPrice: check.discountedPrice,
     discountPerPayment: check.discountPerPayment,

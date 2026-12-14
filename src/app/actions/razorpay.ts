@@ -333,6 +333,10 @@ export async function createRazorpaySubscription(params: {
 
     } catch (sdkError: any) {
       console.error("⚠️ Razorpay subscription failed:", sdkError?.statusCode, sdkError?.error?.description || sdkError?.message);
+      // The Razorpay offer has its own minimum order amount (e.g. ₹50 off needs a bigger plan)
+      if (appliedOffer && /offer/i.test(String(sdkError?.error?.description || ''))) {
+        throw new Error('This offer cannot be used on the selected plan. Remove the code to continue at the normal price, or choose another plan.');
+      }
       throw new Error(describeRazorpayError(sdkError));
     }
 

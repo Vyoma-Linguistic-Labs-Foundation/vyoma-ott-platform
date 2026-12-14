@@ -8,7 +8,7 @@ import { resolveOfferForCheckout } from '@/lib/offer-resolve';
 import { normalizeOfferCode, parseOfferPlans, validateOfferSettings } from '@/lib/offers';
 
 export type OfferPreview =
-  | { status: 'applied'; name: string; displayText: string | null; code: string | null; cycles: number; listPrice: number; discountedPrice: number }
+  | { status: 'applied'; name: string; displayText: string | null; code: string | null; cycles: number; paymentMethod: string; listPrice: number; discountedPrice: number }
   | { status: 'none' }
   | { status: 'error'; message: string };
 
@@ -47,7 +47,7 @@ export async function previewOffer(input: { code?: string; planName: string; int
     if (res.ok === null) return { status: 'none' };
     if (res.ok === false) return { status: 'error', message: res.reason };
     const o = res.offer;
-    return { status: 'applied', name: o.name, displayText: o.displayText, code: o.code, cycles: o.cycles, listPrice: o.listPrice, discountedPrice: o.discountedPrice };
+    return { status: 'applied', name: o.name, displayText: o.displayText, code: o.code, cycles: o.cycles, paymentMethod: o.paymentMethod, listPrice: o.listPrice, discountedPrice: o.discountedPrice };
   } catch (e) {
     console.error('previewOffer failed:', e);
     return { status: 'error', message: 'Could not check this code. Please try again.' };
@@ -75,6 +75,7 @@ export async function saveOffer(form: FormData): Promise<SaveOfferResult> {
     discountType: str('discountType'),
     discountValue: Number(str('discountValue')),
     cycles: Number(str('cycles') || '1'),
+    paymentMethod: str('paymentMethod') || 'UPI',
     plans: plans.join(','),
     eligibility: str('eligibility') || 'ALL',
     startsAt: istDate('startsAt'),

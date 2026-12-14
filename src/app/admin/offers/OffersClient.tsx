@@ -14,6 +14,7 @@ export interface OfferRow {
   discountType: string;
   discountValue: number;
   cycles: number;
+  paymentMethod: string;
   plans: string;
   eligibility: string;
   startsAt: string | null; // ISO
@@ -55,6 +56,7 @@ export default function OffersClient({ offers, nowMs }: { offers: OfferRow[]; no
     setEditing({
       id: o.id, name: o.name, displayText: o.displayText || '', code: o.code || '', razorpayOfferId: o.razorpayOfferId,
       discountType: o.discountType === 'FLAT' ? 'FLAT' : 'PERCENT', discountValue: String(o.discountValue), cycles: String(o.cycles),
+      paymentMethod: (['UPI', 'CARD', 'ANY'].includes(o.paymentMethod) ? o.paymentMethod : 'UPI') as any,
       plans: parseOfferPlans(o.plans), eligibility: (['ALL', 'NEW', 'FREE'].includes(o.eligibility) ? o.eligibility : 'ALL') as any,
       startsAt: toIstInput(o.startsAt), endsAt: toIstInput(o.endsAt), maxRedemptions: o.maxRedemptions == null ? '' : String(o.maxRedemptions),
       perUserLimit: String(o.perUserLimit), active: o.active,

@@ -27,6 +27,7 @@ export default async function OffersPage() {
         discountType: o.discountType,
         discountValue: o.discountValue,
         cycles: o.cycles,
+        paymentMethod: o.paymentMethod,
         plans: o.plans,
         eligibility: o.eligibility,
         startsAt: o.startsAt ? o.startsAt.toISOString() : null,
