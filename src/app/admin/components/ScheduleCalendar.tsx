@@ -9,6 +9,7 @@ import {
   normalizeSubhashitaStatus,
   type SubhashitaStatus,
 } from '@/lib/subhashita-schedule';
+import { showVyomaConfirm } from '@/lib/app-dialog';
 
 export interface SchedulableCalendarEntry {
   id: string;
@@ -845,13 +846,22 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                           type="button"
                           disabled={isBusy}
                           title="Remove from this calendar day"
-                          onClick={() =>
-                            onUpdateSchedule(item.id, {
+                          onClick={async () => {
+                            const snippet = labelFor(item).slice(0, 48);
+                            const confirmed = await showVyomaConfirm({
+                              title: `Unschedule ${itemLabel}?`,
+                              message: `Are you sure you want to remove "${snippet}" from ${openPopupDay} and move it to Drafts?`,
+                              variant: 'warning',
+                              confirmLabel: 'Yes, Unschedule',
+                              cancelLabel: 'Cancel',
+                            });
+                            if (!confirmed) return;
+                            await onUpdateSchedule(item.id, {
                               status: 'DRAFT',
                               scheduledDate: null,
                               scheduledTime: null,
-                            })
-                          }
+                            });
+                          }}
                           style={{
                             background: 'rgba(255,77,79,0.12)',
                             border: '1px solid rgba(255,77,79,0.28)',
