@@ -8,6 +8,7 @@ import { getSystemSettingsMap } from "@/lib/settings";
 import OneSignalRegistry from "./components/OneSignalRegistry";
 import { GlobalPlayerProvider } from "./components/GlobalPlayerProvider";
 import SiteWidgets from "./components/SiteWidgets";
+import StaleBuildReloader from "./components/StaleBuildReloader";
 import AnnouncementBar from "./components/AnnouncementBar";
 import { announcementFromSettings, type Announcement } from "@/lib/announcement";
 import VyomaDialogHost from "./components/VyomaDialogHost";
@@ -224,6 +225,7 @@ export default async function RootLayout({
             `}
           </Script>
           <CookieConsent />
+          <StaleBuildReloader />
         </GlobalPlayerProvider>
       </body>
     </html>

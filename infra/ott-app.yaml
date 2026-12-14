@@ -419,6 +419,11 @@ Resources:
       Matcher: { HttpCode: '200' }
       TargetGroupAttributes:
         - { Key: deregistration_delay.timeout_seconds, Value: '30' }
+        # Keep a browser on one task, so during a rolling deploy a page and its script files
+        # come from the same build (otherwise the old task 404s the new build's files).
+        - { Key: stickiness.enabled, Value: 'true' }
+        - { Key: stickiness.type, Value: lb_cookie }
+        - { Key: stickiness.lb_cookie.duration_seconds, Value: '3600' }
 
   HttpListener:
     Type: AWS::ElasticLoadBalancingV2::Listener

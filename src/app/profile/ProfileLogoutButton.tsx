@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
-import { logoutUser } from '@/app/actions/auth';
-import { clearAuthStatusCache } from '@/lib/auth-status-cache';
 import { useGlobalPlayer } from '@/app/components/GlobalPlayerProvider';
 import { setProfileLogoutInView } from '@/lib/profile-logout-visibility';
+import { performLogout } from '@/lib/logout-client';
 
 // Bottom edge of the fixed top strip + NavBar (measured ~128-134px on desktop): a button
 // hidden behind it counts as scrolled away.
@@ -55,8 +54,7 @@ export default function ProfileLogoutButton() {
         onConfirm={async () => {
           setShowLogoutModal(false);
           stopEpisode(); // don't let the mini player keep playing after logout
-          clearAuthStatusCache();
-          await logoutUser();
+          await performLogout('/login');
         }}
       />
     </>

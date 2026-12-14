@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 import path from 'path';
 
 const nextConfig: NextConfig = {
+  // Version-skew protection: each build gets its own id (the git commit, set by the deploy
+  // workflow). A tab still running an older build then does a full reload instead of calling
+  // Server Actions / loading files the new build no longer has ("Server Action not found", 404s).
+  ...(process.env.NEXT_DEPLOYMENT_ID ? { deploymentId: process.env.NEXT_DEPLOYMENT_ID } : {}),
   compress: true,
   poweredByHeader: false,
   allowedDevOrigins: [
