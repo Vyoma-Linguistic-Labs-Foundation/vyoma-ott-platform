@@ -663,6 +663,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                 : `Auto-renewing ${checkoutData.interval} mandate`}
               subscriptionId={checkoutData.subData.subscriptionId}
               publicKey={checkoutData.subData.publicKey}
+              analyticsItem={{ item_id: `${String(checkoutData.planName).toUpperCase()}_${String(checkoutData.interval).toUpperCase()}`, item_name: `${checkoutData.planName} ${checkoutData.interval}`, item_category: 'subscription', item_variant: checkoutData.isUpgrade ? 'upgrade' : 'new' }}
               prefill={{
                 name: user?.name || '',
                 email: user?.email || ''

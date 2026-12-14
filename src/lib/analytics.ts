@@ -22,6 +22,8 @@ export function track(event: string, params: Params = {}) {
   if (typeof window === 'undefined') return;
   try {
     window.dataLayer = window.dataLayer || [];
+    // GTM merges dataLayer pushes; clear the previous ecommerce object so items don't leak between events
+    if ('ecommerce' in params) window.dataLayer.push({ ecommerce: null });
     window.dataLayer.push({ event, ...params });
   } catch { /* never break the page for analytics */ }
 }

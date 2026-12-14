@@ -6,6 +6,7 @@ import { createRazorpaySubscription } from '@/app/actions/razorpay';
 import { previewOffer, type OfferPreview } from '@/app/actions/offers';
 import { activateSubscription } from '@/app/actions/plans';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
+import { trackViewPlans, trackSelectPlan, type AnalyticsItem } from '@/lib/analytics';
 import { computePlanProration, getDaysForInterval, type UpgradePricingMode } from '@/lib/proration';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { realDescription } from '@/lib/course-text';
@@ -143,7 +144,22 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
     };
   };
 
+  // Analytics: plans shown (per billing period / region) and plan chosen
+  const planItem = (p: Plan, reg: 'INDIA' | 'ABROAD'): AnalyticsItem => ({
+    item_id: `${p.name}_${p.interval}`,
+    item_name: `${p.name} ${p.interval}`,
+    item_category: 'subscription',
+    price: Number(getP(p, reg)) || 0,
+  });
+  useEffect(() => {
+    const shown = [billingPeriod === 'YEARLY' ? yearlyGold : monthlyGold, billingPeriod === 'YEARLY' ? yearlyPlatinum : monthlyPlatinum]
+      .filter(Boolean) as Plan[];
+    if (shown.length) trackViewPlans(shown.map((p) => planItem(p, region)), region === 'INDIA' ? 'INR' : 'USD');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [billingPeriod, region]);
+
   const startUpgradeFlow = (p: Plan, targetRegion: 'INDIA' | 'ABROAD' = 'INDIA') => {
+    trackSelectPlan(planItem(p, targetRegion), targetRegion === 'INDIA' ? 'INR' : 'USD');
     if (!currentUser || !currentUser.id) {
       window.location.href = '/login?callbackUrl=/subscribe';
       return;
