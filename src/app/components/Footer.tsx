@@ -16,9 +16,14 @@ import {
   CreditCard, 
   Globe,
   Award,
-  Sparkles
+  Sparkles,
+  Landmark,
+  MessageSquareQuote,
+  Mail,
+  Smartphone,
 } from 'lucide-react';
 import FindMyPlanModal from './FindMyPlanModal';
+import { SUPPORT_EMAIL } from '@/lib/contact';
 import LeadCaptureForm from './LeadCaptureForm';
 
 interface FooterProps {
@@ -199,7 +204,7 @@ export default function Footer({ userPlanData }: FooterProps) {
                 onClick={() => setShowFindMyPlan(true)} 
                 style={footerLinkStyle}
                 onMouseEnter={e => e.currentTarget.style.color = '#fff'}
-                onMouseLeave={e => e.currentTarget.style.color = '#94a3b8'}
+                onMouseLeave={e => e.currentTarget.style.color = '#cbd5e1'}
               >
                 <ShieldCheck size={14} color="var(--primary)" /> Find My Plan &amp; Pricing
               </button>
@@ -207,7 +212,7 @@ export default function Footer({ userPlanData }: FooterProps) {
                 onClick={() => setShowFindMyPlan(true)} 
                 style={footerLinkStyle}
                 onMouseEnter={e => e.currentTarget.style.color = '#fff'}
-                onMouseLeave={e => e.currentTarget.style.color = '#94a3b8'}
+                onMouseLeave={e => e.currentTarget.style.color = '#cbd5e1'}
               >
                 <Key size={14} color="#ffd700" /> Redeem Gift Voucher
               </button>
@@ -235,27 +240,22 @@ export default function Footer({ userPlanData }: FooterProps) {
               display: 'inline-block',
               fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif"
             }}>
-              Foundation &amp; Legal
+              Foundation &amp; Support
             </h3>
+            {/* Privacy, Terms and Refund policies are in the legal bar at the bottom (listed once) */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <Link href="/about-us" style={footerLinkStyle}>
-                About Vyoma Foundation
-              </Link>
-              <Link href="/terms-and-conditions" style={footerLinkStyle}>
-                Terms &amp; Conditions
-              </Link>
-              <Link href="/privacy-policy" style={footerLinkStyle}>
-                Privacy Policy
-              </Link>
-              <Link href="/shipping-and-cancellation-and-refund-policy" style={footerLinkStyle}>
-                Refund &amp; Cancellation Policy
+                <Landmark size={14} color="var(--primary)" aria-hidden="true" /> About Vyoma Foundation
               </Link>
               <Link href="/faq" style={footerLinkStyle}>
-                <HelpCircle size={14} color="#38bdf8" /> Help &amp; Support FAQ
+                <HelpCircle size={14} color="#38bdf8" aria-hidden="true" /> Help &amp; Support FAQ
               </Link>
               <Link href="/testimonials" style={footerLinkStyle}>
-                Community Testimonials
+                <MessageSquareQuote size={14} color="#fbbf24" aria-hidden="true" /> Community Testimonials
               </Link>
+              <a href={`mailto:${SUPPORT_EMAIL}`} style={footerLinkStyle}>
+                <Mail size={14} color="#22c55e" aria-hidden="true" /> Contact Support
+              </a>
             </div>
           </div>
 
@@ -288,11 +288,11 @@ export default function Footer({ userPlanData }: FooterProps) {
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#ccc' }}>
                 <CreditCard size={15} /> Verified Payment Gateway:
               </span>
-              <span style={{ background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 400 }}>
-                🇮🇳 UPI / RuPay (INR)
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 400 }}>
+                <Smartphone size={13} aria-hidden="true" /> UPI / RuPay (INR)
               </span>
-              <span style={{ background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 400 }}>
-                🌍 Visa / Mastercard ($ USD)
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 400 }}>
+                <Globe size={13} aria-hidden="true" /> Visa / Mastercard ($ USD)
               </span>
               <span style={{ background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 400 }}>
                 Razorpay GEO Billing
@@ -318,7 +318,7 @@ export default function Footer({ userPlanData }: FooterProps) {
             © 2026 Vyoma Linguistic Labs Foundation. All rights reserved. <Link href="/" style={{ color: '#cbd5e1', textDecoration: 'underline', fontWeight: 400 }}>digitalsanskrit.com</Link>
           </div>
 
-          <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+          <nav aria-label="Legal" style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
             <Link href="/privacy-policy" style={{ color: '#cbd5e1', textDecoration: 'none', fontWeight: 400, fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>
               Privacy Policy
             </Link>
@@ -328,7 +328,7 @@ export default function Footer({ userPlanData }: FooterProps) {
             <Link href="/shipping-and-cancellation-and-refund-policy" style={{ color: '#cbd5e1', textDecoration: 'none', fontWeight: 400, fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>
               Refund & Cancellation Policy
             </Link>
-          </div>
+          </nav>
         </div>
       </footer>
 
