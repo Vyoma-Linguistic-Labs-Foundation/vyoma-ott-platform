@@ -49,3 +49,16 @@ test('announcement shows only when on, non-empty and not ended', () => {
   });
   assert.equal(announcementFromSettings(s({ ANNOUNCEMENT_ENABLED: 'true', ANNOUNCEMENT_TEXT: 'New', ANNOUNCEMENT_TONE: 'news' }), now)?.tone, 'news');
 });
+
+import { contentLabel, newContentMessage } from '../src/lib/content-label.ts';
+
+test('new-content wording names the content type', () => {
+  assert.equal(contentLabel('EBOOK'), 'e-book');
+  assert.equal(contentLabel('audiobook'), 'audiobook');
+  assert.equal(contentLabel(null), 'course');
+  assert.equal(contentLabel('SOMETHING'), 'course');
+  const m = newContentMessage({ title: 'Raghuvamsham &amp; Notes ', contentType: 'EBOOK' });
+  assert.equal(m.heading, 'New e-book added 🎉');
+  assert.equal(m.body, '"Raghuvamsham & Notes" is now available on Vyoma. Tap to open it.');
+  assert.equal(m.emailSubject, 'New on Vyoma: Raghuvamsham & Notes');
+});
