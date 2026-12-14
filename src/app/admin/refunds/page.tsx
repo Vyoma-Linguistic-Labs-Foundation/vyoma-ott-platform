@@ -4,18 +4,45 @@ import { requireStaff } from '@/lib/auth';
 import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
 import { issueAdminRefundAndCreditNote } from '@/lib/refunds';
 import RefundsClient from './RefundsClient';
+import { REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT } from '@/lib/subscription-cancel';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminRefundsPage() {
   await requireStaff('billing');
 
-  const [rawNotes, allOrders] = await Promise.all([
+  const [rawNotes, allOrders, autopayEvents] = await Promise.all([
     prisma.creditNote.findMany({
       orderBy: [{ refundDate: 'desc' }, { createdAt: 'desc' }],
     }),
     getUnifiedFinancialOrders(),
+    prisma.telemetryEvent.findMany({
+      where: { eventType: { in: [REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT] } },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      select: { eventType: true, sourceId: true, metadata: true, createdAt: true },
+    }),
   ]);
+
+  // Auto-pay that needs a person: a cancel that failed (and never succeeded later) or a charge after refund
+  const stoppedOk = new Set<string>();
+  for (const e of autopayEvents) {
+    if (e.eventType !== REFUND_CANCELLED_EVENT) continue;
+    try { if (JSON.parse(e.metadata || '{}').cancelled === true && e.sourceId) stoppedOk.add(e.sourceId); } catch {}
+  }
+  const autopayAlerts = autopayEvents
+    .filter((e) => e.eventType === CHARGE_AFTER_REFUND_EVENT || (e.sourceId && !stoppedOk.has(e.sourceId)))
+    .map((e) => {
+      let meta: any = {};
+      try { meta = JSON.parse(e.metadata || '{}'); } catch {}
+      return {
+        key: `${e.eventType}-${e.sourceId}-${e.createdAt.toISOString()}`,
+        when: e.createdAt.toISOString().slice(0, 16).replace('T', ' '),
+        text: e.eventType === CHARGE_AFTER_REFUND_EVENT
+          ? `Refunded subscription ${e.sourceId} was charged again (payment ${meta.paymentId || '?'}). Refund that payment; no plan was granted.`
+          : `Auto-pay ${e.sourceId} could not be stopped after refund ${meta.creditNoteNumber || ''}: ${meta.error || 'unknown error'}. Cancel it in the Razorpay dashboard.`,
+      };
+    });
 
   const creditNotes = rawNotes.map((cn) => ({
     id: cn.id,
@@ -94,11 +121,21 @@ export default async function AdminRefundsPage() {
         executeGatewayRefund,
       });
 
+      // Subscription refunds also stop Razorpay auto-pay: say whether that worked
+      const stops = await prisma.telemetryEvent.findMany({
+        where: { eventType: REFUND_CANCELLED_EVENT, metadata: { contains: `"creditNoteNumber":"${note.creditNoteNumber}"` } },
+        select: { sourceId: true, metadata: true },
+      });
+      const autopay = stops.map((e) => {
+        const ok = (() => { try { return JSON.parse(e.metadata || '{}').cancelled === true; } catch { return false; } })();
+        return ok ? `Auto-pay ${e.sourceId} stopped.` : `⚠ Could not stop auto-pay ${e.sourceId}: cancel it in the Razorpay dashboard now.`;
+      }).join(' ');
+
       revalidatePath('/admin/refunds');
       revalidatePath('/admin/orders');
       return {
         success: true,
-        message: `Issued Credit Note ${note.creditNoteNumber} (${note.currency} ${note.refundAmount.toFixed(2)}, Gateway Ref: ${note.gatewayRefundId}).`,
+        message: `Issued Credit Note ${note.creditNoteNumber} (${note.currency} ${note.refundAmount.toFixed(2)}, Gateway Ref: ${note.gatewayRefundId}).${autopay ? ` ${autopay}` : ''}`,
       };
     } catch (err: any) {
       return {
@@ -109,10 +146,20 @@ export default async function AdminRefundsPage() {
   }
 
   return (
+    <>
+      {autopayAlerts.length > 0 && (
+        <div role="alert" style={{ margin: '0 0 20px', padding: '16px 20px', borderRadius: 12, background: 'rgba(255,77,79,0.1)', border: '1px solid rgba(255,77,79,0.4)', color: '#ffb3b3' }}>
+          <strong style={{ color: '#ff6b6b' }}>Auto-pay needs attention ({autopayAlerts.length})</strong>
+          <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: '0.85rem', lineHeight: 1.6 }}>
+            {autopayAlerts.map((a) => <li key={a.key}>{a.when} UTC · {a.text}</li>)}
+          </ul>
+        </div>
+      )}
     <RefundsClient
       creditNotes={creditNotes}
       refundableOrders={refundableOrders}
       issueRefund={issueRefundAction}
     />
+    </>
   );
 }

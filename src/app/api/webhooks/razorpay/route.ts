@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendPurchaseSuccess, sendCancelNotification } from '@/lib/mail';
+import { wasStoppedByRefund, cancelSubscriptionsAfterRefund, CHARGE_AFTER_REFUND_EVENT } from '@/lib/subscription-cancel';
 import { syncContact, trackEvent } from '@/lib/mailmodo';
 import { getRazorpayWebhookSecret } from '@/lib/razorpay';
 
@@ -58,6 +59,26 @@ export async function POST(req: Request) {
         Object.entries(subscriptionEntity?.notes || {}).map(([k, v]) => [k, String(v ?? '')])
       );
       const paymentEntity = event.payload?.payment?.entity;
+
+      // A subscription the platform stopped because it was refunded must never grant a plan again.
+      // If Razorpay still charged it (cancel failed or raced the renewal), flag it for finance to refund.
+      if (await wasStoppedByRefund(razorpaySubscriptionId)) {
+        if (event.event === 'subscription.charged') {
+          console.error(JSON.stringify({ level: 'error', event: 'refund_autopay', msg: 'CHARGE on a refunded subscription - refund this payment', subscriptionId: razorpaySubscriptionId, paymentId: paymentEntity?.id ?? null, amount: paymentEntity?.amount ?? null }));
+          await prisma.telemetryEvent.create({
+            data: {
+              eventType: CHARGE_AFTER_REFUND_EVENT,
+              sourceId: razorpaySubscriptionId,
+              userId: notes.userId || null,
+              metadata: JSON.stringify({ subscriptionId: razorpaySubscriptionId, paymentId: paymentEntity?.id ?? null, amountSubunits: paymentEntity?.amount ?? null, currency: paymentEntity?.currency ?? null, at: new Date().toISOString() }),
+            },
+          }).catch(e => console.error('Charge-after-refund telemetry error:', e));
+          // Try once more to stop further charges
+          await cancelSubscriptionsAfterRefund([razorpaySubscriptionId], { userId: notes.userId || null, creditNoteNumber: '-', reason: 'Charged after refund' });
+        }
+        await recordProcessed(eventId, event.event);
+        return NextResponse.json({ success: true, ignored: 'refunded_subscription' });
+      }
 
       let user = razorpaySubscriptionId
         ? await prisma.user.findFirst({ where: { razorpaySubscriptionId } })
@@ -349,7 +370,9 @@ export async function POST(req: Request) {
         reason,
         acquirerRrn,
         status: 'PROCESSED',
-        revokeAccess: true,
+        // Only a full refund takes the plan/course away (and stops auto-pay). A partial refund made
+        // in the Razorpay dashboard is a goodwill credit; same rule as the admin refund screen.
+        revokeAccess: isFullRefund(paymentEntity),
       });
 
       console.log(
@@ -424,4 +447,15 @@ async function recordProcessed(eventId: string, eventName: string) {
       metadata: JSON.stringify({ event: eventName, processedAt: new Date().toISOString() })
     }
   }).catch(e => console.error("Webhook idempotency record error:", e));
+}
+
+/** Razorpay marks a payment fully refunded with refund_status "full" (or refunded >= amount). Unknown → full. */
+function isFullRefund(payment: any): boolean {
+  if (!payment) return true;
+  if (payment.refund_status === 'partial') return false;
+  if (payment.refund_status === 'full') return true;
+  if (typeof payment.amount === 'number' && typeof payment.amount_refunded === 'number') {
+    return payment.amount_refunded >= payment.amount;
+  }
+  return true;
 }
