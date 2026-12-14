@@ -134,7 +134,9 @@ export async function applyVerifiedSubscription(input: {
       input.currency === 'INR'
         ? (planRecord?.priceINR ?? input.amount)
         : (planRecord?.priceUSD ?? input.amount);
-    const basePriceGross = Math.max(catalogPrice, input.amount);
+    // Price list at the time of purchase (from the subscription notes), else today's plan price
+    const notedListPrice = Number(notes.listPriceSubunits) / 100;
+    const basePriceGross = Math.max(notedListPrice > 0 && !isUpgradeTransition ? notedListPrice : catalogPrice, input.amount);
     const discountGross = Math.max(0, Number((basePriceGross - input.amount).toFixed(2)));
 
     const upgradeEvent = await tx.telemetryEvent.create({
@@ -157,6 +159,7 @@ export async function applyVerifiedSubscription(input: {
           amount: input.amount,
           basePriceGross,
           discountGross,
+          ...(notes.offerId ? { offerId: notes.offerId, offerCode: notes.offerCode || null, offerCycles: Number(notes.offerCycles) || 1 } : {}),
           currency: input.currency,
           exchangeRate: fx.exchangeRate,
           inrAmount: fx.inrAmount,
@@ -180,6 +183,14 @@ export async function applyVerifiedSubscription(input: {
         })
       }
     });
+
+    // Offer used: count it towards the offer's limits now that the first payment is verified
+    if (notes.offerId) {
+      await tx.offerRedemption.updateMany({
+        where: { subscriptionId: razorpaySubscriptionId, status: 'PENDING' },
+        data: { status: 'REDEEMED', redeemedAt: now },
+      });
+    }
 
     return { user, oldSubscriptionId, invoiceId: `sub-${upgradeEvent.id}` };
   });

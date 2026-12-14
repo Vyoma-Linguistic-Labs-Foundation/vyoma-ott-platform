@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createRazorpaySubscription } from '@/app/actions/razorpay';
+import { previewOffer, type OfferPreview } from '@/app/actions/offers';
 import { activateSubscription } from '@/app/actions/plans';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
 import { computePlanProration, getDaysForInterval, type UpgradePricingMode } from '@/lib/proration';
@@ -27,6 +28,11 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
   const [isInitializing, setIsInitializing] = useState(false);
   const [subData, setSubData] = useState<any>(null);
   const [pricingMode, setPricingMode] = useState<UpgradePricingMode>('PRORATED');
+  // Offers & coupons (new INR subscriptions only; the server re-checks everything)
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCode, setAppliedCode] = useState('');
+  const [offer, setOffer] = useState<OfferPreview | null>(null);
+  const [offerChecking, setOfferChecking] = useState(false);
   
   useEffect(() => {
     // If the registered profile country is abroad, bypass IP check and lock to ABROAD (prevents VPN bypass)
@@ -150,6 +156,46 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
 
   const calc = calculateProration();
 
+  const offerEligibleCheckout = Boolean(targetPlan && isCalculating && region === 'INDIA' && !calc.isUpgrade);
+  const appliedOffer = offerEligibleCheckout && offer?.status === 'applied' ? offer : null;
+  const dueToday = appliedOffer ? appliedOffer.discountedPrice.toFixed(2) : calc.effectiveDue;
+  const intervalWord = (targetPlan?.interval || 'MONTHLY').toUpperCase() === 'YEARLY' ? 'year' : 'month';
+
+  // Look up an automatic offer (festival sale etc.) whenever the checkout opens for a new plan
+  useEffect(() => {
+    if (!offerEligibleCheckout || !targetPlan) { setOffer(null); setAppliedCode(''); return; }
+    let cancelled = false;
+    setOfferChecking(true);
+    previewOffer({ planName: targetPlan.name, interval: targetPlan.interval, currency: 'INR' })
+      .then((res) => { if (!cancelled) { setOffer(res.status === 'applied' ? res : null); setAppliedCode(''); } })
+      .finally(() => { if (!cancelled) setOfferChecking(false); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offerEligibleCheckout, targetPlan?.name, targetPlan?.interval]);
+
+  const applyCoupon = async () => {
+    if (!targetPlan) return;
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setOfferChecking(true);
+    setSubData(null);
+    const res = await previewOffer({ code, planName: targetPlan.name, interval: targetPlan.interval, currency: 'INR' });
+    setOffer(res);
+    setAppliedCode(res.status === 'applied' ? code : '');
+    setOfferChecking(false);
+  };
+
+  const removeCoupon = async () => {
+    setCouponInput('');
+    setAppliedCode('');
+    setSubData(null);
+    setOffer(null);
+    if (!targetPlan) return;
+    // Fall back to the automatic offer, if one applies
+    const res = await previewOffer({ planName: targetPlan.name, interval: targetPlan.interval, currency: 'INR' });
+    setOffer(res.status === 'applied' ? res : null);
+  };
+
   const handleAuthorize = async () => {
     if (!targetPlan || !currentUser) return;
     setIsInitializing(true);
@@ -180,6 +226,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
       totalCount: getTotalCount(targetPlan.interval),
       planName: targetPlan.name,
       upgradeMode: pricingMode,
+      ...(appliedCode ? { offerCode: appliedCode } : {}),
     });
     
     if (res && !res.success && res.error) {
@@ -1265,20 +1312,77 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                        </div>
                     </div>
                     <div style={{ fontSize: '2.2rem', fontWeight: 600, color: '#fff', letterSpacing: '-1px' }}>
-                      {currency}{calc.effectiveDue}
+                      {appliedOffer && <span style={{ fontSize: '1rem', color: '#8f98a9', textDecoration: 'line-through', marginRight: '8px' }}>{currency}{calc.effectiveDue}</span>}
+                      {currency}{dueToday}
                     </div>
                  </div>
               </div>
 
+              {offerEligibleCheckout && (
+                <div style={{ marginTop: '18px', background: 'rgba(0,0,0,0.25)', padding: '18px 20px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                  <label htmlFor="coupon-code" style={{ display: 'block', fontSize: '0.75rem', color: '#8f98a9', letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '8px' }}>
+                    Have a coupon code?
+                  </label>
+                  {appliedCode ? (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontFamily: 'monospace', color: '#22c55e', fontWeight: 700 }}>✓ {appliedCode} applied</span>
+                      <button type="button" onClick={removeCoupon} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.15)', color: '#ccc', borderRadius: '8px', padding: '6px 12px', cursor: 'pointer' }}>Remove</button>
+                    </div>
+                  ) : (
+                    <form onSubmit={(e) => { e.preventDefault(); applyCoupon(); }} style={{ display: 'flex', gap: '8px' }}>
+                      <input
+                        id="coupon-code"
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+                        placeholder="Enter code"
+                        autoComplete="off"
+                        style={{ flex: 1, minWidth: 0, padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(0,0,0,0.4)', color: '#fff', fontFamily: 'monospace', textTransform: 'uppercase' }}
+                      />
+                      <button type="submit" disabled={offerChecking || !couponInput.trim()} style={{ padding: '10px 16px', borderRadius: '10px', border: 'none', background: 'var(--primary, #f26422)', color: '#fff', fontWeight: 700, cursor: offerChecking ? 'wait' : 'pointer', opacity: couponInput.trim() ? 1 : 0.6 }}>
+                        {offerChecking ? 'Checking…' : 'Apply'}
+                      </button>
+                    </form>
+                  )}
+                  {offer?.status === 'error' && (
+                    <div role="alert" style={{ marginTop: '8px', color: '#f87171', fontSize: '0.85rem' }}>{offer.message}</div>
+                  )}
+                  {appliedOffer && (
+                    <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.9rem' }}>
+                      <div style={{ color: '#fbbf24', fontWeight: 600 }}>🎉 {appliedOffer.displayText || appliedOffer.name}</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: '#8f98a9' }}>Normal price</span>
+                        <span style={{ textDecoration: 'line-through', color: '#8f98a9' }}>₹{appliedOffer.listPrice.toFixed(2)}/{intervalWord}</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ color: '#22c55e' }}>Discount</span>
+                        <span style={{ color: '#22c55e', fontWeight: 600 }}>- ₹{(appliedOffer.listPrice - appliedOffer.discountedPrice).toFixed(2)}</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+                        <span>You pay</span>
+                        <span>
+                          ₹{appliedOffer.discountedPrice.toFixed(2)}
+                          {appliedOffer.cycles > 1 ? ` for the first ${appliedOffer.cycles} ${intervalWord}s` : ` for the first ${intervalWord}`}
+                        </span>
+                      </div>
+                      <div style={{ color: '#8f98a9', fontSize: '0.78rem', lineHeight: 1.5 }}>
+                        Then ₹{appliedOffer.listPrice.toFixed(2)}/{intervalWord} automatically until you cancel. Your UPI/card mandate is set up for up to ₹{appliedOffer.listPrice.toFixed(2)} per {intervalWord}.
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {subData && subData.success ? (
                  <div style={{ marginTop: '25px' }}>
                    <RazorpayCheckoutButton 
-                     amount={typeof subData.amount === 'number' ? subData.amount : (parseFloat(calc.effectiveDue.toString()) > 0 ? parseFloat(calc.effectiveDue.toString()) : 1)}
+                     amount={typeof subData.amount === 'number' ? subData.amount : (parseFloat(dueToday) > 0 ? parseFloat(dueToday) : 1)}
                      currency={region === 'INDIA' ? 'INR' : 'USD'}
                      name={`Vyoma ${targetPlan.name} ${calc.isUpgrade ? 'Upgrade Mandate' : 'Plan'}`}
                      description={calc.isUpgrade
                        ? `Pay ${currency}${calc.effectiveDue} today • Auto-renews ${currency}${getP(targetPlan)}/${targetPlan.interval.toLowerCase()}`
-                       : `Auto-renewing ${targetPlan.interval} mandate`}
+                       : subData.offer
+                         ? `₹${subData.offer.discountedPrice} for ${subData.offer.cycles} ${intervalWord}${subData.offer.cycles > 1 ? 's' : ''}, then ₹${subData.offer.listPrice}/${intervalWord}`
+                         : `Auto-renewing ${targetPlan.interval} mandate`}
                      subscriptionId={subData.subscriptionId}
                      analyticsItem={{ item_id: `${targetPlan.name}_${targetPlan.interval}`, item_name: `${targetPlan.name} ${targetPlan.interval}`, item_category: 'subscription', item_variant: calc.isUpgrade ? 'upgrade' : 'new' }}
                      publicKey={subData.publicKey as string}
@@ -1291,7 +1395,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                      onError={(err: any) => console.error("Payment failed", err)}
                      buttonText={calc.isUpgrade 
                        ? `💳 PAY ${currency}${calc.effectiveDue} & ACTIVATE AUTO-MANDATE` 
-                       : `CONFIRM MANDATE & ACTIVATE (${currency}${calc.effectiveDue})`}
+                       : `CONFIRM MANDATE & ACTIVATE (${currency}${typeof subData.amount === 'number' ? subData.amount.toFixed(2) : dueToday})`}
                    />
                  </div>
               ) : (
@@ -1300,7 +1404,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                      ? 'INITIATING AUTO-MANDATE...' 
                      : calc.isUpgrade 
                        ? `AUTHORIZE UPGRADE MANDATE (${currency}${calc.effectiveDue} TODAY)` 
-                       : `AUTHORIZE DIRECT DEBIT (${currency}${calc.effectiveDue})`}
+                       : `AUTHORIZE DIRECT DEBIT (${currency}${dueToday})`}
                  </button>
               )}
             </div>
