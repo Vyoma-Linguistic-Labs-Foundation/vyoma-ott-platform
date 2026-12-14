@@ -50,11 +50,14 @@ async function migrateCourses() {
         mappedCategory = wpCourse.categories.join(', ');
       }
 
+      const rawHtml = (wpCourse.post_content || wpCourse.post_excerpt || '').trim();
+      const cleanedDesc = rawHtml.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
+
       if (!existing) {
         await prisma.course.create({
           data: {
             title: wpCourse.post_title,
-            description: wpCourse.post_content,
+            description: cleanedDesc || `${wpCourse.post_title} — structured Sanskrit learning course.`,
             thumbnailUrl: thumb,
             createdAt: new Date(wpCourse.post_date),
             price: price,
@@ -66,7 +69,7 @@ async function migrateCourses() {
         await prisma.course.update({
           where: { id: existing.id },
           data: {
-            description: wpCourse.post_content,
+            ...(cleanedDesc ? { description: cleanedDesc } : {}),
             thumbnailUrl: thumb,
             price: price,
             accessLevel: accessLevel,

@@ -110,10 +110,10 @@ async function runMigration() {
     let count = 0;
     for (const post of wpPosts) {
       const title = post.title?.rendered || 'Untitled Course';
-      const descriptionRaw = post.content?.rendered || '';
+      const descriptionRaw = post.content?.rendered || post.excerpt?.rendered || '';
 
       // Clean description HTML for our clean cards
-      const plainDescription = descriptionRaw.replace(/<[^>]*>?/gm, '').substring(0, 350).trim() + '...';
+      const plainDescription = descriptionRaw.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
 
       // Extract the embedded featured image URL safely
       let thumbnailUrl = null;
@@ -140,7 +140,7 @@ async function runMigration() {
         create: {
           id: slugId,
           title: title,
-          description: plainDescription || 'WordPress Imported Module description placeholder.',
+          description: plainDescription || `${title} — curated Sanskrit learning module in ${categoryName}.`,
           thumbnailUrl: thumbnailUrl || 'https://floralwhite-marten-419677.hostingersite.com/wp-content/uploads/2026/03/Bala-new.jpg',
           category: categoryName,
           contentType: "VIDEO",
@@ -150,7 +150,7 @@ async function runMigration() {
         },
         update: {
           title: title,
-          description: plainDescription || 'WordPress Imported Module description placeholder.',
+          ...(plainDescription ? { description: plainDescription } : {}),
           thumbnailUrl: thumbnailUrl || undefined,
           category: categoryName
         }

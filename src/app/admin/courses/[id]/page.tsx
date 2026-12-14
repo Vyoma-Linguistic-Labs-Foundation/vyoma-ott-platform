@@ -9,6 +9,7 @@ import { deriveCourseSeoDefaults } from '@/lib/seo-schema';
 import { getCoursePreviewPath } from '@/lib/course-preview-token';
 import { invalidateCourseCatalogCaches } from '@/app/actions/analytics';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
+import { validateProductDescription } from '@/lib/course-text';
 
 export default async function CourseEditorPage(props: any) {
   const params = await props.params;
@@ -50,8 +51,15 @@ export default async function CourseEditorPage(props: any) {
   async function updateCourse(formData: FormData) {
     "use server";
     await requireStaff('content');
-    const title = formData.get('title') as string;
-    const description = formData.get('description') as string;
+    const title = String(formData.get('title') ?? '').trim();
+    if (!title) {
+      throw new Error('Main title is required.');
+    }
+    const descCheck = validateProductDescription(String(formData.get('description') ?? ''));
+    if (!descCheck.valid) {
+      throw new Error(descCheck.error);
+    }
+    const description = descCheck.description;
     const thumbnailUrl = formData.get('thumbnailUrl') as string;
     const trailerUrl = formData.get('trailerUrl') as string;
     const category = formData.get('category') as string;

@@ -9,6 +9,7 @@ import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
 import { MEDIA_HUB_CONFIGS } from '@/lib/seo-categories';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
+import { getCardDescriptionSnippet } from '@/lib/course-text';
 import {
   buildBreadcrumbSchema,
   buildCollectionListSchema,
@@ -38,6 +39,7 @@ export default async function GenreShowcase({ contentType, title, description }:
           select: {
             id: true,
             title: true,
+            description: true,
             category: true,
             accessLevel: true,
             contentType: true,
@@ -175,9 +177,26 @@ export default async function GenreShowcase({ contentType, title, description }:
                         <div style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 800, textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.5px' }}>
                           {course.category || 'Uncategorized'}
                         </div>
-                        <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: '0 0 10px 0', color: '#fff', lineHeight: '1.4', height: '44px', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                        <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: '0 0 8px 0', color: '#fff', lineHeight: '1.4', minHeight: '44px', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                           {course.title}
                         </h3>
+                        {getCardDescriptionSnippet(course.description, 115) && (
+                          <p
+                            style={{
+                              fontSize: '0.82rem',
+                              color: '#94a3b8',
+                              lineHeight: '1.45',
+                              margin: 0,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                            }}
+                          >
+                            {getCardDescriptionSnippet(course.description, 115)}
+                          </p>
+                        )}
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', fontSize: '0.78rem', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px' }}>

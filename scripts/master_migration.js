@@ -246,9 +246,13 @@ async function runMasterMigration() {
     let thumbId = null;
     let videosUrl = '';
     const metaArr = Array.isArray(item['wp:postmeta']) ? item['wp:postmeta'] : (item['wp:postmeta'] ? [item['wp:postmeta']] : []);
+    let metaDesc = '';
     metaArr.forEach(m => {
       if (m['wp:meta_key'] === '_thumbnail_id') thumbId = m['wp:meta_value'];
       if (m['wp:meta_key'] === 'videos_url') videosUrl = m['wp:meta_value'];
+      if (!metaDesc && (m['wp:meta_key'] === '_yoast_wpseo_metadesc' || m['wp:meta_key'] === 'rank_math_description' || m['wp:meta_key'] === 'description')) {
+        metaDesc = String(m['wp:meta_value'] || '');
+      }
     });
 
     let localThumbUrl = '/assets/Ayodhyakanda.jpg';
@@ -264,13 +268,14 @@ async function runMasterMigration() {
       }
     }
 
-    const cleanDesc = (item['content:encoded'] || '').replace(/<[^>]*>?/gm, '').substring(0, 400).trim();
+    const rawDesc = item['content:encoded'] || item['excerpt:encoded'] || metaDesc || '';
+    const cleanDesc = String(rawDesc).replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
 
     await dbRetry(() => prisma.course.create({
       data: {
         id: slug,
         title: cleanTitle,
-        description: cleanDesc || 'Interactive Sanskrit learning course and module.',
+        description: cleanDesc || `${cleanTitle} — curated Sanskrit learning module in ${category}.`,
         thumbnailUrl: localThumbUrl,
         category: category,
         contentType: contentType,

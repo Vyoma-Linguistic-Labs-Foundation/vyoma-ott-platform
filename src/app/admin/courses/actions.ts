@@ -7,6 +7,7 @@ import { deriveCourseSeoDefaults } from '@/lib/seo-schema';
 import { notifyNewContent, type NotifyResult } from '@/lib/new-content-notify';
 import { invalidateCourseCatalogCaches } from '@/app/actions/analytics';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
+import { validateBulkCourseRows, validateProductDescription } from '@/lib/course-text';
 
 async function revalidateCatalogPaths(courseId?: string) {
   await invalidateCourseCatalogCaches();
@@ -21,8 +22,16 @@ async function revalidateCatalogPaths(courseId?: string) {
 
 export async function createCourse(formData: FormData) {
   await requireAdmin();
-  const title = formData.get('title') as string;
-  const description = formData.get('description') as string;
+  const title = String(formData.get('title') ?? '').trim();
+  const rawDescription = String(formData.get('description') ?? '');
+  if (!title) {
+    throw new Error('Asset main title is required.');
+  }
+  const descCheck = validateProductDescription(rawDescription);
+  if (!descCheck.valid) {
+    throw new Error(descCheck.error);
+  }
+  const description = descCheck.description;
   const thumbnailUrl = formData.get('thumbnailUrl') as string;
   const trailerUrl = formData.get('trailerUrl') as string;
   const category = formData.get('category') as string;
@@ -145,40 +154,38 @@ export async function handleDeleteCourse(formData: FormData) {
 export async function bulkCreateCourses(coursesData: any[]) {
   await requireAdmin();
   try {
-    for (const item of coursesData) {
-      const category = item.category || 'Imported';
-      const contentType = resolveEffectiveContentType({
-        contentType: item.contentType,
-        category,
-        title: item.title,
-        episodeUrls: item.videoUrl ? [item.videoUrl] : [],
-      });
+    const validated = validateBulkCourseRows(coursesData, resolveEffectiveContentType);
+    if (!validated.valid) {
+      return { success: false, error: validated.error };
+    }
+
+    for (const item of validated.rows) {
       const course = await prisma.course.create({
         data: {
-          title: item.title || 'Untitled Imported',
-          description: item.description || '',
-          thumbnailUrl: item.thumbnailUrl || '',
-          category,
-          contentType,
-          accessLevel: item.accessLevel || 'FREE',
-          price: parseFloat(item.price) || 0,
-          priceUSD: parseFloat(item.priceUSD) || 0
-        }
+          title: item.title,
+          description: item.description,
+          thumbnailUrl: item.thumbnailUrl,
+          category: item.category,
+          contentType: item.contentType,
+          accessLevel: item.accessLevel,
+          price: item.price,
+          priceUSD: item.priceUSD,
+        },
       });
-      
+
       if (item.videoUrl) {
         await prisma.episode.create({
           data: {
-            title: "Main Video",
+            title: 'Main Video',
             courseId: course.id,
             videoUrl: item.videoUrl,
-            order: 1
-          }
+            order: 1,
+          },
         });
       }
     }
     await revalidateCatalogPaths();
-    return { success: true, count: coursesData.length };
+    return { success: true, count: validated.rows.length };
   } catch (err: any) {
     console.error('Bulk upload failed:', err);
     return { success: false, error: err.message };

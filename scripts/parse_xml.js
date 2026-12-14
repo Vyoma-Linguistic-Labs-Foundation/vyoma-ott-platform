@@ -121,8 +121,8 @@ async function run() {
       const title = (item.title || 'Untitled').replace(/<[^>]*>?/gm, '').trim();
       const wpId = item['wp:post_id'];
       const slugId = item['wp:post_name'] || `wp-course-${wpId}`;
-      const rawContent = item['content:encoded'] || '';
-      const description = rawContent.replace(/<[^>]*>?/gm, '').substring(0, 450).trim();
+      const rawContent = item['content:encoded'] || item['excerpt:encoded'] || '';
+      let description = rawContent.replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
 
       // Extract Category (Genres)
       let categoryName = "Uncategorized";
@@ -146,6 +146,11 @@ async function run() {
           thumbId = val;
         }
 
+        // Fall back to WP SEO / ACF description metadata when post_content & post_excerpt are blank
+        if (!description && (key === '_yoast_wpseo_metadesc' || key === 'rank_math_description' || key === 'description' || key === 'synopsis')) {
+          description = String(val).replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
+        }
+
         // ACF Repeater / Serialized Episode Relationships check
         if (key.includes('episodes')) {
           // Serialized PHP array looks like: a:15:{i:0;s:5:"10435";...}
@@ -165,13 +170,15 @@ async function run() {
       });
 
       const thumbnailUrl = thumbId ? mediaMap[thumbId] : null;
+      const safeTitle = title === 'Untitled' ? `Sanskrit Course (${slugId})` : title;
+      const finalDescription = description || `${safeTitle} — structured Sanskrit learning resource in ${categoryName}.`;
 
       await prisma.course.upsert({
         where: { id: slugId },
         create: {
           id: slugId,
-          title,
-          description: description || 'Imported premium module.',
+          title: safeTitle,
+          description: finalDescription,
           thumbnailUrl: thumbnailUrl || 'https://floralwhite-marten-419677.hostingersite.com/wp-content/uploads/2026/03/Bala-new.jpg',
           category: categoryName,
           accessLevel: 'FREE', 
@@ -179,8 +186,8 @@ async function run() {
           views: Math.floor(Math.random() * 100) + 50
         },
         update: {
-          title,
-          description: description || 'Imported premium module.',
+          title: safeTitle,
+          ...(description ? { description } : {}),
           thumbnailUrl: thumbnailUrl || undefined,
           category: categoryName
         }
