@@ -474,12 +474,12 @@ footer h3 {
   font-size: 0.85rem;
   font-weight: 600;
   border-radius: 24px;
-  background: linear-gradient(135deg, #0071BE 0%, #0095ff 100%);
+  background: linear-gradient(135deg, var(--primary, #f26422) 0%, #ff8243 100%);
   color: #fff !important;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   border: none;
-  box-shadow: 0 4px 15px rgba(0, 113, 190, 0.4), inset 0 -2px 0 rgba(0,0,0,0.1);
+  box-shadow: 0 4px 15px rgba(242, 100, 34, 0.4), inset 0 -2px 0 rgba(0,0,0,0.1);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
@@ -495,8 +495,8 @@ footer h3 {
 }
 .premium-glow-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 113, 190, 0.6), inset 0 -2px 0 rgba(0,0,0,0.1);
-  background: linear-gradient(135deg, #005a96 0%, #0071BE 100%);
+  box-shadow: 0 8px 25px rgba(242, 100, 34, 0.55), inset 0 -2px 0 rgba(0,0,0,0.1);
+  background: linear-gradient(135deg, #ff8243 0%, var(--primary, #f26422) 100%);
 }
 .premium-glow-btn:hover::before {
   left: 200%;
@@ -895,20 +895,20 @@ footer h3 {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #0071BE 0%, #0095ff 100%);
+  background: linear-gradient(135deg, var(--primary, #f26422) 0%, #ff8243 100%);
   color: white;
-  box-shadow: 0 5px 15px rgba(0, 113, 190, 0.3);
+  box-shadow: 0 5px 15px rgba(242, 100, 34, 0.3);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #005a96 0%, #0071BE 100%);
-  box-shadow: 0 8px 25px rgba(0, 113, 190, 0.5);
+  background: linear-gradient(135deg, #ff8243 0%, var(--primary, #f26422) 100%);
+  box-shadow: 0 8px 25px rgba(242, 100, 34, 0.48);
 }
 
 @keyframes pulse-glow {
-  0% { box-shadow: 0 0 0 0 rgba(0, 113, 190, 0.7); transform: scale(1); }
-  70% { box-shadow: 0 0 0 12px rgba(0, 113, 190, 0); transform: scale(1.04); }
-  100% { box-shadow: 0 0 0 0 rgba(0, 113, 190, 0); transform: scale(1); }
+  0% { box-shadow: 0 0 0 0 rgba(242, 100, 34, 0.7); transform: scale(1); }
+  70% { box-shadow: 0 0 0 12px rgba(242, 100, 34, 0); transform: scale(1.04); }
+  100% { box-shadow: 0 0 0 0 rgba(242, 100, 34, 0); transform: scale(1); }
 }
 
 .join-btn {
