@@ -9,7 +9,7 @@ import CategoryCta from '@/app/components/CategoryCta';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
 import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
-import { CATEGORY_LANDINGS, resolveCategoryLanding } from '@/lib/seo-categories';
+import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { mediaTypePathForSlug } from '@/lib/media-type-paths';
 import {
   buildBreadcrumbSchema,
@@ -149,14 +149,6 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
     config?.metaDescription ||
     `Explore ${categoryName} Sanskrit courses, videos, e-books, and structured learning tracks on Digital Sanskrit and Sanskrit From Home.`;
 
-  const introHeading =
-    config?.introHeading || `Explore ${categoryName} on Digital Sanskrit & Sanskrit From Home`;
-  const introParagraphs =
-    config?.introParagraphs || [
-      `Browse curated ${categoryName} video series, readings, and guided learning materials on Digital Sanskrit by Vyoma OTT.`,
-      `Whether you enjoy self-paced cultural streaming or structured Sanskrit From Home coursework and certification, every resource here brings authentic Sanskrit scholarship closer to daily life.`,
-    ];
-
   const faqs =
     config?.faqs || [
       {
@@ -183,11 +175,6 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
     ]),
     buildFaqSchema(faqs, genrePath),
   ];
-
-  const featuredThemeLinks = ['bhajans', 'ramayana', 'mahabharata', 'kids', 'culture']
-    .filter((k) => k !== slug)
-    .map((k) => CATEGORY_LANDINGS[k])
-    .filter(Boolean);
 
   return (
     <div style={{ minHeight: '100vh', background: '#030b17', color: '#fff', fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', 'Inter', system-ui, sans-serif" }}>
@@ -227,53 +214,6 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
         </div>
 
         <CategoryCta categoryName={categoryName} />
-
-        {/* PUBLICLY ACCESSIBLE INTRODUCTORY CONTENT */}
-        <section
-          aria-label={`Introduction to ${categoryName}`}
-          style={{
-            background: 'rgba(15, 23, 42, 0.52)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: '18px',
-            padding: '24px 28px',
-            marginBottom: '36px',
-          }}
-        >
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#f8fafc', margin: '0 0 12px 0' }}>
-            {introHeading}
-          </h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {introParagraphs.map((para, idx) => (
-              <p key={idx} style={{ color: '#cbd5e1', fontSize: '0.96rem', lineHeight: 1.7, margin: 0 }}>
-                {para}
-              </p>
-            ))}
-          </div>
-
-          {featuredThemeLinks.length > 0 ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '18px', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.8rem', color: '#94a3b8', marginRight: '4px' }}>Explore Themes:</span>
-              {featuredThemeLinks.map((theme) => (
-                <Link
-                  key={theme.slug}
-                  href={`/genre/${theme.slug}`}
-                  style={{
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    color: '#e2e8f0',
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
-                    borderRadius: '999px',
-                    padding: '5px 12px',
-                    textDecoration: 'none',
-                  }}
-                >
-                  {theme.canonicalTitle}
-                </Link>
-              ))}
-            </div>
-          ) : null}
-        </section>
 
         <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#fff', margin: '0 0 20px 0' }}>
           Browse {categoryName} Titles ({courses.length})

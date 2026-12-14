@@ -108,31 +108,6 @@ export default async function GenreShowcase({ contentType, title, description }:
 
         <CategoryCta categoryName={cleanHeading} />
 
-        {/* INTRODUCTORY EDITORIAL CONTENT */}
-        {hubConfig?.introParagraphs?.length ? (
-          <section
-            aria-label={`About ${cleanHeading}`}
-            style={{
-              background: 'rgba(15, 23, 42, 0.5)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderRadius: '18px',
-              padding: '24px 28px',
-              marginBottom: '36px',
-            }}
-          >
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#f8fafc', margin: '0 0 12px 0' }}>
-              About {cleanHeading} on Digital Sanskrit &amp; Sanskrit From Home
-            </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {hubConfig.introParagraphs.map((para, idx) => (
-                <p key={idx} style={{ color: '#94a3b8', fontSize: '0.96rem', lineHeight: 1.7, margin: 0 }}>
-                  {para}
-                </p>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
         {/* GRID LISTING */}
         <div>
           <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#fff', margin: '0 0 20px 0' }}>
