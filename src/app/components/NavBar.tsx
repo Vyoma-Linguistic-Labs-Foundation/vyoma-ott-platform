@@ -137,9 +137,15 @@ export default function NavBar() {
           </Link>
         )}
         {features.blogEnabled && (
-          <Link href="/blog" title="Vyoma Insights Blog" className="top-utility-bar-item">
+          <a
+            href="https://vyoma.org/blog"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Vyoma Insights Blog"
+            className="top-utility-bar-item"
+          >
             <span className="icon-wrapper" style={{ marginRight: '5px', color: '#38bdf8' }}><FileText size={14} /></span> Blog
-          </Link>
+          </a>
         )}
         <Link href="/testimonials" title="Community Testimonials" className="top-utility-bar-item">
           <span className="icon-wrapper" style={{ marginRight: '5px', color: '#ffb300' }}><Star size={14} /></span> Testimonials
@@ -372,9 +378,15 @@ export default function NavBar() {
               </Link>
             )}
             {features.blogEnabled && (
-              <Link href="/blog" onClick={() => setMobileMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}>
+              <a
+                href="https://vyoma.org/blog"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}
+              >
                 <FileText size={18} /> Vyoma Blog
-              </Link>
+              </a>
             )}
             <Link href="/testimonials" onClick={() => setMobileMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}>
               <Star size={18} color="#ffb300" /> Testimonials

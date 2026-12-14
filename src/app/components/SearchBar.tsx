@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import { getAvailableSearchCategories, searchContent } from '@/app/actions/analytics';
 import { SEARCH_LANGUAGES } from '@/lib/multilingual-search';
 import Link from 'next/link';
 import { realDescription } from '@/lib/course-text';
@@ -17,26 +16,41 @@ export default function SearchBar() {
   const [totalMatches, setTotalMatches] = useState(0);
   const [detectedLanguage, setDetectedLanguage] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const requestIdRef = useRef(0);
+  const lastFilterSignatureRef = useRef('');
 
   const categories = ['All', 'Ebooks', 'Courses', 'Videos', 'Audios', 'Podcasts', 'Games'];
   const activeLanguageMeta =
     SEARCH_LANGUAGES.find((l) => l.code === language) || SEARCH_LANGUAGES[0];
 
+  const trackSearchQuery = (q: string) => {
+    const clean = q.trim();
+    if (clean.length < 2) return;
+    fetch('/api/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: clean }),
+      keepalive: true,
+    }).catch(() => {});
+  };
+
   useEffect(() => {
     if (!isOpen || topicCategories.length > 0) return;
-    let active = true;
-    getAvailableSearchCategories()
-      .then((cats) => {
-        if (active && Array.isArray(cats)) {
-          setTopicCategories(cats);
+    const controller = new AbortController();
+    fetch('/api/search?meta=1', { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.categories)) {
+          setTopicCategories(data.categories);
         }
       })
       .catch(() => {});
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [isOpen, topicCategories.length]);
 
@@ -48,33 +62,70 @@ export default function SearchBar() {
       topicCategory !== 'All' ||
       language !== 'All';
 
+    const filterSig = `${category}|${topicCategory}|${language}|${contentSearch ? 1 : 0}`;
+    const filterChanged = filterSig !== lastFilterSignatureRef.current;
+    lastFilterSignatureRef.current = filterSig;
+
     if (!shouldSearch) {
+      requestIdRef.current++;
       setResults([]);
       setTotalMatches(0);
       setDetectedLanguage(null);
+      setSearchError(null);
       setHasSearched(false);
       setIsSearching(false);
       return;
     }
 
+    const reqId = ++requestIdRef.current;
+    const controller = new AbortController();
+    const debounceMs = !filterChanged && cleanQ.length >= 2 ? 120 : 0;
+
+    setIsSearching(true);
+    setSearchError(null);
+
     const delayDebounce = setTimeout(async () => {
-      setIsSearching(true);
       try {
-        const res = await searchContent(query, category, contentSearch, language, topicCategory);
-        setResults(res.hits || []);
+        const sp = new URLSearchParams();
+        if (cleanQ) sp.set('q', cleanQ);
+        if (category !== 'All') sp.set('category', category);
+        if (topicCategory !== 'All') sp.set('topic', topicCategory);
+        if (language !== 'All') sp.set('lang', language);
+        if (contentSearch) sp.set('deep', '1');
+
+        const resp = await fetch(`/api/search?${sp.toString()}`, {
+          signal: controller.signal,
+          cache: 'no-store',
+        });
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        const res = await resp.json();
+        if (reqId !== requestIdRef.current || controller.signal.aborted) return;
+
+        if (Array.isArray(res.categories) && res.categories.length > 0 && topicCategories.length === 0) {
+          setTopicCategories(res.categories);
+        }
+        setResults(Array.isArray(res.hits) ? res.hits : []);
         setTotalMatches(res.totalMatches ?? (res.hits?.length || 0));
         setDetectedLanguage(res.detectedLanguage || null);
+        setSearchError(null);
         setHasSearched(true);
-      } catch {
-        setResults([]);
-        setTotalMatches(0);
+        setIsSearching(false);
+      } catch (err: any) {
+        if (err?.name === 'AbortError' || controller.signal.aborted || reqId !== requestIdRef.current) {
+          return;
+        }
+        setSearchError('Could not complete search right now. Please try again.');
         setHasSearched(true);
-      } finally {
         setIsSearching(false);
       }
-    }, cleanQ.length >= 2 ? 320 : 80);
+    }, debounceMs);
 
-    return () => clearTimeout(delayDebounce);
+    return () => {
+      clearTimeout(delayDebounce);
+      controller.abort();
+    };
   }, [query, category, topicCategory, language, contentSearch]);
 
   useEffect(() => {
@@ -388,13 +439,55 @@ export default function SearchBar() {
               </div>
             )}
 
-            {/* EMPTY RESULTS FEEDBACK */}
-            {hasSearched && !isSearching && results.length === 0 && (
+            {/* EMPTY OR ERROR RESULTS FEEDBACK */}
+            {hasSearched && !isSearching && searchError && (
+              <div style={{ textAlign: 'center', padding: '40px 20px', background: 'rgba(239,68,68,0.08)', borderRadius: '16px', border: '1px solid rgba(239,68,68,0.28)', width: '100%', maxWidth: '640px' }}>
+                <p style={{ color: '#fca5a5', fontSize: '1rem', marginBottom: '14px' }}>
+                  {searchError}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setQuery((prev) => (prev ? `${prev} ` : ''))}
+                  style={{
+                    background: '#f26422',
+                    color: '#fff',
+                    border: 'none',
+                    padding: '10px 20px',
+                    borderRadius: '24px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Retry Search
+                </button>
+              </div>
+            )}
+
+            {hasSearched && !isSearching && !searchError && results.length === 0 && (
               <div style={{ textAlign: 'center', padding: '50px 20px', background: 'rgba(255,255,255,0.03)', borderRadius: '16px', border: '1px dashed rgba(255,255,255,0.12)', width: '100%', maxWidth: '640px' }}>
                 <p style={{ color: '#cbd5e1', fontSize: '1.05rem', marginBottom: '14px' }}>
-                  No matching titles found for the current filters.
+                  No matching titles found for {category !== 'All' ? `${category}` : 'your search'}
+                  {topicCategory !== 'All' ? ` under "${topicCategory}"` : ''}
+                  {language !== 'All' ? ` (${activeLanguageMeta.label})` : ''}.
                 </p>
                 <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  {topicCategory !== 'All' && (
+                    <button
+                      type="button"
+                      onClick={() => setTopicCategory('All')}
+                      style={{
+                        background: 'rgba(242,100,34,0.16)',
+                        color: '#ff9b6a',
+                        border: '1px solid rgba(242,100,34,0.4)',
+                        padding: '10px 20px',
+                        borderRadius: '24px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Search All Categories
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={resetAllFilters}
@@ -441,7 +534,10 @@ export default function SearchBar() {
                   <Link
                     key={`${item.type}-${item.id}`}
                     href={item.url}
-                    onClick={() => setIsOpen(false)}
+                    onClick={() => {
+                      trackSearchQuery(query);
+                      setIsOpen(false);
+                    }}
                     style={{ textDecoration: 'none' }}
                   >
                     <div style={{

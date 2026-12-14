@@ -416,7 +416,7 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
                   gradient="linear-gradient(135deg, #60a5fa 0%, #1d4ed8 100%)" 
                   glow="rgba(96, 165, 250, 0.4)" 
                 />
-                Users & Authority
+                Users & Plan Directory
               </Link>
             )}
 

@@ -1,5 +1,6 @@
 import { Meilisearch } from 'meilisearch';
 import prisma from '@/lib/prisma';
+import { resolveEffectiveContentType } from '@/lib/content-classification';
 import {
   canonicalizePhoneticLatin,
   decodeHtmlEntities,
@@ -67,6 +68,7 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
       contentType: true,
       seoKeywords: true,
       imageAlt: true,
+      episodes: { select: { videoUrl: true }, orderBy: { order: 'asc' }, take: 3 },
     }
   });
 
@@ -87,9 +89,17 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
   // Document IDs in Meilisearch must be a string containing only alphanumeric characters, hyphens, and underscores.
   const cleanId = (id: string) => id.replace(/[^a-zA-Z0-9-_]/g, '');
 
+  const effectiveByCourseId = new Map<string, string>();
   const courseDocs = courses.map(c => {
     const cleanCategory = decodeHtmlEntities(c.category || 'Course');
     const categories = splitCategoryList(c.category);
+    const effectiveType = resolveEffectiveContentType({
+      contentType: c.contentType,
+      category: c.category,
+      title: c.title,
+      episodeUrls: c.episodes.map(ep => ep.videoUrl),
+    });
+    effectiveByCourseId.set(c.id, effectiveType);
     return {
       id: `course_${cleanId(c.id)}`,
       dbId: c.id,
@@ -104,13 +114,14 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
       ),
       thumbnailUrl: c.thumbnailUrl || '',
       accessLevel: c.accessLevel,
-      contentType: c.contentType,
+      contentType: effectiveType,
     };
   });
 
   const episodeDocs = episodes.map(e => {
     const parentCategory = decodeHtmlEntities(e.course?.category || 'Episode');
     const categories = splitCategoryList(e.course?.category);
+    const effectiveType = effectiveByCourseId.get(e.courseId) || e.course?.contentType || 'VIDEO';
     return {
       id: `episode_${cleanId(e.id)}`,
       dbId: e.id,
@@ -124,7 +135,7 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
       ),
       thumbnailUrl: e.thumbnailUrl || '',
       accessLevel: e.accessLevel,
-      contentType: e.course?.contentType || 'VIDEO',
+      contentType: effectiveType,
       // Only whether media exists (for the search badge): media URLs stay out of the search index
       hasVideo: Boolean(e.videoUrl),
       hasAudio: Boolean(e.audioUrl),
