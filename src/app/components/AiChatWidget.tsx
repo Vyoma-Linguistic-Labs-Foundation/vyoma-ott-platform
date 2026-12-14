@@ -18,6 +18,23 @@ interface ContactSettings {
 
 export default function AiChatWidget({ contactSettings, aiEnabled = true }: { contactSettings?: ContactSettings, aiEnabled?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
+  // Phones: the floating button covered the text being read (iPhone QA). Hide it while the
+  // user scrolls down, bring it back when they scroll up or pause.
+  const [fabHidden, setFabHidden] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia('(max-width: 768px)').matches) return;
+    let lastY = window.scrollY;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) > 6) setFabHidden(y > lastY && y > 120);
+      lastY = y;
+      if (idle) clearTimeout(idle);
+      idle = setTimeout(() => setFabHidden(false), 1200);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); if (idle) clearTimeout(idle); };
+  }, []);
   const [activeTab, setActiveTab] = useState<'chat' | 'contact' | 'sanskrit'>(aiEnabled ? 'chat' : 'contact');
   const [sanskritConfig, setSanskritConfig] = useState<{
     hubEnabled: boolean;
@@ -204,7 +221,10 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
   };
 
   return (
-    <div style={{ position: 'fixed', bottom: 'clamp(12px, 3vw, 24px)', right: 'clamp(12px, 3vw, 28px)', zIndex: 10000, fontFamily: 'var(--font-geist-sans), sans-serif' }}>
+    <div
+      className={`vyoma-chat-root${fabHidden && !isOpen ? ' vyoma-chat-root--hidden' : ''}`}
+      style={{ position: 'fixed', bottom: 'clamp(12px, 3vw, 24px)', right: 'clamp(12px, 3vw, 28px)', zIndex: 10000, fontFamily: 'var(--font-geist-sans), sans-serif' }}
+    >
       
       {/* Expanding Chat Panel */}
       {isOpen && (
@@ -776,6 +796,8 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
 
       {/* Floating Action Button (FAB) */}
       <button
+        className="vyoma-chat-fab"
+        aria-label={isOpen ? 'Close assistant' : 'Open assistant'}
         onClick={() => setIsOpen(!isOpen)}
         style={{
           width: '60px',

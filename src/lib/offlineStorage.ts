@@ -32,6 +32,28 @@ export function getOfflineEbookBaseUrl(episodeId: string, origin = ''): string {
   return `${prefix}/offline-ebook/${encodeURIComponent(episodeId)}/`;
 }
 
+/**
+ * Saves a download's cover image next to its offline files, so the Offline Library shows it with no
+ * connection (it used to show a broken image). Stored under /offline-ebook/<episodeId>/, which the
+ * service worker serves offline and which is removed with the download. Returns the URL to use, or
+ * the original URL when the image could not be saved.
+ */
+export async function cacheOfflineCover(episodeId: string, thumbnailUrl?: string): Promise<string | undefined> {
+  if (typeof window === 'undefined' || !('caches' in window) || !episodeId || !thumbnailUrl) return thumbnailUrl;
+  try {
+    const src = new URL(thumbnailUrl, window.location.origin);
+    const sameOrigin = src.origin === window.location.origin;
+    const res = await fetch(src.href, sameOrigin ? { credentials: 'same-origin' } : { mode: 'no-cors' });
+    if (!res.ok && res.type !== 'opaque') return thumbnailUrl;
+    const coverUrl = `${getOfflineEbookBaseUrl(episodeId, window.location.origin)}__cover`;
+    const ebookCache = await caches.open(EBOOK_CACHE_NAME);
+    await ebookCache.put(coverUrl, res);
+    return coverUrl;
+  } catch {
+    return thumbnailUrl;
+  }
+}
+
 async function deleteEbookPackageFromCache(url: string, episodeId?: string): Promise<void> {
   const ebookCache = await caches.open(EBOOK_CACHE_NAME);
   const ebookKeys = await ebookCache.keys();

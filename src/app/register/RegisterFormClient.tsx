@@ -27,6 +27,10 @@ interface RegisterFormClientProps {
 
 export default function RegisterFormClient({ allowPassword, allowGoogle, googleClientId }: RegisterFormClientProps) {
   const router = useRouter();
+  // After sign-up we go to the home page, which is large; fetch it while the form is being filled
+  // so the jump is quick on phones (iPhone QA: sign-up "taking time")
+  const [accountCreated, setAccountCreated] = useState(false);
+  useEffect(() => { router.prefetch('/'); }, [router]);
   const searchParams = useSearchParams();
   const refCode = searchParams.get('ref') || "";
 
@@ -132,6 +136,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
       } else if (res && res.success) {
         track('sign_up', { method: 'email' });
         clearAuthStatusCache();
+        setAccountCreated(true);
         router.push('/?registered=true');
       } else {
         setError('Something went wrong. Please try again.');
@@ -142,7 +147,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
   return (
     <div style={{ 
       minHeight: '100vh', 
-      background: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.9)), url('/assets/Balakanda.jpg') center/cover no-repeat`,
+      background: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.9)), url('/assets/Balakanda-bg.webp') center/cover no-repeat`,
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
@@ -456,7 +461,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
                 opacity: (isPending || (password !== '' && !strength.isValid) || (confirmPassword !== '' && confirmPassword !== password)) ? 0.7 : 1
               }}
             >
-              {isPending ? 'Signing up...' : 'Sign up'}
+              {accountCreated ? 'Account created — taking you in…' : isPending ? 'Signing up...' : 'Sign up'}
             </button>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#b3b3b3' }}>

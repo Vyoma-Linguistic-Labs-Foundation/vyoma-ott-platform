@@ -157,6 +157,15 @@ export default function SearchBar() {
     setContentSearch(false);
   };
 
+  // Closing the search starts the next one fresh (iPhone QA: the old query and results stayed)
+  useEffect(() => {
+    if (!isOpen) {
+      resetAllFilters();
+      setResults([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
   const quickMultilingualSamples = [
     { label: 'संस्कृतम् • रामायण', value: 'रामायण' },
     { label: 'ಕನ್ನಡ • ಭಗವದ್ಗೀತೆ', value: 'ಭಗವದ್ಗೀತೆ' },

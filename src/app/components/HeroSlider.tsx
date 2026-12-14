@@ -235,7 +235,8 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
 
               <div style={{
                 position: 'absolute',
-                bottom: '10%',
+                // leaves a clear strip at the bottom for the slide dots (they covered long titles)
+                bottom: 'calc(10% + 24px)',
                 left: 0,
                 right: 0,
                 zIndex: 2,
@@ -310,7 +311,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
 
       {/* PAGINATION DOTS NAVIGATION OVERLAY */}
       {items.length > 1 && (
-        <div style={{
+        <div className="hero-dots" style={{
           position: 'absolute',
           bottom: '22px',
           right: '5%',

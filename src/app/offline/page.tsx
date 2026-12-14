@@ -803,11 +803,18 @@ function OfflinePlayerContent() {
                   >
                     {/* Thumbnail */}
                     <div style={{ position: 'relative', width: '100%', height: '165px', background: '#000' }}>
-                      <img
-                        src={item.thumbnailUrl || '/assets/Ayodhyakanda.jpg'}
-                        alt={item.courseTitle}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.85 }}
-                      />
+                      {/* Cover saved with the download; if it can't load offline, show a clean placeholder, not a broken image */}
+                      <div aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #1f2937 0%, #0b1220 100%)', color: '#f26422', fontSize: '2.4rem', fontWeight: 800, letterSpacing: '1px' }}>
+                        {(item.courseTitle || 'V').trim().charAt(0).toUpperCase()}
+                      </div>
+                      {item.thumbnailUrl && (
+                        <img
+                          src={item.thumbnailUrl}
+                          alt={item.courseTitle}
+                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          style={{ position: 'relative', width: '100%', height: '100%', objectFit: 'cover', opacity: 0.85 }}
+                        />
+                      )}
                       <div style={{
                         position: 'absolute',
                         top: '10px',
