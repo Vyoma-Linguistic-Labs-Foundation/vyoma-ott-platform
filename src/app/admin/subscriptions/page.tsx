@@ -3,6 +3,8 @@ import { razorpayKeysFromEnvironment } from '@/lib/razorpay';
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
+import AddPlanForm from './AddPlanForm';
+import { validatePlanForm, type PlanFormErrors } from '@/lib/plan-form';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 import { PanelListSkeleton } from '../components/AdminSkeletons';
 
@@ -58,26 +60,26 @@ async function updatePlanPrice(formData: FormData) {
   revalidatePath('/admin/subscriptions');
 }
 
-async function addPlan(formData: FormData) {
+async function addPlan(formData: FormData): Promise<{ ok: boolean; errors?: PlanFormErrors; message?: string }> {
   "use server";
   await requireStaff('billing');
-  const name = (formData.get('name') as string || '').toUpperCase();
-  const interval = (formData.get('interval') as string || 'MONTHLY').toUpperCase();
-  const priceINR = parseFloat(formData.get('priceINR') as string || '0');
-  const priceUSD = parseFloat(formData.get('priceUSD') as string || '0');
+  const values = {
+    name: String(formData.get('name') || ''),
+    interval: String(formData.get('interval') || ''),
+    priceINR: String(formData.get('priceINR') || ''),
+    priceUSD: String(formData.get('priceUSD') || ''),
+  };
+  const errors = validatePlanForm(values);
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
 
-  if (!name) return;
+  const name = values.name.trim().toUpperCase();
+  const interval = values.interval.toUpperCase();
+  const existing = await prisma.plan.findFirst({ where: { name, interval } });
+  if (existing) return { ok: false, errors: { name: `${name} ${interval.toLowerCase()} already exists. Edit its prices above instead.` } };
 
-  await prisma.plan.create({
-    data: {
-      name,
-      interval,
-      priceINR,
-      priceUSD
-    }
-  });
-
+  await prisma.plan.create({ data: { name, interval, priceINR: Number(values.priceINR), priceUSD: Number(values.priceUSD) } });
   revalidatePath('/admin/subscriptions');
+  return { ok: true, message: `${name} (${interval.toLowerCase()}) created.` };
 }
 
 async function deletePlan(formData: FormData) {
@@ -288,33 +290,7 @@ export default function SubscriptionManagementPage() {
           ➕ Add New Subscription Plan
         </h2>
         <p style={{ color: '#aaa', fontSize: '0.85rem', marginBottom: '20px' }}>Inject a brand new tier or custom billing period into the regional pricing matrix.</p>
-        <form action={addPlan} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr auto', gap: '15px', alignItems: 'flex-end' }}>
-          <div>
-            <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '5px' }}>Plan Name (e.g. MEMBERSHIP, GOLD, BASIC)</label>
-            <input required type="text" name="name" placeholder="MEMBERSHIP" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '5px', color: '#fff', fontWeight: 'bold' }} />
-          </div>
-          <div>
-            <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '5px' }}>Billing Cycle</label>
-            <select name="interval" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '5px', color: '#fff', height: '42px', fontWeight: 'bold' }}>
-              <option value="MONTHLY">Monthly</option>
-              <option value="YEARLY">Yearly</option>
-              <option value="QUARTERLY">Quarterly</option>
-              <option value="WEEKLY">Weekly</option>
-              <option value="DAILY">Daily</option>
-            </select>
-          </div>
-          <div>
-            <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '5px' }}>Domestic (INR ₹)</label>
-            <input required type="number" step="0.01" name="priceINR" placeholder="299" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '5px', color: '#fff' }} />
-          </div>
-          <div>
-            <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '5px' }}>Abroad (USD $)</label>
-            <input required type="number" step="0.01" name="priceUSD" placeholder="9.99" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '5px', color: '#fff' }} />
-          </div>
-          <button type="submit" style={{ background: '#f26422', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', height: '42px' }}>
-            Create Plan
-          </button>
-        </form>
+        <AddPlanForm addPlan={addPlan} />
       </div>
     </div>
   );

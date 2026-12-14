@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { deriveCourseSeoDefaults } from '@/lib/seo-schema';
+import { notifyNewContent, type NotifyResult } from '@/lib/new-content-notify';
 
 export async function createCourse(formData: FormData) {
   await requireAdmin();
@@ -62,8 +63,15 @@ export async function createCourse(formData: FormData) {
     });
   }
 
+  // "Notify learners" (on by default): bell + push + email to subscribers. A failure here must
+  // not undo the upload; the admin can still use Broadcast from the course list.
+  let notified: NotifyResult | null = null;
+  if (formData.get('notifyLearners') === 'on') {
+    notified = await notifyNewContent(course.id).catch((e: any) => ({ success: false as const, error: e?.message || 'Notify failed' }));
+  }
+
   revalidatePath('/admin/courses');
-  return { success: true, courseId: course.id };
+  return { success: true, courseId: course.id, notified };
 }
 
 export async function deleteCourse(courseId: string) {
@@ -267,41 +275,16 @@ export async function bulkUploadQuizCSV(episodeId: string, formData: FormData) {
   }
 }
 
-export async function broadcastNewCourse(courseId: string) {
+/**
+ * Broadcast button in the course list. Refuses a second announcement of the same title unless
+ * the admin confirms it again (force), so learners do not get duplicates by accident.
+ */
+export async function broadcastNewCourse(courseId: string, force = false): Promise<NotifyResult> {
   await requireAdmin();
   try {
-    const course = await prisma.course.findUnique({ where: { id: courseId } });
-    if (!course) return { error: "Course not found" };
-
-    const users = await prisma.user.findMany({ select: { id: true } });
-
-    const notifications = users.map((user) => ({
-      userId: user.id,
-      title: "New Course Launched! 🎉",
-      message: `We just launched "${course.title}". Click here to check it out!`,
-      type: "INFO",
-      linkUrl: `/watch/${course.id}`,
-      read: false,
-    }));
-
-    const CHUNK_SIZE = 500;
-    for (let i = 0; i < notifications.length; i += CHUNK_SIZE) {
-      await prisma.notification.createMany({
-        data: notifications.slice(i, i + CHUNK_SIZE),
-      });
-    }
-
-    // Browser push to everyone who has offers on (OneSignal; skipped until it is configured)
-    const { sendPushBlast } = await import('@/lib/push');
-    const push = await sendPushBlast({
-      title: 'New course launched 🎉',
-      body: `"${course.title}" is now live. Tap to start watching.`,
-      url: `/watch/${course.id}`,
-    });
-
-    return { success: true, count: users.length, pushRecipients: push.recipients ?? 0 };
+    return await notifyNewContent(courseId, { force });
   } catch (err: any) {
     console.error("Broadcast failed:", err);
-    return { error: "Failed to broadcast notification." };
+    return { success: false, error: "Failed to broadcast notification." };
   }
 }

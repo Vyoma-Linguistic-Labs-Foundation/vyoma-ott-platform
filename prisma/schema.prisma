@@ -118,6 +118,7 @@ model Course {
   hasFreeTrial     Boolean @default(false) // Toggle to show 'Free Trial' button/badge
   views            Int     @default(0)
   roadmapOrder     Int     @default(0) // Manual ordering for Skill Constellation Map
+  announcedAt      DateTime? // When learners were last notified about this title (bell + push + email)
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -283,6 +284,9 @@ model SubscriptionVoucher {
   code        String   @unique
   plan        String   // GOLD, PLATINUM
   months      Int      @default(12)
+  days        Int?     // exact duration in days (e.g. 15-day XP reward); overrides months when set
+  expiresAt   DateTime? // the code can no longer be redeemed after this
+  disabled    Boolean  @default(false) // switched off by an admin
   isUsed      Boolean  @default(false)
   usedById    String?
   sponsoredBy String?  // Entity name sponsoring the voucher

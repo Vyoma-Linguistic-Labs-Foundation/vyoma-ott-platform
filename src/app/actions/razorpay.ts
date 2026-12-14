@@ -1,5 +1,7 @@
 "use server";
 
+import { describeRazorpayError } from '@/lib/razorpay-errors';
+
 import { getRazorpayClient, getRazorpayPublicKey } from '@/lib/razorpay';
 import { getCurrentUser } from '@/lib/auth';
 import prisma from '@/lib/prisma';
@@ -94,9 +96,8 @@ export async function createRazorpayOrder(params: OrderParams) {
 
     } catch (sdkError: any) {
       // Catch missing keys scenario - Log detailed deployment instruction
-      console.error("⚠️ Razorpay SDK Instantiation Refused - Payment Gateway Error:", sdkError.message);
-      
-      throw new Error("Payment Gateway Configuration Error: Live keys are missing or invalid. Transaction refused.");
+      console.error("⚠️ Razorpay order failed:", sdkError?.statusCode, sdkError?.error?.description || sdkError?.message);
+      throw new Error(describeRazorpayError(sdkError));
     }
 
   } catch (globalError: any) {
@@ -281,8 +282,8 @@ export async function createRazorpaySubscription(params: {
       };
 
     } catch (sdkError: any) {
-      console.error("⚠️ Razorpay SDK Refused Subscription - Payment Gateway Error:", sdkError.message);
-      throw new Error(`Payment Gateway Configuration Error: ${sdkError.message || 'Live keys are missing or invalid. Subscription refused.'}`);
+      console.error("⚠️ Razorpay subscription failed:", sdkError?.statusCode, sdkError?.error?.description || sdkError?.message);
+      throw new Error(describeRazorpayError(sdkError));
     }
 
   } catch (globalError: any) {

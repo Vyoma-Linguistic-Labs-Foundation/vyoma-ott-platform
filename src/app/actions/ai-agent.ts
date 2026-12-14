@@ -1,6 +1,7 @@
 'use server';
 
 import prisma from "@/lib/prisma";
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/contact';
 
 export interface ChatMessage {
   role: 'user' | 'model';
@@ -98,9 +99,9 @@ export async function askAiAgent(
     const getContactVal = (key: string, def: string) => contactSettings.find(s => s.key === key)?.value || def;
 
     const contactInfo = {
-      phone: getContactVal('CONTACT_PHONE_NUMBER', '+91 98765 43210'),
-      whatsapp: getContactVal('CONTACT_WHATSAPP_NUMBER', '+91 98765 43210'),
-      email: getContactVal('CONTACT_EMAIL_ADDRESS', 'support@vyomasanskrit.in')
+      phone: getContactVal('CONTACT_PHONE_NUMBER', SUPPORT_PHONE),
+      whatsapp: getContactVal('CONTACT_WHATSAPP_NUMBER', SUPPORT_PHONE),
+      email: getContactVal('CONTACT_EMAIL_ADDRESS', SUPPORT_EMAIL)
     };
 
     const coinValues = {
@@ -415,7 +416,7 @@ function getSimulatedResponse(
 
   // 3.2 Plan Not Activated / Payment Deducted / Subscription Pending
   if (/(plan|subscription|gold|platinum).*not.*(activ|work|show)|paid.*not.*(activ|work|show)|not.*activ[ae]ted|money.*deducted|amount.*deducted|charged.*free|payment.*failed|payment.*done.*free/i.test(query)) {
-    const ci = extraData?.contactInfo || { phone: '+91 98765 43210', whatsapp: '+91 98765 43210', email: 'support@vyomasanskrit.in' };
+    const ci = extraData?.contactInfo || { phone: SUPPORT_PHONE, whatsapp: SUPPORT_PHONE, email: SUPPORT_EMAIL };
     const cleanWa = ci.whatsapp.replace(/[^0-9]/g, '');
 
     return intro + `### 🛡️ Subscription Activation Help & Assurance\n\n` +
@@ -481,10 +482,10 @@ function getSimulatedResponse(
     return intro + `### 🎟️ Voucher & Coupon Redemption Tips\n\n` +
       `If your discount code or gift voucher is not applying:\n\n` +
       `1. **Check for Extra Spaces**: Ensure no accidental spaces were pasted before or after the code.\n` +
-      `2. **Case Sensitivity**: Codes are generally uppercase (e.g., \`VYOMA10\`).\n` +
+      `2. **Type it exactly**: Codes are uppercase letters and numbers, as shown in your email.\n` +
       `3. **One-Time Use**: Gift vouchers can only be redeemed once per account.\n` +
       `4. **Eligible Tier**: Some vouchers are specific to Gold or Platinum annual plans.\n\n` +
-      `Need assistance redeeming a gift? Contact us via [WhatsApp Support](https://wa.me/919876543210) with your code!`;
+      `Need assistance redeeming a gift? Email us at ${SUPPORT_EMAIL} with your code and we will help.`;
   }
 
   // 4. Sanskrit Coins & Gamification Engine
@@ -567,7 +568,7 @@ function getSimulatedResponse(
 
   // 11. Customer Support & Contact Helpdesk
   if (/contact|support|help|phone|whatsapp|email|call|reach|address|office|admin/i.test(query)) {
-    const ci = extraData?.contactInfo || { phone: '+91 98765 43210', whatsapp: '+91 98765 43210', email: 'support@vyomasanskrit.in' };
+    const ci = extraData?.contactInfo || { phone: SUPPORT_PHONE, whatsapp: SUPPORT_PHONE, email: SUPPORT_EMAIL };
     const cleanWa = ci.whatsapp.replace(/[^0-9]/g, '');
     return intro + `### 📞 Vyoma Sanskrit Helpdesk & Support\n\n` +
       `Our team is here to assist you:\n\n` +

@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import Script from 'next/script';
 import { Eye, EyeOff } from 'lucide-react';
 import { loginUser, loginWithGoogleAction } from '../actions/auth';
+import { track } from '@/lib/analytics';
 
 function getSafeRedirectUrl(param: string | null): string {
   if (!param) return '/';
@@ -59,6 +60,7 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
             if (res && res.error) {
               setError(res.error);
             } else if (res && res.success) {
+              track((res as any).isNewUser ? 'sign_up' : 'login', { method: 'google' });
               const target = searchParams.get('redirect') || searchParams.get('callbackUrl');
               const redirectUrl = getSafeRedirectUrl(target);
               window.location.assign(redirectUrl);
@@ -107,6 +109,7 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
             setError(res.error);
           }
         } else if (res && res.success) {
+          track('login', { method: 'email' });
           if (res.forcePasswordChange) {
             window.location.assign('/change-password');
           } else {

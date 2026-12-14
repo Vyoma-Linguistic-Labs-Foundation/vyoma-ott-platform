@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SUPPORT_EMAIL } from './contact';
 import type { FAQItem } from './faq-data';
 import { realDescription } from '@/lib/course-text';
 
@@ -174,7 +175,7 @@ export function buildOrganizationSchema() {
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'customer support',
-      email: 'support@vyoma.org',
+      email: SUPPORT_EMAIL,
       availableLanguage: ['English', 'Sanskrit'],
     },
   };

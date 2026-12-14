@@ -104,7 +104,9 @@ export async function authenticateAdmin(formData: FormData) {
     });
 
     if (existingUser && ADMIN_ROLES.includes(existingUser.role)) {
-      if (isMasterKeyMatch || (existingUser.password && verifyPassword(password, existingUser.password))) {
+      // Each staff member signs in with their own password. The master key only opens the root
+      // administrator account above, so it can no longer be used to sign in as anyone else.
+      if (existingUser.password && verifyPassword(password, existingUser.password)) {
         await clearDistributedRateLimit(`admin-login:${email}`);
         return await finishAdminStep1(existingUser);
       }

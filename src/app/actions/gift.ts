@@ -1,5 +1,7 @@
 "use server";
 
+import { computeVoucherGrant, voucherState, voucherDurationLabel } from '@/lib/voucher-grant';
+
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
@@ -218,16 +220,24 @@ export async function redeemVoucherCode(rawCode: string) {
       return { success: false, error: "Invalid Activation Code. Please verify spelling." };
     }
 
-    if (voucher.isUsed) {
+    const state = voucherState(voucher);
+    if (state === 'USED') {
       return { success: false, error: "This Activation Code has already been redeemed." };
+    }
+    if (state === 'EXPIRED') {
+      return { success: false, error: "This Activation Code has expired." };
+    }
+    if (state === 'DISABLED') {
+      return { success: false, error: "This Activation Code is no longer valid. Please contact support." };
     }
 
     const userInDb = await prisma.user.findUnique({ where: { id: user.id } });
     if (!userInDb) return { success: false, error: "User account not found." };
 
-    // 2. Atomically burn the voucher using updateMany to eliminate double-redeem race condition (Bug #29 fix)
+    // 2. Atomically burn the voucher (double-redeem safe); still unused, enabled and unexpired
+    const now = new Date();
     const burned = await prisma.subscriptionVoucher.updateMany({
-      where: { code: cleanCode, isUsed: false },
+      where: { code: cleanCode, isUsed: false, disabled: false, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
       data: {
         isUsed: true,
         usedById: user.id
@@ -238,32 +248,25 @@ export async function redeemVoucherCode(rawCode: string) {
       return { success: false, error: "This Activation Code has already been redeemed or is invalid." };
     }
 
-    // 3. Calculate access start, interval & expiration extension (Bug #29 fix)
-    const now = new Date();
-    const intervalStr = voucher.months >= 12 ? 'YEARLY' : 'MONTHLY';
-    const is15DayVoucher = voucher.code.startsWith('VYOMA-XP-') || voucher.sponsoredBy?.includes('15 Days') || voucher.months === 0;
-    const daysToAdd = is15DayVoucher ? 15 : (voucher.months * 30);
-    const durationLabel = is15DayVoucher ? '15 Days' : `${voucher.months} Months`;
-
-    let baseTime = now.getTime();
-    if (userInDb.planExpiresAt && new Date(userInDb.planExpiresAt).getTime() > now.getTime()) {
-      baseTime = new Date(userInDb.planExpiresAt).getTime();
-    }
-    const newExpiry = new Date(baseTime + daysToAdd * 24 * 60 * 60 * 1000);
-
-    // Prevent downgrading an existing PLATINUM user to GOLD
-    let targetPlan = voucher.plan;
-    if (userInDb.plan === 'PLATINUM' && voucher.plan === 'GOLD') {
-      targetPlan = 'PLATINUM';
-    }
+    // 3. What the code gives this member (see src/lib/voucher-grant.ts for the rules)
+    const yearly = await prisma.plan.findMany({ where: { interval: 'YEARLY' }, select: { name: true, priceINR: true } }).catch(() => []);
+    const prices: Record<string, number> = Object.fromEntries(yearly.map(p => [p.name.toUpperCase(), p.priceINR]));
+    const grant = computeVoucherGrant(
+      { plan: userInDb.plan, planInterval: userInDb.planInterval, planStartedAt: userInDb.planStartedAt, planExpiresAt: userInDb.planExpiresAt },
+      { plan: voucher.plan, months: voucher.months, days: voucher.days },
+      prices,
+      now,
+    );
+    const daysToAdd = grant.addedDays;
+    const durationLabel = grant.durationLabel;
 
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        plan: targetPlan,
-        planInterval: intervalStr as any,
-        planStartedAt: now,
-        planExpiresAt: newExpiry
+        plan: grant.plan,
+        planInterval: grant.planInterval as any,
+        planStartedAt: grant.planStartedAt,
+        planExpiresAt: grant.planExpiresAt
       }
     });
 
@@ -279,6 +282,8 @@ export async function redeemVoucherCode(rawCode: string) {
           redeemedByName: user.name || "Subscriber",
           redeemedById: user.id,
           plan: voucher.plan,
+          grantedPlan: grant.plan,
+          addedDays: daysToAdd,
           months: voucher.months,
           sponsoredBy: voucher.sponsoredBy,
           timestamp: new Date().toISOString()
@@ -289,10 +294,11 @@ export async function redeemVoucherCode(rawCode: string) {
     revalidatePath('/profile');
     return { 
       success: true, 
-      plan: voucher.plan, 
+      plan: grant.plan,
       months: voucher.months,
       days: daysToAdd,
       durationLabel,
+      note: grant.note,
       sponsoredBy: voucher.sponsoredBy 
     };
 
@@ -317,6 +323,9 @@ export async function getVoucherClaimDetails(rawCode: string) {
     if (!voucher) {
       return { success: false, error: "Invalid activation code. Please verify your link or code." };
     }
+    const claimState = voucherState(voucher);
+    if (claimState === 'EXPIRED') return { success: false, error: "This gift code has expired." };
+    if (claimState === 'DISABLED') return { success: false, error: "This gift code is no longer valid. Please contact support." };
 
     // Try to find the telemetry purchase event that includes this voucher code
     let giftMeta: any = null;
@@ -356,6 +365,7 @@ export async function getVoucherClaimDetails(rawCode: string) {
       code: voucher.code,
       plan: voucher.plan,
       months: voucher.months,
+      durationLabel: voucherDurationLabel(voucher),
       isUsed: voucher.isUsed,
       usedById: voucher.usedById,
       createdAt: voucher.createdAt,

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from "@/lib/contact";
 import "./globals.css";
 import React from 'react';
 
@@ -11,6 +12,8 @@ import SiteWidgets from "./components/SiteWidgets";
 import StaleBuildReloader from "./components/StaleBuildReloader";
 import AnnouncementBar from "./components/AnnouncementBar";
 import { announcementFromSettings, type Announcement } from "@/lib/announcement";
+import AnalyticsTags from "./components/AnalyticsTags";
+import { analyticsFromSettings, type AnalyticsConfig } from "@/lib/analytics-config";
 import VyomaDialogHost from "./components/VyomaDialogHost";
 import CookieConsent from "./components/CookieConsent";
 import { buildOrganizationSchema, buildWebSiteSchema, getBaseUrl, serializeJsonLd } from "@/lib/seo-schema";
@@ -78,12 +81,12 @@ export default async function RootLayout({
   let contactSettings = {
     widgetEnabled: true,
     phoneEnabled: true,
-    phoneNumber: "+919876543210",
-    whatsappEnabled: true,
-    whatsappNumber: "+919876543210",
+    phoneNumber: SUPPORT_PHONE,
+    whatsappEnabled: false, // only shown once a WhatsApp number is configured in Admin
+    whatsappNumber: "",
     whatsappMessage: "Namaste! I have a question about Vyoma Sanskrit OTT.",
     emailEnabled: true,
-    emailAddress: "support@vyomasanskrit.in"
+    emailAddress: SUPPORT_EMAIL
   };
 
   let themePrimary = '#f26422';
@@ -93,10 +96,12 @@ export default async function RootLayout({
   let themeFontSize = '16px';
   let themeButtonRadius = '8px';
   let announcement: Announcement | null = null;
+  let analytics: AnalyticsConfig = { gtmId: null, ga4Id: null, linkerDomains: [] };
 
   try {
     const settingsMap = await getSystemSettingsMap();
     announcement = announcementFromSettings(settingsMap);
+    analytics = analyticsFromSettings(settingsMap);
     oneSignalAppId = settingsMap.get('ONESIGNAL_APP_ID') || "";
 
     // AI Settings
@@ -118,7 +123,7 @@ export default async function RootLayout({
       contactSettings.phoneEnabled = settingsMap.get('CONTACT_PHONE_ENABLED') === 'true';
     }
     if (settingsMap.has('CONTACT_PHONE_NUMBER')) {
-      contactSettings.phoneNumber = settingsMap.get('CONTACT_PHONE_NUMBER') || "+918023141354";
+      contactSettings.phoneNumber = settingsMap.get('CONTACT_PHONE_NUMBER') || SUPPORT_PHONE;
     }
     if (settingsMap.has('CONTACT_WHATSAPP_ENABLED')) {
       contactSettings.whatsappEnabled = settingsMap.get('CONTACT_WHATSAPP_ENABLED') === 'true';
@@ -133,7 +138,7 @@ export default async function RootLayout({
       contactSettings.emailEnabled = settingsMap.get('CONTACT_EMAIL_ENABLED') === 'true';
     }
     if (settingsMap.has('CONTACT_EMAIL_ADDRESS')) {
-      contactSettings.emailAddress = settingsMap.get('CONTACT_EMAIL_ADDRESS') || "support@vyomalabs.in";
+      contactSettings.emailAddress = settingsMap.get('CONTACT_EMAIL_ADDRESS') || SUPPORT_EMAIL;
     }
 
     if (settingsMap.has('THEME_PRIMARY_COLOR')) themePrimary = settingsMap.get('THEME_PRIMARY_COLOR')!;
@@ -202,6 +207,7 @@ export default async function RootLayout({
             __html: serializeJsonLd([buildOrganizationSchema(), buildWebSiteSchema()]),
           }}
         />
+        <AnalyticsTags config={analytics} />
         <GlobalPlayerProvider>
           <AnnouncementBar announcement={announcement} />
           {children}

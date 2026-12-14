@@ -10,6 +10,7 @@ import BackToHomeButton from '@/app/components/BackToHomeButton';
 import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
 import { CATEGORY_LANDINGS, resolveCategoryLanding } from '@/lib/seo-categories';
+import { mediaTypePathForSlug } from '@/lib/media-type-paths';
 import {
   buildBreadcrumbSchema,
   buildCollectionListSchema,
@@ -61,6 +62,11 @@ export async function generateMetadata({
 export default async function GenrePage({ params }: { params: Promise<{ slug: string }> }) {
   const unwrappedParams = await params;
   const rawSlug = unwrappedParams?.slug || '';
+
+  // Media types (Video, E-books, Audiobook, Podcast, Game, Program) have their own pages
+  const mediaPath = mediaTypePathForSlug(rawSlug);
+  if (mediaPath) permanentRedirect(mediaPath);
+
   const { decoded, config } = resolveCategoryLanding(rawSlug);
 
   if (config && rawSlug !== config.slug) {

@@ -94,11 +94,11 @@ export default function AboutUsPage() {
   ];
 
   const mediaSpectrum = [
-    { title: 'E-books', icon: BookOpen, desc: 'Digital editions of shastras and commentaries', color: '#10b981', href: '/genre/E-books' },
-    { title: 'Audiobooks', icon: Headphones, desc: 'Immersive recitations with expert explanations', color: '#a855f7', href: '/genre/Audiobook' },
-    { title: 'Videos', icon: PlayCircle, desc: 'Cinematic and lecture series from top vidwans', color: '#f26422', href: '/genre/video' },
-    { title: 'Podcasts', icon: Mic, desc: 'Insightful discussions, stotras, and daily inspiration', color: '#38bdf8', href: '/genre/Podcast' },
-    { title: 'Sanskrit Games', icon: Gamepad2, desc: 'Gamified learning making grammar joyful', color: '#eab308', href: '/genre/Game' }
+    { title: 'E-books', icon: BookOpen, desc: 'Digital editions of shastras and commentaries', color: '#10b981', href: '/ebook' },
+    { title: 'Audiobooks', icon: Headphones, desc: 'Immersive recitations with expert explanations', color: '#a855f7', href: '/audiobook' },
+    { title: 'Videos', icon: PlayCircle, desc: 'Cinematic and lecture series from top vidwans', color: '#f26422', href: '/video' },
+    { title: 'Podcasts', icon: Mic, desc: 'Insightful discussions, stotras, and daily inspiration', color: '#38bdf8', href: '/podcast' },
+    { title: 'Sanskrit Games', icon: Gamepad2, desc: 'Gamified learning making grammar joyful', color: '#eab308', href: '/game' }
   ];
 
   return (

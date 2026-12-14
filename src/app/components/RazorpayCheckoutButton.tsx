@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { trackBeginCheckout, trackPurchase, trackCheckoutExit, type AnalyticsItem } from '@/lib/analytics';
 
 interface CheckoutProps {
   orderId?: string;
@@ -14,6 +15,8 @@ interface CheckoutProps {
   onError: (error: any) => void;
   onDismiss?: () => void;
   buttonText?: string;
+  /** What is being bought, for GA4 checkout/purchase events (optional). */
+  analyticsItem?: AnalyticsItem;
   prefill?: {
     name?: string;
     email?: string;
@@ -52,6 +55,14 @@ export default function RazorpayCheckoutButton(props: CheckoutProps) {
       description: props.description,
       image: '/assets/logo-200-x-70-px.png',
       handler: function (response: any) {
+        if (props.analyticsItem) {
+          trackPurchase({
+            transactionId: response?.razorpay_payment_id || props.subscriptionId || props.orderId || 'unknown',
+            value: props.amount,
+            currency: props.currency,
+            item: props.analyticsItem,
+          });
+        }
         props.onSuccess(response);
       },
       ...(props.prefill?.email || props.prefill?.contact || props.prefill?.name ? {
@@ -66,6 +77,7 @@ export default function RazorpayCheckoutButton(props: CheckoutProps) {
       },
       modal: {
         ondismiss: function () {
+          if (props.analyticsItem) trackCheckoutExit('dismissed', props.analyticsItem);
           if (props.onDismiss) {
             props.onDismiss();
           }
@@ -84,8 +96,10 @@ export default function RazorpayCheckoutButton(props: CheckoutProps) {
 
     const rzp = new window.Razorpay(options);
     rzp.on('payment.failed', function (response: any) {
+      if (props.analyticsItem) trackCheckoutExit('failed', props.analyticsItem, response?.error?.reason || response?.error?.description);
       props.onError(response.error);
     });
+    if (props.analyticsItem) trackBeginCheckout(props.analyticsItem, props.amount, props.currency);
     rzp.open();
   };
 
