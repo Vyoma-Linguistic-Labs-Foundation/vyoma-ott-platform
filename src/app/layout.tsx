@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from "@/lib/contact";
 import "./globals.css";
 import React from 'react';
 
@@ -75,12 +76,12 @@ export default async function RootLayout({
   let contactSettings = {
     widgetEnabled: true,
     phoneEnabled: true,
-    phoneNumber: "+919876543210",
-    whatsappEnabled: true,
-    whatsappNumber: "+919876543210",
+    phoneNumber: SUPPORT_PHONE,
+    whatsappEnabled: false, // only shown once a WhatsApp number is configured in Admin
+    whatsappNumber: "",
     whatsappMessage: "Namaste! I have a question about Vyoma Sanskrit OTT.",
     emailEnabled: true,
-    emailAddress: "support@vyomasanskrit.in"
+    emailAddress: SUPPORT_EMAIL
   };
 
   let themePrimary = '#f26422';
@@ -113,7 +114,7 @@ export default async function RootLayout({
       contactSettings.phoneEnabled = settingsMap.get('CONTACT_PHONE_ENABLED') === 'true';
     }
     if (settingsMap.has('CONTACT_PHONE_NUMBER')) {
-      contactSettings.phoneNumber = settingsMap.get('CONTACT_PHONE_NUMBER') || "+918023141354";
+      contactSettings.phoneNumber = settingsMap.get('CONTACT_PHONE_NUMBER') || SUPPORT_PHONE;
     }
     if (settingsMap.has('CONTACT_WHATSAPP_ENABLED')) {
       contactSettings.whatsappEnabled = settingsMap.get('CONTACT_WHATSAPP_ENABLED') === 'true';
@@ -128,7 +129,7 @@ export default async function RootLayout({
       contactSettings.emailEnabled = settingsMap.get('CONTACT_EMAIL_ENABLED') === 'true';
     }
     if (settingsMap.has('CONTACT_EMAIL_ADDRESS')) {
-      contactSettings.emailAddress = settingsMap.get('CONTACT_EMAIL_ADDRESS') || "support@vyomalabs.in";
+      contactSettings.emailAddress = settingsMap.get('CONTACT_EMAIL_ADDRESS') || SUPPORT_EMAIL;
     }
 
     if (settingsMap.has('THEME_PRIMARY_COLOR')) themePrimary = settingsMap.get('THEME_PRIMARY_COLOR')!;
