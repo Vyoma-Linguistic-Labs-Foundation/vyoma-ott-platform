@@ -657,9 +657,9 @@ function scoreGroupAgainstTokens(
   for (const term of group.exactTerms) {
     for (const rt of targetRawTokens) {
       if (rt === term) return 3;
-      if (rt.startsWith(term) && (term.length >= 3 || rt.length <= term.length + 3)) {
-        best = Math.max(best, 2);
-      } else if (term.length >= 6 && rt.includes(term)) {
+      if (rt.startsWith(term) && term.length >= 2) {
+        best = Math.max(best, rt.length <= term.length + 4 ? 2 : 1);
+      } else if (term.length >= 5 && rt.includes(term)) {
         best = Math.max(best, 2);
       }
     }
@@ -673,8 +673,8 @@ function scoreGroupAgainstTokens(
         continue;
       }
       // Word starts with phonetic query (e.g. 'ramayan' -> 'ramayana', 'rama' -> 'ramacharit', 'vyakaran' -> 'vyakarana')
-      if (pt.startsWith(pTerm) && pTerm.length >= 3) {
-        best = Math.max(best, 2);
+      if (pt.startsWith(pTerm) && pTerm.length >= 2) {
+        best = Math.max(best, pTerm.length >= 3 || pt.length <= pTerm.length + 4 ? 2 : 1);
         continue;
       }
       // Long Sanskrit compound match (e.g. 'bhagavadgita' inside 'srimadbhagavadgita' already split, or len >= 6)
