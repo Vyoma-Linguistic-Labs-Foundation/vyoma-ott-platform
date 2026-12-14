@@ -15,9 +15,11 @@ import {
   Lock, 
   CreditCard, 
   Globe,
-  Award
+  Award,
+  Sparkles
 } from 'lucide-react';
 import FindMyPlanModal from './FindMyPlanModal';
+import LeadCaptureForm from './LeadCaptureForm';
 
 interface FooterProps {
   userPlanData?: any;
@@ -59,6 +61,11 @@ export default function Footer({ userPlanData }: FooterProps) {
         fontWeight: 400,
         position: 'relative'
       }}>
+
+        {/* EMAIL SIGN-UP (visitors) / EMAIL PREFERENCES (members) */}
+        <div style={{ maxWidth: '1240px', margin: '0 auto 50px', padding: '0 24px' }}>
+          <LeadCaptureForm source="footer" />
+        </div>
 
         {/* TOP BRANDING & CONTENT GRID */}
         <div style={{
@@ -154,6 +161,9 @@ export default function Footer({ userPlanData }: FooterProps) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <Link href="/explore" style={footerLinkStyle}>
                 <Globe size={14} color="var(--primary)" /> Explore Hub
+              </Link>
+              <Link href="/whats-new" style={footerLinkStyle}>
+                <Sparkles size={14} color="#fbbf24" /> What&apos;s New &amp; Coming Soon
               </Link>
               <Link href="/ebook" style={footerLinkStyle}>
                 <BookOpen size={14} color="#38bdf8" /> Must Read E-Books

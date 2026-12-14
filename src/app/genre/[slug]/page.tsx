@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma';
 import { isProductionBuild } from '@/lib/build-phase';
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
+import CategoryCta from '@/app/components/CategoryCta';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
 import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
@@ -218,6 +219,8 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
             {categoryName}
           </h1>
         </div>
+
+        <CategoryCta categoryName={categoryName} />
 
         {/* PUBLICLY ACCESSIBLE INTRODUCTORY CONTENT */}
         <section

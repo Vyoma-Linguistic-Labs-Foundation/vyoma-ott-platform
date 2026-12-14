@@ -14,6 +14,9 @@ import SponsorSlider from './components/SponsorSlider';
 import SubhashitaWidget from './components/SubhashitaWidget';
 import FeatureShowcase from './components/FeatureShowcase';
 import Footer from './components/Footer';
+import ComingSoonRow from './components/ComingSoonRow';
+import HomeTestimonials from './components/HomeTestimonials';
+import { getActiveUpcomingReleases, getApprovedTestimonials } from '@/lib/growth';
 import HomeScrollRestoration from './components/HomeScrollRestoration';
 import SeoImage from './components/SeoImage';
 import { buildPageMetadata } from '@/lib/seo-schema';
@@ -222,7 +225,9 @@ export default async function HomePage() {
     dynamicChannels,
     sponsorsResult,
     footerMenusData,
-    settingsMap
+    settingsMap,
+    upcomingReleases,
+    testimonials
   ] = await Promise.all([
     getFeaturedSlider(),
     getTrendingNow(),
@@ -253,7 +258,9 @@ export default async function HomePage() {
     getSafeHomepageChannels(),
     getSafeSponsors(),
     getSafeFooterMenus(),
-    getSystemSettingsMap()
+    getSystemSettingsMap(),
+    getActiveUpcomingReleases(8),
+    getApprovedTestimonials(6)
   ]);
 
   if (sponsorsResult.error) dbErrorStr = sponsorsResult.error;
@@ -330,6 +337,9 @@ export default async function HomePage() {
             />
           </div>
         )}
+
+        {/* Upcoming programmes and releases, with "Notify me" (Admin → Growth & Leads) */}
+        <ComingSoonRow items={upcomingReleases} />
 
         {/* 💳 EXCLUSIVE PAID PRODUCTS SHELF */}
         {allCourses.filter(c => c.accessLevel === 'PAID').length > 0 && (
@@ -431,6 +441,9 @@ export default async function HomePage() {
             />
           );
         })}
+
+        {/* Approved learner testimonials (Admin → Testimonials) */}
+        <HomeTestimonials items={testimonials} />
 
         {/* Netflix OTT Multi-Device & Offline Downloads Feature Showcase */}
         <FeatureShowcase />

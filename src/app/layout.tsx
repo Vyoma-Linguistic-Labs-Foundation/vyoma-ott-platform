@@ -9,6 +9,8 @@ import { getSystemSettingsMap } from "@/lib/settings";
 import OneSignalRegistry from "./components/OneSignalRegistry";
 import { GlobalPlayerProvider } from "./components/GlobalPlayerProvider";
 import SiteWidgets from "./components/SiteWidgets";
+import AnnouncementBar from "./components/AnnouncementBar";
+import { announcementFromSettings, type Announcement } from "@/lib/announcement";
 import AnalyticsTags from "./components/AnalyticsTags";
 import { analyticsFromSettings, type AnalyticsConfig } from "@/lib/analytics-config";
 import VyomaDialogHost from "./components/VyomaDialogHost";
@@ -92,10 +94,12 @@ export default async function RootLayout({
   let themeFontFamily = 'Futura';
   let themeFontSize = '16px';
   let themeButtonRadius = '8px';
+  let announcement: Announcement | null = null;
   let analytics: AnalyticsConfig = { gtmId: null, ga4Id: null, linkerDomains: [] };
 
   try {
     const settingsMap = await getSystemSettingsMap();
+    announcement = announcementFromSettings(settingsMap);
     analytics = analyticsFromSettings(settingsMap);
     oneSignalAppId = settingsMap.get('ONESIGNAL_APP_ID') || "";
 
@@ -204,6 +208,7 @@ export default async function RootLayout({
         />
         <AnalyticsTags config={analytics} />
         <GlobalPlayerProvider>
+          <AnnouncementBar announcement={announcement} />
           {children}
           <SiteWidgets
             chatbotEnabled={chatbotEnabled}

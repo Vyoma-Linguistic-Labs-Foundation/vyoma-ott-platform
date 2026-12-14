@@ -2,6 +2,7 @@ import { cookies, headers } from 'next/headers';
 import prisma from '@/lib/prisma';
 import crypto from 'crypto';
 import { cache } from 'react';
+import { effectivePlanEnd } from '@/lib/subscription-cancel-rules';
 
 let ephemeralDevSecret: string | null = null;
 
@@ -26,6 +27,17 @@ export function signEmail(email: string, timestamp: number, sessionVersion?: num
       ? `${normalized}:${timestamp}:${sessionVersion}`
       : `${normalized}:${timestamp}`;
   return crypto.createHmac('sha256', getAuthSecret()).update(data).digest('hex');
+}
+
+/** Signature for links that act without a login (e.g. the unsubscribe link in lead emails). */
+export function signLinkToken(purpose: string, value: string): string {
+  return crypto.createHmac('sha256', getAuthSecret()).update(`${purpose}:${value}`).digest('hex').slice(0, 32);
+}
+
+export function verifyLinkToken(purpose: string, value: string, token: string): boolean {
+  const expected = signLinkToken(purpose, value);
+  return typeof token === 'string' && token.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected));
 }
 
 export function verifySignedCookie(cookieValue: string): { email: string; version: number } | null {
@@ -121,6 +133,7 @@ export const getSessionIdentity = cache(async () => {
         forcePasswordChange: true,
         pushOffers: true,
         sessionVersion: true,
+        razorpaySubscriptionId: true,
         createdAt: true,
       },
     });
@@ -140,7 +153,8 @@ export const getSessionIdentity = cache(async () => {
         end = new Date(start.getTime() + totalDays * 24 * 60 * 60 * 1000);
       }
 
-      if (Date.now() > end.getTime()) {
+      // Auto-renewing members keep access for a few days while a failed renewal is retried
+      if (Date.now() > effectivePlanEnd(end, user.razorpaySubscriptionId).getTime()) {
         await prisma.user.update({
           where: { id: user.id },
           data: {
@@ -205,7 +219,8 @@ export const getCurrentUser = cache(async () => {
         end = new Date(start.getTime() + totalDays * 24 * 60 * 60 * 1000);
       }
 
-      if (Date.now() > end.getTime()) {
+      // Auto-renewing members keep access for a few days while a failed renewal is retried
+      if (Date.now() > effectivePlanEnd(end, user.razorpaySubscriptionId).getTime()) {
         await prisma.user.update({
           where: { id: user.id },
           data: { 

@@ -751,3 +751,38 @@ model RateLimitBucket {
 
   @@index([expiresAt])
 }
+
+/// Visitors who left their email for news (footer form, "Notify me" on an upcoming release).
+/// Registered users are linked by userId; their promotional consent stays on User.marketingEmails.
+model Lead {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String?
+  source         String    @default("footer") // footer, whats-new, upcoming, category
+  interests      String[]  @default([]) // UpcomingRelease ids the person asked to be notified about
+  status         String    @default("SUBSCRIBED") // SUBSCRIBED, UNSUBSCRIBED
+  consentAt      DateTime  @default(now())
+  unsubscribedAt DateTime?
+  userId         String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+/// "Coming soon" programmes and releases shown on the home page and /whats-new.
+model UpcomingRelease {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  imageUrl     String?
+  releaseLabel String?  // free text, e.g. "January 2027"
+  linkUrl      String?  // optional page to learn more / pre-register
+  order        Int      @default(0)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([active, order])
+}

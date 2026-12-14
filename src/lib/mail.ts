@@ -95,6 +95,8 @@ export function getDefaultSubject(key: string): string {
       return 'Action Required: Keep Your Premium Access Active';
     case 'UPGRADE':
       return 'Elevate Your Sanskrit Journey: Upgrade to Premium';
+    case 'LEAD_WELCOME':
+      return 'You are subscribed to Vyoma updates';
     default:
       return 'Notification from Vyoma';
   }
@@ -122,6 +124,12 @@ export function getDefaultBody(key: string): string {
 <p>You are currently on our free plan. Did you know that Premium Gold & Platinum learners get access to unlimited audiobooks, interactive Sanskrit grammar quizzes, and digital certifications?</p>
 <p>Upgrade today and take your learning to the next level.</p>
 <a href="{{platform_url}}/subscribe" class="btn">View Premium Plans</a>`;
+    case 'LEAD_WELCOME':
+      return `<h1>Namaste {{name}}!</h1>
+<p>Thank you for subscribing. We will email you about new Sanskrit courses, releases and special offers from Vyoma.</p>
+<p>Meanwhile, you can start with our free content today.</p>
+<a href="{{platform_url}}/whats-new" class="btn">See what's new</a>
+<p style="font-size:12px;color:#888;margin-top:28px;">Not interested any more? <a href="{{unsubscribe_url}}" style="color:#888;">Unsubscribe</a></p>`;
     default:
       return `<p>Hello {{name}}, you have a new update from Vyoma!</p>`;
   }
@@ -181,6 +189,12 @@ export async function sendWelcomeEmail(to: string, name: string) {
   await sendTemplatedEmail(to, 'WELCOME', { name, platform_url: platformUrl }).catch(console.error);
 }
 
+/** Confirmation to a visitor who subscribed with the email form (not a registered user). */
+export async function sendLeadWelcomeEmail(to: string, name: string, unsubscribeUrl: string) {
+  const platformUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+  await sendTemplatedEmail(to, 'LEAD_WELCOME', { name, platform_url: platformUrl, unsubscribe_url: unsubscribeUrl }).catch(console.error);
+}
+
 export async function sendPasswordResetEmail(to: string, resetUrl: string) {
   try {
     const transporter = await getDynamicTransporter();
@@ -212,6 +226,34 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string) {
     console.error(`[Mail System] Error sending password reset email to ${to}:`, err);
     return { success: false, reason: err?.message || String(err) };
   }
+}
+
+/**
+ * Renewal payment trouble. `final: false` → the charge failed and Razorpay will retry (access continues
+ * for a few days); `final: true` → retries are over and the paid plan has ended.
+ */
+export async function sendPaymentFailedNotification(to: string, opts: { final: boolean; graceDays?: number }) {
+  const transporter = await getDynamicTransporter();
+  if (!transporter) return;
+  const platformUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://digitalsanskrit.com';
+  const html = getLuxuryWrap(opts.final ? `
+    <h1>We could not renew your subscription</h1>
+    <p>Your renewal payment failed after several attempts, so your paid plan has ended and your account is now on the free plan. Your progress and certificates stay.</p>
+    <p>Subscribe again to get full access back.</p>
+    <a href="${platformUrl}/subscribe" class="btn">Subscribe again</a>
+  ` : `
+    <h1>Your renewal payment did not go through</h1>
+    <p>We tried to renew your subscription but the payment failed. We will try again automatically.</p>
+    <p>You keep full access for the next ${opts.graceDays ?? 3} days. Please make sure your card or UPI mandate is active and has enough balance.</p>
+    <p>If it keeps failing, you can subscribe again from the plans page.</p>
+    <a href="${platformUrl}/subscribe" class="btn">View plans</a>
+  `, opts.final ? 'Your subscription renewal failed.' : 'Your renewal payment did not go through.');
+  await transporter.sendMail({
+    from: `"Vyoma" <${(transporter.options as any).auth?.user}>`,
+    to,
+    subject: opts.final ? 'Your Vyoma subscription could not be renewed' : 'Action needed: renewal payment failed',
+    html,
+  }).catch(console.error);
 }
 
 export async function sendPurchaseSuccess(to: string, planName: string, amount: number) {
@@ -260,21 +302,34 @@ export async function sendPurchaseSuccess(to: string, planName: string, amount: 
   }
 }
 
-export async function sendCancelNotification(to: string) {
+/**
+ * Auto-renew stopped. With `accessUntil` the member keeps their plan until that date (they cancelled);
+ * without it the plan has already ended.
+ */
+export async function sendCancelNotification(to: string, accessUntil?: Date | null) {
   const transporter = await getDynamicTransporter();
   if (!transporter) return;
+  const platformUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://digitalsanskrit.com';
+  const until = accessUntil
+    ? accessUntil.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
+    : null;
 
-  const html = getLuxuryWrap(`
-    <h1>Access Scheduled for Termination</h1>
-    <p>We have received authorization commands to suspend your automated renewal vector.</p>
-    <p>Your current premium privileges will remain intact until the final cadence of the current cycle, after which dynamic locks will re-engage.</p>
-    <p>Should this constitute an analytic anomaly, reactivation vectors are available via your Management Console at all times.</p>
-  `, "Subscription suspension cycle initiated.");
+  const html = getLuxuryWrap(until ? `
+    <h1>Auto-renew is off</h1>
+    <p>Your subscription will not renew, and you will not be charged again.</p>
+    <p>You keep full access to your plan until <strong>${until}</strong>. After that your account moves to the free plan; your progress and certificates stay.</p>
+    <p>Changed your mind? You can subscribe again at any time.</p>
+    <a href="${platformUrl}/subscribe" class="btn">View plans</a>
+  ` : `
+    <h1>Your subscription has ended</h1>
+    <p>Your paid plan is no longer active and your account is now on the free plan. Your progress and certificates stay.</p>
+    <a href="${platformUrl}/subscribe" class="btn">Subscribe again</a>
+  `, until ? `Auto-renew is off. Access until ${until}.` : 'Your subscription has ended.');
 
   await transporter.sendMail({
-    from: `"Vyoma Alerts" <${(transporter.options as any).auth?.user}>`,
+    from: `"Vyoma" <${(transporter.options as any).auth?.user}>`,
     to,
-    subject: '⚠️ Subscription Cycle Notice',
+    subject: until ? `Auto-renew turned off - access until ${until}` : 'Your Vyoma subscription has ended',
     html
   }).catch(console.error);
 }

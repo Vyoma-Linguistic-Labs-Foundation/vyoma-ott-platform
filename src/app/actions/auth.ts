@@ -7,6 +7,7 @@ import { ATTRIBUTION_COOKIE, decodeAttribution, attributionToUserData } from '@/
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mail';
+import { linkLeadToUser } from '@/lib/leads';
 import { syncContact, trackEvent } from '@/lib/mailmodo';
 import { setSessionUser, getCurrentUser, clearSession } from '@/lib/auth';
 import { cookies } from 'next/headers';
@@ -169,6 +170,7 @@ export async function registerUser(formData: FormData) {
     // Trigger fire-and-forget welcome email execution pipeline
     sendWelcomeEmail(normalizedEmail, name || normalizedEmail.split('@')[0]).catch(e => {});
     syncContact(createdUser.id);
+    linkLeadToUser(normalizedEmail, createdUser.id);
     trackEvent(normalizedEmail, 'signed_up', { source: 'password' });
     return { success: true };
   } catch (error: any) {
@@ -408,6 +410,8 @@ export async function loginWithGoogleAction(idToken: string, referrerId?: string
           console.error("Google login referral failure:", e);
         }
       }
+
+      await linkLeadToUser(email, user.id);
 
       // Send welcome email
       try {

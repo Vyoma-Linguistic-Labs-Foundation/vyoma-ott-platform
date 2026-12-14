@@ -1,6 +1,7 @@
 import prisma from './prisma';
 import { sendTemplatedEmail, sendPromotionalCampaignEmail, renderEmailTemplate, buildBlastContent } from './mail';
 import { getMailmodoConfig, triggerPromoCampaign, broadcastPromoCampaign } from './mailmodo';
+import { getBlastLeads, leadUnsubscribeUrl } from './leads';
 
 /**
  * Promotional email routing. Once Mailmodo is enabled, promotions go only through Mailmodo;
@@ -67,7 +68,7 @@ export interface BlastInput {
   ctaUrl: string;
 }
 
-/** Admin email blast to every opted-in user. */
+/** Admin email blast to every opted-in user and every subscribed email-form lead. */
 export async function sendPromotionalBlast(input: BlastInput): Promise<{ success: boolean; dispatched: number; via: 'mailmodo' | 'smtp'; error?: string }> {
   const cfg = await getMailmodoConfig();
 
@@ -83,8 +84,12 @@ export async function sendPromotionalBlast(input: BlastInput): Promise<{ success
         ctaUrl: input.ctaUrl,
       });
       await broadcastPromoCampaign(cfg, input.subject, mailmodoHtml(content, platformUrl));
-      const audience = await prisma.user.count({ where: { marketingEmails: true } });
-      return { success: true, dispatched: audience, via: 'mailmodo' };
+      // Email-form leads are on the same Mailmodo list (contact_type = lead)
+      const [audience, leads] = await Promise.all([
+        prisma.user.count({ where: { marketingEmails: true } }),
+        prisma.lead.count({ where: { status: 'SUBSCRIBED', userId: null } }),
+      ]);
+      return { success: true, dispatched: audience + leads, via: 'mailmodo' };
     } catch (e: any) {
       return { success: false, dispatched: 0, via: 'mailmodo', error: e?.message || String(e) };
     }
@@ -101,6 +106,16 @@ export async function sendPromotionalBlast(input: BlastInput): Promise<{ success
       dispatched++;
     } catch (err) {
       console.error(`Failed to send campaign mail to ${u.email}`, err);
+    }
+  }
+  // Visitors who subscribed with the email form, each with their own unsubscribe link
+  for (const l of await getBlastLeads()) {
+    try {
+      const body = `${input.body}<p style="font-size:12px;color:#888;margin-top:28px;">You are receiving this because you subscribed to Vyoma updates. <a href="${leadUnsubscribeUrl(l.id)}" style="color:#888;">Unsubscribe</a></p>`;
+      await sendPromotionalCampaignEmail(l.email, l.name || '', input.subject, input.bannerUrl, body, input.ctaText, input.ctaUrl);
+      dispatched++;
+    } catch (err) {
+      console.error('Failed to send campaign mail to a lead', err);
     }
   }
   return { success: true, dispatched, via: 'smtp' };

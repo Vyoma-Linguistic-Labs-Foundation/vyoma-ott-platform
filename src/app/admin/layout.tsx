@@ -40,13 +40,13 @@ export default async function AdminLayout({
   if (!isSuperOrAdmin) {
     if (role === 'MANAGER') {
       // Managers CANNOT touch Identity or Financial layers, except user import
-      const forbidden = ['/users', '/reports', '/subscriptions', '/vouchers', '/invoices', '/orders', '/settlements', '/forex-report', '/gst-report', '/refunds', '/credit-notes', '/subscription-lifecycle'];
+      const forbidden = ['/users', '/reports', '/subscriptions', '/vouchers', '/invoices', '/orders', '/settlements', '/forex-report', '/gst-report', '/refunds', '/credit-notes', '/subscription-lifecycle', '/growth'];
       if (forbidden.some(route => pathname.includes(route) && !pathname.includes('/users/import'))) {
         redirect('/admin?error=AccessDeniedContentOnly');
       }
     } else if (role === 'FINANCE') {
       // Finance CANNOT touch Curriculum, Layouts, or Identity
-      const forbidden = ['/courses', '/episodes', '/checkpoints', '/ratings', '/pages', '/layout-settings', '/navigation', '/users', '/bundles', '/sponsors'];
+      const forbidden = ['/courses', '/episodes', '/checkpoints', '/ratings', '/pages', '/layout-settings', '/navigation', '/users', '/bundles', '/sponsors', '/growth'];
       if (forbidden.some(route => pathname.includes(route))) {
         redirect('/admin?error=AccessDeniedFinanceOnly');
       }

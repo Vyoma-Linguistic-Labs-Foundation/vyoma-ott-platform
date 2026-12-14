@@ -474,7 +474,7 @@ footer h3 {
   font-size: 0.85rem;
   font-weight: 600;
   border-radius: 24px;
-  background: linear-gradient(135deg, var(--primary, #f26422) 0%, #ff8c53 100%);
+  background: linear-gradient(135deg, var(--primary, #f26422) 0%, #ff8243 100%);
   color: #fff !important;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -495,8 +495,8 @@ footer h3 {
 }
 .premium-glow-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(242, 100, 34, 0.6), inset 0 -2px 0 rgba(0,0,0,0.1);
-  background: linear-gradient(135deg, var(--primary-hover, #d55318) 0%, var(--primary, #f26422) 100%);
+  box-shadow: 0 8px 25px rgba(242, 100, 34, 0.55), inset 0 -2px 0 rgba(0,0,0,0.1);
+  background: linear-gradient(135deg, #ff8243 0%, var(--primary, #f26422) 100%);
 }
 .premium-glow-btn:hover::before {
   left: 200%;
@@ -895,14 +895,14 @@ footer h3 {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--primary, #f26422) 0%, #ff8c53 100%);
+  background: linear-gradient(135deg, var(--primary, #f26422) 0%, #ff8243 100%);
   color: white;
   box-shadow: 0 5px 15px rgba(242, 100, 34, 0.3);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, var(--primary-hover, #d55318) 0%, var(--primary, #f26422) 100%);
-  box-shadow: 0 8px 25px rgba(242, 100, 34, 0.5);
+  background: linear-gradient(135deg, #ff8243 0%, var(--primary, #f26422) 100%);
+  box-shadow: 0 8px 25px rgba(242, 100, 34, 0.48);
 }
 
 @keyframes pulse-glow {
