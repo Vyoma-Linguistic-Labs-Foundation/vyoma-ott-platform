@@ -7,6 +7,7 @@ import {
   normalizeScheduledDate,
   normalizeScheduledTime,
   normalizeSubhashitaStatus,
+  resolvePreservedScheduledTime,
   selectLiveMemorizerShlokas,
   type SubhashitaStatus,
 } from '@/lib/subhashita-schedule';
@@ -149,7 +150,7 @@ function validateAndPrepareMemorizerRecord(data: MemorizerCreateInput) {
   }
 
   const cleanDate = normalizeScheduledDate(data.scheduledDate);
-  const cleanTime = cleanDate ? normalizeScheduledTime(data.scheduledTime) : null;
+  const cleanTime = resolvePreservedScheduledTime(data.scheduledTime, Boolean(cleanDate));
   const status = normalizeSubhashitaStatus(data.status);
 
   if (status === 'SCHEDULED' && !cleanDate) {
@@ -247,7 +248,7 @@ export async function updateMemorizerSchedule(
   await checkAdminAccess();
   try {
     const cleanDate = normalizeScheduledDate(data.scheduledDate);
-    const cleanTime = cleanDate ? normalizeScheduledTime(data.scheduledTime) : null;
+    const cleanTime = resolvePreservedScheduledTime(data.scheduledTime, Boolean(cleanDate));
     const status = normalizeSubhashitaStatus(data.status);
 
     if (status === 'SCHEDULED' && !cleanDate) {

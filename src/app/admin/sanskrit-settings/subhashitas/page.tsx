@@ -13,9 +13,11 @@ import {
 import {
   formatTime12h,
   isSubhashitaLiveAt,
+  normalizeScheduledTime,
   normalizeSubhashitaStatus,
   type SubhashitaStatus,
 } from '@/lib/subhashita-schedule';
+import IstTimePicker from '@/app/admin/components/IstTimePicker';
 import SubhashitaCalendar, { type CalendarSubhashitaItem } from './SubhashitaCalendar';
 import { showVyomaConfirm } from '@/lib/app-dialog';
 import Link from 'next/link';
@@ -109,7 +111,7 @@ export default function SubhashitasPage() {
     setSource(shloka.source || '');
     setStatus(normalizeSubhashitaStatus(shloka.status));
     setScheduledDate(shloka.scheduledDate || '');
-    setScheduledTime(shloka.scheduledTime || '06:00');
+    setScheduledTime(normalizeScheduledTime(shloka.scheduledTime) || '06:00');
     setWords(parsedWords.length > 0 ? parsedWords : [{ word: '', meaning: '' }]);
     setMessage(null);
     setActiveTab('add');
@@ -177,6 +179,7 @@ export default function SubhashitasPage() {
 
     try {
       const cleanDate = scheduledDate.trim() || null;
+      const normalizedTime = normalizeScheduledTime(scheduledTime) || '06:00';
       const payload = {
         sanskrit,
         transliteration,
@@ -185,7 +188,7 @@ export default function SubhashitasPage() {
         words: words.filter((w) => w.word.trim()),
         status,
         scheduledDate: cleanDate,
-        scheduledTime: cleanDate ? (scheduledTime.trim() || '06:00') : null,
+        scheduledTime: normalizedTime,
       };
 
       const res = editingId
@@ -196,11 +199,15 @@ export default function SubhashitasPage() {
         setMessage({
           type: 'success',
           text: editingId
-            ? 'Shloka updated successfully!'
+            ? cleanDate
+              ? `Shloka updated (${status} for ${cleanDate} at ${formatTime12h(normalizedTime)} IST)!`
+              : `Shloka updated (${formatTime12h(normalizedTime)} IST)!`
             : status === 'DRAFT'
             ? 'Shloka saved to Drafts!'
             : status === 'SCHEDULED'
-            ? `Shloka scheduled for ${cleanDate} at ${formatTime12h(scheduledTime)} IST!`
+            ? `Shloka scheduled for ${cleanDate} at ${formatTime12h(normalizedTime)} IST!`
+            : cleanDate
+            ? `Shloka published live for ${cleanDate} at ${formatTime12h(normalizedTime)} IST!`
             : 'Shloka published live!',
         });
         resetForm();
@@ -848,8 +855,8 @@ export default function SubhashitasPage() {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 0.9fr', gap: '16px' }}>
-            <div className="admin-form-group">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'flex-end' }}>
+            <div className="admin-form-group" style={{ flex: '1.3 1 200px' }}>
               <label>Source / Book Reference</label>
               <input
                 type="text"
@@ -859,11 +866,17 @@ export default function SubhashitasPage() {
               />
             </div>
 
-            <div className="admin-form-group">
+            <div className="admin-form-group" style={{ flex: '1 1 210px' }}>
               <label>Publish Mode / Status</label>
               <select
                 value={status}
-                onChange={(e) => setStatus(normalizeSubhashitaStatus(e.target.value))}
+                onChange={(e) => {
+                  const next = normalizeSubhashitaStatus(e.target.value);
+                  setStatus(next);
+                  if (next === 'SCHEDULED' && !scheduledDate.trim()) {
+                    setScheduledDate(todayIst);
+                  }
+                }}
                 style={{
                   width: '100%',
                   padding: '11px',
@@ -879,7 +892,7 @@ export default function SubhashitasPage() {
               </select>
             </div>
 
-            <div className="admin-form-group">
+            <div className="admin-form-group" style={{ flex: '1 1 180px' }}>
               <label>📅 Scheduled Day (IST)</label>
               <div style={{ display: 'flex', gap: '6px' }}>
                 <input
@@ -907,18 +920,12 @@ export default function SubhashitasPage() {
               </div>
             </div>
 
-            <div className="admin-form-group">
+            <div className="admin-form-group" style={{ flex: '0 0 auto' }}>
               <label>⏰ Publish Time (IST)</label>
-              <input
-                type="time"
+              <IstTimePicker
+                ariaLabel="Publish Time (IST)"
                 value={scheduledTime}
-                disabled={!scheduledDate}
-                onChange={(e) => setScheduledTime(e.target.value)}
-                style={{
-                  width: '100%',
-                  opacity: scheduledDate ? 1 : 0.45,
-                  cursor: scheduledDate ? 'pointer' : 'not-allowed',
-                }}
+                onChange={(nextVal) => setScheduledTime(nextVal)}
               />
             </div>
           </div>

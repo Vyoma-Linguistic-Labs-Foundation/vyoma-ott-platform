@@ -18,9 +18,11 @@ import ScheduleCalendar from '@/app/admin/components/ScheduleCalendar';
 import {
   formatTime12h,
   isSubhashitaLiveAt,
+  normalizeScheduledTime,
   normalizeSubhashitaStatus,
   type SubhashitaStatus,
 } from '@/lib/subhashita-schedule';
+import IstTimePicker from '@/app/admin/components/IstTimePicker';
 
 interface MemorizerFormRow {
   localKey: string;
@@ -151,7 +153,7 @@ export default function MemorizerAdminPage() {
         customWordsText: item.words.join('; '),
         status: normalizeSubhashitaStatus(item.status),
         scheduledDate: item.scheduledDate || '',
-        scheduledTime: item.scheduledTime || '06:00',
+        scheduledTime: normalizeScheduledTime(item.scheduledTime) || '06:00',
       }),
     ]);
     setMessage(null);
@@ -234,7 +236,7 @@ export default function MemorizerAdminPage() {
           words: computePreviewTokens(row),
           status: row.status,
           scheduledDate: cleanDate,
-          scheduledTime: cleanDate ? (row.scheduledTime.trim() || '06:00') : null,
+          scheduledTime: normalizeScheduledTime(row.scheduledTime) || '06:00',
         });
         if (res.success) {
           setMessage({ type: 'success', text: 'Memorizer Game updated successfully!' });
@@ -255,7 +257,7 @@ export default function MemorizerAdminPage() {
             words: computePreviewTokens(row),
             status: row.status,
             scheduledDate: cleanDate,
-            scheduledTime: cleanDate ? (row.scheduledTime.trim() || '06:00') : null,
+            scheduledTime: normalizeScheduledTime(row.scheduledTime) || '06:00',
           };
         });
         const res = await createMultipleMemorizerShlokas(payloads);
@@ -841,12 +843,18 @@ export default function MemorizerAdminPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 0.9fr', gap: '16px' }}>
-                  <div className="admin-form-group">
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'flex-end' }}>
+                  <div className="admin-form-group" style={{ flex: '1.1 1 200px' }}>
                     <label>Publish Mode / Status</label>
                     <select
                       value={row.status}
-                      onChange={(e) => updateRow(idx, { status: normalizeSubhashitaStatus(e.target.value) })}
+                      onChange={(e) => {
+                        const next = normalizeSubhashitaStatus(e.target.value);
+                        updateRow(idx, {
+                          status: next,
+                          ...(next === 'SCHEDULED' && !row.scheduledDate.trim() ? { scheduledDate: todayIst } : {}),
+                        });
+                      }}
                       style={{
                         width: '100%',
                         padding: '11px',
@@ -862,7 +870,7 @@ export default function MemorizerAdminPage() {
                     </select>
                   </div>
 
-                  <div className="admin-form-group">
+                  <div className="admin-form-group" style={{ flex: '1 1 180px' }}>
                     <label>📅 Scheduled Day (IST)</label>
                     <div style={{ display: 'flex', gap: '6px' }}>
                       <input
@@ -890,18 +898,12 @@ export default function MemorizerAdminPage() {
                     </div>
                   </div>
 
-                  <div className="admin-form-group">
+                  <div className="admin-form-group" style={{ flex: '0 0 auto' }}>
                     <label>⏰ Publish Time (IST)</label>
-                    <input
-                      type="time"
+                    <IstTimePicker
+                      ariaLabel="Publish Time (IST)"
                       value={row.scheduledTime}
-                      disabled={!row.scheduledDate}
-                      onChange={(e) => updateRow(idx, { scheduledTime: e.target.value })}
-                      style={{
-                        width: '100%',
-                        opacity: row.scheduledDate ? 1 : 0.45,
-                        cursor: row.scheduledDate ? 'pointer' : 'not-allowed',
-                      }}
+                      onChange={(nextVal) => updateRow(idx, { scheduledTime: nextVal })}
                     />
                   </div>
                 </div>
@@ -1064,12 +1066,10 @@ export default function MemorizerAdminPage() {
 
               <div className="admin-form-group">
                 <label>Time (IST)</label>
-                <input
-                  type="time"
+                <IstTimePicker
+                  ariaLabel="Bulk default Time (IST)"
                   value={bulkDefaultTime}
-                  disabled={!bulkDefaultDate}
-                  onChange={(e) => setBulkDefaultTime(e.target.value)}
-                  style={{ opacity: bulkDefaultDate ? 1 : 0.45 }}
+                  onChange={(nextVal) => setBulkDefaultTime(nextVal)}
                 />
               </div>
             </div>

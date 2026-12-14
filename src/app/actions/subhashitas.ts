@@ -7,6 +7,7 @@ import {
   normalizeScheduledDate,
   normalizeScheduledTime,
   normalizeSubhashitaStatus,
+  resolvePreservedScheduledTime,
   selectSubhashitaOfTheDay,
   type SubhashitaStatus,
 } from '@/lib/subhashita-schedule';
@@ -63,7 +64,7 @@ export async function createSubhashita(data: {
 
   try {
     const cleanDate = normalizeScheduledDate(data.scheduledDate);
-    const cleanTime = cleanDate ? normalizeScheduledTime(data.scheduledTime) : null;
+    const cleanTime = resolvePreservedScheduledTime(data.scheduledTime, Boolean(cleanDate));
     const status = normalizeSubhashitaStatus(data.status);
 
     if (status === 'SCHEDULED' && !cleanDate) {
@@ -108,7 +109,7 @@ export async function updateSubhashita(
 
   try {
     const cleanDate = normalizeScheduledDate(data.scheduledDate);
-    const cleanTime = cleanDate ? normalizeScheduledTime(data.scheduledTime) : null;
+    const cleanTime = resolvePreservedScheduledTime(data.scheduledTime, Boolean(cleanDate));
     const status = normalizeSubhashitaStatus(data.status);
 
     if (status === 'SCHEDULED' && !cleanDate) {
@@ -153,7 +154,7 @@ export async function updateSubhashitaSchedule(
 
   try {
     const cleanDate = normalizeScheduledDate(data.scheduledDate);
-    const cleanTime = cleanDate ? normalizeScheduledTime(data.scheduledTime) : null;
+    const cleanTime = resolvePreservedScheduledTime(data.scheduledTime, Boolean(cleanDate));
     const status = normalizeSubhashitaStatus(data.status);
 
     if (status === 'SCHEDULED' && !cleanDate) {

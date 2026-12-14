@@ -173,6 +173,64 @@ export function formatTime12h(hhmm: string | null | undefined): string {
   return `${hour12}:${mStr} ${suffix}`;
 }
 
+export interface Time12HourParts {
+  hour12: string; // '01'..'12'
+  minute: string; // '00'..'59'
+  period: 'AM' | 'PM';
+}
+
+export function to12HourParts(
+  hhmm: string | null | undefined,
+  fallback: string = '06:00'
+): Time12HourParts {
+  const norm = normalizeScheduledTime(hhmm) || normalizeScheduledTime(fallback) || '06:00';
+  const [hStr, mStr] = norm.split(':');
+  const h24 = parseInt(hStr, 10);
+  const period: 'AM' | 'PM' = h24 >= 12 ? 'PM' : 'AM';
+  const h12Num = h24 % 12 === 0 ? 12 : h24 % 12;
+  return {
+    hour12: String(h12Num).padStart(2, '0'),
+    minute: mStr,
+    period,
+  };
+}
+
+export function from12HourParts(
+  hour12: string | number,
+  minute: string | number,
+  period: 'AM' | 'PM'
+): string {
+  const rawHour = typeof hour12 === 'number' ? hour12 : parseInt(String(hour12), 10);
+  const rawMin = typeof minute === 'number' ? minute : parseInt(String(minute), 10);
+  const safeH12 = Number.isFinite(rawHour) && rawHour >= 1 && rawHour <= 12 ? rawHour : 6;
+  const safeMin = Number.isFinite(rawMin) && rawMin >= 0 && rawMin <= 59 ? rawMin : 0;
+
+  let h24 = safeH12;
+  if (period === 'AM') {
+    if (safeH12 === 12) h24 = 0;
+  } else if (safeH12 !== 12) {
+    h24 = safeH12 + 12;
+  }
+
+  return `${String(h24).padStart(2, '0')}:${String(safeMin).padStart(2, '0')}`;
+}
+
+/**
+ * Normalizes and preserves admin-selected publish time (`HH:mm`).
+ * Keeps explicit valid times (e.g. '20:00') even when no calendar date is attached yet,
+ * while returning `null` when explicitly cleared (`null`) during unschedule.
+ */
+export function resolvePreservedScheduledTime(
+  requestedTime: string | null | undefined,
+  hasDate: boolean,
+  defaultIfDated: string = '06:00'
+): string | null {
+  if (requestedTime === null) return null;
+  const norm = normalizeScheduledTime(requestedTime);
+  if (norm) return norm;
+  return hasDate ? normalizeScheduledTime(defaultIfDated) || '06:00' : null;
+}
+
 export interface CalendarCellDay {
   dateStr: string;
   dayNumber: number;

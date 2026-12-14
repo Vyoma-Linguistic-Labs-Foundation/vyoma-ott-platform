@@ -6,9 +6,11 @@ import {
   formatTime12h,
   getIstDateAndTime,
   isSubhashitaLiveAt,
+  normalizeScheduledTime,
   normalizeSubhashitaStatus,
   type SubhashitaStatus,
 } from '@/lib/subhashita-schedule';
+import IstTimePicker from '@/app/admin/components/IstTimePicker';
 import { showVyomaConfirm } from '@/lib/app-dialog';
 
 export interface SchedulableCalendarEntry {
@@ -677,7 +679,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {popupDayItems.map((item) => {
                   const meta = getBadgeMeta(item);
-                  const curTime = draftTimes[item.id] ?? (item.scheduledTime || '06:00');
+                  const curTime = normalizeScheduledTime(draftTimes[item.id] ?? item.scheduledTime) || '06:00';
                   const isBusy = busyId === item.id;
                   const st = normalizeSubhashitaStatus(item.status);
                   const sub = getSecondaryText ? getSecondaryText(item) : null;
@@ -742,19 +744,14 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                       )}
 
                       <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-                        <input
-                          type="time"
-                          aria-label="Publish time"
+                        <IstTimePicker
+                          compact
+                          ariaLabel="Publish time"
                           value={curTime}
-                          onChange={(e) => setDraftTimes((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                          style={{
-                            background: '#0f172a',
-                            border: '1px solid rgba(255,255,255,0.16)',
-                            borderRadius: '6px',
-                            color: '#fff',
-                            padding: '4px 6px',
-                            fontSize: '0.74rem',
-                          }}
+                          disabled={isBusy}
+                          onChange={(nextVal) =>
+                            setDraftTimes((prev) => ({ ...prev, [item.id]: nextVal }))
+                          }
                         />
                         <button
                           type="button"
@@ -913,28 +910,20 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                   ))}
                 </select>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                  <input
-                    type="time"
-                    aria-label="Assign publish time"
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                  <IstTimePicker
+                    compact
+                    ariaLabel="Assign publish time"
                     value={assignTime}
-                    onChange={(e) => setAssignTime(e.target.value)}
-                    style={{
-                      width: '100%',
-                      background: '#0f172a',
-                      border: '1px solid rgba(255,255,255,0.16)',
-                      borderRadius: '8px',
-                      color: '#fff',
-                      padding: '6px 8px',
-                      fontSize: '0.78rem',
-                    }}
+                    onChange={(nextVal) => setAssignTime(nextVal)}
                   />
                   <select
                     aria-label="Assign save mode"
                     value={assignStatus}
                     onChange={(e) => setAssignStatus(normalizeSubhashitaStatus(e.target.value))}
                     style={{
-                      width: '100%',
+                      flex: 1,
+                      minWidth: '140px',
                       background: '#0f172a',
                       border: '1px solid rgba(255,255,255,0.16)',
                       borderRadius: '8px',
@@ -954,10 +943,11 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                   disabled={!assignId || busyId === assignId}
                   onClick={async () => {
                     if (!assignId) return;
+                    const resolvedTime = normalizeScheduledTime(assignTime) || '06:00';
                     await onUpdateSchedule(assignId, {
                       status: assignStatus,
                       scheduledDate: openPopupDay,
-                      scheduledTime: assignTime || '06:00',
+                      scheduledTime: resolvedTime,
                     });
                     setAssignId('');
                   }}
