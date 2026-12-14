@@ -5,6 +5,7 @@ import BulkUploader from '../components/BulkUploader';
 import CoursesClientTable from './CoursesClientTable';
 import { TableSectionSkeleton } from '../components/AdminSkeletons';
 import { getCoursePreviewPath } from '@/lib/course-preview-token';
+import { getCardDescriptionSnippet, realDescription } from '@/lib/course-text';
 
 async function CoursesListSection() {
   const rawCourses = await prisma.course.findMany({
@@ -12,6 +13,7 @@ async function CoursesListSection() {
     select: {
       id: true,
       title: true,
+      description: true,
       category: true,
       accessLevel: true,
       contentType: true,
@@ -25,10 +27,15 @@ async function CoursesListSection() {
     },
   });
 
-  const courses = rawCourses.map((c) => ({
-    ...c,
-    previewPath: c.isPrivate ? getCoursePreviewPath(c.id) : null,
-  }));
+  const courses = rawCourses.map(({ description, ...rest }) => {
+    const validDesc = realDescription(description);
+    return {
+      ...rest,
+      hasDescription: Boolean(validDesc),
+      descriptionPreview: getCardDescriptionSnippet(validDesc, 80),
+      previewPath: rest.isPrivate ? getCoursePreviewPath(rest.id) : null,
+    };
+  });
 
   return <CoursesClientTable initialCourses={courses} />;
 }

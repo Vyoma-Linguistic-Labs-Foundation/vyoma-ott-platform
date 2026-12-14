@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { isPlaceholderDescription } from '@/lib/course-text';
 
 export default function CourseMetadataForm({ 
   course, 
@@ -93,7 +94,12 @@ export default function CourseMetadataForm({
          </div>
          <div>
            <label style={{ display: 'block', fontSize: '0.7rem', color: '#888', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '5px' }}>Synopsis / Description</label>
-           <textarea required name="description" defaultValue={course.description} rows={4} style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontFamily: 'inherit' }} />
+           {isPlaceholderDescription(course.description) && (
+             <div style={{ marginBottom: '8px', padding: '8px 12px', borderRadius: '6px', background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.35)', color: '#fbbf24', fontSize: '0.78rem', fontWeight: 600 }}>
+               This course currently uses an import placeholder (&ldquo;{course.description}&rdquo;). Replace it with a proper product description before saving.
+             </div>
+           )}
+           <textarea required name="description" defaultValue={isPlaceholderDescription(course.description) ? '' : (course.description || '')} placeholder="Enter a clear curriculum overview and learning summary..." rows={4} style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontFamily: 'inherit' }} />
          </div>
          
          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px' }}>

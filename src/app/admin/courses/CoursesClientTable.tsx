@@ -9,6 +9,8 @@ import { showVyomaConfirm, showVyomaAlert } from '@/lib/app-dialog';
 interface CourseItem {
   id: string;
   title: string;
+  hasDescription?: boolean;
+  descriptionPreview?: string;
   category: string | null;
   accessLevel: string;
   contentType?: string | null;
@@ -28,6 +30,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedAccessLevel, setSelectedAccessLevel] = useState('ALL');
   const [selectedVisibility, setSelectedVisibility] = useState<'ALL' | 'PUBLIC' | 'PRIVATE'>('ALL');
+  const [selectedDescriptionStatus, setSelectedDescriptionStatus] = useState<'ALL' | 'HAS_DESC' | 'MISSING_DESC'>('ALL');
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -130,9 +133,16 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
         (selectedVisibility === 'PRIVATE' && isPriv) ||
         (selectedVisibility === 'PUBLIC' && !isPriv);
 
-      return matchText && matchCat && matchAccess && matchVis;
+      // 5. Description filter
+      const hasDesc = course.hasDescription !== false;
+      const matchDesc =
+        selectedDescriptionStatus === 'ALL' ||
+        (selectedDescriptionStatus === 'HAS_DESC' && hasDesc) ||
+        (selectedDescriptionStatus === 'MISSING_DESC' && !hasDesc);
+
+      return matchText && matchCat && matchAccess && matchVis && matchDesc;
     });
-  }, [courses, searchQuery, selectedCategory, selectedAccessLevel, selectedVisibility]);
+  }, [courses, searchQuery, selectedCategory, selectedAccessLevel, selectedVisibility, selectedDescriptionStatus]);
 
   return (
     <div>
@@ -280,14 +290,36 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
               <option value="PRIVATE">🔒 Private Only ({courses.filter((c) => c.isPrivate).length})</option>
             </select>
 
+            {/* Description Status Filter */}
+            <select
+              value={selectedDescriptionStatus}
+              onChange={(e) => setSelectedDescriptionStatus(e.target.value as 'ALL' | 'HAS_DESC' | 'MISSING_DESC')}
+              style={{
+                background: '#000',
+                border: '1px solid rgba(255,255,255,0.2)',
+                borderRadius: '8px',
+                color: '#fff',
+                padding: '10px 14px',
+                fontSize: '0.85rem',
+                fontWeight: 'bold',
+                outline: 'none',
+                cursor: 'pointer'
+              }}
+            >
+              <option value="ALL">📝 All Descriptions</option>
+              <option value="HAS_DESC">✅ Has Description ({courses.filter((c) => c.hasDescription !== false).length})</option>
+              <option value="MISSING_DESC">⚠️ Missing Description ({courses.filter((c) => c.hasDescription === false).length})</option>
+            </select>
+
             {/* Clear All Filters Button */}
-            {(searchQuery || selectedCategory !== 'ALL' || selectedAccessLevel !== 'ALL' || selectedVisibility !== 'ALL') && (
+            {(searchQuery || selectedCategory !== 'ALL' || selectedAccessLevel !== 'ALL' || selectedVisibility !== 'ALL' || selectedDescriptionStatus !== 'ALL') && (
               <button
                 onClick={() => {
                   setSearchQuery('');
                   setSelectedCategory('ALL');
                   setSelectedAccessLevel('ALL');
                   setSelectedVisibility('ALL');
+                  setSelectedDescriptionStatus('ALL');
                 }}
                 style={{
                   background: 'rgba(242, 100, 34, 0.15)',
@@ -336,7 +368,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
             {filteredCourses.length === 0 ? (
               <tr>
                 <td colSpan={7} style={{ padding: '40px', textAlign: 'center', color: '#777' }}>
-                  {searchQuery || selectedCategory !== 'ALL' || selectedAccessLevel !== 'ALL' || selectedVisibility !== 'ALL' ? (
+                  {searchQuery || selectedCategory !== 'ALL' || selectedAccessLevel !== 'ALL' || selectedVisibility !== 'ALL' || selectedDescriptionStatus !== 'ALL' ? (
                     <div>
                       <div style={{ fontSize: '1.5rem', marginBottom: '8px' }}>🔍</div>
                       <div>No courses matching your search criteria.</div>
@@ -346,6 +378,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                           setSelectedCategory('ALL');
                           setSelectedAccessLevel('ALL');
                           setSelectedVisibility('ALL');
+                          setSelectedDescriptionStatus('ALL');
                         }}
                         style={{ marginTop: '12px', background: 'var(--primary, #f26422)', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem' }}
                       >
@@ -367,7 +400,30 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                       <div style={{ width: '70px', height: '40px', background: '#222', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', color: '#555' }}>No Banner</div>
                     )}
                   </td>
-                  <td style={{ padding: '15px 12px', fontWeight: 'bold', minWidth: '180px' }}>{course.title}</td>
+                  <td style={{ padding: '15px 12px', fontWeight: 'bold', minWidth: '180px' }}>
+                    <div>{course.title}</div>
+                    {course.hasDescription === false ? (
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          marginTop: '4px',
+                          background: 'rgba(245, 158, 11, 0.14)',
+                          border: '1px solid rgba(245, 158, 11, 0.35)',
+                          color: '#fbbf24',
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                          padding: '2px 7px',
+                          borderRadius: '999px',
+                        }}
+                      >
+                        ⚠️ Needs Description
+                      </span>
+                    ) : course.descriptionPreview ? (
+                      <div style={{ fontSize: '0.73rem', fontWeight: 400, color: '#94a3b8', marginTop: '3px', lineHeight: '1.35' }}>
+                        {course.descriptionPreview}
+                      </div>
+                    ) : null}
+                  </td>
                   <td style={{ padding: '15px 12px', color: '#aaa', minWidth: '140px' }}>{course.category || 'Uncategorized'}</td>
                   <td style={{ padding: '15px 12px', whiteSpace: 'nowrap' }}>
                     <span 

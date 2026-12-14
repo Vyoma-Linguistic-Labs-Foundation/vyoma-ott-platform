@@ -91,11 +91,11 @@ export default function BulkUploader() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px' }}>
         <div>
           <h3 style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '5px' }}>📊 Bulk Sheet Ingest</h3>
-          <p style={{ fontSize: '0.85rem', color: '#888' }}>Instantly reads Title, Desc, Plan levels and media strings.</p>
+          <p style={{ fontSize: '0.85rem', color: '#888' }}>Requires valid Title &amp; Description per row (blank or placeholder rows are rejected).</p>
         </div>
         <div style={{ fontSize: '0.75rem', background: '#111', border: '1px solid #222', padding: '8px', borderRadius: '4px' }}>
-          <strong>Expects Header Keys:</strong><br/>
-          <code>title,description,category,accessLevel,price,thumbnailUrl,videoUrl</code>
+          <strong>Required + Optional CSV Headers:</strong><br/>
+          <code>title,description,category,contentType,accessLevel,price,thumbnailUrl,videoUrl</code>
         </div>
       </div>
 
