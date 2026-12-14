@@ -252,9 +252,6 @@ export default function Footer({ userPlanData }: FooterProps) {
               <Link href="/faq" style={footerLinkStyle}>
                 <HelpCircle size={14} color="#38bdf8" /> Help &amp; Support FAQ
               </Link>
-              <Link href="/testimonials" style={footerLinkStyle}>
-                Community Testimonials
-              </Link>
             </div>
           </div>
 
