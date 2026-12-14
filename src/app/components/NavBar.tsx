@@ -11,9 +11,9 @@ import SanskritStreakWidget from './SanskritStreakWidget';
 import LogoutConfirmationModal from './LogoutConfirmationModal';
 import { useGlobalPlayer } from './GlobalPlayerProvider';
 import { useProfileLogoutInView } from '@/lib/profile-logout-visibility';
+import { performLogout } from '@/lib/logout-client';
 
-import { logoutUser } from '@/app/actions/auth';
-import { getCachedAuthStatus, setCachedAuthStatus, clearAuthStatusCache } from '@/lib/auth-status-cache';
+import { getCachedAuthStatus, setCachedAuthStatus } from '@/lib/auth-status-cache';
 
 const NAV_SHELL_CACHE_TTL_MS = 60_000;
 let cachedNavMenus: { data: any[]; expiresAt: number } | null = null;
@@ -490,8 +490,7 @@ export default function NavBar() {
         onConfirm={async () => {
           setShowLogoutModal(false);
           stopEpisode(); // don't let the mini player keep playing after logout
-          clearAuthStatusCache();
-          await logoutUser();
+          await performLogout('/login');
         }}
       />
     </>

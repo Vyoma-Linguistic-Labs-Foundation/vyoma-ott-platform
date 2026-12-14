@@ -41,8 +41,11 @@ RUN npx prisma generate
 #   docker build --build-arg NEXT_PUBLIC_BASE_URL=https://ott.example.org ...
 ARG NEXT_PUBLIC_BASE_URL=""
 ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY=""
+# Build id for version-skew protection (next.config.ts deploymentId); the deploy passes the git commit
+ARG NEXT_DEPLOYMENT_ID=""
 ENV NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL \
-    NEXT_PUBLIC_VAPID_PUBLIC_KEY=$NEXT_PUBLIC_VAPID_PUBLIC_KEY
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY=$NEXT_PUBLIC_VAPID_PUBLIC_KEY \
+    NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID
 
 # Disable telemetry during build
 ENV NEXT_TELEMETRY_DISABLED=1
