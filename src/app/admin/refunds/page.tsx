@@ -5,6 +5,7 @@ import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
 import { issueAdminRefundAndCreditNote } from '@/lib/refunds';
 import RefundsClient from './RefundsClient';
 import { REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT, SUBSCRIPTION_REPLACED_EVENT } from '@/lib/subscription-cancel';
+import { refundEligibility } from '@/lib/subscription-cancel-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,18 +84,44 @@ export default async function AdminRefundsPage() {
     );
   }
 
-  const refundableOrders = allOrders
+  const candidates = allOrders
     .filter((o) => o.amount - (refundedTotalsByOrder.get(o.id) || 0) > 0.01)
-    .slice(0, 150)
+    .slice(0, 150);
+
+  // Policy check per order: last learning activity per user, and each user's first subscription
+  const userIds = [...new Set(candidates.map((o) => o.user?.id).filter((id): id is string => Boolean(id)))];
+  const lastActivity = new Map<string, Date>();
+  if (userIds.length > 0) {
+    const rows = await prisma.progress.groupBy({ by: ['userId'], where: { userId: { in: userIds } }, _max: { updatedAt: true } });
+    for (const r of rows) if (r._max.updatedAt) lastActivity.set(r.userId, r._max.updatedAt);
+  }
+  const firstSubscription = new Map<string, number>();
+  for (const o of allOrders) {
+    if (o.type !== 'SUBSCRIPTION' || !o.user?.id || o.amount <= 0) continue;
+    const t = new Date(o.createdAt).getTime();
+    if (!firstSubscription.has(o.user.id) || t < firstSubscription.get(o.user.id)!) firstSubscription.set(o.user.id, t);
+  }
+
+  const refundableOrders = candidates
     .map((o) => {
       const remaining = Math.max(0, o.amount - (refundedTotalsByOrder.get(o.id) || 0));
+      const createdAt = new Date(o.createdAt);
+      const uid = o.user?.id || '';
+      const eligibility = refundEligibility({
+        type: o.type,
+        productName: o.productName,
+        createdAt,
+        usedSincePurchase: (lastActivity.get(uid)?.getTime() ?? 0) >= createdAt.getTime(),
+        isFirstSubscription: firstSubscription.get(uid) === createdAt.getTime(),
+      });
       return {
+        eligibility,
         id: o.id,
         invoiceNumber: o.invoiceNumber,
         amount: remaining,
         currency: o.currency,
         razorpayPaymentId: o.razorpayPaymentId,
-        label: `${o.invoiceNumber || o.id} — ${o.user?.email || 'Customer'} (${o.currency} ${remaining.toFixed(2)})`,
+        label: `${eligibility.code === 'OUTSIDE' ? '' : '✅ '}${o.invoiceNumber || o.id} — ${o.user?.email || 'Customer'} (${o.currency} ${remaining.toFixed(2)})`,
       };
     });
 

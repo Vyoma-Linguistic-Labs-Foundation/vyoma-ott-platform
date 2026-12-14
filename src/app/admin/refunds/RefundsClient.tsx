@@ -40,6 +40,8 @@ export interface RefundableOrderOption {
   amount: number;
   currency: string;
   razorpayPaymentId: string | null;
+  /** Which refund-policy rule applies (shown under the order picker). */
+  eligibility?: { code: 'CANCEL_12H' | 'GUARANTEE_30D' | 'OUTSIDE'; text: string };
 }
 
 interface RefundsClientProps {
@@ -232,6 +234,11 @@ export default function RefundsClient({
                 </option>
               ))}
             </select>
+            {selectedOrder?.eligibility && (
+              <div style={{ marginTop: 6, fontSize: '0.75rem', fontWeight: 600, color: selectedOrder.eligibility.code === 'OUTSIDE' ? '#fbbf24' : '#46d369' }}>
+                {selectedOrder.eligibility.code === 'OUTSIDE' ? '⚠ ' : '✅ '}{selectedOrder.eligibility.text}
+              </div>
+            )}
           </div>
 
           <div>

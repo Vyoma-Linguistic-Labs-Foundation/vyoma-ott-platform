@@ -44,3 +44,38 @@ export function effectivePlanEnd(end: Date, razorpaySubscriptionId: string | nul
   const autoRenewOn = typeof razorpaySubscriptionId === 'string' && razorpaySubscriptionId.startsWith('sub_');
   return autoRenewOn ? new Date(end.getTime() + RENEWAL_GRACE_DAYS * 24 * 60 * 60 * 1000) : end;
 }
+
+/** Published policy windows (Shipping, Cancellation & Refund Policy page). */
+export const CANCEL_WINDOW_HOURS = 12;
+export const ANNUAL_GUARANTEE_DAYS = 30;
+
+export type RefundEligibility = { code: 'CANCEL_12H' | 'GUARANTEE_30D' | 'OUTSIDE'; text: string };
+
+/**
+ * What the policy says about refunding an order. The decision stays with finance ("case-by-case");
+ * this only shows which rule applies.
+ * - within 12 hours of purchase and nothing watched/read since → cancellation allowed
+ * - annual subscription, the member's first subscription, within 30 days → 30-day guarantee
+ * - otherwise outside the published policy
+ */
+export function refundEligibility(o: {
+  type: string;
+  productName: string;
+  createdAt: Date;
+  usedSincePurchase: boolean;
+  isFirstSubscription: boolean;
+  now?: number;
+}): RefundEligibility {
+  const now = o.now ?? Date.now();
+  const hours = (now - o.createdAt.getTime()) / 3_600_000;
+  if (hours <= CANCEL_WINDOW_HOURS && !o.usedSincePurchase) {
+    return { code: 'CANCEL_12H', text: `Within ${CANCEL_WINDOW_HOURS} h of purchase and not used: cancellation allowed` };
+  }
+  const annual = /YEAR|ANNUAL/i.test(o.productName);
+  if (o.type === 'SUBSCRIPTION' && annual && o.isFirstSubscription && hours <= ANNUAL_GUARANTEE_DAYS * 24) {
+    const daysLeft = Math.max(0, Math.ceil(ANNUAL_GUARANTEE_DAYS - hours / 24));
+    return { code: 'GUARANTEE_30D', text: `First annual subscription, ${daysLeft} day(s) left of the 30-day full refund guarantee` };
+  }
+  const why = hours <= CANCEL_WINDOW_HOURS ? 'content used since purchase' : o.type === 'SUBSCRIPTION' && annual && !o.isFirstSubscription ? 'not the first subscription' : `bought ${Math.floor(hours / 24)} day(s) ago`;
+  return { code: 'OUTSIDE', text: `Outside the published policy (${why}): case-by-case` };
+}

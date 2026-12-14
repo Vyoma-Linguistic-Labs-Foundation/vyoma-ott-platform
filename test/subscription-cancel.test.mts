@@ -1,7 +1,7 @@
 // Stopping Razorpay auto-pay after a refund (src/lib/subscription-cancel-rules.ts).  Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recurringSubscriptionIds, isAlreadyStopped, paidUntil, effectivePlanEnd, RENEWAL_GRACE_DAYS } from '../src/lib/subscription-cancel-rules.ts';
+import { recurringSubscriptionIds, isAlreadyStopped, paidUntil, effectivePlanEnd, RENEWAL_GRACE_DAYS, refundEligibility } from '../src/lib/subscription-cancel-rules.ts';
 
 test('only real Razorpay subscriptions are stopped, each once', () => {
   assert.deepEqual(recurringSubscriptionIds('sub_A', 'sub_A', null, undefined, 'MANUAL-1234', ''), ['sub_A']);
@@ -33,4 +33,18 @@ test('auto-renewing members get a grace period while a failed renewal is retried
   assert.equal(effectivePlanEnd(end, 'sub_X').toISOString(), '2026-12-17T00:00:00.000Z');
   assert.equal(effectivePlanEnd(end, null).toISOString(), end.toISOString()); // auto-renew off: ends on time
   assert.equal(effectivePlanEnd(end, 'MANUAL-1').toISOString(), end.toISOString());
+});
+
+test('refund eligibility follows the published policy', () => {
+  const now = Date.parse('2026-12-14T12:00:00Z');
+  const at = (hoursAgo: number) => new Date(now - hoursAgo * 3_600_000);
+  const base = { type: 'SUBSCRIPTION', productName: 'Vyoma GOLD (YEARLY)', usedSincePurchase: false, isFirstSubscription: true, now };
+  assert.equal(refundEligibility({ ...base, createdAt: at(5) }).code, 'CANCEL_12H');
+  assert.equal(refundEligibility({ ...base, createdAt: at(5), usedSincePurchase: true }).code, 'GUARANTEE_30D'); // used, but annual guarantee
+  assert.equal(refundEligibility({ ...base, createdAt: at(24 * 29) }).code, 'GUARANTEE_30D');
+  assert.equal(refundEligibility({ ...base, createdAt: at(24 * 31) }).code, 'OUTSIDE');
+  assert.equal(refundEligibility({ ...base, createdAt: at(24 * 3), isFirstSubscription: false }).code, 'OUTSIDE'); // renewal
+  assert.equal(refundEligibility({ ...base, productName: 'Vyoma GOLD (MONTHLY)', createdAt: at(24 * 3) }).code, 'OUTSIDE');
+  assert.equal(refundEligibility({ ...base, type: 'COURSE', productName: 'Gita', createdAt: at(2) }).code, 'CANCEL_12H');
+  assert.equal(refundEligibility({ ...base, type: 'COURSE', productName: 'Gita', createdAt: at(2), usedSincePurchase: true }).code, 'OUTSIDE');
 });
