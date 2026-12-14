@@ -44,6 +44,37 @@ export default function ProfileQuickNav() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Links like /profile#email-preferences: the browser jumps to the anchor before the profile's
+  // sections have loaded, then content above it grows and the target is pushed down (users landed
+  // on Academic Matrix). Scroll to the anchor again once the layout has settled, unless the user
+  // has started scrolling themselves.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (!id) return;
+    let userScrolled = false;
+    const markUserScroll = () => { userScrolled = true; };
+    window.addEventListener('wheel', markUserScroll, { passive: true });
+    window.addEventListener('touchmove', markUserScroll, { passive: true });
+    window.addEventListener('keydown', markUserScroll);
+
+    const jump = () => {
+      if (userScrolled) return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      const y = el.getBoundingClientRect().top + window.pageYOffset - 180; // navbar + quick nav
+      window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
+    };
+    const timers = [150, 600, 1500].map((ms) => window.setTimeout(jump, ms));
+    window.addEventListener('load', jump);
+    return () => {
+      timers.forEach(clearTimeout);
+      window.removeEventListener('load', jump);
+      window.removeEventListener('wheel', markUserScroll);
+      window.removeEventListener('touchmove', markUserScroll);
+      window.removeEventListener('keydown', markUserScroll);
+    };
+  }, []);
+
   const scrollTo = (id: string) => {
     setActiveSection(id);
     const el = document.getElementById(id);

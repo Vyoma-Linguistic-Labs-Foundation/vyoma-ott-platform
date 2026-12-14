@@ -639,9 +639,12 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             fontSize: '0.9rem',
             fontWeight: 700
           }}>
-            <span style={{ color: '#ff8c53' }}>🇮🇳 India Pricing (INR ₹)</span>
-            <span style={{ color: 'rgba(255,255,255,0.2)' }}>•</span>
-            <span style={{ color: '#60a5fa' }}>🌍 Abroad Pricing ($3, $5, $25, $50 USD)</span>
+            {/* Only the visitor's own currency: India pays in INR, everyone else in USD */}
+            {region === 'INDIA' ? (
+              <span style={{ color: '#ff8c53' }}>India Pricing (INR ₹)</span>
+            ) : (
+              <span style={{ color: '#60a5fa' }}>International Pricing (USD $)</span>
+            )}
           </div>
         </div>
 
@@ -690,7 +693,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             </div>
             
             <div className="price-text" key={`free-${billingPeriod}`} style={{ animation: 'scalePop 0.4s ease-out', zIndex: 2, fontWeight: 700 }}>
-              ₹0 / $0
+              {currency}0
             </div>
             <div className="price-sub" style={{ zIndex: 2, fontWeight: 300 }}>Free Lifetime Plan</div>
 
@@ -747,18 +750,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             <div style={{ zIndex: 2 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
                 <span style={{ fontSize: '2.8rem', fontWeight: 700, color: '#fff' }}>
-                  ₹{selectedGold ? getINRPrice(selectedGold) : '39'}
-                </span>
-                <span style={{ fontSize: '1.8rem', fontWeight: 600, color: '#60a5fa' }}>
-                  / ${selectedGold ? getUSDPrice(selectedGold) : '3'}
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: '8px', marginTop: '6px', flexWrap: 'wrap' }}>
-                <span style={{ background: 'rgba(242,100,34,0.15)', border: '1px solid rgba(242,100,34,0.3)', color: '#ff8c53', fontSize: '0.75rem', fontWeight: 500, padding: '2px 8px', borderRadius: '8px' }}>
-                  🇮🇳 India: ₹{selectedGold ? getINRPrice(selectedGold) : '39'}
-                </span>
-                <span style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)', color: '#60a5fa', fontSize: '0.75rem', fontWeight: 500, padding: '2px 8px', borderRadius: '8px' }}>
-                  🌍 Abroad: ${selectedGold ? getUSDPrice(selectedGold) : '3'}
+                  {currency}{selectedGold ? getP(selectedGold) : (region === 'INDIA' ? '39' : '3')}
                 </span>
               </div>
             </div>
@@ -811,6 +803,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                   const goldUsd = getProrationFor(selectedGold, 'ABROAD');
                   return (
                     <>
+                      {region === 'INDIA' && (
                       <button 
                         onClick={() => selectedGold && startUpgradeFlow(selectedGold, 'INDIA')}
                         style={{ 
@@ -830,10 +823,12 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                         onMouseLeave={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(242,100,34,0.2) 0%, rgba(242,100,34,0.05) 100%)'; }}
                       >
                         {goldIn?.isUpgrade
-                          ? `🇮🇳 Upgrade to Yearly (Pay ₹${goldIn.effectiveDue} Prorated)`
-                          : `🇮🇳 Pay ₹${selectedGold ? getINRPrice(selectedGold) : '39'} (India)`}
+                          ? `Upgrade to Yearly (Pay ₹${goldIn.effectiveDue} Prorated)`
+                          : `Pay ₹${selectedGold ? getINRPrice(selectedGold) : '39'}`}
                       </button>
+                      )}
 
+                      {region === 'ABROAD' && (
                       <button 
                         onClick={() => selectedGold && startUpgradeFlow(selectedGold, 'ABROAD')}
                         style={{ 
@@ -853,9 +848,10 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                         onMouseLeave={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(59,130,246,0.2) 0%, rgba(59,130,246,0.05) 100%)'; e.currentTarget.style.color = '#60a5fa'; }}
                       >
                         {goldUsd?.isUpgrade
-                          ? `🌍 Upgrade to Yearly (Pay $${goldUsd.effectiveDue} Prorated)`
-                          : `🌍 Pay $${selectedGold ? getUSDPrice(selectedGold) : '3'} (Abroad)`}
+                          ? `Upgrade to Yearly (Pay $${goldUsd.effectiveDue} Prorated)`
+                          : `Pay $${selectedGold ? getUSDPrice(selectedGold) : '3'}`}
                       </button>
+                      )}
                     </>
                   );
                 })()}
@@ -893,18 +889,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             <div style={{ zIndex: 2 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
                 <span style={{ fontSize: '2.8rem', fontWeight: 700, color: '#fff' }}>
-                  ₹{selectedPlatinum ? getINRPrice(selectedPlatinum) : '49'}
-                </span>
-                <span style={{ fontSize: '1.8rem', fontWeight: 600, color: '#60a5fa' }}>
-                  / ${selectedPlatinum ? getUSDPrice(selectedPlatinum) : '5'}
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: '8px', marginTop: '6px', flexWrap: 'wrap' }}>
-                <span style={{ background: 'rgba(242,100,34,0.15)', border: '1px solid rgba(242,100,34,0.3)', color: '#ff8c53', fontSize: '0.75rem', fontWeight: 500, padding: '2px 8px', borderRadius: '8px' }}>
-                  🇮🇳 India: ₹{selectedPlatinum ? getINRPrice(selectedPlatinum) : '49'}
-                </span>
-                <span style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)', color: '#60a5fa', fontSize: '0.75rem', fontWeight: 500, padding: '2px 8px', borderRadius: '8px' }}>
-                  🌍 Abroad: ${selectedPlatinum ? getUSDPrice(selectedPlatinum) : '5'}
+                  {currency}{selectedPlatinum ? getP(selectedPlatinum) : (region === 'INDIA' ? '49' : '5')}
                 </span>
               </div>
             </div>
@@ -957,6 +942,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                   const platUsd = getProrationFor(selectedPlatinum, 'ABROAD');
                   return (
                     <>
+                      {region === 'INDIA' && (
                       <button 
                         onClick={() => selectedPlatinum && startUpgradeFlow(selectedPlatinum, 'INDIA')}
                         style={{ 
@@ -977,10 +963,12 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                         onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
                       >
                         {platIn?.isUpgrade
-                          ? `🚀 Upgrade to Platinum (Pay ₹${platIn.effectiveDue} Prorated)`
-                          : `🇮🇳 Pay ₹${selectedPlatinum ? getINRPrice(selectedPlatinum) : '490'} (India)`}
+                          ? `Upgrade to Platinum (Pay ₹${platIn.effectiveDue} Prorated)`
+                          : `Pay ₹${selectedPlatinum ? getINRPrice(selectedPlatinum) : '490'}`}
                       </button>
+                      )}
 
+                      {region === 'ABROAD' && (
                       <button 
                         onClick={() => selectedPlatinum && startUpgradeFlow(selectedPlatinum, 'ABROAD')}
                         style={{ 
@@ -1000,9 +988,10 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                         onMouseLeave={(e) => { e.currentTarget.style.background = 'linear-gradient(135deg, rgba(59,130,246,0.3) 0%, rgba(59,130,246,0.1) 100%)'; e.currentTarget.style.color = '#93c5fd'; }}
                       >
                         {platUsd?.isUpgrade
-                          ? `🌍 Upgrade to Platinum (Pay $${platUsd.effectiveDue} Prorated)`
-                          : `🌍 Pay $${selectedPlatinum ? getUSDPrice(selectedPlatinum) : '50'} (Abroad)`}
+                          ? `Upgrade to Platinum (Pay $${platUsd.effectiveDue} Prorated)`
+                          : `Pay $${selectedPlatinum ? getUSDPrice(selectedPlatinum) : '50'}`}
                       </button>
+                      )}
                     </>
                   );
                 })()}
@@ -1143,7 +1132,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">E-Books &amp; Chanting Manuals</td>
-                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Not included</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Select free e-books</span></div></td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>50+ digital e-books</span></div></td>
                   <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Unlimited catalog access</span></div></td>
                 </tr>
@@ -1167,9 +1156,9 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Completion Certificates</td>
-                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Not included</span></div></td>
-                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Not included</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#22c55e', fontWeight: 600 }}>Verified course certificates</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>On free courses you complete</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>On Gold courses you complete</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#22c55e', fontWeight: 600 }}>Verified certificates on every course</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Tutor Consultation &amp; Support</td>
