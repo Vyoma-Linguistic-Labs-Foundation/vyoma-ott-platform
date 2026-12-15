@@ -10,6 +10,7 @@ import SeoImage from '@/app/components/SeoImage';
 import { MEDIA_HUB_CONFIGS } from '@/lib/seo-categories';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
 import { getCardDescriptionSnippet } from '@/lib/course-text';
+import { canonicalCourseSlug } from '@/lib/course-redirects';
 import {
   buildBreadcrumbSchema,
   buildCollectionListSchema,
@@ -129,7 +130,7 @@ export default async function GenreShowcase({ contentType, title, description }:
               }}
             >
               {courses.map((course) => (
-                <Link href={`/watch/${course.id}`} key={course.id} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+                <Link href={`/watch/${canonicalCourseSlug(course.id)}`} key={course.id} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
                   <div
                     style={{
                       background: 'rgba(15, 23, 42, 0.6)',

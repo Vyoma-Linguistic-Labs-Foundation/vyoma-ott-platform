@@ -1,7 +1,11 @@
 import { cache } from 'react';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { COURSE_ID_REDIRECTS } from '@/lib/course-redirects';
+import {
+  COURSE_ID_REDIRECTS,
+  canonicalCourseSlug,
+  getCourseIdLookupCandidates,
+} from '@/lib/course-redirects';
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import { Sparkles, ArrowRight } from 'lucide-react';
@@ -77,16 +81,20 @@ const getCourseWithDetails = cache(async (rawCourseId: string) => {
     },
   };
 
-  let course = await prisma.course.findUnique({ where: { id: rawCourseId }, include });
-  if (!course && rawCourseId.includes('%')) {
-    try {
-      course = await prisma.course.findUnique({
-        where: { id: decodeURIComponent(rawCourseId) },
-        include,
-      });
-    } catch {
-      // ignore malformed URI sequence
+  let course = null;
+  for (const candidateId of getCourseIdLookupCandidates(rawCourseId)) {
+    course = await prisma.course.findUnique({ where: { id: candidateId }, include });
+    if (!course && candidateId.includes('%')) {
+      try {
+        course = await prisma.course.findUnique({
+          where: { id: decodeURIComponent(candidateId) },
+          include,
+        });
+      } catch {
+        // ignore malformed URI sequence
+      }
     }
+    if (course) break;
   }
   return course;
 });
@@ -124,7 +132,7 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   const keywords = rawKeywords
     ? rawKeywords.split(',').map((k: string) => k.trim()).filter(Boolean)
     : undefined;
-  const canonicalUrl = `/watch/${course.id}`;
+  const canonicalUrl = `/watch/${canonicalCourseSlug(course.id)}`;
   const ogImage = course.thumbnailUrl || '/assets/Balakanda.jpg';
   const alt = normalizeImageAlt((course as any).imageAlt, course.title, course.category);
 
@@ -170,16 +178,17 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     ? featureMap.get('FEATURE_GAMIFICATION_STREAKS') === 'true'
     : true;
 
-  // Return proper HTTP 404 when course ID is missing (eliminates soft-404s); a renamed course's
-  // old URL moves to the new one, keeping the episode/time query
+  // Immediately redirect any legacy renamed URL (even on staging DBs where the physical ID hasn't been renamed yet)
+  const renamedTo = COURSE_ID_REDIRECTS[courseId];
+  if (renamedTo) {
+    const query = new URLSearchParams(
+      Object.entries(searchParams).filter(([, v]) => typeof v === 'string') as [string, string][]
+    ).toString();
+    permanentRedirect(`/watch/${renamedTo}${query ? `?${query}` : ''}`);
+  }
+
+  // Return proper HTTP 404 when course ID is missing (eliminates soft-404s)
   if (!course) {
-    const renamedTo = COURSE_ID_REDIRECTS[courseId];
-    if (renamedTo) {
-      const query = new URLSearchParams(
-        Object.entries(searchParams).filter(([, v]) => typeof v === 'string') as [string, string][]
-      ).toString();
-      permanentRedirect(`/watch/${renamedTo}${query ? `?${query}` : ''}`);
-    }
     notFound();
   }
 

@@ -5,6 +5,7 @@ import MatchBadge from './MatchBadge';
 import { realDescription } from '@/lib/course-text';
 import Link from 'next/link';
 import SeoImage from './SeoImage';
+import { canonicalCourseSlug } from '@/lib/course-redirects';
 
 interface SliderItem {
   id: string;
@@ -164,7 +165,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                   </p>
 
                   <div className="hero-buttons" style={{ display: 'flex', gap: '12px' }}>
-                    <Link href={`/watch/${item.id}?play=1`} style={{ 
+                    <Link href={`/watch/${canonicalCourseSlug(item.id)}?play=1`} style={{ 
                       padding: '8px 24px', 
                       fontSize: '0.95rem', 
                       fontWeight: 600,
@@ -178,7 +179,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     }}>
                       <span style={{ fontSize: '1.2rem' }}>▶</span> Play
                     </Link>
-                    <Link href={`/watch/${item.id}#course-details`} style={{ 
+                    <Link href={`/watch/${canonicalCourseSlug(item.id)}#course-details`} style={{ 
                       padding: '8px 24px', 
                       fontSize: '0.95rem', 
                       fontWeight: 600,
@@ -270,7 +271,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 </h2>
 
                 <div style={{ display: 'flex', gap: '10px', width: '100%', justifyContent: 'center' }}>
-                  <Link href={`/watch/${item.id}?play=1`} style={{ 
+                  <Link href={`/watch/${canonicalCourseSlug(item.id)}?play=1`} style={{ 
                     flex: 1,
                     padding: '12px 0', 
                     fontSize: '1rem', 
@@ -286,7 +287,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                   }}>
                     <span style={{ fontSize: '1.2rem' }}>▶</span> Play
                   </Link>
-                  <Link href={`/watch/${item.id}#course-details`} style={{ 
+                  <Link href={`/watch/${canonicalCourseSlug(item.id)}#course-details`} style={{ 
                     flex: 1,
                     padding: '12px 0', 
                     fontSize: '1rem', 

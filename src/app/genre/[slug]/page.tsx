@@ -12,6 +12,7 @@ import SeoImage from '@/app/components/SeoImage';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { mediaTypePathForSlug } from '@/lib/media-type-paths';
 import { getCardDescriptionSnippet } from '@/lib/course-text';
+import { canonicalCourseSlug } from '@/lib/course-redirects';
 import {
   buildBreadcrumbSchema,
   buildCollectionListSchema,
@@ -237,7 +238,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
             }}
           >
             {courses.map((course) => (
-              <Link href={`/watch/${course.id}`} key={course.id} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+              <Link href={`/watch/${canonicalCourseSlug(course.id)}`} key={course.id} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
                 <div
                   style={{
                     background: 'rgba(15, 23, 42, 0.6)',

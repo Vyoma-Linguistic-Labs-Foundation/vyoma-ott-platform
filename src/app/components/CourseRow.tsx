@@ -5,6 +5,7 @@ import Link from 'next/link';
 import HoverVideoPlayer from './HoverVideoPlayer';
 import MatchBadge from './MatchBadge';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
+import { canonicalCourseSlug } from '@/lib/course-redirects';
 
 interface CourseRowProps {
   title: string;
@@ -159,9 +160,10 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
           style={{ display: 'flex', gap: '15px', overflowX: 'scroll', scrollBehavior: 'smooth', scrollbarWidth: 'none' }}
         >
           {courses.map((course, i) => {
+            const urlSlug = canonicalCourseSlug(course.id);
             const watchUrl = course.episodeId 
-              ? `/watch/${course.id}?ep=${course.episodeId}` 
-              : `/watch/${course.id}`;
+              ? `/watch/${urlSlug}?ep=${course.episodeId}` 
+              : `/watch/${urlSlug}`;
 
             return (
               <Link 

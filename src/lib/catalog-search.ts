@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
+import { canonicalCourseSlug } from '@/lib/course-redirects';
 import {
   decodeHtmlEntities,
   escapeRegex,
@@ -105,7 +106,7 @@ export async function getCatalogSearchSnapshot() {
       });
       effectiveMap.set(c.id, effectiveContentType);
       return {
-        id: c.id,
+        id: canonicalCourseSlug(c.id),
         title: c.title,
         description: c.description,
         thumbnailUrl: c.thumbnailUrl,
@@ -130,7 +131,7 @@ export async function getCatalogSearchSnapshot() {
       thumbnailUrl: e.thumbnailUrl,
       videoUrl: e.videoUrl,
       audioUrl: e.audioUrl,
-      courseId: e.courseId,
+      courseId: canonicalCourseSlug(e.courseId),
       courseTitle: e.course?.title || '',
       courseCategory: e.course?.category || '',
       courseContentType: e.course?.contentType || 'VIDEO',

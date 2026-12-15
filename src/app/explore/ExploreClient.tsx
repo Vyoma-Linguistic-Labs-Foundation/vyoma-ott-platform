@@ -5,6 +5,7 @@ import CategoryCta from '../components/CategoryCta';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import SeoImage from '@/app/components/SeoImage';
+import { canonicalCourseSlug } from '@/lib/course-redirects';
 import { Compass, Video, BookOpen, Headphones, Gamepad2, Sparkles } from 'lucide-react';
 import {
   SEARCH_LANGUAGES,
@@ -747,7 +748,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
             <div className="explore-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '35px' }}>
               {filteredCourses.map(course => (
                 <Link 
-                  href={`/watch/${course.id}`} 
+                  href={`/watch/${canonicalCourseSlug(course.id)}`} 
                   key={course.id} 
                   className="poster explore-poster" 
                   style={{ 
