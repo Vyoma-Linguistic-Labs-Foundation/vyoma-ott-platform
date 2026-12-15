@@ -130,6 +130,16 @@ export default function FAQClient() {
           >
             <div style={{ padding: '0 20px 20px', color: '#ccc', lineHeight: '1.6' }}>
               <p>{faq.answer}</p>
+              {faq.question.toLowerCase().includes('refund') && (
+                <p style={{ marginTop: '10px', marginBottom: 0 }}>
+                  <Link
+                    href="/shipping-and-cancellation-and-refund-policy"
+                    style={{ color: '#4ade80', fontWeight: 700, textDecoration: 'underline' }}
+                  >
+                    Read full Shipping, Cancellation &amp; Refund Policy →
+                  </Link>
+                </p>
+              )}
               {faq.image && (
                 <div
                   style={{

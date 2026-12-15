@@ -65,7 +65,7 @@ export const FAQ_ITEMS: FAQItem[] = [
   {
     question: "Do you offer refunds?",
     answer:
-      "Refunds are processed according to our standard terms & conditions. Generally, subscription fees are non-refundable once content has been accessed, but please contact our support team for specific billing inquiries."
+      "Yes. We offer a 30-Day Full Refund Guarantee for first-time Annual Subscriptions: any registered paid user may request a full refund of their subscription fees within 30 days of their first annual subscription if not satisfied with the Service. For other digital purchases, cancellations may be requested within 12 hours of purchase before accessing or downloading any content, and refunds are also considered for duplicate charges, unresolvable technical faults, or material product mismatches reported within 7 days. To request a refund, email support@vyomalabs.in with your registered email and order details; approved refunds are processed within 10 working days to your original payment method as detailed in our Shipping, Cancellation & Refund Policy."
   },
   {
     question: "How can I access the E-Books?",
