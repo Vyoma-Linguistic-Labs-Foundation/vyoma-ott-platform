@@ -9,6 +9,7 @@ import {
   getOfflineDownloads, 
   removeOfflineDownload,
   getRemainingDays,
+  cacheOfflineCover,
 } from '@/lib/offlineStorage';
 import {
   detectOfflineMediaKind,
@@ -219,7 +220,7 @@ export default function DownloadButton({
             episodeTitle,
             courseId,
             episodeId,
-            thumbnailUrl,
+            thumbnailUrl: await cacheOfflineCover(episodeId, thumbnailUrl),
             mediaKind: 'flipbook',
             mimeType: 'text/html; charset=utf-8',
             pageCount: manifestData.totalPageCount || undefined,
@@ -356,7 +357,7 @@ export default function DownloadButton({
         episodeTitle,
         courseId,
         episodeId,
-        thumbnailUrl,
+        thumbnailUrl: episodeId ? await cacheOfflineCover(episodeId, thumbnailUrl) : thumbnailUrl,
         mediaKind: resolvedKind,
         mimeType: resolvedMime,
       });

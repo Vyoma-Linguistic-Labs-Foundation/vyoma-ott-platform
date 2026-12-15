@@ -385,17 +385,17 @@ export default function NavBar() {
                 onClick={() => setMobileMenuOpen(false)}
                 style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}
               >
-                <FileText size={18} /> Vyoma Blog
+                <FileText size={18} color="#38bdf8" /> Blog
               </a>
             )}
             <Link href="/testimonials" onClick={() => setMobileMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}>
               <Star size={18} color="#ffb300" /> Testimonials
             </Link>
             <Link href="/faq" onClick={() => setMobileMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}>
-              <HelpCircle size={18} color="#00d2ff" /> Help / FAQ
+              <HelpCircle size={18} color="#00d2ff" /> Help
             </Link>
             <Link href="/gift" onClick={() => setMobileMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}>
-              <Gift size={18} /> Gift Wisdom
+              <Gift size={18} color="#f43f5e" /> Gift
             </Link>
           </div>
 

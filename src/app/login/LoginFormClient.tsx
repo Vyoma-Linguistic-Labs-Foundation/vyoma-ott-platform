@@ -129,7 +129,7 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
   return (
     <div style={{ 
       minHeight: '100vh', 
-      background: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.9)), url('/assets/Ayodhyakanda.jpg') center/cover no-repeat`,
+      background: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.9)), url('/assets/Ayodhyakanda-bg.webp') center/cover no-repeat`,
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',

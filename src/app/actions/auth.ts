@@ -489,7 +489,7 @@ export async function requestPasswordReset(formData: FormData) {
           'localhost:3000'
         ];
         
-        if (allowedHosts.includes(host) || host.endsWith('.amplifyapp.com') || host.endsWith('.vercel.app')) {
+        if (allowedHosts.includes(host) || host.endsWith('.digitalsanskrit.com') || host.endsWith('.amplifyapp.com') || host.endsWith('.vercel.app')) {
           origin = `${proto}://${host}`;
         }
       } catch (e) {}
@@ -501,11 +501,10 @@ export async function requestPasswordReset(formData: FormData) {
     const mailResult = await sendPasswordResetEmail(user.email, resetUrl);
     
     if (mailResult && !mailResult.success) {
-      console.error("Password reset mail error:", mailResult.reason);
-      if (mailResult.reason?.includes('SMTP')) {
-        return { error: 'Mail gateway is not configured. Please contact admin to set up SMTP settings in Admin Panel.' };
-      }
-      return { error: `Failed to dispatch recovery email: ${mailResult.reason}` };
+      // The technical reason (e.g. SMTP not configured) is for the server log, not for visitors
+      console.error(JSON.stringify({ level: 'error', event: 'password_reset_mail_failed', reason: mailResult.reason }));
+      const { SUPPORT_EMAIL } = await import('@/lib/contact');
+      return { error: `We couldn't send the reset email right now. Please try again in a few minutes, or write to ${SUPPORT_EMAIL} for help.` };
     }
 
     return { success: true };

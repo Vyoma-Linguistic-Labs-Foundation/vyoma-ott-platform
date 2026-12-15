@@ -361,6 +361,39 @@ export default function CinematicPlayer({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const lastUpdateRef = useRef<number>(0);
 
+  // Time spent (profile "Total Time Spent"): counts real seconds while this lesson plays or is being
+  // read and the page is visible. It used to be derived from position jumps of 10s past the last
+  // report, so resuming, seeking back or a new episode often added nothing (iPhone QA saw 0 sec).
+  useEffect(() => {
+    if (!isPlaying || !episodeId) return;
+    let pending = 0;
+    const flush = () => {
+      const seconds = Math.min(60, Math.floor(pending));
+      pending = 0;
+      if (seconds < 1) return;
+      fetch('/api/telemetry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ seconds }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+    const tick = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      pending += 1;
+      if (pending >= 10) flush();
+    }, 1000);
+    const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      clearInterval(tick);
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', flush);
+      flush(); // paused, next episode, or left the page
+    };
+  }, [isPlaying, episodeId]);
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const handleFullscreenChange = () => {
@@ -930,12 +963,6 @@ export default function CinematicPlayer({
         keepalive: true
       }).catch(err => console.error("Progress save error", err));
 
-      fetch('/api/telemetry', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ seconds: 10 }),
-        keepalive: true
-      }).catch(() => {});
     }
 
     // Interactive Marker Polling
@@ -1152,12 +1179,6 @@ export default function CinematicPlayer({
         keepalive: true
       }).catch(err => console.error("Progress save error", err));
 
-      fetch('/api/telemetry', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ seconds: 10 }),
-        keepalive: true
-      }).catch(() => {});
     }
 
     // Interactive Marker Polling
