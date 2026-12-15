@@ -67,6 +67,12 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
     [initialCourses]
   );
 
+  // Titles in the selected category before the other filters (search, type, access, language)
+  const selectedCategoryTotal =
+    selectedCategory === 'All'
+      ? initialCourses.length
+      : categorySummaries.find(c => c.name === selectedCategory)?.count ?? initialCourses.length;
+
   const categories = useMemo(
     () => ['All', ...categorySummaries.map(c => c.name)],
     [categorySummaries]
@@ -708,7 +714,12 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
               {selectedLanguage !== 'All' && <span style={{ opacity: 0.5, fontSize: '1rem', marginLeft: '10px', fontWeight: 500 }}>| {selectedLanguage}</span>}
             </h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }}>
+              {/* "Sort by" is a label, not part of every option (QA: "Sort:" was repeated inside the dropdown) */}
+              <label htmlFor="explore-sort" style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                Sort by
+              </label>
               <select 
+                id="explore-sort"
                 value={selectedSort}
                 onChange={e => setSelectedSort(e.target.value)}
                 style={{
@@ -722,11 +733,15 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                   cursor: 'pointer'
                 }}
               >
-                {sortOptions.map(opt => <option key={opt} value={opt} style={{ background: '#121214' }}>Sort: {opt}</option>)}
+                {sortOptions.map(opt => <option key={opt} value={opt} style={{ background: '#121214' }}>{opt}</option>)}
               </select>
-              <span style={{ background: 'rgba(242,100,34,0.15)', color: 'var(--primary)', padding: '6px 15px', borderRadius: '20px', fontSize: '0.85rem', fontWeight: 600 }}>
-                {filteredCourses.length} Titles
-              </span>
+              {/* The category list already shows this category's count; only show a count here when the
+                  other filters narrow it down (QA: the same count was shown twice) */}
+              {filteredCourses.length !== selectedCategoryTotal && (
+                <span style={{ background: 'rgba(242,100,34,0.15)', color: 'var(--primary)', padding: '6px 15px', borderRadius: '20px', fontSize: '0.85rem', fontWeight: 600 }}>
+                  Showing {filteredCourses.length} of {selectedCategoryTotal}
+                </span>
+              )}
             </div>
           </div>
           
