@@ -7,6 +7,7 @@ import { createRazorpayOrder } from '@/app/actions/razorpay';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { trackBeginCheckout, trackPurchase, trackCheckoutExit, type AnalyticsItem } from '@/lib/analytics';
 import { filterPublicGiftPlans, getGiftPlanMonths } from '@/lib/public-plans';
+import { detectClientGeo } from '@/lib/geo-client';
 
 interface RealPlan {
   id?: string;
@@ -109,13 +110,15 @@ function loadRazorpayScript(): Promise<boolean> {
 
 export default function GiftClientPage({ 
   initialPlans, 
-  currentUser 
+  currentUser,
+  defaultCurrency = 'INR',
 }: { 
   initialPlans: RealPlan[];
-  currentUser?: { id: string; name: string; email: string };
+  currentUser?: { id: string; name: string; email: string; country?: string };
+  defaultCurrency?: string;
 }) {
   const [step, setStep] = useState<'compose' | 'checkout' | 'success'>('compose');
-  const [region, setRegion] = useState<'INDIA' | 'ABROAD'>('INDIA');
+  const [region, setRegion] = useState<'INDIA' | 'ABROAD'>(defaultCurrency === 'USD' ? 'ABROAD' : 'INDIA');
   
   // Gifter Identity State
   const [senderName, setSenderName] = useState(
@@ -146,15 +149,21 @@ export default function GiftClientPage({
   const [printCode, setPrintCode] = useState<string | null>(null);
 
   useEffect(() => {
-    async function detectLocation() {
-      try {
-        const response = await fetch('https://ipapi.co/json/').then(r => r.json());
-        if (response.country_code === 'IN') setRegion('INDIA');
-        else if (response.country_code) setRegion('ABROAD');
-      } catch (e) { setRegion('INDIA'); }
+    if (currentUser?.country && currentUser.country !== 'IN') {
+      setRegion('ABROAD');
+      return;
     }
-    detectLocation();
-  }, []);
+
+    let cancelled = false;
+    detectClientGeo().then((geo) => {
+      if (!cancelled) {
+        setRegion(geo.isAbroad ? 'ABROAD' : 'INDIA');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser]);
 
   const currency = region === 'INDIA' ? 'INR' : 'USD';
   const currencySymbol = region === 'INDIA' ? '₹' : '$';

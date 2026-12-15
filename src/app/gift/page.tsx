@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { getSessionIdentity } from '@/lib/auth';
 import GiftClientPage from './GiftClientPage';
@@ -22,10 +23,13 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function GiftPage() {
-  const user = await getSessionIdentity();
-
-  // 1. Fetch Authentic, Authoritative Dynamic Pricing from PostgreSQL (excluding internal/QA test plans)
-  const rawPlans = await prisma.plan.findMany();
+  const [headersList, user, rawPlans] = await Promise.all([
+    headers(),
+    getSessionIdentity(),
+    // 1. Fetch Authentic, Authoritative Dynamic Pricing from PostgreSQL (excluding internal/QA test plans)
+    prisma.plan.findMany(),
+  ]);
+  const defaultCurrency = headersList.get('x-user-currency') || 'INR';
   const publicPlans = filterPublicGiftPlans(rawPlans);
   
   // 2. Establish Resilient Fallback Arrays Matching Main Platform
@@ -40,5 +44,5 @@ export default async function GiftPage() {
     : undefined;
 
   // 3. Pass real dynamic plan payloads & optional logged-in identity so visitors can preview before signing in at checkout
-  return <GiftClientPage initialPlans={plans as any} currentUser={currentUser} />;
+  return <GiftClientPage initialPlans={plans as any} currentUser={currentUser} defaultCurrency={defaultCurrency} />;
 }

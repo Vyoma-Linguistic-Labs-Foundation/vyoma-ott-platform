@@ -10,6 +10,7 @@ import { trackViewPlans, trackSelectPlan, type AnalyticsItem } from '@/lib/analy
 import { computePlanProration, getDaysForInterval, type UpgradePricingMode } from '@/lib/proration';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { realDescription } from '@/lib/course-text';
+import { detectClientGeo } from '@/lib/geo-client';
 
 interface Plan {
   id?: string;
@@ -42,14 +43,15 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
       return;
     }
 
-    async function detectLocation() {
-      try {
-        const response = await fetch('https://ipapi.co/json/').then(r => r.json());
-        if (response.country_code === 'IN') setRegion('INDIA');
-        else if (response.country_code) setRegion('ABROAD');
-      } catch (e) { setRegion('INDIA'); }
-    }
-    detectLocation();
+    let cancelled = false;
+    detectClientGeo().then((geo) => {
+      if (!cancelled) {
+        setRegion(geo.isAbroad ? 'ABROAD' : 'INDIA');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser]);
 
   const currentTier = currentUser?.plan || 'FREE';

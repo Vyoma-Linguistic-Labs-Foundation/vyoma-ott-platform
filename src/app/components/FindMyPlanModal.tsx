@@ -9,6 +9,7 @@ import { redeemVoucherCode } from '@/app/actions/gift';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
 import { computePlanProration, type ProrationResult, type UpgradePricingMode } from '@/lib/proration';
 import { showVyomaAlert } from '@/lib/app-dialog';
+import { detectClientGeo } from '@/lib/geo-client';
 
 interface FindMyPlanModalProps {
   isOpen: boolean;
@@ -77,19 +78,18 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
       setIsAbroad(true);
       return;
     }
+    if (!isOpen) return;
 
-    async function detectLocation() {
-      try {
-        const response = await fetch('https://ipapi.co/json/').then(r => r.json());
-        if (response.country_code && response.country_code !== 'IN') {
-          setIsAbroad(true);
-        }
-      } catch (e) {
-        setIsAbroad(false);
+    let cancelled = false;
+    detectClientGeo().then((geo) => {
+      if (!cancelled) {
+        setIsAbroad(geo.isAbroad);
       }
-    }
-    detectLocation();
-  }, [user]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, user]);
 
   const getPlanPrice = (pName: string, pInterval: string) => {
     const match = activePlans.find(p => p.name === pName && p.interval === pInterval);

@@ -8,6 +8,7 @@ import {
 } from '@/lib/attribution';
 import { detectAttackVector } from '@/lib/security-shield';
 import { mediaTypePathForSlug } from '@/lib/media-type-paths';
+import { resolveGeoFromHeaders } from '@/lib/geo-region';
 
 /**
  * Enterprise request interceptor (Next.js 16 proxy convention).
@@ -43,14 +44,7 @@ export function proxy(request: NextRequest) {
   requestHeaders.set('x-pathname', request.nextUrl.pathname);
 
   // GEO Engine: Detect country (AWS CloudFront, Cloudflare, or Vercel) and map currency
-  const country = (
-    request.headers.get('cloudfront-viewer-country') ||
-    request.headers.get('cf-ipcountry') ||
-    request.headers.get('x-vercel-ip-country') ||
-    'IN'
-  ).toUpperCase();
-
-  const currency = country === 'IN' ? 'INR' : 'USD';
+  const { currency } = resolveGeoFromHeaders(request.headers);
   requestHeaders.set('x-user-currency', currency);
 
   const response = NextResponse.next({
