@@ -1,41 +1,43 @@
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import PrintCertificateButton from './PrintCertificateButton';
+import { normalizeCertificateCode } from '@/lib/certificate-verify';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CertificatePage(props: any) {
   const params = await props.params;
-  const { code } = params;
+  const code = normalizeCertificateCode(params?.code);
 
   let cert = null;
-  if (code && code !== 'undefined') {
+  if (code && code.toLowerCase() !== 'undefined') {
     try {
-      cert = await prisma.certificate.findUnique({
-        where: { code },
+      cert = await prisma.certificate.findFirst({
+        where: {
+          OR: [
+            { code: { equals: code, mode: 'insensitive' } },
+            { id: code },
+          ],
+        },
         include: {
           user: { select: { name: true, email: true } },
           course: { select: { title: true } }
         }
       });
-      if (!cert) {
-        cert = await prisma.certificate.findUnique({
-          where: { id: code },
-          include: {
-            user: { select: { name: true, email: true } },
-            course: { select: { title: true } }
-          }
-        });
-      }
     } catch (e) {}
   }
 
   if (!cert) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#090a0f', color: '#fff' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#090a0f', color: '#fff', padding: '20px', textAlign: 'center' }}>
         <h1 style={{ fontSize: '2rem', color: '#fff', marginBottom: '15px' }}>Certificate Not Found</h1>
-        <p style={{ color: '#aaa', marginBottom: '25px' }}>The verification code <strong>{code}</strong> is invalid or does not exist.</p>
-        <Link href="/" style={{ color: 'var(--primary, #f26422)', fontWeight: 'bold' }}>← Return Home</Link>
+        <p style={{ color: '#aaa', marginBottom: '25px' }}>The verification code <strong>{code || 'provided'}</strong> is invalid or does not exist.</p>
+        <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <Link href="/certificate/verify" style={{ padding: '10px 20px', borderRadius: '24px', background: 'var(--primary, #f26422)', color: '#fff', fontWeight: 'bold', textDecoration: 'none' }}>
+            Verify Another Code
+          </Link>
+          <Link href="/" style={{ color: 'var(--primary, #f26422)', fontWeight: 'bold', textDecoration: 'none' }}>← Return Home</Link>
+        </div>
       </div>
     );
   }
@@ -50,9 +52,12 @@ export default async function CertificatePage(props: any) {
     <div className="cert-page" style={{ minHeight: '100vh', background: '#121319', padding: '40px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', fontFamily: 'system-ui, sans-serif' }}>
       
       {/* Action Bar (hidden when printing) */}
-      <div className="no-print" style={{ marginBottom: '25px', display: 'flex', gap: '15px', alignItems: 'center' }}>
+      <div className="no-print" style={{ marginBottom: '25px', display: 'flex', gap: '15px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
         <Link href="/profile#certificates" style={{ padding: '10px 22px', background: 'rgba(255,255,255,0.08)', color: '#fff', borderRadius: '30px', textDecoration: 'none', fontWeight: 700, border: '1px solid rgba(255,255,255,0.15)', fontSize: '0.9rem' }}>
           ← Back to Profile
+        </Link>
+        <Link href="/certificate/verify" style={{ padding: '10px 22px', background: 'rgba(251,191,36,0.12)', color: '#fbbf24', borderRadius: '30px', textDecoration: 'none', fontWeight: 700, border: '1px solid rgba(251,191,36,0.35)', fontSize: '0.9rem' }}>
+          Verify Another Certificate
         </Link>
         <PrintCertificateButton />
       </div>
