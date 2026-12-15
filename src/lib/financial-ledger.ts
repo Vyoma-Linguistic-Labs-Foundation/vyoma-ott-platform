@@ -620,10 +620,14 @@ export async function getMasterSalesAuditReport(
             : meta.productName ||
               `Vyoma ${meta.to || meta.plan || user?.plan || 'Membership'} (${meta.interval || user?.planInterval || 'YEARLY'})`;
 
+        const rawMetaAmount =
+          meta.amount !== undefined && meta.amount !== null && meta.amount !== ''
+            ? Number(meta.amount)
+            : NaN;
         const fallbackSubAmount = isCancelled
           ? 0
-          : typeof meta.amount === 'number'
-            ? meta.amount
+          : Number.isFinite(rawMetaAmount)
+            ? rawMetaAmount
             : meta.plan === 'PLATINUM' || meta.to === 'PLATINUM'
               ? meta.interval === 'YEARLY' ? 490 : 49
               : meta.interval === 'MONTHLY' ? 39 : 390;

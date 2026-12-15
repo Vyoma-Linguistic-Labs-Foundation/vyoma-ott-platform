@@ -3,6 +3,8 @@ import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import FinanceQuickMenu from './components/FinanceQuickMenu';
+import { getMasterSalesAuditReport } from '@/lib/financial-ledger';
+import { buildAdminOverviewFinanceSummary } from '@/lib/admin-overview';
 import {
   KpiGridSkeleton,
   PanelListSkeleton,
@@ -31,23 +33,26 @@ const getTotalCourseViews = unstable_cache(
 
 const getCachedOverviewKpis = unstable_cache(
   async () => {
-    const [totalUsers, premiumUsers, totalCourses, totalImpressions, revenueStats] =
+    const [totalUsers, premiumUsers, totalCourses, totalImpressions, ledgerReport] =
       await Promise.all([
         prisma.user.count(),
         prisma.user.count({ where: { plan: { in: ['GOLD', 'PLATINUM'] } } }),
         prisma.course.count(),
         getTotalCourseViews(),
-        prisma.purchase.aggregate({ _sum: { amount: true } }),
+        getMasterSalesAuditReport(),
       ]);
+    const finance = buildAdminOverviewFinanceSummary(ledgerReport.orders, totalUsers);
     return {
       totalUsers,
       premiumUsers,
       totalCourses,
       totalImpressions,
-      totalRevenue: revenueStats._sum.amount || 0,
+      totalRevenue: finance.totalRevenueInr,
+      avgRevenuePerUser: finance.avgRevenuePerUserInr,
+      paidOrdersCount: finance.paidOrdersCount,
     };
   },
-  ['admin-overview-kpis'],
+  ['admin-overview-kpis-v2'],
   { tags: ['admin-dashboard', 'admin-finance', 'admin-users'], revalidate: 120 }
 );
 
@@ -69,19 +74,10 @@ const getCachedAssetImpact = unstable_cache(
 
 const getCachedRecentTransactions = unstable_cache(
   async () => {
-    return prisma.purchase.findMany({
-      take: 5,
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        amount: true,
-        createdAt: true,
-        userId: true,
-        user: { select: { email: true } },
-      },
-    });
+    const ledgerReport = await getMasterSalesAuditReport();
+    return buildAdminOverviewFinanceSummary(ledgerReport.orders, 0, 5).recentTransactions;
   },
-  ['admin-live-transactions'],
+  ['admin-live-transactions-v2'],
   { tags: ['admin-dashboard', 'admin-finance'], revalidate: 120 }
 );
 
@@ -123,10 +119,15 @@ const getCachedRecentProfiles = unstable_cache(
 );
 
 async function OverviewKpiGrid() {
-  const { totalUsers, premiumUsers, totalCourses, totalImpressions, totalRevenue } =
-    await getCachedOverviewKpis();
-  const avgRevenuePerUser =
-    totalUsers > 0 ? (totalRevenue / totalUsers).toFixed(2) : '0';
+  const {
+    totalUsers,
+    premiumUsers,
+    totalCourses,
+    totalImpressions,
+    totalRevenue,
+    avgRevenuePerUser,
+    paidOrdersCount,
+  } = await getCachedOverviewKpis();
 
   return (
     <div
@@ -211,7 +212,7 @@ async function OverviewKpiGrid() {
           }}
         >
           <span style={{ fontSize: '1.2rem', color: '#46d369' }}>₹</span>
-          {totalRevenue.toLocaleString('en-IN')}
+          {totalRevenue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
         </div>
         <div
           style={{
@@ -220,9 +221,11 @@ async function OverviewKpiGrid() {
             marginTop: '5px',
             display: 'flex',
             gap: '10px',
+            flexWrap: 'wrap',
           }}
         >
-          <span>Avg/User: ₹{avgRevenuePerUser}</span>
+          <span>Avg/User: ₹{avgRevenuePerUser.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+          <span>• {paidOrdersCount.toLocaleString('en-IN')} Paid Orders</span>
         </div>
       </div>
 
@@ -638,10 +641,10 @@ async function LiveTransactionsPanel() {
                       color: '#fff',
                     }}
                   >
-                    {tx.user?.email?.split('@')[0]}
+                    {tx.customerLabel}
                   </div>
                   <div style={{ fontSize: '0.7rem', color: '#666' }}>
-                    {new Date(tx.createdAt).toLocaleDateString()}
+                    {tx.orderType} • {tx.productName} • {new Date(tx.createdAtIso).toLocaleDateString()}
                   </div>
                 </td>
                 <td style={{ padding: '15px 0' }}>
@@ -652,12 +655,17 @@ async function LiveTransactionsPanel() {
                       color: '#46d369',
                     }}
                   >
-                    ₹{tx.amount}
+                    ₹{tx.inrEquivalentAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                   </div>
+                  {tx.currency !== 'INR' && (
+                    <div style={{ fontSize: '0.68rem', color: '#888' }}>
+                      {tx.currency} {tx.amountForeign.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                    </div>
+                  )}
                 </td>
                 <td style={{ padding: '15px 0', textAlign: 'right' }}>
                   <Link
-                    href={`/admin/users/${tx.userId}`}
+                    href={tx.userId ? `/admin/users/${tx.userId}` : `/admin/orders?q=${encodeURIComponent(tx.customerLabel)}`}
                     style={{
                       color: '#888',
                       fontSize: '0.75rem',
@@ -668,7 +676,7 @@ async function LiveTransactionsPanel() {
                       border: '1px solid rgba(255,255,255,0.05)',
                     }}
                   >
-                    Analyze Recipient
+                    {tx.userId ? 'Analyze Recipient' : 'Inspect Order'}
                   </Link>
                 </td>
               </tr>

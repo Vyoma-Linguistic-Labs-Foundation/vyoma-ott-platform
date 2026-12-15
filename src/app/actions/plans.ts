@@ -1,8 +1,9 @@
 "use server";
 
 import prisma from '@/lib/prisma';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { sendPurchaseSuccess, sendCancelNotification } from '@/lib/mail';
+import { invalidateFinancialLedgerCache } from '@/lib/financial-ledger';
 
 import { verifySubscriptionPayment, PaymentVerificationError } from '@/lib/payments';
 import { applyVerifiedSubscription } from '@/lib/subscription-activation';
@@ -86,6 +87,10 @@ export async function adminUpdateUserPlan(userId: string, newPlan: string) {
       }).catch(e => console.error("Telemetry error:", e));
     }
 
+    invalidateFinancialLedgerCache();
+    revalidateTag('admin-dashboard', 'max');
+    revalidatePath('/admin');
+    revalidatePath('/admin/orders');
     revalidatePath(`/admin/users/${userId}`);
     return { success: true };
   } catch (e: any) {
