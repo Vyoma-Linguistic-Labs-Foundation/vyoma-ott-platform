@@ -137,41 +137,15 @@ export default function ShippingAndRefundPolicyPage() {
           </header>
 
           {/* Quick navigation, same as the Privacy and Terms pages */}
-          <nav
-            aria-label="On this page"
-            style={{
-              background: 'rgba(10, 15, 28, 0.6)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderRadius: '16px',
-              padding: '16px 18px',
-              marginBottom: '24px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f26422', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>
-              <List size={15} aria-hidden="true" /> On this page
+          <nav aria-label="On this page" className="legal-toc">
+            <div className="legal-toc-title" style={{ color: '#f26422' }}>
+              <List size={15} aria-hidden="true" /> Quick Navigation — On This Page
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <div className="legal-toc-grid legal-toc-grid--compact">
               {SECTIONS.map((s, i) => (
-                <a
-                  key={s.id}
-                  href={`#${s.id}`}
-                  className="toc-pill"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    minHeight: '36px',
-                    padding: '6px 12px',
-                    borderRadius: '8px',
-                    background: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    color: '#cbd5e1',
-                    fontSize: '0.85rem',
-                    textDecoration: 'none',
-                    transition: 'background 0.2s ease, border-color 0.2s ease, color 0.2s ease',
-                  }}
-                >
-                  <span style={{ color: '#f26422', fontWeight: 800 }}>{i + 1}.</span> {s.label}
+                <a key={s.id} href={`#${s.id}`} className="toc-pill">
+                  <span style={{ color: '#f26422', fontWeight: 800 }}>{i + 1}.</span>
+                  <span>{s.label}</span>
                 </a>
               ))}
             </div>

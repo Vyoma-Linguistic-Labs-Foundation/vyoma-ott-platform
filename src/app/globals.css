@@ -3427,12 +3427,72 @@ img, video, iframe {
 }
 .legal-article .legal-section h2 {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   gap: 10px;
+  margin-top: 0;
 }
 .legal-article .legal-section h2 > svg {
   flex-shrink: 0;
-  margin-top: 0.2em;
+  align-self: center;
+}
+.legal-article .legal-section h2 > span:first-child {
+  min-width: 1.75em;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.legal-num {
+  color: #f26422;
+  font-weight: 800;
+  min-width: 1.85em;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.legal-toc {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+}
+.legal-toc-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin-bottom: 14px;
+}
+.legal-toc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
+  gap: 10px;
+}
+.legal-toc-grid--compact {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.legal-toc .toc-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.legal-divider {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 30px 0;
 }
 .legal-card-grid {
   display: grid;
@@ -3470,8 +3530,17 @@ img, video, iframe {
   .legal-header {
     padding: 24px 20px;
   }
+  .legal-toc {
+    padding: 16px;
+  }
+  .legal-toc-grid {
+    grid-template-columns: 1fr;
+  }
   .legal-article {
     padding: 24px 18px;
+  }
+  .legal-divider {
+    margin: 24px 0;
   }
   .legal-section {
     scroll-margin-top: 80px;

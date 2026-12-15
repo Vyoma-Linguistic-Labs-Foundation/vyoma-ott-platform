@@ -98,6 +98,7 @@ export default function TermsAndConditionsPage() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
+                minHeight: '40px',
                 padding: '8px 18px',
                 borderRadius: '30px',
                 background: 'rgba(255, 255, 255, 0.05)',
@@ -114,16 +115,18 @@ export default function TermsAndConditionsPage() {
           </div>
 
           {/* Header Banner */}
-          <header style={{
-            background: 'linear-gradient(135deg, rgba(20, 27, 45, 0.8) 0%, rgba(10, 15, 28, 0.95) 100%)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: '20px',
-            padding: '36px 32px',
-            marginBottom: '40px',
-            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
-            position: 'relative',
-            overflow: 'hidden'
-          }}>
+          <header
+            className="legal-header"
+            style={{
+              background: 'linear-gradient(135deg, rgba(20, 27, 45, 0.8) 0%, rgba(10, 15, 28, 0.95) 100%)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              borderRadius: '20px',
+              marginBottom: '24px',
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
+              position: 'relative',
+              overflow: 'hidden'
+            }}
+          >
             <div style={{
               position: 'absolute',
               top: '-60px',
@@ -185,56 +188,32 @@ export default function TermsAndConditionsPage() {
           </header>
 
           {/* Quick Jump Navigation */}
-          <div style={{
-            background: 'rgba(15, 23, 42, 0.6)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: '16px',
-            padding: '20px 24px',
-            marginBottom: '40px'
-          }}>
-            <div style={{ fontSize: '0.85rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#94a3b8', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <nav aria-label="Table of contents" className="legal-toc">
+            <div className="legal-toc-title">
               <FileText size={16} color="#f26422" /> Quick Navigation — Table of Contents
             </div>
-            <div style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '8px'
-            }}>
+            <div className="legal-toc-grid">
               {sections.map(s => (
-                <a
-                  key={s.id}
-                  href={`#${s.id}`}
-                  className="toc-pill"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '6px 12px',
-                    borderRadius: '8px',
-                    background: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    color: '#cbd5e1',
-                    fontSize: '0.82rem',
-                    textDecoration: 'none',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <span style={{ color: '#f26422', fontWeight: 800 }}>{s.num}.</span> {s.title}
+                <a key={s.id} href={`#${s.id}`} className="toc-pill">
+                  <span style={{ color: '#f26422', fontWeight: 800, minWidth: '1.6em', fontVariantNumeric: 'tabular-nums' }}>{s.num}.</span>
+                  <span>{s.title}</span>
                 </a>
               ))}
             </div>
-          </div>
+          </nav>
 
           {/* LEGAL DOCUMENT BODY */}
-          <article style={{
-            background: 'rgba(10, 15, 28, 0.85)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: '20px',
-            padding: '40px 36px',
-            fontSize: '1rem',
-            lineHeight: 1.8,
-            color: '#cbd5e1'
-          }}>
+          <article
+            className="legal-article"
+            style={{
+              background: 'rgba(10, 15, 28, 0.85)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              borderRadius: '20px',
+              fontSize: '1rem',
+              lineHeight: 1.8,
+              color: '#cbd5e1'
+            }}
+          >
 
             {/* Section 1 */}
             <section id="section-1" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -255,7 +234,7 @@ export default function TermsAndConditionsPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 2 */}
             <section id="section-2" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -277,7 +256,7 @@ export default function TermsAndConditionsPage() {
               </ul>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 3 */}
             <section id="section-3" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -295,7 +274,7 @@ export default function TermsAndConditionsPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 4 */}
             <section id="section-4" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -307,7 +286,7 @@ export default function TermsAndConditionsPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 5 */}
             <section id="section-5" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -345,7 +324,7 @@ export default function TermsAndConditionsPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 6 - REFUND */}
             <section id="section-6" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -374,7 +353,7 @@ export default function TermsAndConditionsPage() {
               </div>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 7 & 8 */}
             <section id="section-7" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -398,7 +377,7 @@ export default function TermsAndConditionsPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 9 - ACCEPTABLE USE */}
             <section id="section-9" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -420,7 +399,7 @@ export default function TermsAndConditionsPage() {
               </ul>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 10 & 11 */}
             <section id="section-10" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -444,7 +423,7 @@ export default function TermsAndConditionsPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 12 & 13 */}
             <section id="section-12" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -474,7 +453,7 @@ export default function TermsAndConditionsPage() {
               </div>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Sections 14 - 17 */}
             <section id="section-14" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -513,7 +492,7 @@ export default function TermsAndConditionsPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Sections 18 - 23 */}
             <section id="section-18" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -570,7 +549,7 @@ export default function TermsAndConditionsPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Sections 24 - 27 */}
             <section id="section-24" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -645,13 +624,14 @@ export default function TermsAndConditionsPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '28px' }}>
+              <div className="legal-actions" style={{ marginTop: '28px' }}>
                 <Link
                   href="/privacy-policy"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '8px',
+                    minHeight: '44px',
                     background: 'var(--primary, #f26422)',
                     color: '#fff',
                     padding: '12px 24px',
@@ -668,6 +648,7 @@ export default function TermsAndConditionsPage() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '8px',
+                    minHeight: '44px',
                     background: 'rgba(255, 255, 255, 0.08)',
                     color: '#cbd5e1',
                     padding: '12px 24px',

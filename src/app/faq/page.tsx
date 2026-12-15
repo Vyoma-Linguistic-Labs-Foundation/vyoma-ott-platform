@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowLeft, BookOpen, Compass, HelpCircle, RotateCcw, Scale, ShieldCheck } from 'lucide-react';
 import NavBar from '../components/NavBar';
+import Footer from '../components/Footer';
 import FAQClient from './FAQClient';
 import { FAQ_ITEMS } from '@/lib/faq-data';
 import { getSystemSettingsMap } from '@/lib/settings';
@@ -36,63 +39,288 @@ export default async function FAQPage() {
   ]);
 
   return (
-    <main style={{ minHeight: '100vh', background: 'var(--background)' }}>
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd([faqSchema, breadcrumbSchema]) }}
       />
       <NavBar />
-      <div style={{ padding: 'clamp(110px, 14vw, 160px) 5% 50px', maxWidth: '1000px', margin: '0 auto', color: 'white' }}>
-        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <h1 style={{ fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: '800', marginBottom: '10px', background: 'linear-gradient(to right, #fff, #aaa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            OTT 2.0 User Guide
-          </h1>
-          <p style={{ fontSize: '1.15rem', color: '#ccc', marginBottom: '20px' }}>
-            Everything you need to know to get started with the new platform.
-          </p>
-          <div style={{
-            background: 'linear-gradient(90deg, #1a1c29, #ffd70033)',
-            padding: '12px 20px',
-            borderRadius: '8px',
-            border: '1px solid rgba(255,215,0,0.2)',
-            display: 'inline-block'
-          }}>
-            <p style={{ margin: 0, fontSize: '0.95rem', color: '#fff', fontWeight: 500 }}>
-              🎉 Welcome to the new Vyoma OTT 2.0! Migrating from the old portal? 
-              <a href="#migration-guide" style={{ color: '#ffd700', marginLeft: '10px', fontWeight: 'bold', textDecoration: 'underline', cursor: 'pointer' }}>
-                Read the guide below ↓
-              </a>
+      <style>{`
+        html { scroll-behavior: smooth; }
+        .back-btn-pill:hover, .back-btn-pill:focus-visible {
+          background: rgba(255, 255, 255, 0.12) !important;
+          border-color: rgba(255, 255, 255, 0.3) !important;
+          color: #fff !important;
+        }
+      `}</style>
+
+      <main
+        className="legal-main"
+        style={{
+          minHeight: '100vh',
+          background: 'radial-gradient(ellipse at top, #141b2d 0%, #080b12 70%)',
+          color: '#e2e8f0',
+          fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', 'Inter', system-ui, -apple-system, sans-serif",
+        }}
+      >
+        <div className="legal-container">
+          {/* Back Navigation */}
+          <div style={{ marginBottom: '24px' }}>
+            <Link
+              href="/"
+              className="back-btn-pill"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                minHeight: '40px',
+                padding: '8px 18px',
+                borderRadius: '30px',
+                background: 'rgba(255, 255, 255, 0.05)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                color: '#94a3b8',
+                fontSize: '0.88rem',
+                fontWeight: 600,
+                textDecoration: 'none',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <ArrowLeft size={16} aria-hidden="true" /> Back to Home
+            </Link>
+          </div>
+
+          {/* Unified Hero Header Card */}
+          <header
+            className="legal-header"
+            style={{
+              background: 'linear-gradient(135deg, rgba(20, 27, 45, 0.85) 0%, rgba(10, 15, 28, 0.96) 100%)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              borderRadius: '20px',
+              marginBottom: '24px',
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
+              position: 'relative',
+              overflow: 'hidden',
+            }}
+          >
+            <div style={{
+              position: 'absolute',
+              top: '-60px',
+              right: '-60px',
+              width: '200px',
+              height: '200px',
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(255, 215, 0, 0.14) 0%, transparent 70%)',
+              pointerEvents: 'none',
+            }} />
+
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(242, 100, 34, 0.12)', border: '1px solid rgba(242, 100, 34, 0.3)', padding: '6px 14px', borderRadius: '20px', color: '#ff8c53', fontSize: '0.82rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '16px' }}>
+              <BookOpen size={15} aria-hidden="true" /> Platform User Guide &amp; FAQ
+            </div>
+
+            <h1 style={{
+              fontSize: 'clamp(1.85rem, 3.5vw, 2.8rem)',
+              fontWeight: 900,
+              color: '#ffffff',
+              letterSpacing: '-0.02em',
+              lineHeight: 1.2,
+              margin: '0 0 12px',
+            }}>
+              OTT 2.0 User Guide
+            </h1>
+
+            <p style={{
+              fontSize: '1.05rem',
+              color: '#94a3b8',
+              maxWidth: '72ch',
+              lineHeight: 1.65,
+              margin: '0 0 22px',
+            }}>
+              Everything you need to know to sign in seamlessly, explore courses and e-books, manage subscriptions, and get the most out of Vyoma Digital Sanskrit OTT 2.0.
             </p>
-          </div>
+
+            <div style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: '12px',
+              paddingTop: '16px',
+              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+              fontSize: '0.85rem',
+            }}>
+              <a
+                href="#migration-guide"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  background: 'rgba(255, 215, 0, 0.12)',
+                  border: '1px solid rgba(255, 215, 0, 0.3)',
+                  color: '#ffd700',
+                  padding: '8px 14px',
+                  borderRadius: '10px',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                <Compass size={15} aria-hidden="true" /> Migrating from the Old Portal? Quick Start ↓
+              </a>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '8px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.06)', color: '#cbd5e1' }}>
+                <HelpCircle size={15} color="#38bdf8" aria-hidden="true" /> {FAQ_ITEMS.length} Essential Guides
+              </span>
+            </div>
+          </header>
+
+          {/* Aligned Guide & Accordion Content */}
+          <FAQClient />
+
+          {/* Unified Support Footer Box (same 100% container width) */}
+          <section
+            style={{
+              marginTop: '28px',
+              padding: '32px',
+              background: 'linear-gradient(135deg, rgba(20, 27, 45, 0.85) 0%, rgba(10, 15, 28, 0.95) 100%)',
+              borderRadius: '20px',
+              border: '1px solid rgba(255, 215, 0, 0.22)',
+              boxShadow: '0 16px 36px rgba(0, 0, 0, 0.35)',
+            }}
+          >
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '20px' }}>
+              <div style={{ maxWidth: '520px' }}>
+                <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 8px', color: '#ffffff' }}>
+                  Still Need Help?
+                </h2>
+                <p style={{ color: '#94a3b8', margin: 0, lineHeight: 1.6, fontSize: '0.96rem' }}>
+                  Our learner support team is happy to assist you with account access, billing, certificates, or technical issues.
+                </p>
+              </div>
+
+              <div className="legal-actions" style={{ alignItems: 'center' }}>
+                {whatsappDigits && (
+                  <a
+                    href={`https://wa.me/${whatsappDigits}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      minHeight: '44px',
+                      background: '#25D366',
+                      color: '#fff',
+                      padding: '10px 20px',
+                      borderRadius: '10px',
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                      fontSize: '0.9rem',
+                    }}
+                  >
+                    WhatsApp Support
+                  </a>
+                )}
+                <a
+                  href={`tel:${phone}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    minHeight: '44px',
+                    background: '#10b981',
+                    color: '#fff',
+                    padding: '10px 20px',
+                    borderRadius: '10px',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    fontSize: '0.9rem',
+                  }}
+                >
+                  Call Us
+                </a>
+                <a
+                  href={`mailto:${email}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    minHeight: '44px',
+                    background: '#3b82f6',
+                    color: '#fff',
+                    padding: '10px 20px',
+                    borderRadius: '10px',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    fontSize: '0.9rem',
+                  }}
+                >
+                  Email Support
+                </a>
+              </div>
+            </div>
+
+            <div className="legal-actions" style={{ marginTop: '22px', paddingTop: '20px', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+              <Link
+                href="/terms-and-conditions"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  minHeight: '40px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  color: '#cbd5e1',
+                  padding: '8px 16px',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  fontSize: '0.86rem',
+                  textDecoration: 'none',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                }}
+              >
+                <Scale size={15} aria-hidden="true" /> Terms &amp; Conditions
+              </Link>
+              <Link
+                href="/privacy-policy"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  minHeight: '40px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  color: '#cbd5e1',
+                  padding: '8px 16px',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  fontSize: '0.86rem',
+                  textDecoration: 'none',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                }}
+              >
+                <ShieldCheck size={15} aria-hidden="true" /> Privacy Policy
+              </Link>
+              <Link
+                href="/shipping-and-cancellation-and-refund-policy"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  minHeight: '40px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  color: '#cbd5e1',
+                  padding: '8px 16px',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  fontSize: '0.86rem',
+                  textDecoration: 'none',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                }}
+              >
+                <RotateCcw size={15} aria-hidden="true" /> Refund &amp; Cancellation Policy
+              </Link>
+            </div>
+          </section>
         </div>
-        
-        <FAQClient />
-        
-        <div style={{ textAlign: 'center', marginTop: '60px', padding: '30px', background: 'rgba(255, 215, 0, 0.05)', borderRadius: '12px', border: '1px solid rgba(255, 215, 0, 0.2)' }}>
-          <h2 style={{ fontSize: '1.5rem', marginBottom: '15px', color: 'var(--primary)' }}>Still need help?</h2>
-          <p style={{ color: '#ccc', marginBottom: '20px' }}>Our support team is here to assist you with any questions or issues.</p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '15px', flexWrap: 'wrap' }}>
-            {whatsappDigits && <a href={`https://wa.me/${whatsappDigits}`} target="_blank" rel="noopener noreferrer" className="btn" style={{ background: '#25D366', color: 'white', padding: '12px 25px', borderRadius: '8px', fontWeight: 'bold', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12.012 2c-5.506 0-9.988 4.482-9.988 9.988 0 1.761.459 3.475 1.332 4.989L2 22l5.141-1.349a9.92 9.92 0 004.87 1.28c5.506 0 9.988-4.482 9.988-9.988C22 6.482 17.518 2 12.012 2zm6.059 14.156c-.247.696-1.203 1.272-1.657 1.346-.419.068-.962.115-2.822-.615-2.378-.934-3.909-3.344-4.028-3.502-.119-.158-.968-1.286-.968-2.453 0-1.168.614-1.741.832-1.979.217-.238.475-.297.633-.297.158 0 .317.001.455.008.143.007.337-.054.524.396.198.485.673 1.643.732 1.762.059.119.099.257.02.416-.079.158-.119.257-.238.396-.119.139-.247.309-.356.416-.119.119-.244.248-.105.485.139.238.619 1.018 1.327 1.647.91.812 1.674 1.064 1.912 1.182.238.119.376.099.455-.02.079-.119.337-.396.426-.534.09-.139.178-.119.297-.079.119.04.752.356.88.421.129.065.218.099.247.148.03.05.03.287-.069.983z"/>
-              </svg>
-              WhatsApp
-            </a>}
-            <a href={`tel:${phone}`} className="btn" style={{ background: '#10b981', color: 'white', padding: '12px 25px', borderRadius: '8px', fontWeight: 'bold', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.01-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
-              </svg>
-              Call Us
-            </a>
-            <a href={`mailto:${email}`} target="_blank" rel="noopener noreferrer" className="btn" style={{ background: '#3b82f6', color: 'white', padding: '12px 25px', borderRadius: '8px', fontWeight: 'bold', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
-              </svg>
-              Email
-            </a>
-          </div>
-        </div>
-      </div>
-    </main>
+      </main>
+      <Footer />
+    </>
   );
 }

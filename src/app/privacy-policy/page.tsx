@@ -89,6 +89,7 @@ export default function PrivacyPolicyPage() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
+                minHeight: '40px',
                 padding: '8px 18px',
                 borderRadius: '30px',
                 background: 'rgba(255, 255, 255, 0.05)',
@@ -105,16 +106,18 @@ export default function PrivacyPolicyPage() {
           </div>
 
           {/* Header Banner */}
-          <header style={{
-            background: 'linear-gradient(135deg, rgba(20, 27, 45, 0.8) 0%, rgba(10, 15, 28, 0.95) 100%)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: '20px',
-            padding: '36px 32px',
-            marginBottom: '40px',
-            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
-            position: 'relative',
-            overflow: 'hidden'
-          }}>
+          <header
+            className="legal-header"
+            style={{
+              background: 'linear-gradient(135deg, rgba(20, 27, 45, 0.8) 0%, rgba(10, 15, 28, 0.95) 100%)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              borderRadius: '20px',
+              marginBottom: '24px',
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
+              position: 'relative',
+              overflow: 'hidden'
+            }}
+          >
             <div style={{
               position: 'absolute',
               top: '-60px',
@@ -176,56 +179,32 @@ export default function PrivacyPolicyPage() {
           </header>
 
           {/* Quick Jump Navigation */}
-          <div style={{
-            background: 'rgba(15, 23, 42, 0.6)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: '16px',
-            padding: '20px 24px',
-            marginBottom: '40px'
-          }}>
-            <div style={{ fontSize: '0.85rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#94a3b8', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <nav aria-label="Table of contents" className="legal-toc">
+            <div className="legal-toc-title">
               <FileText size={16} color="#f26422" /> Quick Navigation — Table of Contents
             </div>
-            <div style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '8px'
-            }}>
+            <div className="legal-toc-grid">
               {sections.map(s => (
-                <a
-                  key={s.id}
-                  href={`#${s.id}`}
-                  className="toc-pill"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '6px 12px',
-                    borderRadius: '8px',
-                    background: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    color: '#cbd5e1',
-                    fontSize: '0.82rem',
-                    textDecoration: 'none',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <span style={{ color: '#f26422', fontWeight: 800 }}>{s.num}.</span> {s.title}
+                <a key={s.id} href={`#${s.id}`} className="toc-pill">
+                  <span style={{ color: '#f26422', fontWeight: 800, minWidth: '1.6em', fontVariantNumeric: 'tabular-nums' }}>{s.num}.</span>
+                  <span>{s.title}</span>
                 </a>
               ))}
             </div>
-          </div>
+          </nav>
 
           {/* LEGAL DOCUMENT BODY */}
-          <article style={{
-            background: 'rgba(10, 15, 28, 0.85)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            borderRadius: '20px',
-            padding: '40px 36px',
-            fontSize: '1rem',
-            lineHeight: 1.8,
-            color: '#cbd5e1'
-          }}>
+          <article
+            className="legal-article"
+            style={{
+              background: 'rgba(10, 15, 28, 0.85)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              borderRadius: '20px',
+              fontSize: '1rem',
+              lineHeight: 1.8,
+              color: '#cbd5e1'
+            }}
+          >
 
             {/* DPO Highlight Box */}
             <div style={{
@@ -298,7 +277,7 @@ export default function PrivacyPolicyPage() {
               </ul>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 2 */}
             <section id="section-2" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -312,13 +291,13 @@ export default function PrivacyPolicyPage() {
               <p style={{ marginBottom: '12px' }}>
                 While using our Service, we may ask you to provide us with certain personally identifiable information that can be used to contact or identify you (<strong>&ldquo;Personal Information&rdquo; / &ldquo;Personal Data&rdquo;</strong>). Personal Data may include:
               </p>
-              <ul style={{ paddingLeft: '24px', marginBottom: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '8px' }}>
-                <li style={{ background: 'rgba(255,255,255,0.03)', padding: '6px 12px', borderRadius: '6px' }}>Email address</li>
-                <li style={{ background: 'rgba(255,255,255,0.03)', padding: '6px 12px', borderRadius: '6px' }}>First name and last name</li>
-                <li style={{ background: 'rgba(255,255,255,0.03)', padding: '6px 12px', borderRadius: '6px' }}>Sex / Gender</li>
-                <li style={{ background: 'rgba(255,255,255,0.03)', padding: '6px 12px', borderRadius: '6px' }}>Phone / Mobile number</li>
-                <li style={{ background: 'rgba(255,255,255,0.03)', padding: '6px 12px', borderRadius: '6px' }}>Date of birth</li>
-                <li style={{ background: 'rgba(255,255,255,0.03)', padding: '6px 12px', borderRadius: '6px' }}>Address, State, Postal Code, Country</li>
+              <ul style={{ listStyle: 'none', paddingLeft: 0, margin: '0 0 14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '10px' }}>
+                <li style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', padding: '10px 14px', borderRadius: '8px' }}>• Email address</li>
+                <li style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', padding: '10px 14px', borderRadius: '8px' }}>• First name and last name</li>
+                <li style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', padding: '10px 14px', borderRadius: '8px' }}>• Sex / Gender</li>
+                <li style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', padding: '10px 14px', borderRadius: '8px' }}>• Phone / Mobile number</li>
+                <li style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', padding: '10px 14px', borderRadius: '8px' }}>• Date of birth</li>
+                <li style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', padding: '10px 14px', borderRadius: '8px' }}>• Address, State, Postal Code, Country</li>
               </ul>
               <p style={{ marginBottom: '14px' }}>
                 We may use your Personal Information to contact you with educational updates, newsletters, and course materials. You may opt out of receiving any of these communications by following the unsubscribe link or by emailing us at <a href="mailto:support@vyomalabs.in" style={{ color: '#38bdf8' }}>support@vyomalabs.in</a>.
@@ -355,7 +334,7 @@ export default function PrivacyPolicyPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 3 */}
             <section id="section-3" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -381,7 +360,7 @@ export default function PrivacyPolicyPage() {
               </ul>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 4 */}
             <section id="section-4" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -396,7 +375,7 @@ export default function PrivacyPolicyPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 5 */}
             <section id="section-5" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -437,7 +416,7 @@ export default function PrivacyPolicyPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 6 */}
             <section id="section-6" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -449,7 +428,7 @@ export default function PrivacyPolicyPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 7 */}
             <section id="section-7" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -478,7 +457,7 @@ export default function PrivacyPolicyPage() {
               </div>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 8 & 9 */}
             <section id="section-8" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -506,7 +485,7 @@ export default function PrivacyPolicyPage() {
               </ul>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 10 & 11 */}
             <section id="section-10" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -531,7 +510,7 @@ export default function PrivacyPolicyPage() {
               </ul>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 12 & 13 */}
             <section id="section-12" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -552,7 +531,7 @@ export default function PrivacyPolicyPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 14 */}
             <section id="section-14" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -566,7 +545,7 @@ export default function PrivacyPolicyPage() {
               </div>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 15 */}
             <section id="section-15" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -578,7 +557,7 @@ export default function PrivacyPolicyPage() {
               </p>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 16 */}
             <section id="section-16" className="legal-section" style={{ marginBottom: '36px' }}>
@@ -631,7 +610,7 @@ export default function PrivacyPolicyPage() {
               </div>
             </section>
 
-            <hr style={{ borderColor: 'rgba(255, 255, 255, 0.06)', margin: '30px 0' }} />
+            <hr className="legal-divider" />
 
             {/* Section 17 */}
             <section id="section-17" className="legal-section">
@@ -641,13 +620,14 @@ export default function PrivacyPolicyPage() {
               <p style={{ marginBottom: '14px' }}>
                 By accessing and using this Site or subscribing to any Vyoma service, you signify your full agreement to this Privacy Policy and the accompanying <Link href="/terms-and-conditions" style={{ color: '#ff8c53', textDecoration: 'underline' }}>Terms & Conditions</Link>. If you do not agree with this Privacy Policy, please discontinue using the platform.
               </p>
-              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '24px' }}>
+              <div className="legal-actions" style={{ marginTop: '24px' }}>
                 <Link
                   href="/terms-and-conditions"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '8px',
+                    minHeight: '44px',
                     background: 'var(--primary, #f26422)',
                     color: '#fff',
                     padding: '12px 24px',
@@ -664,6 +644,7 @@ export default function PrivacyPolicyPage() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '8px',
+                    minHeight: '44px',
                     background: 'rgba(255, 255, 255, 0.08)',
                     color: '#cbd5e1',
                     padding: '12px 24px',
