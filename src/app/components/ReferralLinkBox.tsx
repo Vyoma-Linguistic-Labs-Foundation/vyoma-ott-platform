@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { Check, Copy } from 'lucide-react';
 
 export default function ReferralLinkBox({ userId }: { userId: string }) {
   const [copied, setCopied] = useState(false);
@@ -67,7 +68,9 @@ export default function ReferralLinkBox({ userId }: { userId: string }) {
           boxShadow: copied ? '0 4px 15px rgba(70,211,105,0.2)' : '0 4px 15px rgba(242,100,34,0.2)'
         }}
       >
-        {copied ? '✅ COPIED!' : '📋 COPY LINK'}
+        <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+          {copied ? <><Check size={15} aria-hidden="true" /> COPIED!</> : <><Copy size={15} aria-hidden="true" /> COPY LINK</>}
+        </span>
       </button>
     </div>
   );

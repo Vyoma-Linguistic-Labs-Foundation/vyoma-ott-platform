@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { setMarketingEmailsAction } from '@/app/actions/email-preferences';
+import { Mail } from 'lucide-react';
 
 /** Promotional email opt-in. Account emails (receipts, password resets, renewals) are always sent. */
 export default function ProfileEmailPreferences({ initialSubscribed }: { initialSubscribed: boolean }) {
@@ -63,7 +64,7 @@ export default function ProfileEmailPreferences({ initialSubscribed }: { initial
         transition: 'border-color 0.3s ease, box-shadow 0.3s ease',
       }}
     >
-      <h4 style={{ margin: '0 0 8px 0', fontSize: '1rem', fontWeight: 800 }}>✉️ Email Preferences</h4>
+      <h4 style={{ margin: '0 0 8px 0', fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}><Mail size={17} aria-hidden="true" /> Email Preferences</h4>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
         <div>
           <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#fff' }}>Offers &amp; new courses</div>

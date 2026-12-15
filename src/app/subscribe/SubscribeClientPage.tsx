@@ -1160,7 +1160,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                   <td className="matrix-feature-name">Completion Certificates</td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>On free courses you complete</span></div></td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>On Gold courses you complete</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#22c55e', fontWeight: 600 }}>Verified certificates on every course</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Verified certificates on every course</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Tutor Consultation &amp; Support</td>

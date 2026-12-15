@@ -3592,3 +3592,14 @@ img, video, iframe {
 @media (prefers-reduced-motion: reduce) {
   .vyoma-chat-root { transition: none; }
 }
+
+/* Spinning loader icon (Lucide Loader2) for busy buttons */
+@keyframes vyoma-icon-spin {
+  to { transform: rotate(360deg); }
+}
+.spin-icon {
+  animation: vyoma-icon-spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin-icon { animation: none; }
+}

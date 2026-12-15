@@ -1,24 +1,28 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import {
+  User, Flame, Download, Gift, BarChart3, Settings, Mail, Wallet, GraduationCap, Receipt, Zap,
+  type LucideIcon,
+} from 'lucide-react';
 
 interface NavItem {
   id: string;
   label: string;
-  icon: string;
+  Icon: LucideIcon;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'overview', label: 'Identity & Plan', icon: '👤' },
-  { id: 'streaks', label: 'Streaks & Rewards', icon: '🔥' },
-  { id: 'offline', label: 'Offline Library', icon: '📥' },
-  { id: 'referrals', label: 'Referral Center', icon: '🎁' },
-  { id: 'matrix', label: 'Academic Matrix', icon: '📊' },
-  { id: 'dossier', label: 'Bio & Settings', icon: '⚙️' },
-  { id: 'email-preferences', label: 'Email Prefs', icon: '✉️' },
-  { id: 'wallet', label: 'Vyoma Wallet', icon: '💰' },
-  { id: 'certificates', label: 'Certificates', icon: '🎓' },
-  { id: 'invoices', label: 'Invoices', icon: '🧾' },
+  { id: 'overview', label: 'Identity & Plan', Icon: User },
+  { id: 'streaks', label: 'Streaks & Rewards', Icon: Flame },
+  { id: 'offline', label: 'Offline Library', Icon: Download },
+  { id: 'referrals', label: 'Referral Center', Icon: Gift },
+  { id: 'matrix', label: 'Academic Matrix', Icon: BarChart3 },
+  { id: 'dossier', label: 'Bio & Settings', Icon: Settings },
+  { id: 'email-preferences', label: 'Email Prefs', Icon: Mail },
+  { id: 'wallet', label: 'Vyoma Wallet', Icon: Wallet },
+  { id: 'certificates', label: 'Certificates', Icon: GraduationCap },
+  { id: 'invoices', label: 'Invoices', Icon: Receipt },
 ];
 
 export default function ProfileQuickNav() {
@@ -218,7 +222,8 @@ export default function ProfileQuickNav() {
               gap: '6px',
             }}
           >
-            <span>⚡ QUICK JUMP:</span>
+            <Zap size={14} aria-hidden="true" />
+            <span>QUICK JUMP:</span>
           </span>
 
           {NAV_ITEMS.map((item) => {
@@ -229,7 +234,7 @@ export default function ProfileQuickNav() {
                 onClick={() => scrollTo(item.id)}
                 className={`quick-nav-btn ${isActive ? 'active' : ''}`}
               >
-                <span>{item.icon}</span>
+                <item.Icon size={15} aria-hidden="true" />
                 <span>{item.label}</span>
               </button>
             );

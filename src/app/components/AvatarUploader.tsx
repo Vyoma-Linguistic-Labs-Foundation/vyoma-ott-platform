@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from 'react';
+import { Camera, Link2, Loader2 } from 'lucide-react';
 
 export default function AvatarUploader({ currentUrl }: { currentUrl?: string }) {
   const [uploading, setUploading] = useState(false);
@@ -144,7 +145,7 @@ export default function AvatarUploader({ currentUrl }: { currentUrl?: string }) 
                 cursor: 'pointer'
               }}
             >
-              📷 Upload Photo File
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><Camera size={14} aria-hidden="true" /> Upload Photo File</span>
             </button>
             <button
               type="button"
@@ -160,7 +161,7 @@ export default function AvatarUploader({ currentUrl }: { currentUrl?: string }) 
                 cursor: 'pointer'
               }}
             >
-              🔗 Paste Image Link
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><Link2 size={14} aria-hidden="true" /> Paste Image Link</span>
             </button>
           </div>
 
@@ -183,7 +184,9 @@ export default function AvatarUploader({ currentUrl }: { currentUrl?: string }) 
               fontWeight: 'bold',
               transition: 'all 0.2s'
             }}>
-              {uploading ? '⏫ Compressing & Uploading...' : '📷 Select Local Photo File'}
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                {uploading ? <><Loader2 size={15} className="spin-icon" aria-hidden="true" /> Compressing & Uploading...</> : <><Camera size={15} aria-hidden="true" /> Select Local Photo File</>}
+              </span>
             </button>
           ) : (
             <input 
