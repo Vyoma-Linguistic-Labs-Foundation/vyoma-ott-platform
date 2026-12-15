@@ -20,12 +20,14 @@ interface Bookmark {
 
 interface WatchNotesManagerProps {
   courseId: string;
+  courseTitle?: string;
   initialNote?: string;
   mediaKind?: WatchMediaKind;
 }
 
 export default function WatchNotesManager({
   courseId,
+  courseTitle,
   initialNote,
   mediaKind = 'VIDEO',
 }: WatchNotesManagerProps) {
@@ -136,10 +138,11 @@ export default function WatchNotesManager({
     }
   };
 
-  // Exporter to download styled Markdown Study Cheat Sheet
+  // Exporter to download styled Markdown Study Cheat Sheet (works anytime, even as a starter template)
   const exportStudyGuide = () => {
-    const header = `# Vyoma Sanskrit Study Guide & Notes\nCourse Reference: ${courseId.toUpperCase()}\nExported: ${new Date().toLocaleDateString()}\n\n`;
-    const notesSection = `## 📝 General Study Notes\n${note.trim() || "*No notes recorded yet.*"}\n\n`;
+    const cleanTitle = (courseTitle || courseId).replace(/&amp;/g, '&').trim();
+    const header = `# Vyoma Sanskrit Study Guide & Notes\nCourse: ${cleanTitle}\nExported: ${new Date().toLocaleDateString()}\n\n`;
+    const notesSection = `## 📝 General Study Notes\n${note.trim() || "*No notes recorded yet — add your study notes on the course watch page anytime.*"}\n\n`;
     
     let bookmarksSection = '';
     if (showVideoBookmarks) {
@@ -164,6 +167,7 @@ export default function WatchNotesManager({
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    setSavedTime(hasStudyEntries ? '📄 Study guide exported' : '📄 Starter guide exported');
   };
 
   // Helper to format seconds
@@ -173,7 +177,7 @@ export default function WatchNotesManager({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  const canExport = Boolean(note.trim()) || (showVideoBookmarks && bookmarks.length > 0);
+  const hasStudyEntries = Boolean(note.trim()) || (showVideoBookmarks && bookmarks.length > 0);
   const notePlaceholder =
     mediaKind === 'EBOOK'
       ? 'Jot down reading notes, page references, shloka verses, or key takeaways from this e-book here...'
@@ -232,21 +236,21 @@ export default function WatchNotesManager({
         )}
 
         <button 
+          type="button"
           onClick={exportStudyGuide}
-          disabled={!canExport}
           style={{
             marginLeft: 'auto',
-            background: 'rgba(255, 255, 255, 0.06)',
-            border: '1px solid rgba(255,255,255,0.1)',
+            background: hasStudyEntries ? 'rgba(242, 100, 34, 0.16)' : 'rgba(255, 255, 255, 0.08)',
+            border: hasStudyEntries ? '1px solid rgba(242, 100, 34, 0.45)' : '1px solid rgba(255,255,255,0.16)',
             color: '#fff',
-            padding: '4px 12px',
+            padding: '5px 12px',
             borderRadius: '12px',
             fontSize: '0.75rem',
             fontWeight: 800,
-            cursor: !canExport ? 'not-allowed' : 'pointer',
-            opacity: !canExport ? 0.5 : 1
+            cursor: 'pointer',
+            transition: 'all 0.2s',
           }}
-          title="Export everything to Markdown file"
+          title={hasStudyEntries ? 'Export your study guide to Markdown (.md)' : 'Download a starter Study Guide (.md)'}
         >
           <Download size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Export guide
         </button>

@@ -956,7 +956,12 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
            <div style={{ display: 'flex', flexDirection: 'column', gap: '25px', minWidth: 0 }}>
               <div style={{ position: 'sticky', top: '20px' }}>
                 <CohortIndicator episodeId={activeEpisode?.id || ''} />
-                <WatchNotesManager courseId={course.id} initialNote={noteContent} mediaKind={watchMediaKind} />
+                <WatchNotesManager
+                  courseId={course.id}
+                  courseTitle={course.title}
+                  initialNote={noteContent}
+                  mediaKind={watchMediaKind}
+                />
 
                 {/* RESPONSIVE UNLOCK GATEWAY */}
                 <div style={{ marginTop: '25px' }}>
