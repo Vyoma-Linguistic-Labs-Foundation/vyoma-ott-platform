@@ -60,7 +60,7 @@ export const FAQ_ITEMS: FAQItem[] = [
   {
     question: "How do people outside India make the payment?",
     answer:
-      "International users can easily make payments using international Credit Cards, Debit Cards, or PayPal through our secure international payment gateway during checkout."
+      "International users can easily make payments using international Credit Cards or Debit Cards through our secure international payment gateway during checkout."
   },
   {
     question: "Do you offer refunds?",
