@@ -905,7 +905,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             <div style={{ flex: 1, marginBottom: '35px', zIndex: 2 }}>
               <div className="feature-item">
                 <span className="feature-icon">✓</span>
-                <strong style={{ color: '#fff' }}>All-access catalog (Every Video, Audio, Book)</strong>
+                <strong>All-access catalog (Every Video, Audio, Book)</strong>
               </div>
               <div className="feature-item">
                 <span className="feature-icon">✓</span>
@@ -1130,43 +1130,43 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                   <td className="matrix-feature-name">Sanskrit Video Lectures</td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Select introductory lectures</span></div></td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Curated standard syllabus</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>All videos &amp; masterclasses</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>All videos &amp; masterclasses</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">E-Books &amp; Chanting Manuals</td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Select free e-books</span></div></td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>50+ digital e-books</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Unlimited catalog access</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Unlimited catalog access</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Audiobooks &amp; Podcasts</td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Public podcast streams</span></div></td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Guided audio lessons</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Full audio &amp; podcast library</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Full audio &amp; podcast library</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Interactive Grammar Games</td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Basic vocabulary games</span></div></td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Standard practice modes</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Sandbox &amp; arcade engines</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Sandbox &amp; arcade engines</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Quizzes &amp; Progress Tracking</td>
                   <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Not included</span></div></td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Standard dashboard metrics</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Full syllabus analytics</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Full syllabus analytics</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Completion Certificates</td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>On free courses you complete</span></div></td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>On Gold courses you complete</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Verified certificates on every course</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Verified certificates on every course</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Tutor Consultation &amp; Support</td>
                   <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Standard help center</span></div></td>
                   <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Standard help center</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ color: '#fff', fontWeight: 600 }}>Priority 1-on-1 tutor chat</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Priority 1-on-1 tutor chat</span></div></td>
                 </tr>
               </tbody>
             </table>
