@@ -66,7 +66,7 @@ export default async function ProfilePage() {
   const planSummary = getPlanCycleSummary(user);
   function getDaysRemaining() {
     // Free accounts never expire: say so instead of "N/A" (QA: free plan showed N/A)
-    if (!planSummary.isPaid) return 'Free forever · no expiry';
+    if (!planSummary.isPaid) return 'Free account · no expiry';
     return planSummary.expired ? 'Expired' : `${planSummary.remainingDays} Days Remaining`;
   }
   const fmtPlanDate = (d: Date | null) =>
