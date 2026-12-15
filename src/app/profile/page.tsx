@@ -68,8 +68,9 @@ export default async function ProfilePage() {
 
   // 2. Subscription Lifetime Tracker
   const planSummary = getPlanCycleSummary(user);
-  // Paid plans only: free accounts have nothing to count down (QA: free plan showed "N/A")
+  // Paid plans count down remaining days; free accounts display "Free Plan" instead of "N/A".
   function getDaysRemaining() {
+    if (!planSummary.isPaid) return 'Free Plan';
     return planSummary.expired ? 'Expired' : `${planSummary.remainingDays} Days Remaining`;
   }
   const fmtPlanDate = (d: Date | null) =>
@@ -469,11 +470,9 @@ export default async function ProfilePage() {
                   }}>{user.plan} PLAN</span>
                </div>
 
-               {planSummary.isPaid && (
-                 <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#fff', margin: '5px 0 8px 0' }}>
-                    {getDaysRemaining()}
-                 </div>
-               )}
+               <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#fff', margin: '5px 0 8px 0' }}>
+                  {getDaysRemaining()}
+               </div>
 
                {planSummary.isPaid && (
                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '10px', padding: '10px 12px', marginBottom: '10px', fontSize: '0.78rem' }}>
