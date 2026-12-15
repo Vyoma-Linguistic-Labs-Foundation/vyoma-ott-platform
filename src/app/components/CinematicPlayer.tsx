@@ -16,6 +16,7 @@ import {
 } from '@/app/actions/learning-ott';
 import { parseTimestamp, formatTimestamp } from '@/lib/timestamps';
 import { cleanMediaUrl, detectMediaKind } from '@/lib/media-kind';
+import { WatchMediaKind } from '@/lib/watch-media';
 
 /** Records a playback event (see /api/events). Fire-and-forget; never blocks playback. */
 function sendPlaybackEvent(eventType: 'PLAYBACK_START' | 'PLAYBACK_ERROR', episodeId: string | undefined, metadata: Record<string, unknown>) {
@@ -187,7 +188,8 @@ export default function CinematicPlayer({
   nextEpisodeTitle,
   initialPosition,
   subtitleUrl,
-  autoPlay = false
+  autoPlay = false,
+  mediaKind = 'VIDEO'
 }: { 
   url: string, 
   poster?: string, 
@@ -199,7 +201,8 @@ export default function CinematicPlayer({
   initialPosition?: number,
   subtitleUrl?: string,
   /** Start playing as soon as the media is attached (home banner "Play" button) */
-  autoPlay?: boolean
+  autoPlay?: boolean,
+  mediaKind?: WatchMediaKind
 }) {
   const { playEpisode, isMinimized, setPlaying, isPlaying, updateTime, videoRef, activeEpisodeId: globalEpisodeId, currentTime: globalTime, isMuted, volume, setMuted, setVolume } = useGlobalPlayer();
   // Coming back from the mini player for the same episode: resume where the mini player was
@@ -300,8 +303,16 @@ export default function CinematicPlayer({
   
   // AI Tutor State
   const [showAiTutorSidebar, setShowAiTutorSidebar] = useState(false);
+  const aiTutorSubject =
+    mediaKind === 'EBOOK'
+      ? 'e-book'
+      : mediaKind === 'GAME'
+        ? 'activity'
+        : mediaKind === 'AUDIO'
+          ? 'audio lesson'
+          : 'video';
   const [aiChatMessages, setAiChatMessages] = useState<any[]>([
-    { role: 'model', content: 'Namaste! 🙏 I am Vyoma Guru, your AI Tutor for this specific video. I have full context of what you are currently watching.\n\nAsk me to explain concepts, translate terms, or elaborate on the content of this lesson!' }
+    { role: 'model', content: `Namaste! 🙏 I am Vyoma Guru, your AI Tutor for this specific ${aiTutorSubject}. I have full context of what you are currently studying.\n\nAsk me to explain concepts, translate terms, or elaborate on the content of this lesson!` }
   ]);
   const [aiChatInput, setAiChatInput] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
@@ -1792,8 +1803,8 @@ export default function CinematicPlayer({
                   </>
                 )}
 
-                {/* Volume Mixer */}
-                {!isPdf && (
+                {/* Volume Mixer (native video / audio only; iframes handle audio internally) */}
+                {!(isHtml || isPdf) && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', position: 'relative' }} className="volume-mixer">
                     <button onClick={toggleMute} style={btnStyle}>
                       {isMuted || volume === 0 ? (
@@ -1822,10 +1833,16 @@ export default function CinematicPlayer({
                   </div>
                 )}
 
-                {/* Time Readout */}
-                <div className="time-readout" style={{ color: '#fff', fontSize: '0.82rem', fontFamily: 'monospace', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
-                  {formatTime(currentPosition)} <span style={{ color: 'rgba(255,255,255,0.4)' }}>/</span> {formatTime(duration)}
-                </div>
+                {/* Time Readout (only for video/audio playback, not static E-books/Games) */}
+                {!(isHtml || isPdf) ? (
+                  <div className="time-readout" style={{ color: '#fff', fontSize: '0.82rem', fontFamily: 'monospace', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
+                    {formatTime(currentPosition)} <span style={{ color: 'rgba(255,255,255,0.4)' }}>/</span> {formatTime(duration)}
+                  </div>
+                ) : (
+                  <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: '0.8rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    {mediaKind === 'EBOOK' || isPdf ? '📖 Interactive E-book' : '🎮 Interactive Activity'}
+                  </div>
+                )}
 
               </div>
 
@@ -2119,35 +2136,37 @@ export default function CinematicPlayer({
                   </button>
                 )}
 
-                {/* ⏱️ YouTube-style Copy Link at Current Timestamp */}
-                <button
-                  onClick={copyLinkAtCurrentTime}
-                  style={{ ...btnStyle, position: 'relative' }}
-                  title="Copy video link at current timestamp"
-                >
-                  <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  {copiedTimeToast && (
-                    <span style={{
-                      position: 'absolute',
-                      bottom: '140%',
-                      right: 0,
-                      background: '#f26422',
-                      color: '#fff',
-                      padding: '6px 12px',
-                      borderRadius: '8px',
-                      fontSize: '0.75rem',
-                      fontWeight: 800,
-                      whiteSpace: 'nowrap',
-                      boxShadow: '0 4px 15px rgba(242,100,34,0.4)',
-                      zIndex: 100,
-                      pointerEvents: 'none'
-                    }}>
-                      ✓ {copiedTimeToast}
-                    </span>
-                  )}
-                </button>
+                {/* ⏱️ YouTube-style Copy Link at Current Timestamp (only for video/audio playback) */}
+                {!(isHtml || isPdf) && (
+                  <button
+                    onClick={copyLinkAtCurrentTime}
+                    style={{ ...btnStyle, position: 'relative' }}
+                    title={mediaKind === 'AUDIO' ? 'Copy audio link at current timestamp' : 'Copy video link at current timestamp'}
+                  >
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {copiedTimeToast && (
+                      <span style={{
+                        position: 'absolute',
+                        bottom: '140%',
+                        right: 0,
+                        background: '#f26422',
+                        color: '#fff',
+                        padding: '6px 12px',
+                        borderRadius: '8px',
+                        fontSize: '0.75rem',
+                        fontWeight: 800,
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 4px 15px rgba(242,100,34,0.4)',
+                        zIndex: 100,
+                        pointerEvents: 'none'
+                      }}>
+                        ✓ {copiedTimeToast}
+                      </span>
+                    )}
+                  </button>
+                )}
 
                 {/* Fullscreen Trigger */}
                 <button onClick={toggleFullscreen} style={btnStyle} title="Full Screen">

@@ -2,9 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { getAssessmentGateCopy, WatchMediaKind } from '@/lib/watch-media';
 
-export default function AssessmentGate({ courseId }: { courseId: string }) {
+export default function AssessmentGate({
+  courseId,
+  mediaKind = 'VIDEO',
+}: {
+  courseId: string;
+  mediaKind?: WatchMediaKind;
+}) {
   const [unlocked, setUnlocked] = useState(false);
+  const { lockDescription, lockActionLabel } = getAssessmentGateCopy(mediaKind);
 
   useEffect(() => {
     const listener = () => setUnlocked(true);
@@ -21,9 +29,9 @@ export default function AssessmentGate({ courseId }: { courseId: string }) {
       }}>
          <div style={{ fontSize: '0.7rem', color: '#ffb84d', fontWeight: 900, letterSpacing: '1px', marginBottom: '10px' }}>🔒 ACADEMY VALIDATION (LOCKED)</div>
          <div style={{ fontSize: '1.1rem', fontWeight: 'bold', marginBottom: '5px', color: '#fff' }}>Certification Unavailable</div>
-         <div style={{ fontSize: '0.8rem', color: '#bbb', lineHeight: '1.4' }}>Finish watching entire video completely to unlock mandatory competency validation module.</div>
+         <div style={{ fontSize: '0.8rem', color: '#bbb', lineHeight: '1.4' }}>{lockDescription}</div>
          <div style={{ marginTop: '15px', background: 'rgba(255,255,255,0.05)', padding: '12px', borderRadius: '8px', textAlign: 'center', fontSize: '0.8rem', fontWeight: 900, border: '1px solid #333', color: '#aaa', letterSpacing: '1px' }}>
-            WATCH VIDEO FULLY TO UNLOCK
+            {lockActionLabel}
          </div>
       </div>
     );

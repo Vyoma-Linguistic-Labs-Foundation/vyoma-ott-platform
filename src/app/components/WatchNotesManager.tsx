@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation';
 import { FileText, Bookmark, Download, Cloud } from 'lucide-react';
 import { useGlobalPlayer } from './GlobalPlayerProvider';
 import { formatTimestamp, seekToTimestamp } from '@/lib/timestamps';
+import {
+  shouldShowVideoBookmarks,
+  supportsMediaTimestamps,
+  WatchMediaKind,
+} from '@/lib/watch-media';
 import InteractiveTimestampText from './InteractiveTimestampText';
 
 interface Bookmark {
@@ -16,12 +21,20 @@ interface Bookmark {
 interface WatchNotesManagerProps {
   courseId: string;
   initialNote?: string;
+  mediaKind?: WatchMediaKind;
 }
 
-export default function WatchNotesManager({ courseId, initialNote }: { courseId: string, initialNote?: string }) {
+export default function WatchNotesManager({
+  courseId,
+  initialNote,
+  mediaKind = 'VIDEO',
+}: WatchNotesManagerProps) {
   const router = useRouter();
   const { currentTime } = useGlobalPlayer();
+  const showVideoBookmarks = shouldShowVideoBookmarks(mediaKind);
+  const showTimestampTools = supportsMediaTimestamps(mediaKind);
   const [activeTab, setActiveTab] = useState<'notes' | 'bookmarks'>('notes');
+  const effectiveTab = showVideoBookmarks ? activeTab : 'notes';
   const [note, setNote] = useState(initialNote || '');
   const [saving, setSaving] = useState(false);
   const [savedTime, setSavedTime] = useState<string | null>(null);
@@ -128,13 +141,16 @@ export default function WatchNotesManager({ courseId, initialNote }: { courseId:
     const header = `# Vyoma Sanskrit Study Guide & Notes\nCourse Reference: ${courseId.toUpperCase()}\nExported: ${new Date().toLocaleDateString()}\n\n`;
     const notesSection = `## 📝 General Study Notes\n${note.trim() || "*No notes recorded yet.*"}\n\n`;
     
-    let bookmarksSection = `## 🔖 Timestamped Lesson Bookmarks\n`;
-    if (bookmarks.length === 0) {
-      bookmarksSection += `*No bookmarks saved for this course.*`;
-    } else {
-      bookmarks.forEach(b => {
-        bookmarksSection += `- **[${formatTime(b.time)}]**: ${b.text}\n`;
-      });
+    let bookmarksSection = '';
+    if (showVideoBookmarks) {
+      bookmarksSection = `## 🔖 Timestamped Lesson Bookmarks\n`;
+      if (bookmarks.length === 0) {
+        bookmarksSection += `*No bookmarks saved for this course.*`;
+      } else {
+        bookmarks.forEach(b => {
+          bookmarksSection += `- **[${formatTime(b.time)}]**: ${b.text}\n`;
+        });
+      }
     }
 
     const fullMarkdown = `${header}${notesSection}${bookmarksSection}`;
@@ -157,6 +173,16 @@ export default function WatchNotesManager({ courseId, initialNote }: { courseId:
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  const canExport = Boolean(note.trim()) || (showVideoBookmarks && bookmarks.length > 0);
+  const notePlaceholder =
+    mediaKind === 'EBOOK'
+      ? 'Jot down reading notes, page references, shloka verses, or key takeaways from this e-book here...'
+      : mediaKind === 'GAME'
+        ? 'Jot down activity notes, Sanskrit words, or key takeaways from this interactive game here...'
+        : mediaKind === 'AUDIO'
+          ? 'Jot down notes, shloka highlights, or key takeaways from this audio lesson here... You can use timestamps like [02:15]!'
+          : 'Jot down notes, grammar formulas, or shloka highlights from this class module here... You can use timestamps like [02:15] to create clickable bookmarks!';
+
   return (
     <div style={{
       background: 'rgba(11, 18, 30, 0.65)',
@@ -175,37 +201,39 @@ export default function WatchNotesManager({ courseId, initialNote }: { courseId:
           style={{
             background: 'transparent',
             border: 'none',
-            color: activeTab === 'notes' ? '#f26422' : '#8f98a9',
+            color: effectiveTab === 'notes' ? '#f26422' : '#8f98a9',
             fontSize: '0.95rem',
             fontWeight: 800,
             cursor: 'pointer',
             padding: '4px 8px',
-            borderBottom: activeTab === 'notes' ? '2px solid #f26422' : 'none',
+            borderBottom: effectiveTab === 'notes' ? '2px solid #f26422' : 'none',
             transition: 'all 0.2s'
           }}
         >
           <FileText size={16} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Study Notes
         </button>
-        <button
-          onClick={() => setActiveTab('bookmarks')}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: activeTab === 'bookmarks' ? '#f26422' : '#8f98a9',
-            fontSize: '0.95rem',
-            fontWeight: 800,
-            cursor: 'pointer',
-            padding: '4px 8px',
-            borderBottom: activeTab === 'bookmarks' ? '2px solid #f26422' : 'none',
-            transition: 'all 0.2s'
-          }}
-        >
-          <Bookmark size={16} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Video Bookmarks ({bookmarks.length})
-        </button>
+        {showVideoBookmarks && (
+          <button
+            onClick={() => setActiveTab('bookmarks')}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: effectiveTab === 'bookmarks' ? '#f26422' : '#8f98a9',
+              fontSize: '0.95rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              padding: '4px 8px',
+              borderBottom: effectiveTab === 'bookmarks' ? '2px solid #f26422' : 'none',
+              transition: 'all 0.2s'
+            }}
+          >
+            <Bookmark size={16} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Video Bookmarks ({bookmarks.length})
+          </button>
+        )}
 
         <button 
           onClick={exportStudyGuide}
-          disabled={!note.trim() && bookmarks.length === 0}
+          disabled={!canExport}
           style={{
             marginLeft: 'auto',
             background: 'rgba(255, 255, 255, 0.06)',
@@ -215,8 +243,8 @@ export default function WatchNotesManager({ courseId, initialNote }: { courseId:
             borderRadius: '12px',
             fontSize: '0.75rem',
             fontWeight: 800,
-            cursor: (!note.trim() && bookmarks.length === 0) ? 'not-allowed' : 'pointer',
-            opacity: (!note.trim() && bookmarks.length === 0) ? 0.5 : 1
+            cursor: !canExport ? 'not-allowed' : 'pointer',
+            opacity: !canExport ? 0.5 : 1
           }}
           title="Export everything to Markdown file"
         >
@@ -225,39 +253,45 @@ export default function WatchNotesManager({ courseId, initialNote }: { courseId:
       </div>
 
       {/* TAB CONTENT: NOTES */}
-      {activeTab === 'notes' && (
+      {effectiveTab === 'notes' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
             <span style={{ fontSize: '0.75rem', color: '#8f98a9', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               Notebook desk
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  const currentSec = Math.floor(currentTime || videoTime || 0);
-                  const stamp = `[${formatTimestamp(currentSec)}] `;
-                  const updated = note ? `${note}\n${stamp}` : stamp;
-                  handleNoteChange(updated);
-                }}
-                style={{
-                  background: 'rgba(242, 100, 34, 0.15)',
-                  border: '1px solid rgba(242, 100, 34, 0.4)',
-                  color: '#f26422',
-                  padding: '3px 8px',
-                  borderRadius: '6px',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  transition: 'all 0.2s'
-                }}
-                title="Insert current video timestamp into note"
-              >
-                ⏱️ + Stamp ({formatTimestamp(currentTime || videoTime || 0)})
-              </button>
+              {showTimestampTools && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentSec = Math.floor(currentTime || videoTime || 0);
+                    const stamp = `[${formatTimestamp(currentSec)}] `;
+                    const updated = note ? `${note}\n${stamp}` : stamp;
+                    handleNoteChange(updated);
+                  }}
+                  style={{
+                    background: 'rgba(242, 100, 34, 0.15)',
+                    border: '1px solid rgba(242, 100, 34, 0.4)',
+                    color: '#f26422',
+                    padding: '3px 8px',
+                    borderRadius: '6px',
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    transition: 'all 0.2s'
+                  }}
+                  title={
+                    mediaKind === 'AUDIO'
+                      ? 'Insert current audio timestamp into note'
+                      : 'Insert current video timestamp into note'
+                  }
+                >
+                  ⏱️ + Stamp ({formatTimestamp(currentTime || videoTime || 0)})
+                </button>
+              )}
               <span style={{ fontSize: '0.7rem', color: '#f26422', fontWeight: 'bold' }}>
                 {saving ? 'Syncing...' : savedTime ? `Synced: ${savedTime}` : 'Autosaved locally'}
               </span>
@@ -267,7 +301,7 @@ export default function WatchNotesManager({ courseId, initialNote }: { courseId:
           <textarea
             value={note}
             onChange={(e) => handleNoteChange(e.target.value)}
-            placeholder="Jot down notes, grammar formulas, or shloka highlights from this class module here... You can use timestamps like [02:15] to create clickable bookmarks!"
+            placeholder={notePlaceholder}
             style={{
               width: '100%',
               minHeight: '200px',
@@ -304,7 +338,7 @@ export default function WatchNotesManager({ courseId, initialNote }: { courseId:
             </button>
           </div>
 
-          {note && /(?:\d{1,2}:\d{2})/.test(note) && (
+          {showTimestampTools && note && /(?:\d{1,2}:\d{2})/.test(note) && (
             <div style={{
               marginTop: '15px',
               padding: '12px',
@@ -322,7 +356,7 @@ export default function WatchNotesManager({ courseId, initialNote }: { courseId:
       )}
 
       {/* TAB CONTENT: BOOKMARKS */}
-      {activeTab === 'bookmarks' && (
+      {showVideoBookmarks && effectiveTab === 'bookmarks' && (
         <div>
           {/* Add Bookmark form */}
           <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>

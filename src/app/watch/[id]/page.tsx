@@ -59,6 +59,11 @@ import {
   shouldBypassLockForPrivatePreview,
 } from '@/lib/course-visibility';
 import { verifyCoursePreviewToken } from '@/lib/course-preview-token';
+import {
+  getWatchHeaderBadge,
+  resolveWatchMediaKind,
+  supportsMediaTimestamps,
+} from '@/lib/watch-media';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -135,6 +140,14 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   const canonicalUrl = `/watch/${canonicalCourseSlug(course.id)}`;
   const ogImage = course.thumbnailUrl || '/assets/Balakanda.jpg';
   const alt = normalizeImageAlt((course as any).imageAlt, course.title, course.category);
+  const firstEpisode = course.episodes?.[0];
+  const metadataMediaKind = resolveWatchMediaKind({
+    videoUrl: firstEpisode?.videoUrl,
+    audioUrl: firstEpisode?.audioUrl,
+    contentType: course.contentType,
+    category: course.category,
+    title: course.title,
+  });
 
   return buildPageMetadata({
     title,
@@ -143,7 +156,7 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
     keywords,
     image: ogImage,
     imageAlt: alt,
-    type: 'video.other',
+    type: metadataMediaKind === 'VIDEO' ? 'video.other' : 'website',
   });
 }
 
@@ -383,7 +396,16 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   // Only built when the episode is unlocked, so locked media never gets a signature.
   const playerUrl = !isLocked && activeEpisode ? attachPreviewQuery(playableMediaUrl(activeEpisode.id, playUrl)) : '';
   const displayTitle = activeEpisode ? `${course.title} - ${activeEpisode.title}` : course.title;
-  const isGameContent = isInteractiveGame(playUrl, course.contentType, course.category);
+  const watchMediaKind = resolveWatchMediaKind({
+    url: playUrl,
+    videoUrl: activeEpisode?.videoUrl,
+    audioUrl: activeEpisode?.audioUrl,
+    contentType: course.contentType,
+    category: course.category,
+    title: course.title,
+  });
+  const isGameContent = watchMediaKind === 'GAME' || isInteractiveGame(playUrl, course.contentType, course.category);
+  const showEpisodeTimestamps = supportsMediaTimestamps(watchMediaKind);
 
   // Fetch interactive markers for WOW features
   let markers: any[] = [];
@@ -466,9 +488,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   const watchFaqs = buildCourseWatchFaqs(course);
   const faqJsonLd = buildFaqSchema(watchFaqs, `/watch/${course.id}`);
 
-  const isVideoLike =
-    ['VIDEO', 'SHORT', 'PROGRAM'].includes((course.contentType || 'VIDEO').toUpperCase()) ||
-    Boolean(activeEpisode?.videoUrl || course.trailerUrl);
+  const isVideoLike = watchMediaKind === 'VIDEO' || Boolean(course.trailerUrl);
 
   const videoJsonLd = isVideoLike
     ? buildVideoObjectSchema({
@@ -524,7 +544,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
           </Link>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: '200px' }}>
              <span style={{ background: 'linear-gradient(135deg, rgba(242,100,34,0.2), rgba(242,100,34,0.05))', color: '#f26422', padding: '6px 12px', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 600, letterSpacing: '1.5px', border: '1px solid rgba(242,100,34,0.3)', boxShadow: '0 0 15px rgba(242,100,34,0.2)' }}>
-               NOW PLAYING
+               {getWatchHeaderBadge(watchMediaKind)}
              </span>
              <p style={{ fontSize: '1.3rem', fontWeight: 700, margin: 0, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>
                {course.title ? course.title.replace(/&amp;/g, '&') : ''}
@@ -659,6 +679,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                  initialPosition={initialPosition}
                  subtitleUrl={(activeEpisode as any)?.subtitleUrl || undefined}
                  autoPlay={searchParams.play === '1'}
+                 mediaKind={watchMediaKind}
                  />
               )}
 
@@ -754,7 +775,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   </h3>
                 )}
 
-                {/* EPISODE SYNOPSIS & TIMESTAMPS (REMOVED FOR GAMES / INTERACTIVE MODULES) */}
+                {/* EPISODE SYNOPSIS & TIMESTAMPS (TIMESTAMPS ONLY FOR VIDEO/AUDIO MODULES) */}
                 {!isGameContent && activeEpisode?.description && activeEpisode.description.trim() !== 'Lesson episode module.' && (
                   <div style={{
                     marginTop: '20px',
@@ -766,9 +787,9 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <div style={{ fontSize: '0.78rem', color: '#f26422', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                        📋 Episode Details & Timestamps
+                        {showEpisodeTimestamps ? '📋 Episode Details & Timestamps' : '📖 Module Details'}
                       </div>
-                      {user?.role === 'ADMIN' && activeEpisode?.id && (
+                      {showEpisodeTimestamps && user?.role === 'ADMIN' && activeEpisode?.id && (
                         <Link 
                           href={`/admin/episodes/${activeEpisode.id}`} 
                           target="_blank"
@@ -778,15 +799,21 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                         </Link>
                       )}
                     </div>
-                    <InteractiveTimestampText
-                      text={activeEpisode.description.replace(/&amp;/g, '&')}
-                      style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1rem', lineHeight: '1.7', fontWeight: 300 }}
-                    />
+                    {showEpisodeTimestamps ? (
+                      <InteractiveTimestampText
+                        text={activeEpisode.description.replace(/&amp;/g, '&')}
+                        style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1rem', lineHeight: '1.7', fontWeight: 300 }}
+                      />
+                    ) : (
+                      <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1rem', lineHeight: '1.7', fontWeight: 300, margin: 0 }}>
+                        {activeEpisode.description.replace(/&amp;/g, '&')}
+                      </p>
+                    )}
                   </div>
                 )}
 
-                {/* YOUTUBE-STYLE CHAPTERS & KEY MOMENTS PANEL (REMOVED FOR GAMES / INTERACTIVE MODULES) */}
-                {!isGameContent && extractedChapters.length > 0 && (
+                {/* YOUTUBE-STYLE CHAPTERS & KEY MOMENTS PANEL (VIDEO/AUDIO ONLY) */}
+                {showEpisodeTimestamps && extractedChapters.length > 0 && (
                   <VideoChaptersList chapters={extractedChapters} courseTitle={course.title} />
                 )}
 
@@ -804,7 +831,13 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     overflowWrap: 'break-word',
                     wordBreak: 'break-word'
                   }}>
-                    <InteractiveTimestampText text={realDescription(course.description).replace(/&amp;/g, '&')} />
+                    {showEpisodeTimestamps ? (
+                      <InteractiveTimestampText text={realDescription(course.description).replace(/&amp;/g, '&')} />
+                    ) : (
+                      <p style={{ margin: 0, whiteSpace: 'pre-line' }}>
+                        {realDescription(course.description).replace(/&amp;/g, '&')}
+                      </p>
+                    )}
                   </div>
                 )}
                 
@@ -923,11 +956,11 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
            <div style={{ display: 'flex', flexDirection: 'column', gap: '25px', minWidth: 0 }}>
               <div style={{ position: 'sticky', top: '20px' }}>
                 <CohortIndicator episodeId={activeEpisode?.id || ''} />
-                <WatchNotesManager courseId={course.id} initialNote={noteContent} />
+                <WatchNotesManager courseId={course.id} initialNote={noteContent} mediaKind={watchMediaKind} />
 
                 {/* RESPONSIVE UNLOCK GATEWAY */}
                 <div style={{ marginTop: '25px' }}>
-                  <AssessmentGate courseId={course.id} />
+                  <AssessmentGate courseId={course.id} mediaKind={watchMediaKind} />
                 </div>
               </div>
            </div>
