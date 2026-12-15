@@ -6,6 +6,7 @@ import { purchaseGiftVoucher } from '@/app/actions/gift';
 import { createRazorpayOrder } from '@/app/actions/razorpay';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { trackBeginCheckout, trackPurchase, trackCheckoutExit, type AnalyticsItem } from '@/lib/analytics';
+import { filterPublicGiftPlans, getGiftPlanMonths } from '@/lib/public-plans';
 
 interface RealPlan {
   id?: string;
@@ -159,13 +160,12 @@ export default function GiftClientPage({
   const currencySymbol = region === 'INDIA' ? '₹' : '$';
   const priceField = region === 'INDIA' ? 'priceINR' : 'priceUSD';
 
-  const giftPackages = initialPlans
-    .filter(p => p.name !== 'FREE')
+  const giftPackages = filterPublicGiftPlans(initialPlans)
     .map(p => ({
       id: `${p.name}_${p.interval}`,
       name: p.name,
       interval: p.interval,
-      months: p.interval === 'YEARLY' ? 12 : 1,
+      months: getGiftPlanMonths(p.interval),
       price: (p as any)[priceField] || 0,
       desc: `${p.interval === 'YEARLY' ? '1 Full Year' : '1 Month'} of uninterrupted ${p.name} Sanskrit learning.`
     }))

@@ -54,6 +54,10 @@ export async function createRazorpayOrder(params: OrderParams) {
         throw new Error(`Gift quantity must be between 1 and ${MAX_GIFT_QUANTITY}.`);
       }
       const interval = (params.giftInterval || 'YEARLY').toUpperCase();
+      const { getGiftPlanMonths, isPublicMembershipPlan } = await import('@/lib/public-plans');
+      if (!isPublicMembershipPlan({ name: params.giftPlanName, interval })) {
+        throw new Error("This subscription plan is not available for gifting.");
+      }
       const dbPlan = await prisma.plan.findFirst({
         where: { name: params.giftPlanName.toUpperCase(), interval }
       });
@@ -63,7 +67,7 @@ export async function createRazorpayOrder(params: OrderParams) {
         kind: 'GIFT',
         userId: user.id,
         giftPlanName: dbPlan.name.toUpperCase(),
-        giftMonths: String(interval === 'YEARLY' ? 12 : 1),
+        giftMonths: String(getGiftPlanMonths(interval)),
         giftCount: String(quantity),
       };
     } else {

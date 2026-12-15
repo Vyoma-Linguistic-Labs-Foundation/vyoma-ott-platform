@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getSessionIdentity } from '@/lib/auth';
 import GiftClientPage from './GiftClientPage';
 import { buildPageMetadata } from '@/lib/seo-schema';
+import { DEFAULT_PUBLIC_PLANS, filterPublicGiftPlans } from '@/lib/public-plans';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -23,16 +24,12 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function GiftPage() {
   const user = await getSessionIdentity();
 
-  // 1. Fetch Authentic, Authoritative Dynamic Pricing from PostgreSQL
+  // 1. Fetch Authentic, Authoritative Dynamic Pricing from PostgreSQL (excluding internal/QA test plans)
   const rawPlans = await prisma.plan.findMany();
+  const publicPlans = filterPublicGiftPlans(rawPlans);
   
   // 2. Establish Resilient Fallback Arrays Matching Main Platform
-  const plans = rawPlans.length ? rawPlans : [
-    { name: 'GOLD', interval: 'MONTHLY', priceINR: 39, priceUSD: 3 },
-    { name: 'GOLD', interval: 'YEARLY', priceINR: 390, priceUSD: 25 },
-    { name: 'PLATINUM', interval: 'MONTHLY', priceINR: 49, priceUSD: 5 },
-    { name: 'PLATINUM', interval: 'YEARLY', priceINR: 490, priceUSD: 50 },
-  ];
+  const plans = publicPlans.length ? publicPlans : [...DEFAULT_PUBLIC_PLANS];
 
   const currentUser = user
     ? {

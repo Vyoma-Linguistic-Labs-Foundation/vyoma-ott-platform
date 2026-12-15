@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { getBaseUrl, stripHtml } from '@/lib/seo-schema';
+import { filterPublicGiftPlans } from '@/lib/public-plans';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,9 +86,10 @@ export async function GET() {
     '',
   ];
 
-  if (plans.length > 0) {
+  const publicPlans = filterPublicGiftPlans(plans);
+  if (publicPlans.length > 0) {
     lines.push('## Membership Tiers');
-    for (const p of plans) {
+    for (const p of publicPlans) {
       lines.push(`- **${p.name} (${p.interval})**: INR ₹${p.priceINR} / USD $${p.priceUSD}`);
     }
     lines.push('');

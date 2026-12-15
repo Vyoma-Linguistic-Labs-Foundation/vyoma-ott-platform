@@ -4,6 +4,7 @@ import SubscribeClientPage from './SubscribeClientPage';
 import { headers } from 'next/headers';
 import { getCurrentUser } from '@/lib/auth';
 import { buildPageMetadata } from '@/lib/seo-schema';
+import { DEFAULT_PUBLIC_PLANS, filterPublicGiftPlans } from '@/lib/public-plans';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -40,12 +41,8 @@ export default async function SubscribePage() {
   ]);
   const currency = headersList.get('x-user-currency') || 'INR';
 
-  const plans = rawPlans.length ? rawPlans : [
-    { name: 'GOLD', interval: 'MONTHLY', priceINR: 39, priceUSD: 3 },
-    { name: 'GOLD', interval: 'YEARLY', priceINR: 390, priceUSD: 25 },
-    { name: 'PLATINUM', interval: 'MONTHLY', priceINR: 49, priceUSD: 5 },
-    { name: 'PLATINUM', interval: 'YEARLY', priceINR: 490, priceUSD: 50 },
-  ];
+  const publicPlans = filterPublicGiftPlans(rawPlans);
+  const plans = publicPlans.length ? publicPlans : [...DEFAULT_PUBLIC_PLANS];
 
   const activeUser = user || {
     plan: 'FREE',
