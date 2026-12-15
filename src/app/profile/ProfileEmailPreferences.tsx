@@ -1,13 +1,33 @@
 "use client";
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { setMarketingEmailsAction } from '@/app/actions/email-preferences';
 
 /** Promotional email opt-in. Account emails (receipts, password resets, renewals) are always sent. */
 export default function ProfileEmailPreferences({ initialSubscribed }: { initialSubscribed: boolean }) {
   const [subscribed, setSubscribed] = useState(initialSubscribed);
   const [message, setMessage] = useState('');
+  const [highlighted, setHighlighted] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let timer: number | undefined;
+    const checkHash = () => {
+      if (window.location.hash === '#email-preferences') {
+        setHighlighted(true);
+        cardRef.current?.scrollIntoView({ behavior: 'auto', block: 'center' });
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => setHighlighted(false), 3500);
+      }
+    };
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('hashchange', checkHash);
+    };
+  }, []);
 
   const toggle = () => {
     const next = !subscribed;
@@ -30,7 +50,19 @@ export default function ProfileEmailPreferences({ initialSubscribed }: { initial
   };
 
   return (
-    <div id="email-preferences" style={{ scrollMarginTop: '180px', background: '#111', border: '1px solid #222', borderRadius: '20px', padding: '25px' }}>
+    <div
+      ref={cardRef}
+      id="email-preferences"
+      style={{
+        scrollMarginTop: '190px',
+        background: '#111',
+        border: highlighted ? '1px solid #f26422' : '1px solid #222',
+        boxShadow: highlighted ? '0 0 0 2px rgba(242,100,34,0.35), 0 12px 32px rgba(242,100,34,0.2)' : 'none',
+        borderRadius: '20px',
+        padding: '25px',
+        transition: 'border-color 0.3s ease, box-shadow 0.3s ease',
+      }}
+    >
       <h4 style={{ margin: '0 0 8px 0', fontSize: '1rem', fontWeight: 800 }}>✉️ Email Preferences</h4>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
         <div>

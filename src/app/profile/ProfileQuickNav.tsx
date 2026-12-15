@@ -15,6 +15,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'referrals', label: 'Referral Center', icon: '🎁' },
   { id: 'matrix', label: 'Academic Matrix', icon: '📊' },
   { id: 'dossier', label: 'Bio & Settings', icon: '⚙️' },
+  { id: 'email-preferences', label: 'Email Prefs', icon: '✉️' },
   { id: 'wallet', label: 'Vyoma Wallet', icon: '💰' },
   { id: 'certificates', label: 'Certificates', icon: '🎓' },
   { id: 'invoices', label: 'Invoices', icon: '🧾' },
@@ -25,53 +26,99 @@ export default function ProfileQuickNav() {
 
   useEffect(() => {
     const handleScroll = () => {
-      const scrollPos = window.scrollY + 250;
+      const targetLine = 220;
+      let currentId = NAV_ITEMS[0].id;
 
       for (const item of NAV_ITEMS) {
         const el = document.getElementById(item.id);
         if (el) {
-          const top = el.offsetTop;
-          const height = el.offsetHeight;
-          if (scrollPos >= top && scrollPos < top + height) {
-            setActiveSection(item.id);
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= targetLine && rect.bottom > targetLine) {
+            currentId = item.id;
             break;
+          }
+          if (rect.top <= targetLine) {
+            currentId = item.id;
           }
         }
       }
+      setActiveSection(currentId);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Links like /profile#email-preferences: the browser jumps to the anchor before the profile's
-  // sections have loaded, then content above it grows and the target is pushed down (users landed
-  // on Academic Matrix). Scroll to the anchor again once the layout has settled, unless the user
-  // has started scrolling themselves.
+  // Links like /profile#email-preferences: async sections above (#offline, #streaks, thumbnails)
+  // expand after navigation, shifting anchors down into Academic Matrix. Observe body resize and
+  // re-align the target anchor until layout settles or the user manually scrolls.
   useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    if (!id) return;
-    let userScrolled = false;
-    const markUserScroll = () => { userScrolled = true; };
-    window.addEventListener('wheel', markUserScroll, { passive: true });
-    window.addEventListener('touchmove', markUserScroll, { passive: true });
-    window.addEventListener('keydown', markUserScroll);
+    let cleanupCurrent: (() => void) | null = null;
 
-    const jump = () => {
-      if (userScrolled) return;
-      const el = document.getElementById(id);
-      if (!el) return;
-      const y = el.getBoundingClientRect().top + window.pageYOffset - 180; // navbar + quick nav
-      window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
+    const alignToHash = () => {
+      if (cleanupCurrent) {
+        cleanupCurrent();
+        cleanupCurrent = null;
+      }
+
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      if (!id) return;
+
+      if (NAV_ITEMS.some((item) => item.id === id)) {
+        setActiveSection(id);
+      }
+
+      let userScrolled = false;
+      let active = true;
+      const markUserScroll = () => {
+        userScrolled = true;
+      };
+      window.addEventListener('wheel', markUserScroll, { passive: true });
+      window.addEventListener('touchmove', markUserScroll, { passive: true });
+      window.addEventListener('keydown', markUserScroll);
+
+      const jump = () => {
+        if (!active || userScrolled) return;
+        const el = document.getElementById(id);
+        if (!el) return;
+        const y = el.getBoundingClientRect().top + window.scrollY - 190;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
+        if (NAV_ITEMS.some((item) => item.id === id)) {
+          setActiveSection(id);
+        }
+      };
+
+      const rafId = window.requestAnimationFrame(jump);
+      const timers = [100, 350, 800, 1500, 2500].map((ms) => window.setTimeout(jump, ms));
+      const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(jump) : null;
+      if (observer) {
+        observer.observe(document.body);
+      }
+      const stopObservingTimer = window.setTimeout(() => {
+        observer?.disconnect();
+      }, 3500);
+
+      window.addEventListener('load', jump);
+
+      cleanupCurrent = () => {
+        active = false;
+        window.cancelAnimationFrame(rafId);
+        timers.forEach(clearTimeout);
+        clearTimeout(stopObservingTimer);
+        observer?.disconnect();
+        window.removeEventListener('load', jump);
+        window.removeEventListener('wheel', markUserScroll);
+        window.removeEventListener('touchmove', markUserScroll);
+        window.removeEventListener('keydown', markUserScroll);
+      };
     };
-    const timers = [150, 600, 1500].map((ms) => window.setTimeout(jump, ms));
-    window.addEventListener('load', jump);
+
+    alignToHash();
+    window.addEventListener('hashchange', alignToHash);
+
     return () => {
-      timers.forEach(clearTimeout);
-      window.removeEventListener('load', jump);
-      window.removeEventListener('wheel', markUserScroll);
-      window.removeEventListener('touchmove', markUserScroll);
-      window.removeEventListener('keydown', markUserScroll);
+      window.removeEventListener('hashchange', alignToHash);
+      if (cleanupCurrent) cleanupCurrent();
     };
   }, []);
 
