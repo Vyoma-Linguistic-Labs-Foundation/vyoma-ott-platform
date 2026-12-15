@@ -900,15 +900,65 @@
       return clean.endsWith('.m4a') || clean.endsWith('.mp3') || clean.endsWith('.wav') || clean.endsWith('.aac') || clean.endsWith('.ogg');
     }
 
+    const GENERIC_OFFLINE_TITLES = new Set([
+      '',
+      'null',
+      'undefined',
+      'offline video',
+      'offline lesson',
+      'offline e-book',
+      'offline ebook',
+      'offline sanskrit lesson',
+      'vyoma sanskrit course',
+    ]);
+
+    function isGenericTitle(val) {
+      return GENERIC_OFFLINE_TITLES.has(String(val || '').trim().toLowerCase().replace(/\s+/g, ' '));
+    }
+
+    function canonicalOfflineKey(rawUrl) {
+      try {
+        let parsed = new URL(String(rawUrl || ''), window.location.origin);
+        if (parsed.pathname.includes('/api/offline-proxy')) {
+          const inner = parsed.searchParams.get('url');
+          if (inner) parsed = new URL(inner, window.location.origin);
+        }
+        ['expires', 'signature', 'key-pair-id', 'policy'].forEach((k) => {
+          for (const key of Array.from(parsed.searchParams.keys())) {
+            if (key.toLowerCase() === k) parsed.searchParams.delete(key);
+          }
+        });
+        let p = parsed.pathname;
+        try { p = decodeURIComponent(p); } catch {}
+        const qs = parsed.searchParams.toString();
+        return `${parsed.origin}${p}${qs ? '?' + qs : ''}`;
+      } catch {
+        try { return decodeURIComponent(String(rawUrl || '').split('#')[0]); } catch { return String(rawUrl || '').split('#')[0]; }
+      }
+    }
+
+    function deriveUrlTitle(rawUrl) {
+      try {
+        const u = new URL(canonicalOfflineKey(rawUrl));
+        const parts = u.pathname.split('/').filter(Boolean);
+        let last = parts[parts.length - 1] || '';
+        if (/^index\.(html?|pdf)$/i.test(last) && parts.length >= 2) last = parts[parts.length - 2];
+        const base = last.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+        return base && !/^\d+$/.test(base) ? base.replace(/\b\w/g, (c) => c.toUpperCase()) : '';
+      } catch {
+        return '';
+      }
+    }
+
     function getCleanTitles(item) {
-      const rawCourse = item.courseTitle && item.courseTitle !== 'null' && item.courseTitle !== 'undefined' ? item.courseTitle : '';
-      const rawEpisode = item.episodeTitle && item.episodeTitle !== 'null' && item.episodeTitle !== 'undefined' ? item.episodeTitle : '';
-      
+      const rawCourse = !isGenericTitle(item.courseTitle) ? String(item.courseTitle).trim() : '';
+      const rawEpisode = !isGenericTitle(item.episodeTitle) ? String(item.episodeTitle).trim() : '';
+
       let title = '';
       let subtitle = '';
-      
+
       if (rawCourse && rawEpisode) {
-        title = `${rawCourse} - ${rawEpisode}`;
+        title = rawCourse.toLowerCase() === rawEpisode.toLowerCase() ? rawCourse : `${rawCourse} - ${rawEpisode}`;
         subtitle = rawCourse;
       } else if (rawEpisode) {
         title = rawEpisode;
@@ -917,8 +967,8 @@
         title = rawCourse;
         subtitle = 'Full Course Media';
       } else {
-        title = 'Offline Sanskrit Lesson';
-        subtitle = 'Saved on Device';
+        title = deriveUrlTitle(item.url) || 'Saved Sanskrit Lesson';
+        subtitle = 'Saved Offline Media';
       }
       return { title, subtitle };
     }
@@ -931,9 +981,20 @@
 
       grid.innerHTML = '';
       const map = getStoredMap();
-      const urls = Object.keys(map);
+      const dedupedByKey = new Map();
+      Object.keys(map).forEach((url) => {
+        const entry = map[url];
+        if (!entry) return;
+        const ck = canonicalOfflineKey(url);
+        const existing = dedupedByKey.get(ck);
+        const score = (e) => (!isGenericTitle(e.courseTitle) ? 10 : 0) + (!isGenericTitle(e.episodeTitle) ? 6 : 0) + (e.thumbnailUrl ? 4 : 0);
+        if (!existing || score(entry) > score(existing.item)) {
+          dedupedByKey.set(ck, { url, item: entry });
+        }
+      });
+      const dedupedList = Array.from(dedupedByKey.values()).sort((a, b) => (b.item.downloadedAt || 0) - (a.item.downloadedAt || 0));
 
-      if (urls.length === 0) {
+      if (dedupedList.length === 0) {
         grid.style.display = 'none';
         empty.style.display = 'block';
         countEl.textContent = '0';
@@ -944,7 +1005,7 @@
 
       grid.style.display = 'grid';
       empty.style.display = 'none';
-      countEl.textContent = urls.length;
+      countEl.textContent = dedupedList.length;
       clearBtn.style.display = 'inline-block';
       document.getElementById('playbackControls').style.display = 'flex';
       renderAutoplayToggle();
@@ -953,8 +1014,7 @@
       const urlParams = new URLSearchParams(window.location.search);
       const autoPlayUrl = urlParams.get('play');
 
-      urls.forEach((url) => {
-        const item = map[url];
+      dedupedList.forEach(({ url, item }) => {
         const isEbook = isPdfOfflineItem(url, item) || isFlipbookOfflineItem(url, item);
         const daysLeft = calculateDaysRemaining(item.expiresAt);
         const progressWidth = Math.min(100, (daysLeft / 30) * 100);

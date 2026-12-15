@@ -10,6 +10,7 @@ import {
   getRemainingDays, 
   OfflineItemMeta 
 } from '@/lib/offlineStorage';
+import { formatOfflineDisplayTitles } from '@/lib/offline-title-heal';
 import {
   detectOfflineMediaKind,
   isPdfMediaUrl,
@@ -57,27 +58,7 @@ function formatDownloadDate(ts?: number) {
 }
 
 function getCleanTitles(item?: OfflineItemMeta | null) {
-  if (!item) return { title: 'Offline Video', subtitle: 'Saved on Device' };
-  const rawCourse = item.courseTitle && item.courseTitle !== 'null' && item.courseTitle !== 'undefined' ? item.courseTitle : '';
-  const rawEpisode = item.episodeTitle && item.episodeTitle !== 'null' && item.episodeTitle !== 'undefined' ? item.episodeTitle : '';
-  
-  let title = '';
-  let subtitle = '';
-  
-  if (rawCourse && rawEpisode) {
-    title = `${rawCourse} - ${rawEpisode}`;
-    subtitle = rawCourse;
-  } else if (rawEpisode) {
-    title = rawEpisode;
-    subtitle = 'Offline Lesson';
-  } else if (rawCourse) {
-    title = rawCourse;
-    subtitle = 'Full Course Media';
-  } else {
-    title = 'Offline Sanskrit Lesson';
-    subtitle = 'Saved on Device';
-  }
-  return { title, subtitle };
+  return formatOfflineDisplayTitles(item);
 }
 
 function OfflinePlayerContent() {

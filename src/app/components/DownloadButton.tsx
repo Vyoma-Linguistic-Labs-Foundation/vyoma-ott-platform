@@ -21,6 +21,7 @@ import {
 } from '@/lib/mediaTypes';
 import OfflineClearModal, { singleClearMessage } from '@/app/components/OfflineClearModal';
 import { showVyomaAlert } from '@/lib/app-dialog';
+import { canonicalizeOfflineMediaKey } from '@/lib/offline-title-heal';
 
 interface DownloadButtonProps {
   videoUrl: string | null | undefined;
@@ -64,7 +65,13 @@ export default function DownloadButton({
       getOfflineDownloads(),
       findStoredOfflineByEpisodeId(episodeId),
     ]).then(([downloads, epMatch]) => {
-      const urlMatch = downloads.find((d) => withoutSignature(d.url) === withoutSignature(cleanMediaUrl));
+      const targetCanonical = canonicalizeOfflineMediaKey(cleanMediaUrl, window.location.origin);
+      const urlMatch = downloads.find(
+        (d) =>
+          withoutSignature(d.url) === withoutSignature(cleanMediaUrl) ||
+          (!!targetCanonical &&
+            canonicalizeOfflineMediaKey(d.url, window.location.origin) === targetCanonical)
+      );
       const match = urlMatch || epMatch;
       if (match) {
         setStatus('CACHED');

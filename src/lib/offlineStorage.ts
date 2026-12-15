@@ -21,6 +21,12 @@ import {
   isNonDownloadableMedia,
   type OfflineMediaKind,
 } from '@/lib/mediaTypes';
+import {
+  canonicalizeOfflineMediaKey,
+  deduplicateOfflineMetaEntries,
+  deriveReadableTitleFromUrl,
+  isGenericOfflineTitle,
+} from '@/lib/offline-title-heal';
 
 export const CACHE_NAME = 'vyoma-offline-video-v1';
 export const EBOOK_CACHE_NAME = 'vyoma-offline-ebook-v1';
@@ -70,20 +76,80 @@ function saveStoredMetadataMap(map: Record<string, OfflineItemMeta>): void {
   }
 }
 
+async function healGenericTitlesFromServer(items: OfflineItemMeta[]): Promise<boolean> {
+  if (typeof window === 'undefined' || typeof navigator !== 'undefined' && !navigator.onLine) {
+    return false;
+  }
+
+  const unhealed = items.filter((item) => isGenericOfflineTitle(item.courseTitle));
+  if (unhealed.length === 0) return false;
+
+  try {
+    const qs = new URLSearchParams();
+    for (const item of unhealed) {
+      qs.append('url', item.url);
+    }
+    const res = await fetch(`/api/offline-resolve?${qs.toString()}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    const resolved = data?.resolved as Record<
+      string,
+      {
+        courseId?: string;
+        courseTitle?: string;
+        episodeId?: string;
+        episodeTitle?: string;
+        thumbnailUrl?: string;
+      }
+    > | undefined;
+    if (!resolved) return false;
+
+    const origin = window.location.origin;
+    let changed = false;
+
+    for (const item of unhealed) {
+      const canonical = canonicalizeOfflineMediaKey(item.url, origin);
+      const match = resolved[item.url] || (canonical ? resolved[canonical] : undefined);
+      if (match && match.courseTitle && !isGenericOfflineTitle(match.courseTitle)) {
+        item.courseTitle = match.courseTitle;
+        if (match.episodeTitle) item.episodeTitle = match.episodeTitle;
+        if (match.courseId) item.courseId = match.courseId;
+        if (match.episodeId) item.episodeId = match.episodeId;
+        if (match.thumbnailUrl && !item.thumbnailUrl) item.thumbnailUrl = match.thumbnailUrl;
+        changed = true;
+      }
+    }
+
+    return changed;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Checks cache storage and auto-clears any items older than 30 days.
- * Returns array of remaining valid offline items.
+ * Checks cache storage and auto-clears any items older than 30 days,
+ * deduplicates multi-key CacheStorage variants, and self-heals legacy
+ * "Offline Video" titles with authentic Course & Episode metadata.
  */
 export async function getOfflineDownloads(): Promise<OfflineItemMeta[]> {
   if (typeof window === 'undefined' || !('caches' in window)) return [];
 
+  const origin = window.location.origin;
   const map = getStoredMetadataMap();
   const cache = await caches.open(CACHE_NAME);
   const keys = await cache.keys();
   const cachedUrls = new Set(keys.map(k => k.url));
+  const cachedCanonicalUrls = new Set(
+    keys.map(k => canonicalizeOfflineMediaKey(k.url, origin)).filter(Boolean)
+  );
   const ebookCache = await caches.open(EBOOK_CACHE_NAME);
   const ebookKeys = await ebookCache.keys();
   const cachedEbookUrls = new Set(ebookKeys.map(k => k.url));
+  const cachedEbookCanonicalUrls = new Set(
+    ebookKeys.map(k => canonicalizeOfflineMediaKey(k.url, origin)).filter(Boolean)
+  );
 
   const now = Date.now();
   const validItems: OfflineItemMeta[] = [];
@@ -92,7 +158,11 @@ export async function getOfflineDownloads(): Promise<OfflineItemMeta[]> {
   for (const url of Object.keys(map)) {
     const item = map[url];
     const isFlipbook = item.mediaKind === 'flipbook' || url.includes('/offline-ebook/');
-    const hasCachedPayload = cachedUrls.has(url) || cachedEbookUrls.has(url);
+    const canonical = canonicalizeOfflineMediaKey(url, origin);
+    const hasCachedPayload =
+      cachedUrls.has(url) ||
+      cachedEbookUrls.has(url) ||
+      (!!canonical && (cachedCanonicalUrls.has(canonical) || cachedEbookCanonicalUrls.has(canonical)));
 
     // Auto-clear if download is past 30-day expiration date, missing from cache, or is non-downloadable game/iframe
     if (now >= item.expiresAt || !hasCachedPayload || (!isFlipbook && isNonDownloadableMedia(url))) {
@@ -107,7 +177,12 @@ export async function getOfflineDownloads(): Promise<OfflineItemMeta[]> {
     }
   }
 
-  // Also check if cache has items missing in metadata (sync metadata)
+  // Deduplicate existing entries so multi-key variants don't double-count
+  const indexedCanonicals = new Set(
+    validItems.map((i) => canonicalizeOfflineMediaKey(i.url, origin)).filter(Boolean)
+  );
+
+  // Sync genuinely unindexed CacheStorage items (skipping multi-key aliases of indexed items!)
   for (const req of keys) {
     if (isNonDownloadableMedia(req.url)) {
       try {
@@ -116,28 +191,47 @@ export async function getOfflineDownloads(): Promise<OfflineItemMeta[]> {
       continue;
     }
 
-    if (!map[req.url]) {
+    const reqCanonical = canonicalizeOfflineMediaKey(req.url, origin);
+    if (!map[req.url] && (!reqCanonical || !indexedCanonicals.has(reqCanonical))) {
       const nowTs = Date.now();
       const detectedKind = detectOfflineMediaKind(req.url);
+      const derivedTitle = deriveReadableTitleFromUrl(req.url);
+      const fallbackTitle =
+        derivedTitle || (detectedKind === 'pdf' ? 'Saved Sanskrit E-Book' : 'Saved Sanskrit Lesson');
       const meta: OfflineItemMeta = {
         url: req.url,
-        courseTitle: detectedKind === 'pdf' ? 'Offline E-Book' : 'Offline Lesson',
+        courseTitle: fallbackTitle,
         mediaKind: detectedKind,
         downloadedAt: nowTs,
         expiresAt: nowTs + EXPIRY_DURATION_MS,
       };
-      map[req.url] = meta;
       validItems.push(meta);
+      if (reqCanonical) indexedCanonicals.add(reqCanonical);
       updated = true;
     }
   }
 
+  let deduped = deduplicateOfflineMetaEntries(validItems, origin);
+  if (deduped.length !== Object.keys(map).length) {
+    updated = true;
+  }
+
+  const healedFromServer = await healGenericTitlesFromServer(deduped);
+  if (healedFromServer) {
+    deduped = deduplicateOfflineMetaEntries(deduped, origin);
+    updated = true;
+  }
+
   if (updated) {
-    saveStoredMetadataMap(map);
+    const nextMap: Record<string, OfflineItemMeta> = {};
+    for (const item of deduped) {
+      nextMap[item.url] = item;
+    }
+    saveStoredMetadataMap(nextMap);
   }
 
   // Sort newest downloads first
-  return validItems.sort((a, b) => b.downloadedAt - a.downloadedAt);
+  return deduped;
 }
 
 /**
@@ -147,9 +241,11 @@ export async function saveOfflineDownloadMeta(
   item: Omit<OfflineItemMeta, 'downloadedAt' | 'expiresAt'>
 ): Promise<OfflineItemMeta> {
   const nowTs = Date.now();
-  const safeCourseTitle = (item.courseTitle && item.courseTitle !== 'null' && item.courseTitle !== 'undefined')
-    ? item.courseTitle
-    : 'Vyoma Sanskrit Course';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://local.vyoma';
+  const safeCourseTitle =
+    item.courseTitle && !isGenericOfflineTitle(item.courseTitle)
+      ? item.courseTitle.trim()
+      : deriveReadableTitleFromUrl(item.url) || 'Saved Sanskrit Lesson';
 
   const meta: OfflineItemMeta = {
     ...item,
@@ -158,33 +254,57 @@ export async function saveOfflineDownloadMeta(
     expiresAt: nowTs + EXPIRY_DURATION_MS,
   };
 
-  const map = getStoredMetadataMap();
-  map[item.url] = meta;
-  saveStoredMetadataMap(map);
+  const rawMap = getStoredMetadataMap();
+  const targetCanonical = canonicalizeOfflineMediaKey(item.url, origin);
+  for (const existingKey of Object.keys(rawMap)) {
+    if (
+      existingKey !== item.url &&
+      targetCanonical &&
+      canonicalizeOfflineMediaKey(existingKey, origin) === targetCanonical
+    ) {
+      delete rawMap[existingKey];
+    }
+  }
+  rawMap[item.url] = meta;
+  saveStoredMetadataMap(rawMap);
   return meta;
 }
 
 /**
- * Removes a download from both CacheStorage and localStorage index.
+ * Removes a download (and any canonical/encoded aliases) from both CacheStorage and localStorage index.
  */
 export async function removeOfflineDownload(url: string): Promise<boolean> {
   if (typeof window === 'undefined' || !('caches' in window)) return false;
 
   try {
+    const origin = window.location.origin;
+    const targetCanonical = canonicalizeOfflineMediaKey(url, origin);
     const map = getStoredMetadataMap();
     const meta = map[url] || map[decodeURIComponent(url)];
 
     const cache = await caches.open(CACHE_NAME);
+    const cacheKeys = await cache.keys();
+    for (const req of cacheKeys) {
+      if (
+        req.url === url ||
+        (targetCanonical && canonicalizeOfflineMediaKey(req.url, origin) === targetCanonical)
+      ) {
+        await cache.delete(req);
+      }
+    }
     await cache.delete(url);
     await cache.delete(decodeURIComponent(url));
     await cache.delete(encodeURI(decodeURIComponent(url)));
     await deleteEbookPackageFromCache(url, meta?.episodeId);
 
-    if (map[url]) {
-      delete map[url];
-    }
-    if (map[decodeURIComponent(url)]) {
-      delete map[decodeURIComponent(url)];
+    for (const key of Object.keys(map)) {
+      if (
+        key === url ||
+        key === decodeURIComponent(url) ||
+        (targetCanonical && canonicalizeOfflineMediaKey(key, origin) === targetCanonical)
+      ) {
+        delete map[key];
+      }
     }
     saveStoredMetadataMap(map);
     return true;

@@ -9,6 +9,7 @@ import {
   getRemainingDays, 
   OfflineItemMeta 
 } from '@/lib/offlineStorage';
+import { formatOfflineDisplayTitles } from '@/lib/offline-title-heal';
 import { isPdfMediaUrl } from '@/lib/mediaTypes';
 
 export default function OfflineDownloadsManager() {
@@ -182,6 +183,7 @@ export default function OfflineDownloadsManager() {
               year: 'numeric',
             });
             const watchHref = `/offline?play=${encodeURIComponent(item.url)}`;
+            const cleanTitles = formatOfflineDisplayTitles(item);
             const isEbook =
               item.mediaKind === 'pdf' ||
               item.mediaKind === 'flipbook' ||
@@ -205,7 +207,7 @@ export default function OfflineDownloadsManager() {
                 <div style={{ position: 'relative', height: '150px', background: '#000' }}>
                   <img
                     src={item.thumbnailUrl || '/assets/Ayodhyakanda.jpg'}
-                    alt={item.episodeTitle || item.courseTitle}
+                    alt={cleanTitles.title}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.8 }}
                   />
                   <div
@@ -256,7 +258,7 @@ export default function OfflineDownloadsManager() {
                       overflow: 'hidden',
                     }}
                   >
-                    {item.episodeTitle ? `${item.courseTitle} - ${item.episodeTitle}` : item.courseTitle}
+                    {cleanTitles.title}
                   </h4>
 
                   {/* 30-DAY AUTO-EXPIRY BADGE & PROGRESS */}
@@ -309,7 +311,7 @@ export default function OfflineDownloadsManager() {
                     </Link>
 
                     <button
-                      onClick={() => handleDelete(item.url, item.episodeTitle ? `${item.courseTitle} - ${item.episodeTitle}` : item.courseTitle)}
+                      onClick={() => handleDelete(item.url, cleanTitles.title)}
                       style={{
                         background: 'rgba(255,255,255,0.06)',
                         border: '1px solid rgba(255,255,255,0.1)',
