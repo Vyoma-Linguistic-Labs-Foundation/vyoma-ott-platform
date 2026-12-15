@@ -10,6 +10,7 @@ import {
 } from '@/lib/admin-users-query';
 import { TableSectionSkeleton } from '../components/AdminSkeletons';
 import AdminPagination from '../components/AdminPagination';
+import SyncWpUsersButton from './SyncWpUsersButton';
 
 type UsersSearchParams = {
   plan?: string;
@@ -67,6 +68,7 @@ export default async function UserManagementPage({
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <SyncWpUsersButton currentUserCount={0} variant="button" />
           <a
             href={exportHref}
             style={{
@@ -382,6 +384,10 @@ async function UsersTableSection({
 
   return (
     <>
+      {totalAllUsers < 2000 && (
+        <SyncWpUsersButton currentUserCount={totalAllUsers} variant="banner" />
+      )}
+
       {/* DIRECTORY SUMMARY KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '12px', marginBottom: '18px' }}>
         <a
