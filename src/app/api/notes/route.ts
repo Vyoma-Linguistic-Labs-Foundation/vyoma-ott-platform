@@ -5,13 +5,19 @@ import { getCurrentUser } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {
-    const { courseId, content } = await req.json();
+    const body = await req.json().catch(() => null);
+    const courseId = typeof body?.courseId === 'string' ? body.courseId.trim() : '';
+    const content = typeof body?.content === 'string' ? body.content : '';
+
+    if (!courseId) {
+      return NextResponse.json({ success: false, error: 'Missing courseId' }, { status: 400 });
+    }
     
     // Fetch authentic dynamic active user
     const user = await getCurrentUser();
     
     if (!user) {
-      return NextResponse.json({ success: false, error: "UNAUTHORIZED" }, { status: 401 });
+      return NextResponse.json({ success: false, error: 'Sign in required to sync notes to the cloud.' }, { status: 401 });
     }
 
     await prisma.userNote.upsert({

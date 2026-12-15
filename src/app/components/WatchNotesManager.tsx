@@ -10,6 +10,8 @@ import {
   supportsMediaTimestamps,
   WatchMediaKind,
 } from '@/lib/watch-media';
+import { showVyomaConfirm } from '@/lib/app-dialog';
+import { useViewerKind } from './useAuthStatus';
 import InteractiveTimestampText from './InteractiveTimestampText';
 
 interface Bookmark {
@@ -23,6 +25,7 @@ interface WatchNotesManagerProps {
   courseTitle?: string;
   initialNote?: string;
   mediaKind?: WatchMediaKind;
+  isLoggedIn?: boolean;
 }
 
 export default function WatchNotesManager({
@@ -30,8 +33,11 @@ export default function WatchNotesManager({
   courseTitle,
   initialNote,
   mediaKind = 'VIDEO',
+  isLoggedIn,
 }: WatchNotesManagerProps) {
   const router = useRouter();
+  const viewer = useViewerKind();
+  const signedIn = typeof isLoggedIn === 'boolean' ? isLoggedIn : viewer !== 'guest' && viewer !== null;
   const { currentTime } = useGlobalPlayer();
   const showVideoBookmarks = shouldShowVideoBookmarks(mediaKind);
   const showTimestampTools = supportsMediaTimestamps(mediaKind);
@@ -39,7 +45,7 @@ export default function WatchNotesManager({
   const effectiveTab = showVideoBookmarks ? activeTab : 'notes';
   const [note, setNote] = useState(initialNote || '');
   const [saving, setSaving] = useState(false);
-  const [savedTime, setSavedTime] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<{ text: string; tone: 'info' | 'success' | 'warn' | 'error' } | null>(null);
   
   // Real-time video time synchronization
   const [videoTime, setVideoTime] = useState<number>(0);
@@ -52,7 +58,7 @@ export default function WatchNotesManager({
       const localDraft = localStorage.getItem(`note_backup_${courseId}`);
       if (localDraft && localDraft !== initialNote && localDraft.trim().length > 0) {
         setNote(localDraft);
-        setSavedTime("🔄 Recovered Draft");
+        setSyncStatus({ text: '🔄 Recovered local draft', tone: 'info' });
       } else {
         setNote(initialNote || '');
       }
@@ -79,26 +85,63 @@ export default function WatchNotesManager({
     return () => window.removeEventListener('video-time-update', handleTimeUpdate);
   }, []);
 
-  // Save text note to DB & LocalStorage
+  // Save text note to DB (when signed in) & LocalStorage (always)
   async function saveNote() {
-    setSaving(true);
-    setSavedTime(null);
     try {
       localStorage.setItem(`note_backup_${courseId}`, note);
+    } catch (e) {}
 
+    if (!signedIn) {
+      setSyncStatus({ text: 'Saved locally • Sign in to cloud sync', tone: 'warn' });
+      const goLogin = await showVyomaConfirm({
+        title: 'Sign In to Cloud Sync',
+        message: 'Your study notes are autosaved in this browser. Sign in to sync them to your account across devices.',
+        confirmLabel: 'Sign In',
+        cancelLabel: 'Keep Local',
+      });
+      if (goLogin && typeof window !== 'undefined') {
+        const redirectPath = `${window.location.pathname}${window.location.search}`;
+        window.location.href = `/login?callbackUrl=${encodeURIComponent(redirectPath)}`;
+      }
+      return;
+    }
+
+    setSaving(true);
+    setSyncStatus(null);
+    try {
       const res = await fetch('/api/notes', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ courseId, content: note })
       });
-      
-      if (!res.ok) throw new Error("HTTP_ERROR");
 
-      setSavedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      if (res.status === 401) {
+        setSyncStatus({ text: 'Session expired • Sign in to sync', tone: 'warn' });
+        const goLogin = await showVyomaConfirm({
+          title: 'Session Expired',
+          message: 'Your notes are saved safely on this device. Please sign in again to sync them to the cloud.',
+          confirmLabel: 'Sign In',
+          cancelLabel: 'Later',
+        });
+        if (goLogin && typeof window !== 'undefined') {
+          const redirectPath = `${window.location.pathname}${window.location.search}`;
+          window.location.href = `/login?callbackUrl=${encodeURIComponent(redirectPath)}`;
+        }
+        return;
+      }
+
+      const data = await res.json().catch(() => null);
+      if (!res.ok || data?.success === false) {
+        setSyncStatus({ text: 'Sync unavailable • Saved locally', tone: 'error' });
+        return;
+      }
+
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setSyncStatus({ text: `✓ Synced ${timeStr}`, tone: 'success' });
       router.refresh();
-    } catch (e) {
-      console.error("Error saving note:", e);
-      setSavedTime("⚠️ SAVE FAILED");
+    } catch {
+      setSyncStatus({ text: 'Network error • Saved locally', tone: 'error' });
     } finally {
       setSaving(false);
     }
@@ -167,7 +210,7 @@ export default function WatchNotesManager({
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    setSavedTime(hasStudyEntries ? '📄 Study guide exported' : '📄 Starter guide exported');
+    setSyncStatus({ text: hasStudyEntries ? '📄 Study guide exported' : '📄 Starter guide exported', tone: 'success' });
   };
 
   // Helper to format seconds
@@ -199,39 +242,43 @@ export default function WatchNotesManager({
       marginBottom: '30px'
     }}>
       {/* Tab Switcher Headers */}
-      <div style={{ display: 'flex', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '12px', marginBottom: '20px', gap: '15px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '12px', marginBottom: '20px', gap: '8px 12px' }}>
         <button
+          type="button"
           onClick={() => setActiveTab('notes')}
           style={{
             background: 'transparent',
             border: 'none',
             color: effectiveTab === 'notes' ? '#f26422' : '#8f98a9',
-            fontSize: '0.95rem',
+            fontSize: '0.9rem',
             fontWeight: 800,
             cursor: 'pointer',
-            padding: '4px 8px',
-            borderBottom: effectiveTab === 'notes' ? '2px solid #f26422' : 'none',
+            padding: '4px 6px',
+            whiteSpace: 'nowrap',
+            borderBottom: effectiveTab === 'notes' ? '2px solid #f26422' : '2px solid transparent',
             transition: 'all 0.2s'
           }}
         >
-          <FileText size={16} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Study Notes
+          <FileText size={15} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Study Notes
         </button>
         {showVideoBookmarks && (
           <button
+            type="button"
             onClick={() => setActiveTab('bookmarks')}
             style={{
               background: 'transparent',
               border: 'none',
               color: effectiveTab === 'bookmarks' ? '#f26422' : '#8f98a9',
-              fontSize: '0.95rem',
+              fontSize: '0.9rem',
               fontWeight: 800,
               cursor: 'pointer',
-              padding: '4px 8px',
-              borderBottom: effectiveTab === 'bookmarks' ? '2px solid #f26422' : 'none',
+              padding: '4px 6px',
+              whiteSpace: 'nowrap',
+              borderBottom: effectiveTab === 'bookmarks' ? '2px solid #f26422' : '2px solid transparent',
               transition: 'all 0.2s'
             }}
           >
-            <Bookmark size={16} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Video Bookmarks ({bookmarks.length})
+            <Bookmark size={15} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Video Bookmarks ({bookmarks.length})
           </button>
         )}
 
@@ -247,6 +294,7 @@ export default function WatchNotesManager({
             borderRadius: '12px',
             fontSize: '0.75rem',
             fontWeight: 800,
+            whiteSpace: 'nowrap',
             cursor: 'pointer',
             transition: 'all 0.2s',
           }}
@@ -259,11 +307,11 @@ export default function WatchNotesManager({
       {/* TAB CONTENT: NOTES */}
       {effectiveTab === 'notes' && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <span style={{ fontSize: '0.75rem', color: '#8f98a9', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px 12px', marginBottom: '12px' }}>
+            <span style={{ fontSize: '0.75rem', color: '#8f98a9', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
               Notebook desk
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px' }}>
               {showTimestampTools && (
                 <button
                   type="button"
@@ -277,7 +325,7 @@ export default function WatchNotesManager({
                     background: 'rgba(242, 100, 34, 0.15)',
                     border: '1px solid rgba(242, 100, 34, 0.4)',
                     color: '#f26422',
-                    padding: '3px 8px',
+                    padding: '4px 10px',
                     borderRadius: '6px',
                     fontSize: '0.72rem',
                     fontWeight: 800,
@@ -285,6 +333,7 @@ export default function WatchNotesManager({
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '4px',
+                    whiteSpace: 'nowrap',
                     transition: 'all 0.2s'
                   }}
                   title={
@@ -296,8 +345,22 @@ export default function WatchNotesManager({
                   ⏱️ + Stamp ({formatTimestamp(currentTime || videoTime || 0)})
                 </button>
               )}
-              <span style={{ fontSize: '0.7rem', color: '#f26422', fontWeight: 'bold' }}>
-                {saving ? 'Syncing...' : savedTime ? `Synced: ${savedTime}` : 'Autosaved locally'}
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  color:
+                    syncStatus?.tone === 'success'
+                      ? '#4ade80'
+                      : syncStatus?.tone === 'warn'
+                        ? '#fbbf24'
+                        : syncStatus?.tone === 'error'
+                          ? '#f87171'
+                          : '#94a3b8',
+                }}
+              >
+                {saving ? 'Syncing...' : syncStatus ? syncStatus.text : 'Autosaved locally'}
               </span>
             </div>
           </div>
@@ -324,6 +387,7 @@ export default function WatchNotesManager({
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '15px' }}>
             <button
+              type="button"
               onClick={saveNote}
               disabled={saving}
               style={{
@@ -334,11 +398,13 @@ export default function WatchNotesManager({
                 borderRadius: '8px',
                 fontSize: '0.8rem',
                 fontWeight: 900,
-                cursor: 'pointer',
+                cursor: saving ? 'wait' : 'pointer',
+                whiteSpace: 'nowrap',
                 boxShadow: '0 4px 15px rgba(242,100,34,0.3)'
               }}
             >
-              <Cloud size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Cloud Sync
+              <Cloud size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '6px' }} />
+              {saving ? 'Syncing…' : signedIn ? 'Cloud Sync' : 'Sign in to Cloud Sync'}
             </button>
           </div>
 

@@ -961,6 +961,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   courseTitle={course.title}
                   initialNote={noteContent}
                   mediaKind={watchMediaKind}
+                  isLoggedIn={Boolean(user)}
                 />
 
                 {/* RESPONSIVE UNLOCK GATEWAY */}
