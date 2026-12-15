@@ -12,7 +12,7 @@ import SeoImage from '@/app/components/SeoImage';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { mediaTypePathForSlug } from '@/lib/media-type-paths';
 import { getCardDescriptionSnippet } from '@/lib/course-text';
-import { canonicalCourseSlug } from '@/lib/course-redirects';
+import { canonicalCourseSlug, dedupeAliasCourses } from '@/lib/course-redirects';
 import {
   buildBreadcrumbSchema,
   buildCollectionListSchema,
@@ -107,7 +107,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
   const uniqueCategoriesToSearch = [...new Set(categoriesToSearch.filter(Boolean))];
   const titleKeywords = config?.titleKeywords || [];
 
-  const courses = isProductionBuild()
+  const rawMatchedCourses = isProductionBuild()
     ? []
     : await prisma.course
         .findMany({
@@ -147,6 +147,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
           },
         })
         .catch(() => []);
+  const courses = dedupeAliasCourses(rawMatchedCourses);
 
   const genrePath = config ? `/genre/${config.slug}` : `/genre/${encodeURIComponent(slug)}`;
   const description =

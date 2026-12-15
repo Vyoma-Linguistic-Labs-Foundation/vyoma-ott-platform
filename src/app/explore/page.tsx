@@ -5,6 +5,7 @@ import { isProductionBuild } from '@/lib/build-phase';
 import NavBar from '../components/NavBar';
 import ExploreClient from './ExploreClient';
 import { buildCollectionListSchema, buildPageMetadata, serializeJsonLd } from '@/lib/seo-schema';
+import { dedupeAliasCourses } from '@/lib/course-redirects';
 
 // Same for every visitor: cached and regenerated in the background every 60 s. (Was 1 hour, but
 // the root layout made every page dynamic, so it never applied - 60 s keeps admin edits visible
@@ -54,7 +55,7 @@ async function loadCourses() {
 export default async function ExplorePage() {
   let allCourses: Awaited<ReturnType<typeof loadCourses>> = [];
   try {
-    allCourses = await loadCourses();
+    allCourses = dedupeAliasCourses(await loadCourses());
   } catch (e) {
     // No database during `next build`: placeholder, regenerated before the container gets traffic.
     // At runtime, rethrow so the last good cached page keeps being served.

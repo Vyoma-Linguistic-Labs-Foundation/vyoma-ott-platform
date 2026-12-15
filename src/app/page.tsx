@@ -22,6 +22,7 @@ import SeoImage from './components/SeoImage';
 import { buildPageMetadata } from '@/lib/seo-schema';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
+import { dedupeAliasCourses } from '@/lib/course-redirects';
 import { PlayCircle, Search as SearchIcon, Sparkles, Flame, CreditCard, LayoutTemplate, Smile, Headphones, Gift, BookOpen, Star, Mic, Video, Gamepad2 } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -234,7 +235,7 @@ export default async function HomePage() {
     getTrendingNow(),
     (async () => { 
       try { 
-        return await prisma.course.findMany({ 
+        const raw = await prisma.course.findMany({ 
           where: { isPrivate: false },
           orderBy: { createdAt: 'desc' }, 
           take: 200,
@@ -256,6 +257,7 @@ export default async function HomePage() {
             }
           }
         }); 
+        return dedupeAliasCourses(raw);
       } catch (e: any) { 
         dbErrorStr = e.message; 
         return []; 

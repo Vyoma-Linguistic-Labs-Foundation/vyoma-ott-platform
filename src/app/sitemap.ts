@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
 import { getBaseUrl } from '@/lib/seo-schema';
 import { CATEGORY_LANDINGS, resolveCategoryLanding } from '@/lib/seo-categories';
-import { canonicalCourseSlug } from '@/lib/course-redirects';
+import { canonicalCourseSlug, dedupeAliasCourses } from '@/lib/course-redirects';
 
 // Generated per request: it lists courses and blog posts from the database, which is not
 // available at build time (a build-time sitemap had no courses or posts at all).
@@ -57,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }),
     ]);
 
-    const courseRoutes = courses.map((course) => ({
+    const courseRoutes = dedupeAliasCourses(courses).map((course) => ({
       url: `${baseUrl}/watch/${canonicalCourseSlug(course.id)}`,
       lastModified: course.updatedAt,
       changeFrequency: 'weekly' as const,

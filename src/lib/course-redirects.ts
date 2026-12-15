@@ -5,6 +5,9 @@
 export const COURSE_ID_REDIRECTS: Record<string, string> = {
   // The Balakandah e-book was imported from WordPress under a Sundarakandah address
   srimadvalmikiramayanam_sundarakandah: 'srimadvalmikiramayanam_balakandah',
+  // Duplicate WP E-book imports consolidated into canonical course IDs
+  'mookapanchashati-aryashatakam': 'mookapanchashati_aryashatakam',
+  nigrahasthanas_understanding_the_foundations_of_bharatiya_debating_techniques: 'nigrahasthanas',
 };
 
 /**
@@ -16,6 +19,30 @@ export function canonicalCourseSlug(courseId: string): string {
   const id = String(courseId || '').trim();
   if (!id) return '';
   return COURSE_ID_REDIRECTS[id] || id;
+}
+
+/**
+ * Filters duplicate alias courses out of catalog listings on environments where a
+ * consolidated alias row has not yet been removed, always preferring the canonical row.
+ */
+export function dedupeAliasCourses<T extends { id: string }>(courses: T[]): T[] {
+  const presentIds = new Set(courses.map((c) => c.id));
+  const seenCanonical = new Set<string>();
+  const result: T[] = [];
+
+  for (const course of courses) {
+    const canonicalId = canonicalCourseSlug(course.id);
+    if (course.id !== canonicalId && presentIds.has(canonicalId)) {
+      continue;
+    }
+    if (seenCanonical.has(canonicalId)) {
+      continue;
+    }
+    seenCanonical.add(canonicalId);
+    result.push(course);
+  }
+
+  return result;
 }
 
 /**

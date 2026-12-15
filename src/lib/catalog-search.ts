@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
-import { canonicalCourseSlug } from '@/lib/course-redirects';
+import { canonicalCourseSlug, dedupeAliasCourses } from '@/lib/course-redirects';
 import {
   decodeHtmlEntities,
   escapeRegex,
@@ -96,7 +96,7 @@ export async function getCatalogSearchSnapshot() {
     ]);
 
     const effectiveMap = new Map<string, ReturnType<typeof resolveEffectiveContentType>>();
-    const courses: SearchSnapshotCourse[] = rawCourses.map((c) => {
+    const courses: SearchSnapshotCourse[] = dedupeAliasCourses(rawCourses).map((c) => {
       const episodeUrls = c.episodes.map((ep) => ep.videoUrl);
       const effectiveContentType = resolveEffectiveContentType({
         contentType: c.contentType,
