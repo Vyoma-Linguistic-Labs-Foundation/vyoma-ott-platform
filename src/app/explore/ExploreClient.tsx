@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import CategoryCta from '../components/CategoryCta';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import SeoImage from '@/app/components/SeoImage';
 import { canonicalCourseSlug } from '@/lib/course-redirects';
-import { Compass, Video, BookOpen, Headphones, Gamepad2, Sparkles } from 'lucide-react';
+import { Compass, Video, BookOpen, Headphones, Gamepad2, Sparkles, ChevronDown } from 'lucide-react';
 import {
   SEARCH_LANGUAGES,
   decodeHtmlEntities,
@@ -60,7 +60,28 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
   const [selectedLanguage, setSelectedLanguage] = useState<string>('All');
   const [selectedSort, setSelectedSort] = useState<string>('Newest');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [showAllCategories, setShowAllCategories] = useState<boolean>(false);
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState<boolean>(false);
+  const categoryDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isCategoryDropdownOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(event.target as Node)) {
+        setIsCategoryDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsCategoryDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isCategoryDropdownOpen]);
 
   const categorySummaries = useMemo(
     () => extractTopicCategoriesWithCounts(initialCourses),
@@ -427,7 +448,8 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
           border: '1px solid rgba(255,255,255,0.05)', 
           boxShadow: '0 20px 40px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.05)',
           position: 'sticky', 
-          top: '90px' 
+          top: '90px',
+          zIndex: 20,
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '15px' }}>
              <h3 style={{ fontSize: '1.15rem', fontWeight: 600, margin: 0, letterSpacing: '0.5px' }}>
@@ -483,10 +505,10 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
             </div>
           </div>
 
-          {/* CATEGORY LIST (Clean, Compact & Scannable) */}
-          <div style={{ marginBottom: '28px' }}>
+          {/* CATEGORY DROPDOWN (Compact with Topic Counts) */}
+          <div ref={categoryDropdownRef} style={{ marginBottom: '28px', position: 'relative' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h4 style={{ fontSize: '0.88rem', color: '#888', margin: 0, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>
+              <h4 id="explore-categories-label" style={{ fontSize: '0.88rem', color: '#888', margin: 0, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>
                 Categories
               </h4>
               <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
@@ -494,112 +516,133 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
               </span>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <button
-                type="button"
-                onClick={() => setSelectedCategory('All')}
-                style={{
-                  background: selectedCategory === 'All' ? 'rgba(242,100,34,0.16)' : 'rgba(255,255,255,0.03)',
-                  color: selectedCategory === 'All' ? '#fff' : '#cbd5e1',
-                  border: `1px solid ${selectedCategory === 'All' ? 'var(--primary)' : 'rgba(255,255,255,0.06)'}`,
-                  padding: '9px 12px',
-                  borderRadius: '10px',
-                  fontSize: '0.85rem',
-                  fontWeight: selectedCategory === 'All' ? 700 : 500,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '8px',
-                  textAlign: 'left',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <span>All Categories</span>
+            <button
+              type="button"
+              aria-labelledby="explore-categories-label"
+              aria-haspopup="listbox"
+              aria-expanded={isCategoryDropdownOpen}
+              onClick={() => setIsCategoryDropdownOpen(prev => !prev)}
+              title={selectedCategory === 'All' ? 'All Categories' : selectedCategory}
+              style={{
+                width: '100%',
+                background: selectedCategory === 'All' || isCategoryDropdownOpen ? 'rgba(242,100,34,0.16)' : 'rgba(255,255,255,0.03)',
+                color: '#fff',
+                border: `1px solid ${selectedCategory !== 'All' || isCategoryDropdownOpen ? 'var(--primary)' : 'rgba(242,100,34,0.6)'}`,
+                padding: '10px 12px',
+                borderRadius: '10px',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px',
+                textAlign: 'left',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                {selectedCategory === 'All' ? 'All Categories' : selectedCategory}
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                 <span style={{
                   fontSize: '0.72rem',
                   padding: '2px 8px',
                   borderRadius: '12px',
-                  background: selectedCategory === 'All' ? 'var(--primary)' : 'rgba(255,255,255,0.08)',
-                  color: selectedCategory === 'All' ? '#fff' : '#94a3b8',
+                  background: 'var(--primary)',
+                  color: '#fff',
                   fontWeight: 700,
-                  flexShrink: 0,
                 }}>
-                  {initialCourses.length}
+                  {selectedCategoryTotal}
                 </span>
-              </button>
-
-              {(showAllCategories
-                ? categorySummaries
-                : categorySummaries.filter((c, i) => i < 7 || c.name === selectedCategory)
-              ).map(cat => {
-                const isActive = selectedCategory === cat.name;
-                return (
-                  <button
-                    key={cat.name}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat.name)}
-                    title={cat.name}
-                    style={{
-                      background: isActive ? 'rgba(242,100,34,0.16)' : 'rgba(255,255,255,0.03)',
-                      color: isActive ? '#fff' : '#cbd5e1',
-                      border: `1px solid ${isActive ? 'var(--primary)' : 'rgba(255,255,255,0.06)'}`,
-                      padding: '9px 12px',
-                      borderRadius: '10px',
-                      fontSize: '0.84rem',
-                      fontWeight: isActive ? 700 : 500,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      textAlign: 'left',
-                      width: '100%',
-                      transition: 'all 0.2s ease',
-                    }}
-                  >
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {cat.name}
-                    </span>
-                    <span style={{
-                      fontSize: '0.72rem',
-                      padding: '2px 8px',
-                      borderRadius: '12px',
-                      background: isActive ? 'var(--primary)' : 'rgba(255,255,255,0.08)',
-                      color: isActive ? '#fff' : '#94a3b8',
-                      fontWeight: 700,
-                      flexShrink: 0,
-                    }}>
-                      {cat.count}
-                    </span>
-                  </button>
-                );
-              })}
-
-              {categorySummaries.length > 7 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllCategories(prev => !prev)}
+                <ChevronDown
+                  size={16}
                   style={{
-                    marginTop: '4px',
-                    background: 'transparent',
-                    border: '1px dashed rgba(255,255,255,0.15)',
-                    color: '#f26422',
-                    padding: '8px 12px',
-                    borderRadius: '10px',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'center',
-                    transition: 'all 0.2s ease',
+                    color: '#cbd5e1',
+                    transform: isCategoryDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.2s ease',
                   }}
-                >
-                  {showAllCategories
-                    ? 'Show fewer categories ▲'
-                    : `Show all categories (+${categorySummaries.length - 7}) ▾`}
-                </button>
-              )}
-            </div>
+                />
+              </span>
+            </button>
+
+            {isCategoryDropdownOpen && (
+              <div
+                role="listbox"
+                aria-labelledby="explore-categories-label"
+                className="explore-category-menu"
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 6px)',
+                  left: 0,
+                  right: 0,
+                  zIndex: 40,
+                  background: 'rgba(15, 17, 23, 0.98)',
+                  backdropFilter: 'blur(20px)',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  borderRadius: '12px',
+                  boxShadow: '0 20px 45px rgba(0,0,0,0.8)',
+                  padding: '6px',
+                  maxHeight: '320px',
+                  overflowY: 'auto',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '5px',
+                }}
+              >
+                {[
+                  { value: 'All', label: 'All Categories', count: initialCourses.length },
+                  ...categorySummaries.map(cat => ({ value: cat.name, label: cat.name, count: cat.count })),
+                ].map(opt => {
+                  const isActive = selectedCategory === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isActive}
+                      onClick={() => {
+                        setSelectedCategory(opt.value);
+                        setIsCategoryDropdownOpen(false);
+                      }}
+                      title={opt.label}
+                      className={`explore-category-option ${isActive ? 'is-active' : ''}`}
+                      style={{
+                        background: isActive ? 'rgba(242,100,34,0.16)' : 'rgba(255,255,255,0.03)',
+                        color: isActive ? '#fff' : '#cbd5e1',
+                        border: `1px solid ${isActive ? 'var(--primary)' : 'rgba(255,255,255,0.06)'}`,
+                        padding: '9px 11px',
+                        borderRadius: '9px',
+                        fontSize: '0.84rem',
+                        fontWeight: isActive ? 700 : 500,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        textAlign: 'left',
+                        width: '100%',
+                        lineHeight: 1.35,
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      <span>{opt.label}</span>
+                      <span style={{
+                        fontSize: '0.72rem',
+                        padding: '2px 8px',
+                        borderRadius: '12px',
+                        background: isActive ? 'var(--primary)' : 'rgba(255,255,255,0.08)',
+                        color: isActive ? '#fff' : '#94a3b8',
+                        fontWeight: 700,
+                        flexShrink: 0,
+                      }}>
+                        {opt.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* ACCESS PILLS */}
@@ -886,6 +929,17 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
         }
         .explore-poster:hover .explore-poster-img {
           transform: scale(1.08);
+        }
+        .explore-category-option:not(.is-active):hover {
+          background: rgba(255,255,255,0.08) !important;
+          color: #fff !important;
+        }
+        .explore-category-menu::-webkit-scrollbar {
+          width: 6px;
+        }
+        .explore-category-menu::-webkit-scrollbar-thumb {
+          background: rgba(255,255,255,0.16);
+          border-radius: 3px;
         }
         @media (max-width: 900px) {
           .explore-layout {
