@@ -8,7 +8,7 @@ import {
   Palette, Settings, Folder, Handshake, Coins, ShoppingCart, Landmark, Globe, BarChart2, 
   TrendingUp, Target, CreditCard, Ticket, Megaphone, Mail, Search, 
   Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw, RefreshCw, Flag, Heart,
-  ChevronDown, ChevronRight, IndianRupee, BadgePercent, Menu, X
+  ChevronDown, ChevronRight, IndianRupee, BadgePercent, Menu, X, Clapperboard
 } from 'lucide-react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
 import { performLogout } from '@/lib/logout-client';
@@ -187,6 +187,15 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
                 size={12}
               />
               Learner Ratings
+            </Link>
+
+            <Link href="/admin/shorts" className={pathname.includes('/admin/shorts') ? 'active' : ''}>
+              <RealisticBadge 
+                icon={Clapperboard} 
+                gradient="linear-gradient(135deg, #fb923c 0%, #ea580c 100%)" 
+                glow="rgba(251, 146, 60, 0.4)" 
+              />
+              Micro Learning
             </Link>
 
             <Link href="/admin/bundles" className={pathname.includes('/admin/bundles') ? 'active' : ''}>
