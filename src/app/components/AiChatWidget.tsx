@@ -143,78 +143,159 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
     { label: '🪙 Sanskrit Coins', text: 'How do I earn Sanskrit Coins?' }
   ];
 
-  // Helper to parse markdown-like bold/pills/links
+  // Clean inline + block Markdown parser so headings, bold links (**[Label](url)**),
+  // italics (*text*), bullets (- / * / •), and numbered items never leak raw syntax.
   const renderMessageContent = (text: string) => {
-    // Process bullet lists
+    const isSafeUrl = (href: string) =>
+      href.startsWith('/') ||
+      href.startsWith('https://') ||
+      href.startsWith('http://') ||
+      href.startsWith('mailto:') ||
+      href.startsWith('tel:');
+
+    const renderInlineText = (raw: string, keyPrefix: string): React.ReactNode[] => {
+      const tokenRegex =
+        /\*\*\[([^\]]+)\]\(([^)]+)\)\*\*|\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+      const nodes: React.ReactNode[] = [];
+      let lastIdx = 0;
+      let match: RegExpExecArray | null;
+      let tokenCount = 0;
+
+      while ((match = tokenRegex.exec(raw)) !== null) {
+        if (match.index > lastIdx) {
+          nodes.push(raw.slice(lastIdx, match.index));
+        }
+
+        if (match[1] && match[2]) {
+          // **[Label](url)**
+          const href = match[2].trim();
+          nodes.push(
+            isSafeUrl(href) ? (
+              <a
+                key={`${keyPrefix}-bl-${tokenCount++}`}
+                href={href}
+                target={href.startsWith('http') ? '_blank' : undefined}
+                rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                style={{ color: '#ff8c00', textDecoration: 'underline', fontWeight: 700 }}
+              >
+                {match[1]}
+              </a>
+            ) : (
+              <strong key={`${keyPrefix}-blt-${tokenCount++}`} style={{ fontWeight: 700, color: '#fff' }}>
+                {match[1]}
+              </strong>
+            )
+          );
+        } else if (match[3] && match[4]) {
+          // [Label](url)
+          const href = match[4].trim();
+          nodes.push(
+            isSafeUrl(href) ? (
+              <a
+                key={`${keyPrefix}-l-${tokenCount++}`}
+                href={href}
+                target={href.startsWith('http') ? '_blank' : undefined}
+                rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                style={{ color: '#ff8c00', textDecoration: 'underline', fontWeight: 600 }}
+              >
+                {match[3]}
+              </a>
+            ) : (
+              match[3]
+            )
+          );
+        } else if (match[5]) {
+          // **bold**
+          nodes.push(
+            <strong key={`${keyPrefix}-b-${tokenCount++}`} style={{ fontWeight: 700, color: '#fff' }}>
+              {match[5]}
+            </strong>
+          );
+        } else if (match[6]) {
+          // *italic*
+          nodes.push(
+            <em key={`${keyPrefix}-i-${tokenCount++}`} style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.78)' }}>
+              {match[6]}
+            </em>
+          );
+        }
+
+        lastIdx = tokenRegex.lastIndex;
+      }
+
+      if (lastIdx < raw.length) {
+        nodes.push(raw.slice(lastIdx));
+      }
+
+      return nodes.length > 0 ? nodes : [raw];
+    };
+
     const lines = text.split('\n');
     return lines.map((line, idx) => {
-      let content = line;
-      
-      // Parse markdown links [Label](URL)
-      const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
-      const parts = [];
-      let lastIndex = 0;
-      let match;
-      
-      while ((match = linkRegex.exec(content)) !== null) {
-        if (match.index > lastIndex) {
-          parts.push(content.substring(lastIndex, match.index));
-        }
-        parts.push(
-          <a 
-            key={match.index} 
-            href={match[2]} 
-            style={{ color: '#ff8c00', textDecoration: 'underline', fontWeight: 600 }}
-          >
-            {match[1]}
-          </a>
-        );
-        lastIndex = linkRegex.lastIndex;
-      }
-      
-      if (lastIndex < content.length) {
-        parts.push(content.substring(lastIndex));
+      const trimmed = line.trim();
+      if (!trimmed) {
+        return <div key={idx} style={{ height: '6px' }} />;
       }
 
-      // Check if it's a bullet point
-      const isBullet = content.trim().startsWith('- ');
-      const cleanText = isBullet ? content.replace(/^\s*-\s+/, '') : content;
-
-      // Bold processing (**text**)
-      const renderTextWithBolds = (txt: React.ReactNode): React.ReactNode => {
-        if (typeof txt !== 'string') return txt;
-        const boldRegex = /\*\*([^*]+)\*\*/g;
-        const boldParts = [];
-        let bLastIdx = 0;
-        let bMatch;
-        while ((bMatch = boldRegex.exec(txt)) !== null) {
-          if (bMatch.index > bLastIdx) {
-            boldParts.push(txt.substring(bLastIdx, bMatch.index));
-          }
-          boldParts.push(<strong key={bMatch.index} style={{ fontWeight: 700, color: '#fff' }}>{bMatch[1]}</strong>);
-          bLastIdx = boldRegex.lastIndex;
-        }
-        if (bLastIdx < txt.length) {
-          boldParts.push(txt.substring(bLastIdx));
-        }
-        return boldParts.length > 0 ? boldParts : txt;
-      };
-
-      const finalContent = parts.length > 0 
-        ? parts.map(p => renderTextWithBolds(p)) 
-        : renderTextWithBolds(cleanText);
-
-      if (isBullet) {
+      const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+      if (headingMatch) {
         return (
-          <li key={idx} style={{ marginLeft: '15px', marginBottom: '6px', listStyleType: 'disc' }}>
-            {finalContent}
-          </li>
+          <div
+            key={idx}
+            style={{
+              margin: idx === 0 ? '0 0 8px 0' : '8px 0 6px 0',
+              fontSize: '0.94rem',
+              fontWeight: 800,
+              color: '#fff',
+              lineHeight: 1.35,
+            }}
+          >
+            {renderInlineText(headingMatch[1], `h-${idx}`)}
+          </div>
+        );
+      }
+
+      const bulletMatch = trimmed.match(/^(?:[-*•]\s+)+(.*)$/);
+      if (bulletMatch) {
+        return (
+          <div
+            key={idx}
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '8px',
+              marginBottom: '6px',
+              lineHeight: 1.5,
+            }}
+          >
+            <span style={{ color: '#f26422', fontWeight: 800, flexShrink: 0 }}>•</span>
+            <span style={{ flex: 1, minWidth: 0 }}>{renderInlineText(bulletMatch[1], `li-${idx}`)}</span>
+          </div>
+        );
+      }
+
+      const numberedMatch = trimmed.match(/^(\d+\.)\s+(.*)$/);
+      if (numberedMatch) {
+        return (
+          <div
+            key={idx}
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '8px',
+              marginBottom: '6px',
+              lineHeight: 1.5,
+            }}
+          >
+            <span style={{ color: '#fbbf24', fontWeight: 700, flexShrink: 0 }}>{numberedMatch[1]}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>{renderInlineText(numberedMatch[2], `ol-${idx}`)}</span>
+          </div>
         );
       }
 
       return (
-        <p key={idx} style={{ margin: '0 0 10px 0', lineHeight: 1.5 }}>
-          {finalContent}
+        <p key={idx} style={{ margin: '0 0 8px 0', lineHeight: 1.55 }}>
+          {renderInlineText(trimmed, `p-${idx}`)}
         </p>
       );
     });

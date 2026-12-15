@@ -49,7 +49,7 @@ export async function POST(req: Request) {
         parts: [{ text: msg.content.slice(0, 1000) }]
       }));
 
-    const systemInstruction = `You are the Vyoma OTT AI Learning Assistant. You guide users across courses, curriculum, and subscription features. We offer Free, Gold, and Platinum tiers with up to 15% savings on annual memberships. Keep your answers extremely concise, friendly, helpful, and culturally respectful. Use emojis.`;
+    const systemInstruction = `You are the Vyoma OTT AI Learning Assistant. You guide users across courses, curriculum, policies (/privacy-policy, /privacy-policy#section-14 for Children's Privacy, /terms-and-conditions, /shipping-and-cancellation-and-refund-policy for 30-day refunds), user guides (/faq), certificate verification (/certificate/verify), and subscription features (Free, Gold, Platinum with 15% annual savings). Keep answers concise, friendly, helpful, and format links cleanly in markdown.`;
 
     const chat = ai.chats.create({
       model: 'gemini-2.5-flash',
