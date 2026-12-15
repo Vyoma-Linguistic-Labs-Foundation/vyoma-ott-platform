@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { Settings, CheckCircle2, X, Trophy, PencilLine, ClipboardList, Coins, Loader2 } from 'lucide-react';
 import AvatarUploader from '@/app/components/AvatarUploader';
 import { validatePhone } from '@/lib/phoneValidation';
 import { INDIAN_GST_STATES, findGstState, isValidIndianGstin, normalizeGstin } from '@/lib/invoice';
@@ -78,7 +79,7 @@ export default function ProfileDossierForm({
           return;
         }
         router.refresh();
-        setStatusMsg({ type: 'success', text: '🎉 Profile modifications saved successfully!' });
+        setStatusMsg({ type: 'success', text: 'Profile modifications saved successfully!' });
         setJustSaved(true);
         setTimeout(() => setJustSaved(false), 4000);
       } catch (err: any) {
@@ -98,10 +99,10 @@ export default function ProfileDossierForm({
   return (
     <div id="dossier" style={{ background: '#0d0d0d', borderRadius: '20px', border: '1px solid #1a1a1a', overflow: 'hidden' }}>
       <div style={{ borderBottom: '1px solid #1a1a1a', padding: '20px 30px', background: '#111', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>⚙️ Personal Dossier Settings</h3>
+        <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}><Settings size={20} aria-hidden="true" /> Personal Dossier Settings</h3>
         {statusMsg && statusMsg.type === 'success' && (
-          <span style={{ color: '#46d369', fontSize: '0.85rem', fontWeight: 800, background: 'rgba(70, 211, 105, 0.1)', padding: '4px 12px', borderRadius: '20px', border: '1px solid rgba(70, 211, 105, 0.3)' }}>
-            ✅ Saved
+          <span style={{ color: '#46d369', fontSize: '0.85rem', fontWeight: 800, background: 'rgba(70, 211, 105, 0.1)', padding: '4px 12px', borderRadius: '20px', border: '1px solid rgba(70, 211, 105, 0.3)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <CheckCircle2 size={15} aria-hidden="true" /> Saved
           </span>
         )}
       </div>
@@ -122,33 +123,41 @@ export default function ProfileDossierForm({
             fontSize: '0.9rem',
             boxShadow: statusMsg.type === 'success' ? '0 4px 20px rgba(70, 211, 105, 0.15)' : 'none'
           }}>
-            <span>{statusMsg.text}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              {statusMsg.type === 'success' && <CheckCircle2 size={16} aria-hidden="true" />}
+              {statusMsg.text}
+            </span>
             <button 
               type="button" 
               onClick={() => setStatusMsg(null)} 
-              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '1.1rem', fontWeight: 900, padding: '0 5px' }}
+              aria-label="Dismiss message"
+              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0 5px', display: 'inline-flex', alignItems: 'center' }}
             >
-              ✕
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         )}
 
         <div style={{ gridColumn: 'span 2', background: 'rgba(242, 100, 34, 0.05)', border: '1px solid rgba(242, 100, 34, 0.15)', padding: '20px', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '1.4rem' }}>🏆</span>
+            <Trophy size={22} color="#ffd700" aria-hidden="true" />
             <strong style={{ color: '#fff', fontSize: '0.95rem' }}>Profile Gamification Quests</strong>
           </div>
           <div className="responsive-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', fontSize: '0.8rem', marginTop: '5px' }}>
             <div style={{ background: 'rgba(0,0,0,0.3)', padding: '10px 15px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid rgba(255,255,255,0.03)' }}>
-              <span style={{ color: '#aaa' }}>✏️ Add Display Name</span>
-              <strong style={{ color: user.nameRewardGiven ? '#46d369' : '#ffd700' }}>
-                {user.nameRewardGiven ? `✅ Earned +${uiCoinsNameReward}` : `💰 +${uiCoinsNameReward} Coin`}
+              <span style={{ color: '#aaa', display: 'inline-flex', alignItems: 'center', gap: '8px' }}><PencilLine size={15} aria-hidden="true" /> Add Display Name</span>
+              <strong style={{ color: user.nameRewardGiven ? '#46d369' : '#ffd700', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                {user.nameRewardGiven
+                  ? <><CheckCircle2 size={15} aria-hidden="true" /> Earned +{uiCoinsNameReward}</>
+                  : <><Coins size={15} aria-hidden="true" /> +{uiCoinsNameReward} Coin</>}
               </strong>
             </div>
             <div style={{ background: 'rgba(0,0,0,0.3)', padding: '10px 15px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid rgba(255,255,255,0.03)' }}>
-              <span style={{ color: '#aaa' }}>📋 Complete Full Profile</span>
-              <strong style={{ color: user.profileRewardGiven ? '#46d369' : '#ffd700' }}>
-                {user.profileRewardGiven ? `✅ Earned +${uiCoinsProfileReward}` : `💰 +${uiCoinsProfileReward} Coins`}
+              <span style={{ color: '#aaa', display: 'inline-flex', alignItems: 'center', gap: '8px' }}><ClipboardList size={15} aria-hidden="true" /> Complete Full Profile</span>
+              <strong style={{ color: user.profileRewardGiven ? '#46d369' : '#ffd700', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                {user.profileRewardGiven
+                  ? <><CheckCircle2 size={15} aria-hidden="true" /> Earned +{uiCoinsProfileReward}</>
+                  : <><Coins size={15} aria-hidden="true" /> +{uiCoinsProfileReward} Coins</>}
               </strong>
             </div>
           </div>
@@ -284,8 +293,8 @@ export default function ProfileDossierForm({
 
         <div style={{ gridColumn: 'span 2', borderTop: '1px solid #1a1a1a', paddingTop: '20px', textAlign: 'right', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '15px' }}>
           {justSaved && (
-            <span style={{ color: '#46d369', fontWeight: 800, fontSize: '0.85rem' }}>
-              ✅ Saved Successfully!
+            <span style={{ color: '#46d369', fontWeight: 800, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <CheckCircle2 size={15} aria-hidden="true" /> Saved Successfully!
             </span>
           )}
           <button 
@@ -303,7 +312,13 @@ export default function ProfileDossierForm({
               boxShadow: justSaved ? '0 4px 15px rgba(70,211,105,0.4)' : '0 4px 15px rgba(255,255,255,0.1)'
             }}
           >
-            {isPending ? '⏳ SAVING MODIFICATIONS...' : justSaved ? '✅ SAVED SUCCESSFULLY!' : 'SAVE PROFILE MODIFICATIONS'}
+            <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+              {isPending
+                ? <><Loader2 size={16} className="spin-icon" aria-hidden="true" /> SAVING MODIFICATIONS...</>
+                : justSaved
+                  ? <><CheckCircle2 size={16} aria-hidden="true" /> SAVED SUCCESSFULLY!</>
+                  : 'SAVE PROFILE MODIFICATIONS'}
+            </span>
           </button>
         </div>
       </form>

@@ -1,7 +1,15 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Flame, Award, Gift, Sparkles, Trophy, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { Flame, Award, Gift, Sparkles, Trophy, ChevronRight, CheckCircle2, Crown, Medal, Sprout, BookOpen, X, KeyRound, Check } from 'lucide-react';
+
+/** Level badge by XP (same thresholds as getBadgeIcon in actions/gamification), as an icon instead of an emoji */
+function LevelBadge({ xp, size }: { xp: number; size: number }) {
+  if (xp >= 500) return <Crown size={size} color="#fbbf24" aria-hidden="true" />;
+  if (xp >= 250) return <Medal size={size} color="#fbbf24" aria-hidden="true" />;
+  if (xp >= 100) return <Flame size={size} color="#f97316" aria-hidden="true" />;
+  return <Sprout size={size} color="#22c55e" aria-hidden="true" />;
+}
 import { getUserGamificationStats, redeemXpForGiftVoucher } from '@/app/actions/gamification';
 import FindMyPlanModal from './FindMyPlanModal';
 
@@ -90,7 +98,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
         <span>{stats.streakDays}-Day Streak</span>
         <span style={{ color: 'rgba(255,255,255,0.3)' }}>|</span>
         <span style={{ color: '#fff' }}>{stats.xpPoints} XP</span>
-        <span style={{ fontSize: '0.9rem' }}>{stats.badgeIcon}</span>
+        <LevelBadge xp={stats.xpPoints} size={15} />
         {stats.hasStudiedToday && (
           <span style={{
             fontSize: '0.68rem',
@@ -101,7 +109,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
             borderRadius: '12px',
             fontWeight: 800
           }}>
-            ✓ 1 XP Earned
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><Check size={11} strokeWidth={3} aria-hidden="true" /> 1 XP Earned</span>
           </span>
         )}
       </div>
@@ -152,12 +160,12 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
                 fontSize: '1rem'
               }}
             >
-              ✕
+              <X size={18} aria-hidden="true" />
             </button>
 
             {/* HEADER */}
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-              <div style={{ fontSize: '2.5rem', marginBottom: '6px' }}>{stats.badgeIcon}</div>
+              <div style={{ marginBottom: '6px', display: 'flex', justifyContent: 'center' }}><LevelBadge xp={stats.xpPoints} size={40} /></div>
               <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#fff' }}>
                 Daily Sanskrit Scholar Dashboard
               </h2>
@@ -177,7 +185,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
               alignItems: 'center',
               gap: '12px'
             }}>
-              <div style={{ fontSize: '1.5rem', flexShrink: 0 }}>{stats.hasStudiedToday ? '✅' : '📖'}</div>
+              <div style={{ flexShrink: 0, display: 'flex' }}>{stats.hasStudiedToday ? <CheckCircle2 size={24} color="#22c55e" aria-hidden="true" /> : <BookOpen size={24} color="#f59e0b" aria-hidden="true" />}</div>
               <div style={{ fontSize: '0.8rem', lineHeight: '1.4' }}>
                 {stats.hasStudiedToday ? (
                   <span style={{ color: '#4ade80' }}>
@@ -201,7 +209,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                 <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Flame size={16} /> 🔥 {stats.streakDays}-Day Active Study Streak
+                  <Flame size={16} aria-hidden="true" /> {stats.streakDays}-Day Active Study Streak
                 </span>
                 <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Goal: 500 Days (500 XP)</span>
               </div>
@@ -251,7 +259,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
               </div>
               <p style={{ margin: '8px 0 0', fontSize: '0.75rem', color: '#94a3b8' }}>
                 {stats.xpPoints >= 500
-                  ? '🎉 500 XP Milestone reached! Claim your 15 days of free Platinum access below.'
+                  ? '500 XP Milestone reached! Claim your 15 days of free Platinum access below.'
                   : `Earn ${500 - stats.xpPoints} more XP (${500 - stats.xpPoints} daily material accesses) to unlock 15 Days of FREE Platinum Access!`
                 }
               </p>
@@ -301,7 +309,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
                         fontSize: '0.8rem'
                       }}
                     >
-                      {copied ? '✓ Copied!' : 'Copy Code'}
+                      {copied ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Check size={13} aria-hidden="true" /> Copied!</span> : 'Copy Code'}
                     </button>
                     <button
                       onClick={() => {
@@ -319,7 +327,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
                         fontSize: '0.8rem'
                       }}
                     >
-                      Apply Code in FindMyPlan 🔑
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>Apply Code in FindMyPlan <KeyRound size={14} aria-hidden="true" /></span>
                     </button>
                   </div>
                 </div>

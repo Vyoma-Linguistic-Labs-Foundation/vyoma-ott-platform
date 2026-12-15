@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Download, Trash2, Smartphone, CheckCircle2, Timer, BookOpen, Play } from 'lucide-react';
 import OfflineClearModal, { singleClearMessage, clearAllMessage } from '@/app/components/OfflineClearModal';
 import { 
   getOfflineDownloads, 
@@ -96,7 +97,7 @@ export default function OfflineDownloadsManager() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: 900, color: '#fff', display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span style={{ color: '#46d369' }}>📥</span> Offline Downloads (YouTube-Style 30-Day Storage)
+            <Download size="0.85em" color="#46d369" aria-hidden="true" style={{ flexShrink: 0 }} /> Offline Downloads (YouTube-Style 30-Day Storage)
           </h2>
           <p style={{ margin: '6px 0 0 0', color: '#aaa', fontSize: '0.88rem', lineHeight: '1.4' }}>
             Watch saved videos, listen to audio, and read downloaded E-Books offline without internet access. Items automatically expire after <strong>30 days (1 month)</strong>.
@@ -126,7 +127,7 @@ export default function OfflineDownloadsManager() {
               gap: '6px'
             }}
           >
-            <span>▶</span> Open Offline Player Hub
+            <Play size={14} aria-hidden="true" /> Open Offline Player Hub
           </Link>
 
           {downloads.length > 0 && (
@@ -144,7 +145,7 @@ export default function OfflineDownloadsManager() {
                 transition: 'all 0.2s',
               }}
             >
-              🗑 Clear All ({downloads.length})
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><Trash2 size={15} aria-hidden="true" /> Clear All ({downloads.length})</span>
             </button>
           )}
         </div>
@@ -153,7 +154,7 @@ export default function OfflineDownloadsManager() {
       {/* DOWNLOADS LIST / GRID */}
       {downloads.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '45px 20px', border: '2px dashed rgba(255,255,255,0.08)', borderRadius: '16px', background: 'rgba(0,0,0,0.2)' }}>
-          <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '10px' }}>📲</span>
+          <Smartphone size={40} color="#555" aria-hidden="true" style={{ display: 'block', margin: '0 auto 10px' }} />
           <h4 style={{ margin: '0 0 8px 0', color: '#ddd', fontSize: '1.1rem', fontWeight: 800 }}>No offline downloads stored</h4>
           <p style={{ color: '#777', fontSize: '0.85rem', maxWidth: '480px', margin: '0 auto 20px', lineHeight: '1.5' }}>
             Click the <strong style={{ color: '#46d369' }}>"⬇ Download Offline"</strong> button on any course or episode watch page to save content for 30-day offline viewing.
@@ -223,7 +224,7 @@ export default function OfflineDownloadsManager() {
                       borderRadius: '12px',
                     }}
                   >
-                    ✓ OFFLINE READY
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><CheckCircle2 size={13} aria-hidden="true" /> OFFLINE READY</span>
                   </div>
                   <div
                     style={{
@@ -266,7 +267,7 @@ export default function OfflineDownloadsManager() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#aaa', fontWeight: 700, marginBottom: '4px' }}>
                       <span>YouTube Offline Expiry:</span>
                       <span style={{ color: daysLeft <= 5 ? '#ff4d4f' : '#46d369' }}>
-                        ⏱ {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Timer size={13} aria-hidden="true" /> {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left</span>
                       </span>
                     </div>
                     <div style={{ width: '100%', height: '5px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
@@ -307,7 +308,9 @@ export default function OfflineDownloadsManager() {
                         gap: '6px',
                       }}
                     >
-                      <span>{isEbook ? '📖 READ OFFLINE' : '▶ PLAY OFFLINE'}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                        {isEbook ? <><BookOpen size={16} aria-hidden="true" /> READ OFFLINE</> : <><Play size={16} aria-hidden="true" /> PLAY OFFLINE</>}
+                      </span>
                     </Link>
 
                     <button
@@ -324,8 +327,9 @@ export default function OfflineDownloadsManager() {
                         transition: 'all 0.2s',
                       }}
                       title="Delete download"
+                      aria-label="Delete download"
                     >
-                      🗑
+                      <Trash2 size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </div>

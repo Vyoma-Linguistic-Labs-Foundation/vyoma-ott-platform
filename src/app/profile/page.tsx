@@ -20,6 +20,10 @@ import ProfileEmailPreferences from './ProfileEmailPreferences';
 import { syncContact } from '@/lib/mailmodo';
 import { formatWatchDuration } from '@/lib/timestamps';
 import { getPlanCycleSummary } from '@/lib/access';
+import {
+  Clock, Zap, Crown, Trophy, KeyRound, ArrowRight, Gift, CheckCircle2, Truck, Lock, BarChart3, BookOpen, Target,
+  GraduationCap, Star, Clapperboard, PlayCircle, RotateCcw, Play, Wallet, Gem, ScrollText, Receipt, FileText,
+} from 'lucide-react';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -443,8 +447,8 @@ export default async function ProfilePage() {
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                      <span style={{ background: 'var(--primary)', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 600 }}>{user.plan} ACCESS</span>
                      <span style={{ background: '#222', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', color: '#aaa', fontWeight: 400 }}>{user.gender || 'Gender unspecified'}</span>
-                     <span style={{ background: 'rgba(70,211,105,0.15)', color: '#46d369', border: '1px solid rgba(70,211,105,0.3)', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 600 }}>
-                       ⏱️ {formatWatchDuration(user.totalWatchSeconds)} Total Time Spent
+                     <span style={{ background: 'rgba(70,211,105,0.15)', color: '#46d369', border: '1px solid rgba(70,211,105,0.3)', padding: '6px 15px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                       <Clock size={14} aria-hidden="true" /> {formatWatchDuration(user.totalWatchSeconds)} Total Time Spent
                      </span>
                   </div>
                   {/* The profile's Logout; the NavBar shows its own only once this scrolls away */}
@@ -495,27 +499,27 @@ export default async function ProfilePage() {
                   
                   {/* 1. UPGRADE TRIGGERS */}
                   {user.plan === 'FREE' && (
-                     <a href="/subscribe" style={{ display: 'block', width: '100%', background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', color: '#fff', padding: '12px', textAlign: 'center', borderRadius: '8px', fontWeight: 600, textDecoration: 'none', fontSize: '0.85rem', boxShadow: '0 5px 15px rgba(242,100,34,0.2)' }}>
-                        ⚡ UPGRADE TO PREMIUM
+                     <a href="/subscribe" style={{ width: '100%', background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', color: '#fff', padding: '12px', textAlign: 'center', borderRadius: '8px', fontWeight: 600, textDecoration: 'none', fontSize: '0.85rem', boxShadow: '0 5px 15px rgba(242,100,34,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                        <Zap size={16} aria-hidden="true" /> UPGRADE TO PREMIUM
                      </a>
                   )}
 
                   {user.plan === 'GOLD' && (
-                     <a href="/subscribe" style={{ display: 'block', width: '100%', background: 'linear-gradient(135deg, #e50914 0%, #ff4d4f 100%)', color: '#fff', padding: '12px', textAlign: 'center', borderRadius: '8px', fontWeight: 600, textDecoration: 'none', fontSize: '0.85rem', boxShadow: '0 5px 15px rgba(229,9,20,0.2)' }}>
-                        🔥 UPGRADE TO PLATINUM
+                     <a href="/subscribe" style={{ width: '100%', background: 'linear-gradient(135deg, #e50914 0%, #ff4d4f 100%)', color: '#fff', padding: '12px', textAlign: 'center', borderRadius: '8px', fontWeight: 600, textDecoration: 'none', fontSize: '0.85rem', boxShadow: '0 5px 15px rgba(229,9,20,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                        <Crown size={16} aria-hidden="true" /> UPGRADE TO PLATINUM
                      </a>
                   )}
 
                   {user.plan === 'PLATINUM' && (
-                     <div style={{ background: 'rgba(229,9,20,0.1)', border: '1px solid rgba(229,9,20,0.2)', color: '#ff4d4f', padding: '10px', textAlign: 'center', borderRadius: '8px', fontWeight: 600, fontSize: '0.8rem' }}>
-                        🏆 PLATINUM MASTER ACCESS
+                     <div style={{ background: 'rgba(229,9,20,0.1)', border: '1px solid rgba(229,9,20,0.2)', color: '#ff4d4f', padding: '10px', textAlign: 'center', borderRadius: '8px', fontWeight: 600, fontSize: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                        <Trophy size={16} aria-hidden="true" /> PLATINUM MASTER ACCESS
                      </div>
                   )}
                </div>
 
                {/* 🔑 USER REDEMPTION ANCHOR */}
-               <a href="/redeem" style={{ display: 'block', marginTop: '15px', textAlign: 'center', fontSize: '0.75rem', color: '#777', textDecoration: 'none', borderTop: '1px solid rgba(255,255,255,0.03)', paddingTop: '10px', fontWeight: 600 }}>
-                  🔑 Have a Gift Code? Activate Here →
+               <a href="/redeem" style={{ marginTop: '15px', textAlign: 'center', fontSize: '0.75rem', color: '#777', textDecoration: 'none', borderTop: '1px solid rgba(255,255,255,0.03)', paddingTop: '10px', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                  <KeyRound size={14} aria-hidden="true" /> Have a Gift Code? Activate Here <ArrowRight size={14} aria-hidden="true" />
                </a>
           </div>
        </div>
@@ -544,7 +548,7 @@ export default async function ProfilePage() {
              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px', marginBottom: '20px' }}>
                 <div>
                    <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: '#ffd700', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <span>🎁</span> Vyoma Referral & Reward Center
+                      <Gift size="0.9em" aria-hidden="true" /> Vyoma Referral & Reward Center
                    </h2>
                    <p style={{ margin: '5px 0 0 0', color: '#aaa', fontSize: '0.9rem' }}>
                       Invite your friends to Vyoma! Earn <strong style={{ color: '#ffd700' }}>+10 Vyoma Coins</strong> on registration, and unlock exclusive physical and digital rewards!
@@ -577,11 +581,13 @@ export default async function ProfilePage() {
                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                             <span style={{ fontSize: '0.7rem', background: '#333', color: '#bbb', padding: '3px 8px', borderRadius: '4px', fontWeight: 'bold' }}>TIER {idx + 1} ({tier.referralsRequired} REFS)</span>
                             {isUnlocked ? (
-                              <span style={{ fontSize: '0.75rem', color: reward?.status === 'DELIVERED' ? '#46d369' : '#ffd700', fontWeight: 'bold' }}>
-                                 {reward?.status === 'DELIVERED' ? '✅ CLAIMED / SENT' : '🚚 DISPATCH PENDING'}
+                              <span style={{ fontSize: '0.75rem', color: reward?.status === 'DELIVERED' ? '#46d369' : '#ffd700', fontWeight: 'bold', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                 {reward?.status === 'DELIVERED'
+                                   ? <><CheckCircle2 size={14} aria-hidden="true" /> CLAIMED / SENT</>
+                                   : <><Truck size={14} aria-hidden="true" /> DISPATCH PENDING</>}
                               </span>
                             ) : (
-                              <span style={{ fontSize: '0.7rem', color: '#777' }}>🔒 {tier.referralsRequired - referralsCount} more to unlock</span>
+                              <span style={{ fontSize: '0.7rem', color: '#777', display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Lock size={12} aria-hidden="true" /> {tier.referralsRequired - referralsCount} more to unlock</span>
                             )}
                          </div>
                          <h4 style={{ margin: '0 0 5px 0', fontSize: '1.05rem', fontWeight: 600, color: isUnlocked ? '#fff' : '#666' }}>{tier.rewardName}</h4>
@@ -606,19 +612,19 @@ export default async function ProfilePage() {
           {/* 2. ADVANCED ACADEMY ANALYTICS MATRIX */}
           <div id="matrix" style={{ marginBottom: '40px' }}>
             <h2 style={{ fontSize: 'clamp(1.25rem, 1.8vw, 1.5rem)', fontWeight: 700, color: '#fff', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-               📊 Academic Engagement Matrix
+               <BarChart3 size="0.85em" color="var(--primary)" aria-hidden="true" /> Academic Engagement Matrix
             </h2>
 
             {/* Metric Strip: each tile jumps to the section it summarises */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '30px' }}>
                {[
-                  { icon: '📚', value: activeSyllabi.length, label: 'View/open', href: '#learning-tracks' },
-                  { icon: '🎯', value: totalUnitsCompleted, label: 'Units Mastered', href: '#learning-tracks' },
-                  { icon: '🎓', value: user.certificates.length, label: 'Certificates Minted', href: '#certificates' },
-                  { icon: '🌟', value: completedCoursesCount, label: 'Fully Completed', href: '#learning-tracks' },
+                  { Icon: BookOpen, color: '#38bdf8', value: activeSyllabi.length, label: 'View/open', href: '#learning-tracks' },
+                  { Icon: Target, color: '#f26422', value: totalUnitsCompleted, label: 'Units Mastered', href: '#learning-tracks' },
+                  { Icon: GraduationCap, color: '#a78bfa', value: user.certificates.length, label: 'Certificates Minted', href: '#certificates' },
+                  { Icon: Star, color: '#fbbf24', value: completedCoursesCount, label: 'Fully Completed', href: '#learning-tracks' },
                ].map(tile => (
                   <a key={tile.label} href={tile.href} className="profile-metric-link" style={metricCard}>
-                     <span style={{fontSize: '1.5rem'}}>{tile.icon}</span>
+                     <tile.Icon size={26} color={tile.color} aria-hidden="true" />
                      <div>
                         <div style={metricVal}>{tile.value}</div>
                         <div style={metricLbl}>{tile.label}</div>
@@ -636,14 +642,14 @@ export default async function ProfilePage() {
             <div id="learning-tracks" style={{ scrollMarginTop: '180px', background: '#0d0d0d', border: '1px solid #1a1a1a', borderRadius: '24px', padding: '30px' }}>
                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
                   <div>
-                     <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>▶ Active Curriculum & Learning Tracks</h3>
+                     <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}><PlayCircle size={20} color="var(--primary)" aria-hidden="true" /> Active Curriculum & Learning Tracks</h3>
                      <p style={{ color: '#666', fontSize: '0.85rem', margin: '5px 0 0 0' }}>Pick up right where you left off to continue earning Vyoma Coins.</p>
                   </div>
                </div>
 
                {activeSyllabi.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '60px 20px', border: '2px dashed #222', borderRadius: '16px' }}>
-                     <span style={{ fontSize: '3rem', display: 'block', marginBottom: '15px' }}>🎬</span>
+                     <Clapperboard size={44} color="#555" aria-hidden="true" style={{ display: 'block', margin: '0 auto 15px' }} />
                      <h4 style={{ margin: '0 0 10px 0', color: '#888' }}>Your curriculum queue is empty!</h4>
                      <p style={{ color: '#555', fontSize: '0.9rem', marginBottom: '20px' }}>Start streaming any Vyoma course to begin tracking your academic progress here.</p>
                      <Link href="/" style={{ background: 'var(--primary)', color: '#fff', padding: '10px 25px', borderRadius: '30px', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem' }}>EXPLORE CATALOG</Link>
@@ -684,7 +690,7 @@ export default async function ProfilePage() {
                                  <Link 
                                     href={`/watch/${item.course.id}`} 
                                     style={{
-                                       marginTop: '20px', display: 'block', textAlign: 'center',
+                                       marginTop: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', textAlign: 'center',
                                        background: item.percent === 100 ? 'rgba(255,255,255,0.1)' : 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
                                        color: item.percent === 100 ? '#fff' : '#fff',
                                        padding: '12px', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 600,
@@ -693,7 +699,9 @@ export default async function ProfilePage() {
                                        transition: 'transform 0.2s'
                                     }}
                                  >
-                                    {item.percent === 100 ? '🔄 REVIEW COURSE CURRICULUM' : '▶ CONTINUE WATCHING NOW'}
+                                    {item.percent === 100
+                                      ? <><RotateCcw size={14} aria-hidden="true" /> REVIEW COURSE CURRICULUM</>
+                                      : <><Play size={14} aria-hidden="true" /> CONTINUE WATCHING NOW</>}
                                  </Link>
                               </div>
                            </div>
@@ -722,11 +730,11 @@ export default async function ProfilePage() {
                <div id="wallet" style={{ background: 'linear-gradient(135deg, #f26422 0%, #8a3b14 100%)', padding: '25px', borderRadius: '20px', boxShadow: '0 20px 50px rgba(242,100,34,0.2)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                      <div>
-                        <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.75rem', fontWeight: 800 }}>💰 WALLET BALANCE</div>
+                        <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.75rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}><Wallet size={14} aria-hidden="true" /> WALLET BALANCE</div>
                         <div style={{ fontSize: '3rem', fontWeight: 900, margin: '5px 0' }}>{user.coins}</div>
                         <div style={{ fontSize: '0.7rem', background: 'rgba(0,0,0,0.2)', display: 'inline-block', padding: '3px 8px', borderRadius: '4px' }}>VYOMA COINS</div>
                      </div>
-                     <div style={{ fontSize: '2.5rem' }}>💎</div>
+                     <Gem size={40} aria-hidden="true" style={{ opacity: 0.9 }} />
                   </div>
                   
                   <div style={{ marginTop: '20px', background: 'rgba(0,0,0,0.3)', padding: '15px', borderRadius: '12px' }}>
@@ -746,7 +754,7 @@ export default async function ProfilePage() {
 
                {/* ACADEMY CERTIFICATES */}
                <div id="certificates" style={{ scrollMarginTop: '180px', background: '#111', border: '1px solid #222', borderRadius: '20px', padding: '25px' }}>
-                  <h4 style={{ margin: '0 0 15px 0', fontSize: '1rem', fontWeight: 800 }}>🎓 Validated Certificates ({user.certificates.length})</h4>
+                  <h4 style={{ margin: '0 0 15px 0', fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}><GraduationCap size={18} color="#a78bfa" aria-hidden="true" /> Validated Certificates ({user.certificates.length})</h4>
                   {user.certificates.length === 0 ? (
                      <div style={{ color: '#555', fontSize: '0.8rem', padding: '20px', border: '1px dashed #333', borderRadius: '8px', textAlign: 'center' }}>No credentials earned.</div>
                   ) : (
@@ -757,7 +765,7 @@ export default async function ProfilePage() {
                              <Link key={c.id} href={certPath ? `/certificate/${certPath}` : '/profile'} style={{ textDecoration: 'none', background: '#000', padding: '12px', borderRadius: '8px', border: '1px solid rgba(242, 100, 34, 0.3)', fontSize: '0.8rem', display: 'block' }}>
                                <div style={{ fontWeight: 'bold', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                  <span>{c.course?.title || "Sanskrit Course Certificate"}</span>
-                                 <span style={{ color: '#f26422', fontWeight: 800, fontSize: '0.75rem' }}>View 📜</span>
+                                 <span style={{ color: '#f26422', fontWeight: 800, fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>View <ScrollText size={13} aria-hidden="true" /></span>
                                </div>
                                <div style={{ color: '#f26422', fontFamily: 'monospace', fontSize: '0.75rem', marginTop: '4px', fontWeight: 800 }}>SERIAL: {certPath}</div>
                              </Link>
@@ -770,7 +778,7 @@ export default async function ProfilePage() {
                {/* RECENT INVOICES */}
                <div id="invoices" style={{ background: '#111', border: '1px solid #222', borderRadius: '20px', padding: '25px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-                     <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800 }}>🧾 Payment history</h4>
+                     <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}><Receipt size={18} color="#22c55e" aria-hidden="true" /> Payment history</h4>
                      {allPaymentHistory.length > 0 && (
                         <span style={{ fontSize: '0.72rem', background: 'rgba(255,255,255,0.08)', padding: '3px 8px', borderRadius: '12px', color: '#aaa', fontWeight: 700 }}>
                            {allPaymentHistory.length} {allPaymentHistory.length === 1 ? 'Record' : 'Records'}
@@ -849,7 +857,7 @@ export default async function ProfilePage() {
                                           border: '1px solid rgba(242,100,34,0.2)'
                                        }}
                                     >
-                                       📄 View Invoice →
+                                       <FileText size={13} aria-hidden="true" /> View Invoice <ArrowRight size={13} aria-hidden="true" />
                                     </Link>
                                  </div>
                               </div>
