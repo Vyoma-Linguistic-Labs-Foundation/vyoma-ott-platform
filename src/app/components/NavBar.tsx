@@ -2,7 +2,7 @@
 import { useState, useEffect, useLayoutEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { User, PlaySquare, FileText, Star, HelpCircle, Gift, TrendingUp, ShieldCheck, Download } from 'lucide-react';
+import { User, PlaySquare, FileText, Star, HelpCircle, Gift, TrendingUp, ShieldCheck } from 'lucide-react';
 import SearchBar from './SearchBar';
 import ExploreEye from './ExploreEye';
 import NotificationBell from './NotificationBell';
@@ -255,7 +255,7 @@ export default function NavBar() {
                 className="nav-icon-link" 
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', textDecoration: 'none', color: '#cbd5e1', fontSize: '0.85rem', fontWeight: 500 }}
               >
-                 <Download size={16} aria-hidden="true" /> <span className="profile-text">Offline</span>
+                 <span>📥</span> <span className="profile-text">Offline</span>
               </Link>
               <Link href="/profile" title="Profile" className="profile-link nav-icon-link">
                  <User size={18} color="var(--primary)" /> <span className="profile-text" style={{ marginLeft: '6px' }}>Profile</span>
@@ -327,7 +327,7 @@ export default function NavBar() {
                 }}
                 style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', background: 'rgba(242,100,34,0.1)', padding: '10px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 500, border: '1px solid rgba(242,100,34,0.25)', color: '#ff8c53', textDecoration: 'none' }}
               >
-                <Download size={16} aria-hidden="true" /> Offline
+                <span>📥</span> Offline
               </Link>
               {isLoggedIn === null ? null : isLoggedIn ? (
                 <>
