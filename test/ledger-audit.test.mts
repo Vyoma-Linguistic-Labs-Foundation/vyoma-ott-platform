@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  isLegacyWpOrderRow,
   isTaxEquationBalanced,
   auditAndDedupeLedgerRows,
 } from '../src/lib/ledger-audit.ts';
@@ -108,4 +109,23 @@ test('auditAndDedupeLedgerRows enforces zero duplicates and validates all equati
   assert.equal(result.duplicateOrderIdsRemoved, 3);
   assert.deepEqual(result.duplicateGatewayPaymentIds, ['pay_ABC1', 'WP-36514']);
   assert.equal(result.allTaxEquationsBalanced, true);
+});
+
+test('isLegacyWpOrderRow cleanly separates closed WordPress archive rows from new live orders', () => {
+  assert.equal(
+    isLegacyWpOrderRow({ id: 'sub-wp-ord-36514', paymentMethod: 'LEGACY_WP', razorpayOrderId: 'WP-36514' }),
+    true
+  );
+  assert.equal(
+    isLegacyWpOrderRow({ id: 'course_wp_1', paymentMethod: 'ADMIN_SYSTEM', razorpayOrderId: 'WP-36514' }),
+    true
+  );
+  assert.equal(
+    isLegacyWpOrderRow({ id: 'sub-cmv9j4m2x', paymentMethod: 'RAZORPAY', razorpayOrderId: 'order_ABC', razorpayPaymentId: 'pay_ABC' }),
+    false
+  );
+  assert.equal(
+    isLegacyWpOrderRow({ id: 'gift-cmv9j4m2x', paymentMethod: 'ADMIN_SYSTEM', razorpayOrderId: 'REF-123' }),
+    false
+  );
 });

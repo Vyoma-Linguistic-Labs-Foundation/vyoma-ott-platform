@@ -24,6 +24,26 @@ export function isTaxEquationBalanced(row: Pick<
   return Math.abs(sum - round2(row.amount)) <= 0.01;
 }
 
+export function isLegacyWpOrderRow(row: {
+  id?: string | null;
+  paymentMethod?: string | null;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
+}): boolean {
+  const id = (row.id || '').trim();
+  const method = (row.paymentMethod || '').trim().toUpperCase();
+  const ordId = (row.razorpayOrderId || '').trim().toUpperCase();
+  const payId = (row.razorpayPaymentId || '').trim().toUpperCase();
+  return (
+    id.startsWith('sub-wp-ord-') ||
+    id.startsWith('gift-wp-ord-') ||
+    id.startsWith('wp-ord-') ||
+    method === 'LEGACY_WP' ||
+    ordId.startsWith('WP-') ||
+    payId.startsWith('WP-')
+  );
+}
+
 /**
  * Enforces "No duplicate entries allowed" on the Master Sales Ledger.
  * Deduplicates exact order IDs and flags any colliding gateway payment IDs.

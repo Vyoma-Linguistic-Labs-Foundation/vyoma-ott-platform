@@ -53,7 +53,7 @@ const getCachedOverviewKpis = unstable_cache(
       paidOrdersCount: finance.paidOrdersCount,
     };
   },
-  ['admin-overview-kpis-v2'],
+  ['admin-overview-kpis-v3'],
   { tags: ['admin-dashboard', 'admin-finance', 'admin-users'], revalidate: 120 }
 );
 
@@ -78,7 +78,7 @@ const getCachedRecentTransactions = unstable_cache(
     const ledgerReport = await getMasterSalesAuditReport();
     return buildAdminOverviewFinanceSummary(ledgerReport.orders, 0, 5).recentTransactions;
   },
-  ['admin-live-transactions-v2'],
+  ['admin-live-transactions-v3'],
   { tags: ['admin-dashboard', 'admin-finance'], revalidate: 120 }
 );
 

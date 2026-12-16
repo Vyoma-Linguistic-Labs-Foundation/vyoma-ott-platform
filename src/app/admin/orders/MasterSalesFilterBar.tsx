@@ -18,6 +18,8 @@ interface ActiveFilterValues {
 }
 
 interface MasterSalesFilterBarProps {
+  basePath?: string;
+  includeLegacyMethod?: boolean;
   activeFilters: ActiveFilterValues;
   calendarByYear: Record<string, YearCalendarSummary>;
   availableYears: string[];
@@ -26,7 +28,11 @@ interface MasterSalesFilterBarProps {
   lastMonthIst: string;
 }
 
-function buildFilterUrl(params: Partial<ActiveFilterValues>, base?: ActiveFilterValues): string {
+function buildFilterUrl(
+  params: Partial<ActiveFilterValues>,
+  base?: ActiveFilterValues,
+  basePath = '/admin/orders'
+): string {
   const sp = new URLSearchParams();
   const merged = { ...(base || {}), ...params };
 
@@ -49,10 +55,12 @@ function buildFilterUrl(params: Partial<ActiveFilterValues>, base?: ActiveFilter
   setIf('q', merged.q);
 
   const qs = sp.toString();
-  return qs ? `/admin/orders?${qs}` : '/admin/orders';
+  return qs ? `${basePath}?${qs}` : basePath;
 }
 
 export default function MasterSalesFilterBar({
+  basePath = '/admin/orders',
+  includeLegacyMethod = false,
   activeFilters,
   calendarByYear,
   availableYears,
@@ -114,7 +122,7 @@ export default function MasterSalesFilterBar({
   };
 
   const navigatePreset = (periodParams: Partial<ActiveFilterValues>) => {
-    router.push(buildFilterUrl(periodParams, nonPeriodBase));
+    router.push(buildFilterUrl(periodParams, nonPeriodBase, basePath));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -126,18 +134,22 @@ export default function MasterSalesFilterBar({
     else if (activeFilters.view === 'YEAR' && activeFilters.year) view = 'YEAR';
 
     router.push(
-      buildFilterUrl({
-        view,
-        month: view === 'MONTH' ? monthInput : '',
-        year: view === 'YEAR' ? activeFilters.year : '',
-        fy: view === 'FY' ? fyInput : 'ALL',
-        startDate: view === 'RANGE' ? startInput : '',
-        endDate: view === 'RANGE' ? endInput : '',
-        type: typeInput,
-        status: statusInput,
-        method: methodInput,
-        q: qInput,
-      })
+      buildFilterUrl(
+        {
+          view,
+          month: view === 'MONTH' ? monthInput : '',
+          year: view === 'YEAR' ? activeFilters.year : '',
+          fy: view === 'FY' ? fyInput : 'ALL',
+          startDate: view === 'RANGE' ? startInput : '',
+          endDate: view === 'RANGE' ? endInput : '',
+          type: typeInput,
+          status: statusInput,
+          method: methodInput,
+          q: qInput,
+        },
+        undefined,
+        basePath
+      )
     );
   };
 
@@ -575,7 +587,9 @@ export default function MasterSalesFilterBar({
             style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '8px 10px', borderRadius: '7px', fontSize: '0.8rem' }}
           >
             <option value="ALL">All Methods</option>
-            <option value="LEGACY_WP">LEGACY_WP (WordPress)</option>
+            {includeLegacyMethod && (
+              <option value="LEGACY_WP">LEGACY_WP (WordPress)</option>
+            )}
             <option value="RAZORPAY">RAZORPAY</option>
             <option value="RAZORPAY_MANDATE">RAZORPAY_MANDATE</option>
             <option value="ADMIN_SYSTEM">ADMIN_SYSTEM</option>
@@ -624,7 +638,7 @@ export default function MasterSalesFilterBar({
                 setStatusInput('ALL');
                 setMethodInput('ALL');
                 setQInput('');
-                router.push('/admin/orders');
+                router.push(basePath);
               }}
               style={{
                 background: '#1f2937',

@@ -21,7 +21,6 @@ import {
 } from '@/lib/order-filters';
 import MasterSalesFilterBar from './MasterSalesFilterBar';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
-import SyncWpOrdersButton from './SyncWpOrdersButton';
 import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
@@ -254,7 +253,7 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}>Master Sales &amp; Order Report</h1>
           <p style={{ color: '#888', marginTop: '6px' }}>
-            Complete Master Sales Ledger for the Finance team to track, filter month/year-wise, audit, export, and manage order metadata.
+            Live platform orders, Razorpay payments, course/bundle/gift purchases, GST &amp; FX totals. Closed WordPress data lives in Finance Old Data.
             <span
               style={{
                 marginLeft: '10px',
@@ -266,12 +265,29 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
                 fontWeight: 700,
               }}
             >
-              Showing {paged.startIndex.toLocaleString('en-IN')}–{paged.endIndex.toLocaleString('en-IN')} of {filteredOrders.length.toLocaleString('en-IN')} Filtered Orders (Total Ledger: {allOrders.length.toLocaleString('en-IN')})
+              Showing {paged.startIndex.toLocaleString('en-IN')}–{paged.endIndex.toLocaleString('en-IN')} of {filteredOrders.length.toLocaleString('en-IN')} Filtered Orders (Live Ledger: {allOrders.length.toLocaleString('en-IN')})
             </span>
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <SyncWpOrdersButton currentOrderCount={allOrders.length} variant="button" />
+          <Link
+            href="/admin/finance-old-data"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              background: 'rgba(148, 163, 184, 0.12)',
+              border: '1px solid rgba(148, 163, 184, 0.35)',
+              color: '#cbd5e1',
+              padding: '10px 16px',
+              borderRadius: '8px',
+              fontWeight: 700,
+              textDecoration: 'none',
+              fontSize: '0.85rem',
+            }}
+          >
+            📦 Finance Old Data (WP Reference)
+          </Link>
           <Link
             href="/admin/gst-report"
             style={{
@@ -310,13 +326,9 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
         </div>
       </div>
 
-      {/* Prompt one-click WP historical sync when this environment DB only holds partial orders */}
-      {allOrders.length < 2000 && (
-        <SyncWpOrdersButton currentOrderCount={allOrders.length} variant="banner" />
-      )}
-
       {/* Month-wise Calendar, Full-Year & Granular Search Filter Bar */}
       <MasterSalesFilterBar
+        basePath="/admin/orders"
         activeFilters={activeFilters}
         calendarByYear={calendarByYear}
         availableYears={availableYears}

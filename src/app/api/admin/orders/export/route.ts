@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionIdentity } from '@/lib/auth';
 import { buildCsvResponse } from '@/lib/csv';
-import { getUnifiedFinancialOrders } from '@/lib/financial-ledger';
+import { getUnifiedFinancialOrders, type FinancialLedgerScope } from '@/lib/financial-ledger';
 import { filterMasterSalesOrders, normalizeMasterOrderFilters } from '@/lib/order-filters';
 
 const ALLOWED_ROLES = ['SUPER_ADMIN', 'ADMIN', 'FINANCE'];
@@ -27,7 +27,11 @@ export async function GET(req: Request) {
       q: searchParams.get('q'),
     });
 
-    const allOrders = await getUnifiedFinancialOrders();
+    const rawScope = (searchParams.get('scope') || 'LIVE').trim().toUpperCase();
+    const scope: FinancialLedgerScope =
+      rawScope === 'LEGACY_WP' || rawScope === 'ALL' ? rawScope : 'LIVE';
+
+    const allOrders = await getUnifiedFinancialOrders({ scope });
     const orders = filterMasterSalesOrders(allOrders, filterInput);
 
     const headers = [

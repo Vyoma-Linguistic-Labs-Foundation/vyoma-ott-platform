@@ -13,7 +13,8 @@ export interface FinanceMenuItem {
     | 'reports'
     | 'subscriptions'
     | 'vouchers'
-    | 'offers';
+    | 'offers'
+    | 'archive';
   gradient: string;
   glow: string;
 }
@@ -108,6 +109,15 @@ export const FINANCE_MENU_ITEMS: FinanceMenuItem[] = [
     iconKey: 'offers',
     gradient: 'linear-gradient(135deg, #fbbf24 0%, #b45309 100%)',
     glow: 'rgba(251, 191, 36, 0.4)',
+  },
+  {
+    href: '/admin/finance-old-data',
+    label: 'Finance Old Data',
+    description: 'Closed WordPress archive (reference only)',
+    matchPrefixes: ['/admin/finance-old-data'],
+    iconKey: 'archive',
+    gradient: 'linear-gradient(135deg, #94a3b8 0%, #475569 100%)',
+    glow: 'rgba(148, 163, 184, 0.35)',
   },
 ];
 

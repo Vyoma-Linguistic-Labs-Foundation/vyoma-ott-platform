@@ -14,7 +14,12 @@ import {
   roundInr2,
   type FxRateMode,
 } from '@/lib/forex';
-import { auditAndDedupeLedgerRows, isTaxEquationBalanced } from '@/lib/ledger-audit';
+import {
+  auditAndDedupeLedgerRows,
+  isLegacyWpOrderRow,
+  isTaxEquationBalanced,
+} from '@/lib/ledger-audit';
+export { isLegacyWpOrderRow };
 
 export type OrderPaymentStatus =
   | 'PAID'
@@ -22,6 +27,8 @@ export type OrderPaymentStatus =
   | 'PARTIAL_REFUND'
   | 'CANCELLED'
   | 'PENDING';
+
+export type FinancialLedgerScope = 'LIVE' | 'LEGACY_WP' | 'ALL';
 
 export interface UnifiedOrderRow {
   id: string;
@@ -375,10 +382,18 @@ export async function applyFxRateModeToOrders(
  * @param options.since  Optional: only orders created on/after this date. Leave it out (as every
  *                       existing caller does) to load the full ledger.
  * @param options.fxMode Optional: `'auto'` (default), `'daily'`, or `'monthly'` FX lookup mode.
+ * @param options.scope  Optional: `'LIVE'` (default: active platform orders/payments only),
+ *                       `'LEGACY_WP'` (closed old WordPress archive), or `'ALL'`.
  */
 export async function getMasterSalesAuditReport(
-  options: { since?: Date | null; fxMode?: FxRateMode; bypassCache?: boolean } = {}
+  options: {
+    since?: Date | null;
+    fxMode?: FxRateMode;
+    bypassCache?: boolean;
+    scope?: FinancialLedgerScope;
+  } = {}
 ): Promise<MasterLedgerResult> {
+  const scope: FinancialLedgerScope = options.scope || 'LIVE';
   const cacheKey = options.since ? options.since.toISOString() : 'ALL';
   const cacheStore = getLedgerCacheStore();
   let baseReport: MasterLedgerResult | null = null;
@@ -717,18 +732,34 @@ export async function getMasterSalesAuditReport(
     });
   }
 
-  if (options.fxMode && options.fxMode !== 'auto') {
-    return {
-      ...baseReport,
-      orders: await applyFxRateModeToOrders(baseReport.orders, options.fxMode),
-    };
-  }
+  const scopedOrders =
+    scope === 'ALL'
+      ? baseReport.orders
+      : baseReport.orders.filter((row) =>
+          scope === 'LEGACY_WP' ? isLegacyWpOrderRow(row) : !isLegacyWpOrderRow(row)
+        );
 
-  return baseReport;
+  const finalOrders =
+    options.fxMode && options.fxMode !== 'auto'
+      ? await applyFxRateModeToOrders(scopedOrders, options.fxMode)
+      : scopedOrders;
+
+  const scopedSet = new Set(finalOrders.map((o) => o.id));
+  const unbalancedOrderIds = baseReport.unbalancedOrderIds.filter((id) => scopedSet.has(id));
+
+  return {
+    orders: finalOrders,
+    duplicateOrderIdsRemoved:
+      scope === 'ALL' ? baseReport.duplicateOrderIdsRemoved : 0,
+    duplicateGatewayPaymentIds:
+      scope === 'ALL' ? baseReport.duplicateGatewayPaymentIds : [],
+    unbalancedOrderIds,
+    allTaxEquationsBalanced: unbalancedOrderIds.length === 0,
+  };
 }
 
 export async function getUnifiedFinancialOrders(
-  options: { since?: Date | null; fxMode?: FxRateMode } = {}
+  options: { since?: Date | null; fxMode?: FxRateMode; scope?: FinancialLedgerScope } = {}
 ): Promise<UnifiedOrderRow[]> {
   const { orders } = await getMasterSalesAuditReport(options);
   return orders;
