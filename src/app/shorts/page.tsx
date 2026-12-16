@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import NavBar from '../components/NavBar';
-import { Clapperboard } from 'lucide-react';
 import ShortsFeedClient from './ShortsFeedClient';
 import { getCurrentUser } from '@/lib/auth';
 import { hasEpisodeAccess } from '@/lib/access';
@@ -120,7 +119,7 @@ export default async function ShortsPage() {
           <ShortsFeedClient shorts={feed} signedIn={Boolean(user)} />
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#666' }}>
-            <Clapperboard size={56} strokeWidth={1.5} aria-hidden="true" style={{ marginBottom: 16, color: '#f26422' }} />
+            <span style={{ fontSize: '4rem', marginBottom: '20px' }}>📱</span>
             <h2 style={{ color: '#e5e7eb', margin: '0 0 6px' }}>No clips yet</h2>
             <p style={{ margin: 0 }}>New short lessons are on the way. Check back soon.</p>
           </div>

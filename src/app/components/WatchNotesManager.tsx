@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NotebookPen, Bookmark, Download, Clock, Trash2, Check, CloudOff, Loader2, AlertTriangle, Plus } from 'lucide-react';
+import { FileText, Bookmark, Download } from 'lucide-react';
 import { useGlobalPlayer } from './GlobalPlayerProvider';
 import { formatTimestamp, parseTimestamp, seekToTimestamp, TIMESTAMP_REGEX } from '@/lib/timestamps';
 import { shouldShowVideoBookmarks, supportsMediaTimestamps, WatchMediaKind } from '@/lib/watch-media';
@@ -166,13 +166,13 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
     : '/login';
 
   const status = (() => {
-    if (!signedIn) return <span className={`${ui.status} ${ui.statusWarn}`}><CloudOff size={13} aria-hidden="true" /> On this device only</span>;
+    if (!signedIn) return <span className={`${ui.status} ${ui.statusWarn}`}>On this device only</span>;
     switch (saveState) {
-      case 'saving': return <span className={ui.status}><Loader2 size={13} className="spin-icon" aria-hidden="true" /> Saving…</span>;
-      case 'saved': return <span className={`${ui.status} ${ui.statusOk}`}><Check size={13} aria-hidden="true" /> Saved{savedAt ? ` ${savedAt}` : ''}</span>;
+      case 'saving': return <span className={ui.status}>Saving…</span>;
+      case 'saved': return <span className={`${ui.status} ${ui.statusOk}`}>✓ Saved{savedAt ? ` ${savedAt}` : ''}</span>;
       case 'error': return (
         <span className={`${ui.status} ${ui.statusErr}`}>
-          <AlertTriangle size={13} aria-hidden="true" /> Couldn&apos;t save.{' '}
+          ⚠ Couldn&apos;t save.{' '}
           <button type="button" className={ui.link} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => saveToAccount(note)}>Try again</button>
         </span>
       );
@@ -189,7 +189,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
   return (
     <section className={ui.panel} aria-labelledby="notes-title">
       <div className={ui.panelHead}>
-        <h2 id="notes-title" className={ui.panelTitle}><NotebookPen size={18} aria-hidden="true" /> My notes</h2>
+        <h2 id="notes-title" className={ui.panelTitle}><FileText size={18} aria-hidden="true" /> My notes</h2>
         <button type="button" className={ui.iconBtn} onClick={download} title="Download notes" aria-label="Download notes">
           <Download size={17} aria-hidden="true" />
         </button>
@@ -219,7 +219,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
             {status}
             {timeTools && (
               <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={addTime} title="Insert the current play time">
-                <Clock size={14} aria-hidden="true" /> Add time {formatTimestamp(now)}
+                ⏱️ Add time {formatTimestamp(now)}
               </button>
             )}
           </div>
@@ -248,7 +248,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
               aria-label="Bookmark name"
             />
             <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.btnPrimary}`} onClick={addMoment}>
-              <Plus size={14} aria-hidden="true" /> {formatTimestamp(now)}
+              + {formatTimestamp(now)}
             </button>
           </div>
           {moments.length === 0 ? (
@@ -263,7 +263,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
                   <button type="button" className={ui.chip} onClick={() => jump(m.time)} title={`Jump to ${formatTimestamp(m.time)}`}>{formatTimestamp(m.time)}</button>
                   <span className={ui.listText}>{m.text}</span>
                   <button type="button" className={ui.iconBtn} onClick={() => persistMoments(moments.filter(x => x.id !== m.id))} aria-label={`Delete bookmark ${m.text}`}>
-                    <Trash2 size={15} aria-hidden="true" />
+                    <span aria-hidden="true">🗑️</span>
                   </button>
                 </li>
               ))}

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { toggleWatchlist } from '@/app/actions/ott';
 import { loadMyLibrary, onLibraryChanged, setInLibrary } from './my-library-client';
 import { loginUrlForAction } from '@/lib/pending-action';
@@ -44,7 +43,6 @@ export default function BannerSaveButton({ courseId, compact = false }: { course
     setBusy(false);
   }
 
-  const size = compact ? 16 : 20;
   return (
     <button
       type="button"
@@ -65,7 +63,6 @@ export default function BannerSaveButton({ courseId, compact = false }: { course
         backdropFilter: 'blur(6px)', transition: 'background 0.2s, border-color 0.2s',
       }}
     >
-      {saved ? <BookmarkCheck size={size} aria-hidden="true" /> : <Bookmark size={size} aria-hidden="true" />}
       {saved ? 'Saved' : 'Save'}
     </button>
   );

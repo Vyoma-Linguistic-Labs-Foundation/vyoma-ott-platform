@@ -16,7 +16,6 @@ import {
 } from '@/app/actions/learning-ott';
 import { parseTimestamp, formatTimestamp } from '@/lib/timestamps';
 import { cleanMediaUrl, detectMediaKind } from '@/lib/media-kind';
-import { SlidersHorizontal, BookOpen, Users, Subtitles, Gauge, Settings2, Headphones } from 'lucide-react';
 import { WatchMediaKind } from '@/lib/watch-media';
 
 /** Records a playback event (see /api/events). Fire-and-forget; never blocks playback. */
@@ -1569,7 +1568,7 @@ export default function CinematicPlayer({
               pointerEvents: 'auto'
             }}
           >
-            <SlidersHorizontal size={15} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 6 }} />Player controls
+            🖥️ Player controls
           </button>
         )}
 
@@ -1963,7 +1962,7 @@ export default function CinematicPlayer({
                     }}
                     title={mediaKind === 'EBOOK' || isPdf ? "Use the book's own controls" : "Use the game's own controls"}
                   >
-                    <BookOpen size={14} aria-hidden="true" /> {mediaKind === 'EBOOK' || isPdf ? 'Book controls' : 'Game controls'}
+                    🖥️ {mediaKind === 'EBOOK' || isPdf ? 'Book controls' : 'Game controls'}
                   </button>
                 )}
 
@@ -2012,7 +2011,7 @@ export default function CinematicPlayer({
                   }}
                   title={studyRoomId ? "Study group is on" : "Start a study group"}
                 >
-                  <Users size={14} aria-hidden="true" /> {studyRoomId ? 'Study group on' : 'Study group'}
+                  👥 {studyRoomId ? 'Study group on' : 'Study group'}
                 </button>
 
 
@@ -2036,7 +2035,7 @@ export default function CinematicPlayer({
                       backdropFilter: 'blur(5px)'
                     }}
                   >
-                    <Headphones size={14} aria-hidden="true" /> Audio only
+                    📻 Audio only
                   </button>
                 )}
 
@@ -2059,7 +2058,7 @@ export default function CinematicPlayer({
                       backdropFilter: 'blur(5px)'
                     }}
                   >
-                    <Subtitles size={14} aria-hidden="true" /> Subtitles{subtitlesEnabled ? ' on' : ''}
+                    💬 Subtitles{subtitlesEnabled ? ' on' : ''}
                   </button>
                 )}
 
@@ -2074,7 +2073,7 @@ export default function CinematicPlayer({
                          cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', backdropFilter: 'blur(5px)'
                        }}
                      >
-                       <Gauge size={14} aria-hidden="true" /> Speed {playbackRate}×
+                       ⚡ Speed {playbackRate}×
                      </button>
 
                      {showSpeedMenu && (
@@ -2119,7 +2118,7 @@ export default function CinematicPlayer({
                          cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', backdropFilter: 'blur(5px)'
                        }}
                      >
-                       <Settings2 size={14} aria-hidden="true" /> {currentQuality === -1 ? `Auto (${activeResolution || '...'})` : `${qualityLevels[currentQuality]?.height}p`}
+                       ⚙️ {currentQuality === -1 ? `Auto (${activeResolution || '...'})` : `${qualityLevels[currentQuality]?.height}p`}
                      </button>
                      {showQualityMenu && (
                        <div style={{ position: 'absolute', bottom: '120%', right: 0, background: 'rgba(15,22,36,0.95)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', padding: '8px 0', width: '150px', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', zIndex: 50, display: 'flex', flexDirection: 'column', backdropFilter: 'blur(10px)' }}>

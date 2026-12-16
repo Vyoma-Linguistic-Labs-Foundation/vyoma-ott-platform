@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import DownloadButton from '@/app/components/DownloadButton';
-import { Lock, Gamepad2 } from 'lucide-react';
 import { isInteractiveGame } from '@/lib/mediaTypes';
 
 interface ExpanderEpisode {
@@ -136,7 +135,7 @@ export default function EpisodeListExpander({
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                   {ep.isLocked ? (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'rgba(242, 100, 34, 0.15)', border: '1px solid rgba(242, 100, 34, 0.3)', color: '#fdba74', padding: '4px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600 }}>
-                      <Lock size={12} aria-hidden="true" /> {(ep.accessLevel || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase())} plan
+                      🔒 {(ep.accessLevel || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase())} plan
                     </span>
                   ) : (
                     <>
@@ -157,7 +156,7 @@ export default function EpisodeListExpander({
                           }}
                           title="Games are played online and can't be downloaded."
                         >
-                          <Gamepad2 size={12} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />Play online
+                          🎮 Play online
                         </span>
                       ) : (
                         isLoggedIn && ep.videoUrl && (

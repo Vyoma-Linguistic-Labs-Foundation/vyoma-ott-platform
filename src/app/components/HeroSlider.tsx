@@ -7,7 +7,6 @@ import Link from 'next/link';
 import SeoImage from './SeoImage';
 import { canonicalCourseSlug } from '@/lib/course-redirects';
 import { contentTypeDisplay, isVideoContent } from '@/lib/content-label';
-import { Play, BookOpen, Info } from 'lucide-react';
 import BannerSaveButton from './BannerSaveButton';
 
 const isRead = (t?: string) => (t || '').toUpperCase() === 'EBOOK';
@@ -198,7 +197,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                       gap: '8px',
                       letterSpacing: '0.3px'
                     }}>
-                      {isRead(item.contentType) ? <BookOpen size={18} aria-hidden="true" /> : <Play size={18} fill="currentColor" aria-hidden="true" />} {isRead(item.contentType) ? 'Read' : 'Play'}
+                      <span style={{ fontSize: '1.2rem' }}>▶</span> {isRead(item.contentType) ? 'Read' : 'Play'}
                     </Link>
                     <BannerSaveButton courseId={item.id} compact />
                     <Link href={`/watch/${canonicalCourseSlug(item.id)}#course-details`} style={{ 
@@ -213,7 +212,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                       gap: '8px',
                       letterSpacing: '0.3px'
                     }}>
-                      <Info size={18} aria-hidden="true" /> More Info
+                      <span style={{ fontSize: '1.2rem', color: '#ffffff' }}>ℹ</span> More Info
                     </Link>
                   </div>
                 </div>
@@ -312,7 +311,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     gap: '8px',
                     letterSpacing: '0.3px'
                   }}>
-                    {isRead(item.contentType) ? <BookOpen size={18} aria-hidden="true" /> : <Play size={18} fill="currentColor" aria-hidden="true" />} {isRead(item.contentType) ? 'Read' : 'Play'}
+                    <span style={{ fontSize: '1.2rem' }}>▶</span> {isRead(item.contentType) ? 'Read' : 'Play'}
                   </Link>
                   <BannerSaveButton courseId={item.id} compact />
                   <Link href={`/watch/${canonicalCourseSlug(item.id)}#course-details`} style={{ 
@@ -328,7 +327,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     justifyContent: 'center',
                     gap: '8px'
                   }}>
-                    <Info size={18} aria-hidden="true" /> Info
+                    <span style={{ fontSize: '1.2rem' }}>ℹ</span> Info
                   </Link>
                 </div>
               </div>

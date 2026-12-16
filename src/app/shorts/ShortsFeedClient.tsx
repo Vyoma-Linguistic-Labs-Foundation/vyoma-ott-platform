@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, Pause, Volume2, VolumeX, Heart, Bookmark, BookmarkCheck, Share2, ChevronUp, ChevronDown } from 'lucide-react';
 import { rateCourse, toggleWatchlist } from '@/app/actions/ott';
 import { RATING } from '@/lib/ratings';
 import { loginUrlForAction } from '@/lib/pending-action';
@@ -172,7 +171,7 @@ export default function ShortsFeedClient({ shorts, signedIn }: { shorts: Short[]
                 {/* Tap feedback and paused state */}
                 {idx === activeIdx && (flash || paused) && (
                   <div className={`${styles.centerIcon} ${flash ? styles.flash : ''}`} aria-hidden="true">
-                    {(flash ?? (paused ? 'pause' : 'play')) === 'pause' ? <Pause size={34} fill="#fff" /> : <Play size={34} fill="#fff" />}
+                    <span style={{ fontSize: 30, color: '#fff' }}>{(flash ?? (paused ? 'pause' : 'play')) === 'pause' ? '⏸' : '▶'}</span>
                   </div>
                 )}
 
@@ -180,17 +179,17 @@ export default function ShortsFeedClient({ shorts, signedIn }: { shorts: Short[]
                   <span className={styles.counter}>{idx + 1} / {shorts.length}</span>
                   <div className={styles.topButtons}>
                     <button type="button" className={styles.roundBtn} onClick={togglePlay} aria-label={idx === activeIdx && paused ? 'Play' : 'Pause'}>
-                      {idx === activeIdx && paused ? <Play size={18} fill="currentColor" aria-hidden="true" /> : <Pause size={18} fill="currentColor" aria-hidden="true" />}
+                      <span aria-hidden="true">{idx === activeIdx && paused ? '▶' : '⏸'}</span>
                     </button>
                     <button type="button" className={styles.roundBtn} onClick={() => setMuted(m => !m)} aria-label={muted ? 'Unmute' : 'Mute'} aria-pressed={!muted}>
-                      {muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
+                      <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
                     </button>
                   </div>
                 </div>
 
                 {idx === activeIdx && muted && !paused && (
                   <button type="button" className={styles.unmuteHint} onClick={() => setMuted(false)}>
-                    <VolumeX size={15} aria-hidden="true" /> Tap for sound
+                    🔇 Tap for sound
                   </button>
                 )}
 
@@ -215,15 +214,15 @@ export default function ShortsFeedClient({ shorts, signedIn }: { shorts: Short[]
 
               <div className={styles.rail}>
                 <button type="button" className={`${styles.railBtn} ${st.liked ? styles.liked : ''}`} onClick={() => like(s)} aria-pressed={st.liked} aria-label={st.liked ? 'Unlike' : 'Like'}>
-                  <span><Heart size={24} fill={st.liked ? 'currentColor' : 'none'} aria-hidden="true" /></span>
+                  <span aria-hidden="true" style={{ fontSize: 22, filter: st.liked ? 'none' : 'grayscale(1)' }}>❤️</span>
                   <small>{st.likes > 0 ? fmtCount(st.likes) : 'Like'}</small>
                 </button>
                 <button type="button" className={`${styles.railBtn} ${st.saved ? styles.saved : ''}`} onClick={() => save(s)} aria-pressed={st.saved} aria-label={st.saved ? 'Remove from My List' : 'Save to My List'}>
-                  <span>{st.saved ? <BookmarkCheck size={24} aria-hidden="true" /> : <Bookmark size={24} aria-hidden="true" />}</span>
+                  <span aria-hidden="true" style={{ fontSize: 22, filter: st.saved ? 'none' : 'grayscale(1)' }}>🔖</span>
                   <small>{st.saved ? 'Saved' : 'Save'}</small>
                 </button>
                 <button type="button" className={styles.railBtn} onClick={() => share(s)} aria-label="Share">
-                  <span><Share2 size={22} aria-hidden="true" /></span>
+                  <span aria-hidden="true" style={{ fontSize: 22 }}>📤</span>
                   <small>Share</small>
                 </button>
               </div>
@@ -234,10 +233,10 @@ export default function ShortsFeedClient({ shorts, signedIn }: { shorts: Short[]
 
       <div className={styles.navArrows}>
         <button type="button" className={styles.roundBtn} onClick={() => scrollTo(Math.max(activeIdx - 1, 0))} disabled={activeIdx === 0} aria-label="Previous clip">
-          <ChevronUp size={22} aria-hidden="true" />
+          <span aria-hidden="true">▲</span>
         </button>
         <button type="button" className={styles.roundBtn} onClick={() => scrollTo(Math.min(activeIdx + 1, shorts.length - 1))} disabled={activeIdx === shorts.length - 1} aria-label="Next clip">
-          <ChevronDown size={22} aria-hidden="true" />
+          <span aria-hidden="true">▼</span>
         </button>
       </div>
 

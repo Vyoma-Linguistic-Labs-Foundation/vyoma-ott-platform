@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowLeft } from 'lucide-react';
 
 /** Back to the previous page on this site, or home when the page was opened directly. */
 export default function BackButton({ fallback = '/' }: { fallback?: string }) {
@@ -25,7 +24,7 @@ export default function BackButton({ fallback = '/' }: { fallback?: string }) {
         color: '#f3f4f6', fontWeight: 600, fontSize: '0.9rem', textDecoration: 'none', flexShrink: 0,
       }}
     >
-      <ArrowLeft size={18} aria-hidden="true" /> Back
+      <span aria-hidden="true">←</span> Back
     </a>
   );
 }

@@ -8,7 +8,7 @@ import {
 } from '@/lib/course-redirects';
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
-import { Sparkles, ArrowRight, Gamepad2 } from 'lucide-react';
+import { Sparkles, ArrowRight } from 'lucide-react';
 import { incrementView } from '@/app/actions/analytics';
 import { recordDailyMaterialAccess } from '@/app/actions/gamification';
 import DownloadButton from '@/app/components/DownloadButton';
@@ -822,7 +822,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                            }}
                            title="Games are played online and can't be downloaded."
                          >
-                           <Gamepad2 size={16} aria-hidden="true" /> Play online
+                           <span style={{ fontSize: '1rem' }}>🎮</span> Play online
                            <span style={{ color: 'rgba(233, 213, 255, 0.7)', fontWeight: 400 }}>· Needs internet</span>
                          </span>
                      ) : (
