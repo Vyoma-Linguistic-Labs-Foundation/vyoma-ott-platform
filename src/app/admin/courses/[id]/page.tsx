@@ -16,6 +16,7 @@ import {
   normalizeEpisodeContentType,
 } from '@/lib/course-module-import';
 import { syncCourseInFrontSliderOrder } from '@/app/admin/front-slider/sync';
+import { accessRank, normalizeAccessLevel } from '@/lib/access';
 
 export default async function CourseEditorPage(props: any) {
   const params = await props.params;
@@ -90,7 +91,7 @@ export default async function CourseEditorPage(props: any) {
     const trailerUrl = formData.get('trailerUrl') as string;
     const category = formData.get('category') as string;
     const contentType = formData.get('contentType') as string;
-    const accessLevel = formData.get('accessLevel') as string;
+    const accessLevel = normalizeAccessLevel(formData.get('accessLevel') as string);
     const price = parseFloat(formData.get('price') as string || '0');
     const showRibbon = formData.get('showRibbon') === 'on';
     const seoDefaults = deriveCourseSeoDefaults({ title, description, category, contentType });
@@ -125,6 +126,34 @@ export default async function CourseEditorPage(props: any) {
         roadmapOrder
       } as any
     });
+
+    // Keep child episode tiers aligned when updating course tier:
+    // - single-episode courses mirror the course tier so flipping FREE <-> GOLD <-> PLATINUM updates the unit
+    // - multi-episode courses clamp any episode stricter than the new course tier down to the course tier
+    const existingEpisodes = await prisma.episode.findMany({
+      where: { courseId: targetId },
+      select: { id: true, accessLevel: true },
+    });
+    if (existingEpisodes.length === 1) {
+      if (normalizeAccessLevel(existingEpisodes[0].accessLevel) !== accessLevel) {
+        await prisma.episode.update({
+          where: { id: existingEpisodes[0].id },
+          data: { accessLevel },
+        });
+      }
+    } else if (existingEpisodes.length > 1) {
+      const targetRank = accessRank(accessLevel);
+      const stricterIds = existingEpisodes
+        .filter((ep) => accessRank(ep.accessLevel) > targetRank)
+        .map((ep) => ep.id);
+      if (stricterIds.length > 0) {
+        await prisma.episode.updateMany({
+          where: { id: { in: stricterIds } },
+          data: { accessLevel },
+        });
+      }
+    }
+
     await syncCourseInFrontSliderOrder(targetId, featuredInSlider);
     await invalidateCourseCatalogCaches();
     revalidatePath('/');

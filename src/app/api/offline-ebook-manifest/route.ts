@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { hasAccess } from '@/lib/access';
+import { hasEpisodeAccess } from '@/lib/access';
 import { extractMediaUrl } from '@/lib/cloudfront-signing';
 import { isEbookContent, isInteractiveGame, isPdfMediaUrl } from '@/lib/mediaTypes';
 import { isCourseAdminRole } from '@/lib/course-visibility';
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
   }
 
   const courseId = episode.course?.id;
-  if (!hasAccess(user, episode.course?.accessLevel, courseId) || !hasAccess(user, episode.accessLevel, courseId)) {
+  if (!hasEpisodeAccess(user, episode.course?.accessLevel, episode.accessLevel, courseId)) {
     return NextResponse.json(
       { error: 'Your plan does not include this E-Book.' },
       { status: 403 }

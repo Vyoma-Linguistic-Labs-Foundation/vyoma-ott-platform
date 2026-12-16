@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { hasAccess } from '@/lib/access';
+import { hasEpisodeAccess } from '@/lib/access';
+import { isCourseAdminRole } from '@/lib/course-visibility';
 
 /** Legacy media host still referenced by some episodes; the player rewrites it to /video-proxy/. */
 const LEGACY_ORIGIN = 'https://d3a8qbwm8iliew.cloudfront.net';
@@ -21,9 +22,6 @@ export async function GET(
   props: { params: Promise<{ path: string[] }> }
 ) {
   const user = await getCurrentUser();
-  if (!user) {
-    return new NextResponse('Unauthorized: Authentication required to stream media.', { status: 401 });
-  }
 
   const { path: pathParts } = await props.params;
   if (!pathParts?.length || pathParts.some(p => p === '..' || p === '.')) {
@@ -44,7 +42,7 @@ export async function GET(
       accessLevel: true,
       videoUrl: true,
       audioUrl: true,
-      course: { select: { id: true, accessLevel: true } },
+      course: { select: { id: true, accessLevel: true, isPrivate: true } },
     },
     take: 200,
   });
@@ -54,11 +52,14 @@ export async function GET(
       return url && (url === targetUrl || targetUrl.startsWith(folderOf(url)));
     })
   );
-  if (!episode) {
+  if (!episode || (episode.course?.isPrivate && !isCourseAdminRole(user?.role))) {
     return new NextResponse('Not found', { status: 404 });
   }
   const courseId = episode.course?.id;
-  if (!hasAccess(user, episode.course?.accessLevel, courseId) || !hasAccess(user, episode.accessLevel, courseId)) {
+  if (!hasEpisodeAccess(user, episode.course?.accessLevel, episode.accessLevel, courseId)) {
+    if (!user) {
+      return new NextResponse('Unauthorized: Authentication required to stream media.', { status: 401 });
+    }
     return new NextResponse('This content needs a plan or purchase that includes it.', { status: 403 });
   }
 

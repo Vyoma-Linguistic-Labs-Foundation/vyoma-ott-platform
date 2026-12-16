@@ -36,7 +36,7 @@ import { extractChaptersFromText, parseTimestamp, formatTimestamp } from '@/lib/
 import { getWatchlistStatus, getCourseRating, getCourseLikesCount } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
 import { getSystemSettingsMap } from '@/lib/settings';
-import { hasAccess, stricterAccessLevel } from '@/lib/access';
+import { hasAccess, hasEpisodeAccess } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
 import {
   buildBreadcrumbSchema,
@@ -370,23 +370,15 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   }
 
   // AUTHENTIC ACCESS LEVEL AUDITING (shared with the /media gate: src/lib/access.ts)
-  const checkAccess = (required: string | null | undefined) =>
-    previewBypass || hasAccess(user, required, course?.id);
-
-  // DUAL COMPONENT LEVEL GATING
-  const isCourseLocked = !checkAccess(course.accessLevel);
-  const isEpisodeLocked = activeEpisode ? !checkAccess(activeEpisode.accessLevel) : false;
-  const isLocked = isCourseLocked || isEpisodeLocked;
+  const isLocked = activeEpisode
+    ? !(previewBypass || hasEpisodeAccess(user, course.accessLevel, activeEpisode.accessLevel, course?.id))
+    : !(previewBypass || hasAccess(user, course.accessLevel, course?.id));
 
   // Determine active thumbnail to display (Episode priority if it has distinct art, satisfying USER requirement 3)
   const activePosterUrl = activeEpisode?.thumbnailUrl || course.thumbnailUrl || '/assets/Ayodhyakanda.jpg';
   
-  // The plan named in the lock message must be the one that actually opens this page: when both
-  // the course and the episode are locked, that is the stricter of the two levels.
-  const displayRequiredLevel =
-    isCourseLocked && isEpisodeLocked ? stricterAccessLevel(course.accessLevel, activeEpisode?.accessLevel)
-    : isEpisodeLocked ? activeEpisode?.accessLevel
-    : course.accessLevel;
+  // The plan named in the lock message must match what actually opens the active episode (or course).
+  const displayRequiredLevel = activeEpisode?.accessLevel || course.accessLevel;
 
   const noteContent = userNoteRow?.content || "";
 
@@ -916,7 +908,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                 {/* HOTSTAR STYLE EPISODES DISPLAY - ONLY RENDERS FOR MULTI-EPISODE SERIES AS PER USER REQUEST */}
                 {course.episodes.length > 1 && (() => {
                   const processedEpisodes = course.episodes.map((ep) => {
-                    const locked = !checkAccess(ep.accessLevel) || isCourseLocked;
+                    const locked = !(previewBypass || hasEpisodeAccess(user, course.accessLevel, ep.accessLevel, course?.id));
                     return {
                       ...ep,
                       contentType: (ep as any).contentType || null,

@@ -1,7 +1,7 @@
 // Access rules (src/lib/access.ts). Run: npm test  (Node 22+, no extra dependencies)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasAccess, effectiveInterval, getPlanCycleSummary } from '../src/lib/access.ts';
+import { hasAccess, hasEpisodeAccess, effectiveInterval, getPlanCycleSummary } from '../src/lib/access.ts';
 
 const day = 864e5;
 const now = Date.now();
@@ -94,4 +94,51 @@ test('getPlanCycleSummary computes exact start date, end date, and remaining day
   assert.equal(expiredUser.isPaid, true);
   assert.equal(expiredUser.expired, true);
   assert.equal(expiredUser.remainingDays, 0);
+});
+
+test('case-insensitive and trimmed tier checks across FREE, GOLD, and PLATINUM', () => {
+  const freeUser = { plan: 'free' };
+  const goldUser = { plan: 'gold ', planInterval: 'MONTHLY' };
+  const platUser = { plan: 'platinum', planInterval: 'YEARLY' };
+
+  // FREE product open to everyone including FREE users regardless of casing
+  assert.equal(hasAccess(freeUser, 'free', 'c1'), true);
+  assert.equal(hasAccess(freeUser, ' FREE ', 'c1'), true);
+  assert.equal(hasAccess(freeUser, 'gold', 'c1'), false);
+
+  // GOLD unlocks FREE + GOLD (blocked on PLATINUM)
+  assert.equal(hasAccess(goldUser, 'FREE', 'c1'), true);
+  assert.equal(hasAccess(goldUser, 'GOLD', 'c1'), true);
+  assert.equal(hasAccess(goldUser, 'PLATINUM', 'c1'), false);
+
+  // PLATINUM unlocks FREE + GOLD + PLATINUM
+  assert.equal(hasAccess(platUser, 'FREE', 'c1'), true);
+  assert.equal(hasAccess(platUser, 'GOLD', 'c1'), true);
+  assert.equal(hasAccess(platUser, 'PLATINUM', 'c1'), true);
+});
+
+test('hasEpisodeAccess unlocks FREE sample episodes in paid courses and respects GOLD/PLATINUM tiers', () => {
+  const freeUser = { plan: 'FREE' };
+  const goldUser = { plan: 'GOLD', planInterval: 'MONTHLY' };
+  const platUser = { plan: 'PLATINUM', planInterval: 'YEARLY' };
+
+  // FREE episode inside a PLATINUM or GOLD course is open to FREE users
+  assert.equal(hasEpisodeAccess(freeUser, 'PLATINUM', 'FREE', 'c1'), true);
+  assert.equal(hasEpisodeAccess(freeUser, 'GOLD', 'FREE', 'c1'), true);
+  assert.equal(hasEpisodeAccess(null, 'PLATINUM', 'FREE', 'c1'), true);
+
+  // GOLD episode inside a PLATINUM course is open to GOLD + PLATINUM, locked for FREE
+  assert.equal(hasEpisodeAccess(freeUser, 'PLATINUM', 'GOLD', 'c1'), false);
+  assert.equal(hasEpisodeAccess(goldUser, 'PLATINUM', 'GOLD', 'c1'), true);
+  assert.equal(hasEpisodeAccess(platUser, 'PLATINUM', 'GOLD', 'c1'), true);
+
+  // PLATINUM episode is locked for FREE and GOLD, open for PLATINUM
+  assert.equal(hasEpisodeAccess(freeUser, 'PLATINUM', 'PLATINUM', 'c1'), false);
+  assert.equal(hasEpisodeAccess(goldUser, 'PLATINUM', 'PLATINUM', 'c1'), false);
+  assert.equal(hasEpisodeAccess(platUser, 'PLATINUM', 'PLATINUM', 'c1'), true);
+
+  // Missing episode level falls back to course level
+  assert.equal(hasEpisodeAccess(freeUser, 'GOLD', null, 'c1'), false);
+  assert.equal(hasEpisodeAccess(goldUser, 'GOLD', null, 'c1'), true);
+  assert.equal(hasEpisodeAccess(freeUser, 'FREE', '', 'c1'), true);
 });

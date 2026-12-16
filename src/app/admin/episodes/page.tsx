@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 import { MODULE_CONTENT_TYPE_OPTIONS, normalizeEpisodeContentType } from '@/lib/course-module-import';
+import { normalizeAccessLevel } from '@/lib/access';
 
 export default async function AdminEpisodesPage() {
   // 1. Fetch ALL Episodes with Parent Course relations
@@ -29,8 +30,20 @@ export default async function AdminEpisodesPage() {
     const orderStr = fd.get('order') as string;
     const description = fd.get('description') as string;
     const contentType = normalizeEpisodeContentType(fd.get('contentType') as string);
+    const rawAccessLevel = (fd.get('accessLevel') as string | null)?.trim();
 
     if (!title || !courseId) return;
+
+    let accessLevel = rawAccessLevel && rawAccessLevel !== 'INHERIT'
+      ? normalizeAccessLevel(rawAccessLevel)
+      : '';
+    if (!accessLevel) {
+      const parentCourse = await prisma.course.findUnique({
+        where: { id: courseId },
+        select: { accessLevel: true },
+      });
+      accessLevel = normalizeAccessLevel(parentCourse?.accessLevel);
+    }
 
     await prisma.episode.create({
       data: {
@@ -39,6 +52,7 @@ export default async function AdminEpisodesPage() {
         videoUrl: videoUrl || "https://digitalsanskrit.b-cdn.net/Videos/Raghuveera_Gadyam_Chanting/01_Balakanda.mp4",
         thumbnailUrl: thumbnailUrl || null,
         contentType,
+        accessLevel,
         order: Number(orderStr) || 1,
         description: description || ''
       }
@@ -155,6 +169,19 @@ export default async function AdminEpisodesPage() {
                            ))}
                         </select>
                      </div>
+                  </div>
+
+                  <div>
+                     <label style={{ display: 'block', color: '#aaa', fontSize: '0.75rem', fontWeight: 'bold', marginBottom: '6px', textTransform: 'uppercase' }}>Access Restriction Level</label>
+                     <select name="accessLevel" defaultValue="INHERIT" style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '12px', borderRadius: '6px', outline: 'none' }}>
+                        <option value="INHERIT">Inherit from Parent Course (Recommended)</option>
+                        <option value="FREE">FREE ACCESS</option>
+                        <option value="GOLD_MONTHLY">GOLD (MONTHLY)</option>
+                        <option value="GOLD_YEARLY">GOLD (YEARLY)</option>
+                        <option value="PLATINUM_MONTHLY">PLATINUM (MONTHLY)</option>
+                        <option value="PLATINUM_YEARLY">PLATINUM (YEARLY)</option>
+                        <option value="PAID">INDIVIDUAL PAID PURCHASE</option>
+                     </select>
                   </div>
 
                   <div>

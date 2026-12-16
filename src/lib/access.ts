@@ -101,47 +101,72 @@ export function ownsCourse(user: AccessUser | null | undefined, courseId?: strin
   ));
 }
 
+export function normalizeAccessLevel(level: string | null | undefined): string {
+  const normalized = (level || 'FREE').trim().toUpperCase();
+  return normalized || 'FREE';
+}
+
 const ACCESS_RANK: Record<string, number> = {
   FREE: 0, GOLD: 1, GOLD_MONTHLY: 1, GOLD_YEARLY: 2, PLATINUM: 3, PLATINUM_MONTHLY: 3, PLATINUM_YEARLY: 4, PAID: 5,
 };
 
 /** How restrictive an access level is (higher = fewer people can open it). */
 export function accessRank(level: string | null | undefined): number {
-  return ACCESS_RANK[level || 'FREE'] ?? 0;
+  return ACCESS_RANK[normalizeAccessLevel(level)] ?? 0;
 }
 
 /** The stricter of two access levels, i.e. the one a user must satisfy to open both. */
 export function stricterAccessLevel(a: string | null | undefined, b: string | null | undefined): string {
-  return accessRank(b) > accessRank(a) ? (b || 'FREE') : (a || 'FREE');
+  const normA = a ? normalizeAccessLevel(a) : 'FREE';
+  const normB = b ? normalizeAccessLevel(b) : 'FREE';
+  return accessRank(normB) > accessRank(normA) ? normB : normA;
 }
 
 export function hasAccess(user: AccessUser | null | undefined, required: string | null | undefined, courseId?: string | null): boolean {
-  if (!required || required === 'FREE') return true;
+  const reqLevel = normalizeAccessLevel(required);
+  if (reqLevel === 'FREE') return true;
 
-  const tier = user?.plan || 'FREE';
+  const tier = normalizeAccessLevel(user?.plan);
   const interval = effectiveInterval(user);
 
   // Gold Base Verification (Matches Gold or Platinum users)
-  if (required === 'GOLD' || required === 'GOLD_MONTHLY') {
+  if (reqLevel === 'GOLD' || reqLevel === 'GOLD_MONTHLY') {
     return tier === 'GOLD' || tier === 'PLATINUM';
   }
-  if (required === 'GOLD_YEARLY') {
+  if (reqLevel === 'GOLD_YEARLY') {
     if (tier === 'PLATINUM') return true; // Platinum overrides Gold Year
     return tier === 'GOLD' && interval === 'YEARLY';
   }
 
   // Platinum Base Verification (Matches Platinum users only)
-  if (required === 'PLATINUM' || required === 'PLATINUM_MONTHLY') {
+  if (reqLevel === 'PLATINUM' || reqLevel === 'PLATINUM_MONTHLY') {
     return tier === 'PLATINUM';
   }
-  if (required === 'PLATINUM_YEARLY') {
+  if (reqLevel === 'PLATINUM_YEARLY') {
     return tier === 'PLATINUM' && interval === 'YEARLY';
   }
 
   // Individual Course Checkout Verification (own purchase or a bundle that contains the course)
-  if (required === 'PAID') {
+  if (reqLevel === 'PAID') {
     return ownsCourse(user, courseId);
   }
 
   return false;
+}
+
+/**
+ * Shared episode access check across watch page, media proxies, checkpoints, and offline downloads.
+ * - Episodes explicitly marked FREE are accessible to everyone (supports free preview/sample lessons).
+ * - Otherwise uses the episode's tier (falling back to the parent course's tier when omitted).
+ */
+export function hasEpisodeAccess(
+  user: AccessUser | null | undefined,
+  courseAccessLevel: string | null | undefined,
+  episodeAccessLevel: string | null | undefined,
+  courseId?: string | null
+): boolean {
+  if (episodeAccessLevel !== null && episodeAccessLevel !== undefined && episodeAccessLevel.trim() !== '') {
+    return hasAccess(user, episodeAccessLevel, courseId);
+  }
+  return hasAccess(user, courseAccessLevel, courseId);
 }

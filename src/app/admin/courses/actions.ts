@@ -9,6 +9,7 @@ import { invalidateCourseCatalogCaches } from '@/app/actions/analytics';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
 import { validateBulkCourseRows, validateProductDescription } from '@/lib/course-text';
 import { syncCourseInFrontSliderOrder } from '@/app/admin/front-slider/sync';
+import { normalizeAccessLevel } from '@/lib/access';
 
 async function revalidateCatalogPaths(courseId?: string) {
   await invalidateCourseCatalogCaches();
@@ -37,7 +38,7 @@ export async function createCourse(formData: FormData) {
   const trailerUrl = formData.get('trailerUrl') as string;
   const category = formData.get('category') as string;
   const contentType = formData.get('contentType') as string || 'VIDEO';
-  const accessLevel = formData.get('accessLevel') as string;
+  const accessLevel = normalizeAccessLevel(formData.get('accessLevel') as string);
   const videoUrl = formData.get('videoUrl') as string;
   const priceInput = formData.get('price') as string;
   const price = priceInput ? parseFloat(priceInput) : null;
@@ -82,6 +83,7 @@ export async function createCourse(formData: FormData) {
       data: {
         title: "Main Video",
         courseId: course.id,
+        accessLevel,
         videoUrl,
         order: 1,
       },
@@ -162,6 +164,7 @@ export async function bulkCreateCourses(coursesData: any[]) {
     }
 
     for (const item of validated.rows) {
+      const normalizedAccess = normalizeAccessLevel(item.accessLevel);
       const course = await prisma.course.create({
         data: {
           title: item.title,
@@ -169,7 +172,7 @@ export async function bulkCreateCourses(coursesData: any[]) {
           thumbnailUrl: item.thumbnailUrl,
           category: item.category,
           contentType: item.contentType,
-          accessLevel: item.accessLevel,
+          accessLevel: normalizedAccess,
           price: item.price,
           priceUSD: item.priceUSD,
         },
@@ -180,6 +183,7 @@ export async function bulkCreateCourses(coursesData: any[]) {
           data: {
             title: 'Main Video',
             courseId: course.id,
+            accessLevel: normalizedAccess,
             videoUrl: item.videoUrl,
             order: 1,
           },
