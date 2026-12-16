@@ -27,6 +27,54 @@ export function normalizeRazorpayFeeAndTax(
   };
 }
 
+/**
+ * Computes exact major-currency (e.g. INR) Gross, Commission Fee, GST on Fee, and Net Settled
+ * from a Razorpay `/v1/settlements/recon/combined` transaction item.
+ *
+ * In Razorpay Recon items:
+ * - `credit` - `debit` is the NET balance movement in paise AFTER deducting `fee` (which includes `tax`).
+ * - `amount` is the gross transaction amount in settlement currency paise (always positive even on refunds).
+ * Therefore for payments: `credit = amount - fee` and `gross = credit - debit + fee = amount`.
+ * For refunds (`debit > 0`), `net = credit - debit < 0` and `gross = net + fee` preserves exact batch totals
+ * so `grossAmount - gatewayFee - gstOnFee === netDeposit`.
+ */
+export function computeReconItemAmounts(item: {
+  credit?: number | null;
+  debit?: number | null;
+  amount?: number | string | null;
+  fee?: number | null;
+  tax?: number | null;
+}): {
+  grossAmount: number;
+  commissionFee: number;
+  gstOnCommission: number;
+  netAmount: number;
+} {
+  const feePaise = Math.max(0, Number(item.fee) || 0);
+  const feeInfo = normalizeRazorpayFeeAndTax(feePaise, item.tax);
+  const hasCreditOrDebit = item.credit != null || item.debit != null;
+
+  if (hasCreditOrDebit) {
+    const netPaise = (Number(item.credit) || 0) - (Number(item.debit) || 0);
+    const grossPaise = netPaise + feePaise;
+    return {
+      grossAmount: roundCurrency2(grossPaise / 100),
+      commissionFee: feeInfo.commissionFee,
+      gstOnCommission: feeInfo.gstOnCommission,
+      netAmount: roundCurrency2(netPaise / 100),
+    };
+  }
+
+  const grossPaise = Number(item.amount) || 0;
+  const netPaise = grossPaise - feePaise;
+  return {
+    grossAmount: roundCurrency2(grossPaise / 100),
+    commissionFee: feeInfo.commissionFee,
+    gstOnCommission: feeInfo.gstOnCommission,
+    netAmount: roundCurrency2(netPaise / 100),
+  };
+}
+
 export interface SettlementReconciliationResult {
   expectedNet: number;
   gatewayMathVariance: number;

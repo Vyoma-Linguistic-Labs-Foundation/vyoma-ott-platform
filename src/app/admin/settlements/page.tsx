@@ -79,7 +79,7 @@ export default async function AdminSettlementsPage() {
       revalidatePath('/admin/forex-report');
       return {
         success: true,
-        message: `Synced ${res.syncedCount} settlement batch(es) and ${res.reconItemsCount} recon transaction(s) from Razorpay.`,
+        message: `Synced ${res.syncedCount} settlement batch(es) and ${res.reconItemsCount} recon transaction(s) from Razorpay (${res.matchedOrdersCount} linked to platform orders).`,
       };
     } catch (err: any) {
       return {

@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { getRazorpayClient } from '@/lib/razorpay';
 import {
+  computeReconItemAmounts,
   evaluateSettlementReconciliation,
   matchSettlementToBankRows,
   normalizeRazorpayFeeAndTax,
@@ -15,24 +16,38 @@ interface PlatformOrderMatch {
   type: 'COURSE' | 'BUNDLE' | 'SUBSCRIPTION' | 'GIFT';
 }
 
+interface LegacyGiftCandidate {
+  platformOrderId: string;
+  invoiceNumber: string | null;
+  email: string;
+  amount: number;
+  createdAtMs: number;
+}
+
 /**
- * Matches Razorpay payment IDs (`pay_...`) and order IDs (`order_...`) against
- * internal platform orders and GST invoice numbers (`OTT/...`).
+ * Matches Razorpay payment IDs (`pay_...`), order IDs (`order_...`), subscription IDs (`sub_...`),
+ * and legacy unlinked gifts against internal platform orders and GST invoice numbers (`OTT/...`).
  */
 export async function mapRazorpayToPlatformOrders(
   paymentIds: string[],
-  razorpayOrderIds: string[]
+  razorpayOrderIds: string[],
+  subscriptionIds: string[] = []
 ): Promise<{
   byPaymentId: Map<string, PlatformOrderMatch>;
   byOrderId: Map<string, PlatformOrderMatch>;
+  bySubscriptionId: Map<string, PlatformOrderMatch>;
+  legacyGifts: LegacyGiftCandidate[];
 }> {
   const byPaymentId = new Map<string, PlatformOrderMatch>();
   const byOrderId = new Map<string, PlatformOrderMatch>();
+  const bySubscriptionId = new Map<string, PlatformOrderMatch>();
+  const legacyGifts: LegacyGiftCandidate[] = [];
 
   const cleanPayIds = [...new Set(paymentIds.filter(Boolean))];
   const cleanOrdIds = [...new Set(razorpayOrderIds.filter(Boolean))];
-  if (cleanPayIds.length === 0 && cleanOrdIds.length === 0) {
-    return { byPaymentId, byOrderId };
+  const cleanSubIds = [...new Set(subscriptionIds.filter(Boolean))];
+  if (cleanPayIds.length === 0 && cleanOrdIds.length === 0 && cleanSubIds.length === 0) {
+    return { byPaymentId, byOrderId, bySubscriptionId, legacyGifts };
   }
 
   const [purchases, bundlePurchases, telemetryEvents] = await Promise.all([
@@ -55,8 +70,12 @@ export async function mapRazorpayToPlatformOrders(
       select: { id: true, invoiceNumber: true, razorpayPaymentId: true, razorpayOrderId: true },
     }),
     prisma.telemetryEvent.findMany({
-      where: { eventType: { in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'GIFT_PURCHASED'] } },
-      select: { id: true, eventType: true, metadata: true },
+      where: {
+        eventType: { in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'GIFT_PURCHASED'] },
+        NOT: { id: { startsWith: 'wp-ord-' } },
+      },
+      select: { id: true, eventType: true, metadata: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
     }),
   ]);
 
@@ -109,12 +128,34 @@ export async function mapRazorpayToPlatformOrders(
         : typeof meta.orderId === 'string'
           ? meta.orderId
           : null;
+    const subId = typeof meta.subscriptionId === 'string' ? meta.subscriptionId : null;
 
     if (payId) byPaymentId.set(payId, match);
     if (ordId) byOrderId.set(ordId, match);
+    if (subId && subId.startsWith('sub_')) {
+      // Initial PLAN_UPGRADE takes priority for first subscription charge if AUTO_RENEWAL isn't linked by payId
+      if (ev.eventType === 'PLAN_UPGRADE' || !bySubscriptionId.has(subId)) {
+        bySubscriptionId.set(subId, match);
+      }
+    }
+
+    if (isGift && !payId && !ordId) {
+      const email =
+        typeof meta.senderEmail === 'string' ? meta.senderEmail.trim().toLowerCase() : '';
+      const amount = Number(meta.inrAmount ?? meta.amount ?? 0);
+      if (email && amount > 0) {
+        legacyGifts.push({
+          platformOrderId,
+          invoiceNumber,
+          email,
+          amount,
+          createdAtMs: ev.createdAt.getTime(),
+        });
+      }
+    }
   }
 
-  return { byPaymentId, byOrderId };
+  return { byPaymentId, byOrderId, bySubscriptionId, legacyGifts };
 }
 
 export interface RazorpaySettlementLike {
@@ -137,11 +178,16 @@ export interface RazorpayReconItemLike {
   amount?: number | string | null;
   fee?: number | null;
   tax?: number | null;
+  created_at?: number | null;
   settled_at?: number | null;
   settlement_id: string;
   settlement_utr?: string | null;
   payment_id?: string | null;
   order_id?: string | null;
+  order_receipt?: string | null;
+  subscription_id?: string | null;
+  email?: string | null;
+  description?: string | null;
   method?: string | null;
 }
 
@@ -159,19 +205,47 @@ export async function upsertSettlementRecord(
     .map((r) => r.payment_id || (r.entity_id?.startsWith('pay_') ? r.entity_id : ''))
     .filter(Boolean);
   const orderIds = reconItems.map((r) => r.order_id || '').filter(Boolean);
+  const subscriptionIds = reconItems.map((r) => r.subscription_id || '').filter(Boolean);
 
-  const { byPaymentId, byOrderId } = await mapRazorpayToPlatformOrders(paymentIds, orderIds);
+  const { byPaymentId, byOrderId, bySubscriptionId, legacyGifts } = await mapRazorpayToPlatformOrders(
+    paymentIds,
+    orderIds,
+    subscriptionIds
+  );
 
+  const usedGiftIds = new Set<string>();
   const normalizedItems = reconItems.map((item) => {
-    const credit = Number(item.credit || 0);
-    const debit = Number(item.debit || 0);
-    const rawSignedPaise = credit !== 0 || debit !== 0 ? credit - debit : Number(item.amount || 0);
-    const grossAmount = roundCurrency2(rawSignedPaise / 100);
-    const { commissionFee, gstOnCommission } = normalizeRazorpayFeeAndTax(item.fee, item.tax);
-    const netAmount = roundCurrency2(grossAmount - commissionFee - gstOnCommission);
+    const amounts = computeReconItemAmounts(item);
 
     const payKey = item.payment_id || item.entity_id;
-    const matched = byPaymentId.get(payKey) || (item.order_id ? byOrderId.get(item.order_id) : undefined);
+    let matched =
+      byPaymentId.get(payKey) ||
+      (item.order_id ? byOrderId.get(item.order_id) : undefined) ||
+      (item.subscription_id ? bySubscriptionId.get(item.subscription_id) : undefined);
+
+    if (
+      !matched &&
+      legacyGifts.length > 0 &&
+      (item.order_receipt?.startsWith('gift_') || item.description?.toLowerCase().includes('gift'))
+    ) {
+      const itemEmail = (item.email || '').trim().toLowerCase();
+      const itemCreatedMs = item.created_at ? item.created_at * 1000 : null;
+      const giftCandidate = legacyGifts.find((g) => {
+        if (usedGiftIds.has(g.platformOrderId)) return false;
+        if (Math.abs(g.amount - amounts.grossAmount) > 0.5) return false;
+        if (itemEmail && g.email !== itemEmail) return false;
+        if (itemCreatedMs && Math.abs(g.createdAtMs - itemCreatedMs) > 15 * 60 * 1000) return false;
+        return true;
+      });
+      if (giftCandidate) {
+        usedGiftIds.add(giftCandidate.platformOrderId);
+        matched = {
+          platformOrderId: giftCandidate.platformOrderId,
+          invoiceNumber: giftCandidate.invoiceNumber,
+          type: 'GIFT',
+        };
+      }
+    }
 
     return {
       settlementId,
@@ -180,34 +254,51 @@ export async function upsertSettlementRecord(
       razorpayOrderId: item.order_id || null,
       platformOrderId: matched?.platformOrderId || null,
       invoiceNumber: matched?.invoiceNumber || null,
-      grossAmount,
-      gatewayFee: commissionFee,
-      gstOnFee: gstOnCommission,
-      netAmount,
+      grossAmount: amounts.grossAmount,
+      gatewayFee: amounts.commissionFee,
+      gstOnFee: amounts.gstOnCommission,
+      netAmount: amounts.netAmount,
       settledAt: item.settled_at ? new Date(item.settled_at * 1000) : null,
       method: item.method || null,
     };
   });
 
-  const existing = await prisma.gatewaySettlement.findUnique({ where: { settlementId } });
+  const existing = await prisma.gatewaySettlement.findUnique({
+    where: { settlementId },
+    include: { _count: { select: { items: true } } },
+  });
 
   const netDeposit = roundCurrency2(Number(settlementEntity.amount || 0) / 100);
   const summaryFees = normalizeRazorpayFeeAndTax(settlementEntity.fees, settlementEntity.tax);
 
-  const grossAmount =
-    normalizedItems.length > 0
-      ? roundCurrency2(normalizedItems.reduce((sum, i) => sum + i.grossAmount, 0))
-      : roundCurrency2(netDeposit + summaryFees.totalFeeAndTax);
+  let grossAmount: number;
+  let gatewayFee: number;
+  let gstOnFee: number;
 
-  const gatewayFee =
-    normalizedItems.length > 0
-      ? roundCurrency2(normalizedItems.reduce((sum, i) => sum + i.gatewayFee, 0))
-      : summaryFees.commissionFee;
+  if (normalizedItems.length > 0) {
+    grossAmount = roundCurrency2(normalizedItems.reduce((sum, i) => sum + i.grossAmount, 0));
+    gatewayFee = roundCurrency2(normalizedItems.reduce((sum, i) => sum + i.gatewayFee, 0));
+    gstOnFee = roundCurrency2(normalizedItems.reduce((sum, i) => sum + i.gstOnFee, 0));
 
-  const gstOnFee =
-    normalizedItems.length > 0
-      ? roundCurrency2(normalizedItems.reduce((sum, i) => sum + i.gstOnFee, 0))
-      : summaryFees.gstOnCommission;
+    // On-demand / instant settlements can also carry a settlement-level fee on top of item fees.
+    const itemsNetSum = roundCurrency2(normalizedItems.reduce((sum, i) => sum + i.netAmount, 0));
+    if (
+      summaryFees.totalFeeAndTax > 0 &&
+      Math.abs(itemsNetSum - netDeposit - summaryFees.totalFeeAndTax) <= 0.02
+    ) {
+      gatewayFee = roundCurrency2(gatewayFee + summaryFees.commissionFee);
+      gstOnFee = roundCurrency2(gstOnFee + summaryFees.gstOnCommission);
+    }
+  } else if (existing && existing._count.items > 0) {
+    // Do not wipe item-backed totals if a retry webhook / transient recon fetch returned 0 items.
+    grossAmount = existing.grossAmount;
+    gatewayFee = existing.gatewayFee;
+    gstOnFee = existing.gstOnFee;
+  } else {
+    grossAmount = roundCurrency2(netDeposit + summaryFees.totalFeeAndTax);
+    gatewayFee = summaryFees.commissionFee;
+    gstOnFee = summaryFees.gstOnCommission;
+  }
 
   const utr =
     settlementEntity.utr ||
@@ -277,6 +368,7 @@ export async function upsertSettlementRecord(
           ...item,
         },
         update: {
+          entityType: item.entityType,
           razorpayOrderId: item.razorpayOrderId,
           platformOrderId: item.platformOrderId,
           invoiceNumber: item.invoiceNumber,
@@ -319,6 +411,151 @@ export async function upsertSettlementRecord(
   return saved;
 }
 
+/** Collects both UTC and IST (Asia/Kolkata) year-month keys so Razorpay month buckets never miss a boundary. */
+function addYearMonthBuckets(ymSet: Set<string>, dateMs: number) {
+  const utc = new Date(dateMs);
+  ymSet.add(`${utc.getUTCFullYear()}-${utc.getUTCMonth() + 1}`);
+  const ist = new Date(dateMs + 330 * 60 * 1000);
+  ymSet.add(`${ist.getUTCFullYear()}-${ist.getUTCMonth() + 1}`);
+}
+
+/** Fetches all Razorpay settlement batches from `fromTs` using pagination (`skip` loop). */
+async function fetchAllRazorpaySettlements(
+  client: Awaited<ReturnType<typeof getRazorpayClient>>,
+  fromTs: number
+): Promise<RazorpaySettlementLike[]> {
+  const settlements: RazorpaySettlementLike[] = [];
+  const pageSize = 100;
+  let skip = 0;
+
+  while (skip < 10000) {
+    const res: any = await client.settlements.all({
+      from: fromTs,
+      count: pageSize,
+      skip,
+    });
+    const batch: RazorpaySettlementLike[] = Array.isArray(res?.items) ? res.items : [];
+    settlements.push(...batch);
+    if (!res?.has_more && batch.length < pageSize) break;
+    if (batch.length === 0) break;
+    skip += batch.length;
+  }
+
+  return settlements;
+}
+
+/** Fetches all combined recon items for a given `(year, month)` with pagination (`count: 1000`). */
+export async function fetchMonthlyReconItems(
+  client: Awaited<ReturnType<typeof getRazorpayClient>>,
+  year: number,
+  month: number
+): Promise<RazorpayReconItemLike[]> {
+  const allItems: RazorpayReconItemLike[] = [];
+  const pageSize = 1000;
+  let skip = 0;
+
+  while (skip < 50000) {
+    const res: any = await client.settlements.reports({
+      year,
+      month,
+      count: pageSize,
+      skip,
+    });
+    const batch: RazorpayReconItemLike[] = Array.isArray(res?.items) ? res.items : [];
+    allItems.push(...batch);
+    if (batch.length < pageSize || batch.length === 0) break;
+    skip += batch.length;
+  }
+
+  return allItems;
+}
+
+/**
+ * Enriches recon items that did not match directly by `paymentId`/`orderId` by looking up
+ * the payment & Razorpay invoice to recover `subscription_id`, payer `email`, and `order_receipt`.
+ */
+export async function enrichReconItemsWithRazorpay(
+  client: Awaited<ReturnType<typeof getRazorpayClient>>,
+  reconItems: RazorpayReconItemLike[]
+): Promise<RazorpayReconItemLike[]> {
+  if (reconItems.length === 0) return reconItems;
+
+  const paymentIds = reconItems
+    .map((r) => r.payment_id || (r.entity_id?.startsWith('pay_') ? r.entity_id : ''))
+    .filter(Boolean);
+  const orderIds = reconItems.map((r) => r.order_id || '').filter(Boolean);
+  const { byPaymentId, byOrderId } = await mapRazorpayToPlatformOrders(paymentIds, orderIds);
+
+  const invoiceSubCache = new Map<string, string | null>();
+  const enriched: RazorpayReconItemLike[] = [];
+
+  for (const item of reconItems) {
+    const payKey = item.payment_id || (item.entity_id?.startsWith('pay_') ? item.entity_id : '');
+    const alreadyMatched =
+      (payKey && byPaymentId.has(payKey)) || (item.order_id && byOrderId.has(item.order_id));
+
+    if (alreadyMatched || !payKey || !payKey.startsWith('pay_')) {
+      enriched.push(item);
+      continue;
+    }
+
+    try {
+      const payment: any = await client.payments.fetch(payKey);
+      let subscriptionId: string | null = payment?.subscription_id || null;
+      if (!subscriptionId && payment?.invoice_id) {
+        if (invoiceSubCache.has(payment.invoice_id)) {
+          subscriptionId = invoiceSubCache.get(payment.invoice_id) ?? null;
+        } else {
+          try {
+            const inv: any = await client.invoices.fetch(payment.invoice_id);
+            subscriptionId = inv?.subscription_id || null;
+          } catch {
+            subscriptionId = null;
+          }
+          invoiceSubCache.set(payment.invoice_id, subscriptionId);
+        }
+      }
+
+      enriched.push({
+        ...item,
+        subscription_id: subscriptionId || item.subscription_id || null,
+        email: payment?.email || item.email || null,
+        created_at: payment?.created_at || item.created_at || null,
+      });
+    } catch {
+      enriched.push(item);
+    }
+  }
+
+  return enriched;
+}
+
+/** Fetches and enriches all recon items belonging to a single settlement batch (used by webhook `settlement.processed`). */
+export async function fetchSettlementReconItems(
+  client: Awaited<ReturnType<typeof getRazorpayClient>>,
+  settlementEntity: RazorpaySettlementLike
+): Promise<RazorpayReconItemLike[]> {
+  const tsSec =
+    settlementEntity.processed_at || settlementEntity.created_at || Math.floor(Date.now() / 1000);
+  const ymSet = new Set<string>();
+  addYearMonthBuckets(ymSet, tsSec * 1000);
+
+  const rawItems: RazorpayReconItemLike[] = [];
+  for (const ym of ymSet) {
+    const [year, month] = ym.split('-').map(Number);
+    try {
+      const monthItems = await fetchMonthlyReconItems(client, year, month);
+      rawItems.push(...monthItems.filter((it) => it.settlement_id === settlementEntity.id));
+    } catch (err) {
+      console.warn(`[SettlementSync] Webhook recon fetch failed for ${year}-${month}:`, err);
+    }
+  }
+
+  // Deduplicate if both UTC and IST mapped to the same item
+  const deduped = [...new Map(rawItems.map((i) => [i.entity_id, i])).values()];
+  return enrichReconItemsWithRazorpay(client, deduped);
+}
+
 /**
  * Syncs Razorpay Settlements (`GET /v1/settlements`) and Monthly Combined Recon reports
  * (`GET /v1/settlements/recon/combined`) into `GatewaySettlement` + `GatewaySettlementItem`.
@@ -328,60 +565,59 @@ export async function syncRazorpaySettlements(options?: {
 }): Promise<{
   syncedCount: number;
   reconItemsCount: number;
+  matchedOrdersCount: number;
   settlements: RazorpaySettlementLike[];
 }> {
   const client = await getRazorpayClient();
-  const monthsBack = Math.min(Math.max(options?.monthsBack ?? 2, 1), 12);
+  const monthsBack = Math.min(Math.max(options?.monthsBack ?? 2, 1), 36);
 
   const fromDate = new Date();
   fromDate.setMonth(fromDate.getMonth() - monthsBack);
   const fromTs = Math.floor(fromDate.getTime() / 1000);
 
-  const listRes: any = await client.settlements.all({
-    from: fromTs,
-    count: 100,
-    skip: 0,
-  });
+  const settlements = await fetchAllRazorpaySettlements(client, fromTs);
 
-  const settlements: RazorpaySettlementLike[] = Array.isArray(listRes?.items) ? listRes.items : [];
-
-  // Determine unique (year, month) buckets covering the range + settlements
+  // Determine unique (year, month) buckets covering the range + settlements (UTC & IST)
   const ymSet = new Set<string>();
   const cursor = new Date(fromDate.getFullYear(), fromDate.getMonth(), 1);
   const now = new Date();
   while (cursor <= now) {
-    ymSet.add(`${cursor.getFullYear()}-${cursor.getMonth() + 1}`);
+    addYearMonthBuckets(ymSet, cursor.getTime());
     cursor.setMonth(cursor.getMonth() + 1);
   }
+  addYearMonthBuckets(ymSet, now.getTime());
   for (const s of settlements) {
-    const dt = s.created_at ? new Date(s.created_at * 1000) : now;
-    ymSet.add(`${dt.getFullYear()}-${dt.getMonth() + 1}`);
+    const tsSec = s.processed_at || s.created_at;
+    if (tsSec) addYearMonthBuckets(ymSet, tsSec * 1000);
   }
 
-  const reconBySettlement = new Map<string, RazorpayReconItemLike[]>();
-  let reconItemsCount = 0;
-
-  for (const ym of ymSet) {
+  const allRawReconItems: RazorpayReconItemLike[] = [];
+  for (const ym of [...ymSet].sort()) {
     const [year, month] = ym.split('-').map(Number);
     try {
-      const reconRes: any = await client.settlements.reports({
-        year,
-        month,
-        count: 1000,
-        skip: 0,
-      });
-      const items: RazorpayReconItemLike[] = Array.isArray(reconRes?.items) ? reconRes.items : [];
-      reconItemsCount += items.length;
-      for (const item of items) {
-        if (!item.settlement_id) continue;
-        if (!reconBySettlement.has(item.settlement_id)) {
-          reconBySettlement.set(item.settlement_id, []);
-        }
-        reconBySettlement.get(item.settlement_id)!.push(item);
-      }
+      const items = await fetchMonthlyReconItems(client, year, month);
+      allRawReconItems.push(...items);
     } catch (err) {
       console.warn(`[SettlementSync] Recon report skipped for ${year}-${month}:`, err);
     }
+  }
+
+  const dedupedRecon = [
+    ...new Map(
+      allRawReconItems
+        .filter((item) => Boolean(item.settlement_id && item.entity_id))
+        .map((item) => [`${item.settlement_id}:${item.entity_id}`, item])
+    ).values(),
+  ];
+
+  const enrichedRecon = await enrichReconItemsWithRazorpay(client, dedupedRecon);
+
+  const reconBySettlement = new Map<string, RazorpayReconItemLike[]>();
+  for (const item of enrichedRecon) {
+    if (!reconBySettlement.has(item.settlement_id)) {
+      reconBySettlement.set(item.settlement_id, []);
+    }
+    reconBySettlement.get(item.settlement_id)!.push(item);
   }
 
   let syncedCount = 0;
@@ -391,7 +627,23 @@ export async function syncRazorpaySettlements(options?: {
     syncedCount++;
   }
 
-  return { syncedCount, reconItemsCount, settlements };
+  const settlementIds = settlements.map((s) => s.id);
+  const matchedOrdersCount =
+    settlementIds.length > 0
+      ? await prisma.gatewaySettlementItem.count({
+          where: {
+            settlementId: { in: settlementIds },
+            platformOrderId: { not: null },
+          },
+        })
+      : 0;
+
+  return {
+    syncedCount,
+    reconItemsCount: enrichedRecon.length,
+    matchedOrdersCount,
+    settlements,
+  };
 }
 
 /**
@@ -509,15 +761,26 @@ export async function getUnsettledPaidOrdersSummary() {
       select: { razorpayEntityId: true, platformOrderId: true },
     }),
     prisma.purchase.findMany({
-      where: { razorpayPaymentId: { not: null }, settlementId: null },
+      where: {
+        razorpayPaymentId: { not: null },
+        NOT: { razorpayPaymentId: { startsWith: 'pay_MOCK' } },
+        settlementId: null,
+      },
       select: { id: true, amount: true, invoiceNumber: true, razorpayPaymentId: true, createdAt: true },
     }),
     prisma.bundlePurchase.findMany({
-      where: { razorpayPaymentId: { not: null }, settlementId: null },
+      where: {
+        razorpayPaymentId: { not: null },
+        NOT: { razorpayPaymentId: { startsWith: 'pay_MOCK' } },
+        settlementId: null,
+      },
       select: { id: true, amount: true, invoiceNumber: true, razorpayPaymentId: true, createdAt: true },
     }),
     prisma.telemetryEvent.findMany({
-      where: { eventType: { in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'GIFT_PURCHASED'] } },
+      where: {
+        eventType: { in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'GIFT_PURCHASED'] },
+        NOT: { id: { startsWith: 'wp-ord-' } },
+      },
       select: { id: true, eventType: true, metadata: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
     }),
@@ -535,7 +798,13 @@ export async function getUnsettledPaidOrdersSummary() {
   }> = [];
 
   for (const p of purchases) {
-    if (p.razorpayPaymentId && !settledPayIds.has(p.razorpayPaymentId) && !settledPlatformIds.has(p.id)) {
+    if (
+      p.razorpayPaymentId &&
+      p.razorpayPaymentId.startsWith('pay_') &&
+      !p.razorpayPaymentId.startsWith('pay_MOCK') &&
+      !settledPayIds.has(p.razorpayPaymentId) &&
+      !settledPlatformIds.has(p.id)
+    ) {
       unsettled.push({
         platformOrderId: p.id,
         invoiceNumber: p.invoiceNumber,
@@ -547,7 +816,13 @@ export async function getUnsettledPaidOrdersSummary() {
   }
 
   for (const b of bundles) {
-    if (b.razorpayPaymentId && !settledPayIds.has(b.razorpayPaymentId) && !settledPlatformIds.has(b.id)) {
+    if (
+      b.razorpayPaymentId &&
+      b.razorpayPaymentId.startsWith('pay_') &&
+      !b.razorpayPaymentId.startsWith('pay_MOCK') &&
+      !settledPayIds.has(b.razorpayPaymentId) &&
+      !settledPlatformIds.has(b.id)
+    ) {
       unsettled.push({
         platformOrderId: b.id,
         invoiceNumber: b.invoiceNumber,
@@ -571,15 +846,24 @@ export async function getUnsettledPaidOrdersSummary() {
         : typeof meta.razorpayPaymentId === 'string'
           ? meta.razorpayPaymentId
           : null;
+    const subId = typeof meta.subscriptionId === 'string' ? meta.subscriptionId : null;
     const prefix = ev.eventType === 'GIFT_PURCHASED' ? 'gift-' : 'sub-';
     const platformId = `${prefix}${ev.id}`;
+    const amount = Number(meta.inrAmount ?? meta.amount ?? 0);
 
-    if (payId && payId.startsWith('pay_') && !settledPayIds.has(payId) && !settledPlatformIds.has(platformId)) {
+    const hasRealPay = Boolean(payId && payId.startsWith('pay_') && !payId.startsWith('pay_MOCK'));
+    const hasPaidSubOrGift = amount > 0 && (Boolean(subId?.startsWith('sub_')) || ev.eventType === 'GIFT_PURCHASED');
+
+    if (
+      (hasRealPay || hasPaidSubOrGift) &&
+      !(payId && settledPayIds.has(payId)) &&
+      !settledPlatformIds.has(platformId)
+    ) {
       unsettled.push({
         platformOrderId: platformId,
         invoiceNumber: typeof meta.invoiceNumber === 'string' ? meta.invoiceNumber : null,
-        razorpayPaymentId: payId,
-        amount: typeof meta.amount === 'number' ? meta.amount : 0,
+        razorpayPaymentId: payId || subId || '-',
+        amount,
         createdAt: ev.createdAt,
       });
     }

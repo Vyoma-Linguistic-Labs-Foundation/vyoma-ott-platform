@@ -424,21 +424,12 @@ export async function POST(req: Request) {
     } else if (event.event === 'settlement.processed') {
       const settlementEntity = event.payload?.settlement?.entity;
       if (settlementEntity?.id) {
-        const { upsertSettlementRecord } = await import('@/lib/settlements');
+        const { fetchSettlementReconItems, upsertSettlementRecord } = await import('@/lib/settlements');
         const { getRazorpayClient } = await import('@/lib/razorpay');
-        let reconItems: any[] = [];
+        let reconItems: Awaited<ReturnType<typeof fetchSettlementReconItems>> = [];
         try {
-          const tsSec = settlementEntity.processed_at || settlementEntity.created_at || Math.floor(Date.now() / 1000);
-          const dt = new Date(tsSec * 1000);
           const client = await getRazorpayClient();
-          const reconRes: any = await client.settlements.reports({
-            year: dt.getFullYear(),
-            month: dt.getMonth() + 1,
-            count: 1000,
-          });
-          if (Array.isArray(reconRes?.items)) {
-            reconItems = reconRes.items.filter((it: any) => it.settlement_id === settlementEntity.id);
-          }
+          reconItems = await fetchSettlementReconItems(client, settlementEntity);
         } catch (err) {
           console.warn('[Razorpay Webhook] Settlement recon fetch skipped:', err);
         }

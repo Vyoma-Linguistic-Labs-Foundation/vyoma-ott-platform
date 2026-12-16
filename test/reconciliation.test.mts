@@ -1,11 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeReconItemAmounts,
   normalizeRazorpayFeeAndTax,
   evaluateSettlementReconciliation,
   parseBankStatementCsv,
   matchSettlementToBankRows,
 } from '../src/lib/reconciliation.ts';
+
+test('computeReconItemAmounts extracts gross, commission, gst, and net accurately from Razorpay recon items', () => {
+  // UPI payment: Razorpay amount=49000, credit=48174 (after fee=826 incl tax=126)
+  const upi = computeReconItemAmounts({ amount: 49000, credit: 48174, debit: 0, fee: 826, tax: 126 });
+  assert.deepEqual(upi, { grossAmount: 490, commissionFee: 7, gstOnCommission: 1.26, netAmount: 481.74 });
+
+  // Card payment where Razorpay reports tax=0 and combined fee=1947
+  const card = computeReconItemAmounts({ amount: 49900, credit: 47953, debit: 0, fee: 1947, tax: 0 });
+  assert.deepEqual(card, { grossAmount: 499, commissionFee: 19.47, gstOnCommission: 0, netAmount: 479.53 });
+
+  // International USD payment settled in INR paise
+  const usdInInr = computeReconItemAmounts({ amount: 227747, credit: 217266, debit: 0, fee: 10481, tax: 1598 });
+  assert.deepEqual(usdInInr, { grossAmount: 2277.47, commissionFee: 88.83, gstOnCommission: 15.98, netAmount: 2172.66 });
+
+  // Refund debit row: Razorpay sets debit=49900, credit=0, amount=49900
+  const refund = computeReconItemAmounts({ amount: 49900, credit: 0, debit: 49900, fee: 0, tax: 0 });
+  assert.deepEqual(refund, { grossAmount: -499, commissionFee: 0, gstOnCommission: 0, netAmount: -499 });
+
+  // Batch check: payment + refund keeps Gateway Net Math at 0 variance
+  const batchGross = upi.grossAmount + refund.grossAmount;
+  const batchFee = upi.commissionFee + refund.commissionFee;
+  const batchGst = upi.gstOnCommission + refund.gstOnCommission;
+  const batchNet = Number((upi.netAmount + refund.netAmount).toFixed(2));
+  const batchEval = evaluateSettlementReconciliation({
+    grossAmount: batchGross,
+    gatewayFee: batchFee,
+    gstOnFee: batchGst,
+    netDeposit: batchNet,
+  });
+  assert.equal(batchEval.gatewayMathVariance, 0);
+  assert.equal(batchEval.reconciliationStatus, 'PENDING_BANK_MATCH');
+
+  // Synthetic fallback without credit/debit fields
+  const fallback = computeReconItemAmounts({ amount: 100000, fee: 2360, tax: 360 });
+  assert.deepEqual(fallback, { grossAmount: 1000, commissionFee: 20, gstOnCommission: 3.6, netAmount: 976.4 });
+});
 
 test('normalizeRazorpayFeeAndTax separates commission fee and GST on commission cleanly', () => {
   // Razorpay reports fee=2360 paise (Rs 23.60 total deducted = Rs 20.00 fee + Rs 3.60 18% GST), tax=360 paise

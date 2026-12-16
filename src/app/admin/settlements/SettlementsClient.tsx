@@ -78,7 +78,7 @@ export default function SettlementsClient({
 }: SettlementsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [monthsBack, setMonthsBack] = useState(2);
+  const [monthsBack, setMonthsBack] = useState(6);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -250,6 +250,8 @@ export default function SettlementsClient({
             <option value={2}>Last 2 Months</option>
             <option value={3}>Last 3 Months</option>
             <option value={6}>Last 6 Months</option>
+            <option value={12}>Last 12 Months</option>
+            <option value={24}>Last 24 Months</option>
           </select>
 
           <button
@@ -544,7 +546,7 @@ export default function SettlementsClient({
                       </div>
                     </td>
                     <td style={{ padding: '14px', whiteSpace: 'nowrap', fontSize: '0.85rem', color: '#d1d5db' }}>
-                      {new Date(s.settlementDate).toLocaleDateString('en-IN')}
+                      {new Date(s.settlementDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}
                       <div style={{ fontSize: '0.7rem', color: '#6b7280', textTransform: 'uppercase' }}>
                         {s.status}
                       </div>
@@ -557,6 +559,11 @@ export default function SettlementsClient({
                     </td>
                     <td style={{ padding: '14px', whiteSpace: 'nowrap', color: '#fbbf24', fontWeight: 600 }}>
                       ₹{s.gstOnFee.toFixed(2)}
+                      {s.gstOnFee === 0 && s.gatewayFee > 0 && (
+                        <div style={{ fontSize: '0.68rem', color: '#6b7280', fontWeight: 500 }}>
+                          Not split by Razorpay
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: '14px', whiteSpace: 'nowrap' }}>
                       <div style={{ fontWeight: 900, color: '#46d369', fontSize: '0.95rem' }}>
@@ -583,10 +590,29 @@ export default function SettlementsClient({
                           {s.varianceAmount !== 0 ? `(Var: ₹${s.varianceAmount.toFixed(2)})` : ''}
                         </div>
                       )}
+                      {s.reconciliationStatus === 'MISMATCH' && s.reconciliationNotes && (
+                        <div
+                          style={{
+                            fontSize: '0.68rem',
+                            color: '#fca5a5',
+                            marginTop: '4px',
+                            maxWidth: '240px',
+                            whiteSpace: 'normal',
+                          }}
+                        >
+                          {s.reconciliationNotes}
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: '14px', minWidth: '220px' }}>
                       <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>
-                        {s.orderCount || s.items.length} Order(s)
+                        {s.items.length || s.orderCount} Transaction(s)
+                        {s.items.length > 0 && (
+                          <span style={{ color: '#9ca3af', fontWeight: 500, fontSize: '0.74rem' }}>
+                            {' '}
+                            ({s.items.filter((i) => Boolean(i.platformOrderId)).length} linked)
+                          </span>
+                        )}
                       </div>
                       {s.items.length > 0 && (
                         <div style={{ fontSize: '0.72rem', color: '#9ca3af', fontFamily: 'monospace', marginTop: '2px' }}>
@@ -849,7 +875,7 @@ export default function SettlementsClient({
                       </td>
                       <td style={{ padding: '8px', fontFamily: 'monospace', color: '#ccc' }}>{u.platformOrderId}</td>
                       <td style={{ padding: '8px', fontFamily: 'monospace', color: '#9ca3af' }}>{u.razorpayPaymentId}</td>
-                      <td style={{ padding: '8px', color: '#9ca3af' }}>{new Date(u.createdAt).toLocaleDateString('en-IN')}</td>
+                      <td style={{ padding: '8px', color: '#9ca3af' }}>{new Date(u.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</td>
                       <td style={{ padding: '8px', textAlign: 'right', fontWeight: 700 }}>₹{u.amount.toFixed(2)}</td>
                     </tr>
                   ))}
