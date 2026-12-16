@@ -384,7 +384,7 @@ export default async function CourseEditorPage(props: any) {
              {/* Import Existing Course as Curriculum Modules / Episodes */}
              <div style={{ marginTop: '16px', background: '#0a0a0a', padding: '20px', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.22)' }}>
                <h4 style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#38bdf8', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                 <EmojiIcon char="🔗" /> Select Course to Add as Curriculum Module(s) / Episode(s)
+                 🔗 Select Course to Add as Curriculum Module(s) / Episode(s)
                </h4>
                <p style={{ fontSize: '0.75rem', color: '#888', marginTop: 0, marginBottom: '14px' }}>
                  Pick any existing course, e-book, audio, or game from the catalog to append its unit(s) into this course&apos;s curriculum sequence.
@@ -438,7 +438,7 @@ export default async function CourseEditorPage(props: any) {
                  </div>
 
                  <button type="submit" style={{ marginTop: '4px', width: '100%', padding: '12px', background: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.35)', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 900, cursor: 'pointer', letterSpacing: '0.5px' }}>
-                   <EmojiIcon char="📥" /> ADD SELECTED COURSE AS MODULE(S)
+                   📥 ADD SELECTED COURSE AS MODULE(S)
                  </button>
                </form>
              </div>

@@ -27,7 +27,7 @@ const AUTOSAVE_MS = 1200;
  * - Notes: typed text, kept in this browser straight away and, when signed in, saved to the
  *   account automatically a moment after you stop typing (no Save button to forget).
  *   "Add time" inserts the current play time, e.g. [02:15]; times in the note become jump links.
- * - Moments (video/audio): named points in the lesson you can jump back to (kept in this browser).
+ * - Bookmarks (video/audio): named points in the lesson you can jump back to (kept in this browser).
  */
 export default function WatchNotesManager({ courseId, courseTitle, initialNote, mediaKind = 'VIDEO', isLoggedIn }: WatchNotesManagerProps) {
   const viewer = useViewerKind();
@@ -146,7 +146,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
     try { localStorage.setItem(momentsKey, JSON.stringify(list)); } catch { /* storage blocked */ }
   }
   function addMoment() {
-    const text = momentName.trim() || `Moment at ${formatTimestamp(now)}`;
+    const text = momentName.trim() || `Bookmark at ${formatTimestamp(now)}`;
     persistMoments([...moments, { id: String(Date.now()), time: now, text }].sort((a, b) => a.time - b.time));
     setMomentName('');
   }
@@ -154,7 +154,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
   function download() {
     const name = (courseTitle || courseId).replace(/&amp;/g, '&').trim();
     let md = `# ${name}: my notes\n_Downloaded ${new Date().toLocaleDateString()} from Vyoma_\n\n## Notes\n${note.trim() || '_No notes yet._'}\n`;
-    if (showMoments && moments.length) md += `\n## Moments\n${moments.map(m => `- [${formatTimestamp(m.time)}] ${m.text}`).join('\n')}\n`;
+    if (showMoments && moments.length) md += `\n## Bookmarks\n${moments.map(m => `- [${formatTimestamp(m.time)}] ${m.text}`).join('\n')}\n`;
     const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: `${name.replace(/[^\w-]+/g, '-').slice(0, 60) || 'notes'}-notes.md` });
     document.body.appendChild(a); a.click(); a.remove();
@@ -196,10 +196,10 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
       </div>
 
       {showMoments && (
-        <div className={ui.tabs} role="tablist" aria-label="Notes and moments" style={{ marginBottom: 12 }}>
+        <div className={ui.tabs} role="tablist" aria-label="Notes and bookmarks" style={{ marginBottom: 12 }}>
           <button type="button" role="tab" className={ui.tab} aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>Notes</button>
           <button type="button" role="tab" className={ui.tab} aria-selected={tab === 'moments'} onClick={() => setTab('moments')}>
-            Moments{moments.length ? ` (${moments.length})` : ''}
+            Bookmarks{moments.length ? ` (${moments.length})` : ''}
           </button>
         </div>
       )}
@@ -244,8 +244,8 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
               value={momentName}
               onChange={e => setMomentName(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') addMoment(); }}
-              placeholder="Name this moment"
-              aria-label="Moment name"
+              placeholder="Name this bookmark"
+              aria-label="Bookmark name"
             />
             <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.btnPrimary}`} onClick={addMoment}>
               <Plus size={14} aria-hidden="true" /> {formatTimestamp(now)}
@@ -262,14 +262,14 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
                 <li key={m.id} className={ui.listItem}>
                   <button type="button" className={ui.chip} onClick={() => jump(m.time)} title={`Jump to ${formatTimestamp(m.time)}`}>{formatTimestamp(m.time)}</button>
                   <span className={ui.listText}>{m.text}</span>
-                  <button type="button" className={ui.iconBtn} onClick={() => persistMoments(moments.filter(x => x.id !== m.id))} aria-label={`Delete moment ${m.text}`}>
+                  <button type="button" className={ui.iconBtn} onClick={() => persistMoments(moments.filter(x => x.id !== m.id))} aria-label={`Delete bookmark ${m.text}`}>
                     <Trash2 size={15} aria-hidden="true" />
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <p className={ui.hint} style={{ marginTop: 10 }}>Moments are kept in this browser.</p>
+          <p className={ui.hint} style={{ marginTop: 10 }}>Bookmarks are kept in this browser.</p>
         </div>
       )}
     </section>

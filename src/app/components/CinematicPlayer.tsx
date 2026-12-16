@@ -1985,7 +1985,7 @@ export default function CinematicPlayer({
                         } catch (err) {
                           showVyomaAlert({
                             title: 'Sign In Required',
-                            message: 'Sign in to start a watch party.',
+                            message: 'Sign in to start a study group.',
                             variant: 'warning',
                           });
                           console.error("Failed to create study room", err);
@@ -2010,9 +2010,9 @@ export default function CinematicPlayer({
                     whiteSpace: 'nowrap',
                     backdropFilter: 'blur(5px)'
                   }}
-                  title={studyRoomId ? "Watch party is on" : "Start a watch party"}
+                  title={studyRoomId ? "Study group is on" : "Start a study group"}
                 >
-                  <Users size={14} aria-hidden="true" /> {studyRoomId ? 'Watch party on' : 'Watch party'}
+                  <Users size={14} aria-hidden="true" /> {studyRoomId ? 'Study group on' : 'Study group'}
                 </button>
 
 
@@ -2613,7 +2613,7 @@ export default function CinematicPlayer({
           {/* Header */}
           <div style={{ padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <h3 style={{ margin: 0, color: '#fff', fontSize: '1rem', fontWeight: 800 }}>Watch Party</h3>
+              <h3 style={{ margin: 0, color: '#fff', fontSize: '1rem', fontWeight: 800 }}>Study Group</h3>
               <span style={{ fontSize: '0.75rem', color: isHost ? '#f26422' : '#46d369' }}>
                 {isHost ? "You're hosting" : 'Joined · in sync with host'}
               </span>
@@ -2635,7 +2635,7 @@ export default function CinematicPlayer({
                   navigator.clipboard.writeText(window.location.href);
                   showVyomaAlert({
                     title: 'Invite link copied',
-                    message: 'Share it so others can join your watch party.',
+                    message: 'Share it so others can join your study group.',
                     variant: 'success',
                   });
                 }
