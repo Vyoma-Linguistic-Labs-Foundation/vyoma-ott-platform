@@ -24,7 +24,6 @@ import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
 import { dedupeAliasCourses } from '@/lib/course-redirects';
 import { PlayCircle, Search as SearchIcon, Sparkles, Flame, CreditCard, LayoutTemplate, Smile, Headphones, Gift, BookOpen, Star, Mic, Video, Gamepad2 } from 'lucide-react';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const metadata: Metadata = {
   ...buildPageMetadata({
@@ -322,7 +321,7 @@ export default async function HomePage() {
                   ) : chan.icon === '✨' ? (
                     <Sparkles size={36} color="var(--primary)" />
                   ) : (
-                    <EmojiIcon char={chan.icon} size={36} color="var(--primary)" />
+                    chan.icon
                   )}
                 </span>
                 <span className="channel-title">{chan.name}</span>

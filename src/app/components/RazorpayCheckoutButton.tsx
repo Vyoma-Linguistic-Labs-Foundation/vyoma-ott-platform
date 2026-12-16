@@ -113,7 +113,7 @@ export default function RazorpayCheckoutButton(props: CheckoutProps) {
         boxShadow: '0 15px 40px rgba(242,100,34,0.3)', transition: 'transform 0.2s' 
       }}
     >
-      {props.buttonText || 'PAY & UNLOCK INSTANTLY'}
+      {props.buttonText || '💳 PAY & UNLOCK INSTANTLY'}
     </button>
   );
 }

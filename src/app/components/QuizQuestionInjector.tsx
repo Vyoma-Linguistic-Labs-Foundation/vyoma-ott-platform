@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { showVyomaAlert } from '@/lib/app-dialog';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface QuizQuestionInjectorProps {
   onSubmitAction: (formData: FormData) => void;
@@ -97,12 +96,12 @@ export default function QuizQuestionInjector({ onSubmitAction }: QuizQuestionInj
 
                  {/* Remove Trigger */}
                  {options.length > 2 && (
-                   <button aria-label="Close" 
+                   <button 
                      type="button" 
                      onClick={() => handleRemoveOption(idx)}
                      style={{ background: 'transparent', color: '#ff4d4f', border: 'none', cursor: 'pointer', fontSize: '1.2rem', padding: '0 5px' }}
                    >
-                     <EmojiIcon char="✕" />
+                     ✕
                    </button>
                  )}
 
@@ -129,7 +128,7 @@ export default function QuizQuestionInjector({ onSubmitAction }: QuizQuestionInj
            onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
            onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
          >
-           <EmojiIcon char="➕" /> Add Choice Input
+           ➕ Add Choice Input
          </button>
       </div>
 

@@ -9,7 +9,7 @@ interface PrintInvoiceButtonProps {
 }
 
 export default function PrintInvoiceButton({ 
-  label = 'Download Invoice PDF', 
+  label = '🖨️ Download Invoice PDF', 
   variant = 'black' 
 }: PrintInvoiceButtonProps) {
   const handlePrint = () => {

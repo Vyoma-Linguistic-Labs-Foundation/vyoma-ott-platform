@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { useGlobalPlayer } from './GlobalPlayerProvider';
 import { Chapter, seekToTimestamp } from '@/lib/timestamps';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface VideoChaptersListProps {
   chapters: Chapter[];
@@ -65,7 +64,7 @@ export default function VideoChaptersList({ chapters, courseTitle }: VideoChapte
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '1.2rem' }}><EmojiIcon char="📑" /></span>
+          <span style={{ fontSize: '1.2rem' }}>📑</span>
           <div>
             <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span>Key Moments & Chapters</span>
@@ -159,7 +158,7 @@ export default function VideoChaptersList({ chapters, courseTitle }: VideoChapte
                     gap: '4px',
                     flexShrink: 0
                   }}>
-                    <EmojiIcon char={isActive ? '▶' : '⏱'} /> {ch.timeStr}
+                    {isActive ? '▶' : '⏱'} {ch.timeStr}
                   </span>
 
                   {/* CHAPTER TITLE */}
@@ -203,12 +202,12 @@ export default function VideoChaptersList({ chapters, courseTitle }: VideoChapte
                 >
                   {copiedId === ch.id ? (
                     <>
-                      <span><EmojiIcon char="✓" /></span>
+                      <span>✓</span>
                       <span>Copied</span>
                     </>
                   ) : (
                     <>
-                      <span><EmojiIcon char="🔗" /></span>
+                      <span>🔗</span>
                       <span>Share</span>
                     </>
                   )}

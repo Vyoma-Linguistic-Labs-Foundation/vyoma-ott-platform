@@ -6,7 +6,6 @@ import { getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { isCourseAdminRole } from '@/lib/course-visibility';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -124,7 +123,7 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
           {/* INVOICE DECK */}
           <div className="responsive-checkout-left" style={{ padding: '40px', borderRight: '1px solid #222' }}>
              <Link href={`/watch/${courseId}`} style={{ textDecoration: 'none', color: '#777', fontSize: '0.85rem', fontWeight: 800 }}>← RETURN TO PREVIEW</Link>
-             <h1 style={{ marginTop: '20px', fontSize: '2rem', fontWeight: 900 }}><EmojiIcon char="🛒" /> Checkout & Unlock</h1>
+             <h1 style={{ marginTop: '20px', fontSize: '2rem', fontWeight: 900 }}>🛒 Checkout & Unlock</h1>
              <p style={{ color: '#666', fontSize: '0.9rem' }}>Complete secure micro-transaction to bind this course to your profile permanently.</p>
              
              <div style={{ marginTop: '40px', background: '#000', borderRadius: '16px', padding: '25px', border: '1px solid #222' }}>
@@ -154,16 +153,16 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
 
              {isAbroad && (
                <div style={{ marginTop: '15px', padding: '10px', background: 'rgba(70,211,105,0.1)', color: '#46d369', borderRadius: '6px', fontSize: '0.8rem' }}>
-                 <EmojiIcon char="🔒" /> Profile locked to International Billing ({user.country}). Rupee (INR) bypass disabled.
+                 🔒 Profile locked to International Billing ({user.country}). Rupee (INR) bypass disabled.
                </div>
              )}
 
              <div style={{ marginTop: '30px', fontSize: '0.75rem', color: '#555', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px' }}>
-                <span><EmojiIcon char="🔒" /> SSL Encrypted</span>
+                <span>🔒 SSL Encrypted</span>
                 <span>•</span>
-                <span><EmojiIcon char="📄" /> Instant Invoice Generated</span>
+                <span>📄 Instant Invoice Generated</span>
                 <span>•</span>
-                <span><EmojiIcon char="🚀" /> 50 Vyoma Coins Awarded</span>
+                <span>🚀 50 Vyoma Coins Awarded</span>
              </div>
           </div>
 

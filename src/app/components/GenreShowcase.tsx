@@ -18,7 +18,6 @@ import {
   normalizeImageAlt,
   serializeJsonLd,
 } from '@/lib/seo-schema';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface GenreShowcaseProps {
   contentType: string;
@@ -118,7 +117,7 @@ export default async function GenreShowcase({ contentType, title, description }:
 
           {courses.length === 0 ? (
             <div style={{ padding: '80px 20px', background: 'rgba(15, 23, 42, 0.4)', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '20px', textAlign: 'center' }}>
-              <div style={{ fontSize: '3rem', marginBottom: '16px' }}><EmojiIcon char="📂" /></div>
+              <div style={{ fontSize: '3rem', marginBottom: '16px' }}>📂</div>
               <h3 style={{ fontSize: '1.2rem', color: '#cbd5e1', marginBottom: '8px' }}>No active items in this category yet.</h3>
               <p style={{ color: '#64748b', fontSize: '0.9rem', margin: 0 }}>New course additions for &apos;{title}&apos; will appear here automatically.</p>
             </div>
@@ -169,7 +168,7 @@ export default async function GenreShowcase({ contentType, title, description }:
                           color: '#fbbf24',
                         }}
                       >
-                        <EmojiIcon char="🛡" /> {course.accessLevel?.replace('_', ' ')}
+                        🛡️ {course.accessLevel?.replace('_', ' ')}
                       </div>
                     </div>
 

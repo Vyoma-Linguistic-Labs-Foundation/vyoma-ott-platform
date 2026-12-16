@@ -7,7 +7,6 @@ import Script from 'next/script';
 import { Eye, EyeOff } from 'lucide-react';
 import { loginUser, loginWithGoogleAction } from '../actions/auth';
 import { track } from '@/lib/analytics';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 function getSafeRedirectUrl(param: string | null): string {
   if (!param) return '/';
@@ -172,14 +171,14 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
         <div style={{ position: 'absolute', top: 0, left: '20%', right: '20%', height: '2px', background: 'linear-gradient(90deg, transparent, var(--primary), transparent)', opacity: 0.5 }}></div>
 
         {/* Close Icon */}
-        <Link aria-label="Close" href="/" style={{ 
+        <Link href="/" style={{ 
           position: 'absolute', right: '20px', top: '20px', 
           color: '#fff', fontSize: '1.2rem', textDecoration: 'none', 
           width: '32px', height: '32px', borderRadius: '50%', 
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           background: 'rgba(255,255,255,0.1)', cursor: 'pointer', transition: 'background 0.2s',
           fontWeight: 'bold'
-        }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.2)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'}><EmojiIcon char="✕" /></Link>
+        }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.2)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'}>✕</Link>
 
         <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: hasExplicitRedirect ? '12px' : '30px' }}>Sign In</h1>
         {hasExplicitRedirect && (
@@ -207,7 +206,7 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
             fontSize: '0.9rem', 
             marginBottom: '20px'
           }}>
-            <EmojiIcon char="⚠" /> {error}
+            ⚠️ {error}
           </div>
         )}
 

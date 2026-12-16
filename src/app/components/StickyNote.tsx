@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function StickyNote({ courseId, initialNote }: { courseId: string, initialNote?: string }) {
   const router = useRouter();
@@ -18,7 +17,7 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
       // Only fall back to local draft if it contains useful text and differs from the current loaded state
       if (localDraft && localDraft !== initialNote && localDraft.trim().length > 0) {
         setNote(localDraft);
-        setSavedTime("Recovered Draft");
+        setSavedTime("🔄 Recovered Draft");
       } else {
         setNote(initialNote || '');
       }
@@ -54,7 +53,7 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
 
     } catch (e: any) {
       console.error("[NOTE_SAVE] Error saving note:", e);
-      setSavedTime("SAVE FAILED");
+      setSavedTime("⚠️ SAVE FAILED");
     } finally {
       setSaving(false);
     }
@@ -103,7 +102,7 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
         }}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span><EmojiIcon char="📝" /></span> Personal Notebook
+          <span>📝</span> Personal Notebook
         </span>
         <span style={{ fontSize: '0.75rem', opacity: 0.8, background: 'rgba(0,0,0,0.3)', padding: '4px 8px', borderRadius: '4px' }}>
           {isOpen ? '▲ CLOSE' : '▼ CLICK TO OPEN'}
@@ -128,7 +127,7 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
 
            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', marginBottom: '15px', borderBottom: '1px dashed rgba(74,63,27,0.2)', paddingBottom: '10px' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '1px' }}>
-                 <EmojiIcon char="📌" /> Writing Desk Active
+                 📌 Writing Desk Active
               </span>
               <span style={{ color: '#8f7a34', fontSize: '0.7rem', fontWeight: 'bold' }}>
                  {saving ? 'Saving...' : savedTime ? `Saved: ${savedTime}` : 'Ready to Sync'}
@@ -175,7 +174,7 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
                 onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.02)'}
                 onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
               >
-                 <EmojiIcon char="💾" /> SECURE SAVE NOTE
+                 💾 SECURE SAVE NOTE
               </button>
            </div>
         </div>

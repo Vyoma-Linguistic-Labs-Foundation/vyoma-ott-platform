@@ -8,7 +8,6 @@ import { showVyomaAlert } from '@/lib/app-dialog';
 import { trackBeginCheckout, trackPurchase, trackCheckoutExit, type AnalyticsItem } from '@/lib/analytics';
 import { filterPublicGiftPlans, getGiftPlanMonths } from '@/lib/public-plans';
 import { detectClientGeo } from '@/lib/geo-client';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface RealPlan {
   id?: string;
@@ -19,32 +18,32 @@ interface RealPlan {
 }
 
 const RELATIONS = [
-  { key: 'Mother', label: 'Mother (माता)' },
-  { key: 'Father', label: 'Father (पिता)' },
-  { key: 'Sister', label: 'Sister (भगिनी)' },
-  { key: 'Brother', label: 'Brother (भ्राता)' },
-  { key: 'Son/Daughter', label: 'Child (पुत्रः/पुत्री)' },
-  { key: 'Shishya', label: 'Student (शिष्यः)' },
-  { key: 'Friend', label: 'Friend (मित्रम्)' },
-  { key: 'Teacher', label: 'Guru (गुरुः)' },
-  { key: 'Others', label: 'Others...' }
+  { key: 'Mother', label: '👩‍👦 Mother (माता)' },
+  { key: 'Father', label: '👨‍👦 Father (पिता)' },
+  { key: 'Sister', label: '👭 Sister (भगिनी)' },
+  { key: 'Brother', label: '👬 Brother (भ्राता)' },
+  { key: 'Son/Daughter', label: '🧑‍🎓 Child (पुत्रः/पुत्री)' },
+  { key: 'Shishya', label: '🤝 Student (शिष्यः)' },
+  { key: 'Friend', label: '🤝 Friend (मित्रम्)' },
+  { key: 'Teacher', label: '🪔 Guru (गुरुः)' },
+  { key: 'Others', label: '✏️ Others...' }
 ];
 
 const OCCASIONS = [
-  { key: 'General', label: 'Sacred Gift (शुभाशयाः)' },
-  { key: 'Birthday', label: 'Birthday (जन्मोत्सवः)' },
-  { key: 'Guru Purnima', label: 'Guru Purnima (गुरुपूर्णिमा)' },
-  { key: 'Upanayanam', label: 'Upanayanam (उपनयनम्)' },
-  { key: 'Diwali', label: 'Diwali (दीपावली)' },
-  { key: 'Sanskrit Day', label: 'Sanskrit Day (संस्कृतदिवसः)' },
-  { key: 'Spiritual Growth', label: 'Sadhana (साधना)' },
-  { key: 'Others', label: 'Others (Custom Event)' }
+  { key: 'General', label: '✨ Sacred Gift (शुभाशयाः)' },
+  { key: 'Birthday', label: '🎂 Birthday (जन्मोत्सवः)' },
+  { key: 'Guru Purnima', label: '🪔 Guru Purnima (गुरुपूर्णिमा)' },
+  { key: 'Upanayanam', label: '🧵 Upanayanam (उपनयनम्)' },
+  { key: 'Diwali', label: '🪔 Diwali (दीपावली)' },
+  { key: 'Sanskrit Day', label: '📜 Sanskrit Day (संस्कृतदिवसः)' },
+  { key: 'Spiritual Growth', label: '🕉️ Sadhana (साधना)' },
+  { key: 'Others', label: '✏️ Others (Custom Event)' }
 ];
 
 const CARD_THEMES = [
   { 
     key: 'SWARNA', 
-    name: 'Gold (स्वर्णम्)', 
+    name: '👑 Gold (स्वर्णम्)', 
     primary: '#ffd700', 
     secondary: '#ffaa00', 
     bg: 'linear-gradient(135deg, #1c140a 0%, #080a0f 100%)', 
@@ -55,7 +54,7 @@ const CARD_THEMES = [
   },
   { 
     key: 'UTSAV', 
-    name: 'Utsav (उत्सवः)', 
+    name: '🪔 Utsav (उत्सवः)', 
     primary: '#ff7b54', 
     secondary: '#f26422', 
     bg: 'linear-gradient(135deg, #2b0c0c 0%, #0d0608 100%)', 
@@ -66,7 +65,7 @@ const CARD_THEMES = [
   },
   { 
     key: 'GURUKULA', 
-    name: 'Vedic (गुरुकुलम्)', 
+    name: '📜 Vedic (गुरुकुलम्)', 
     primary: '#e9c46a', 
     secondary: '#d4a373', 
     bg: 'linear-gradient(135deg, #22190f 0%, #0d0a06 100%)', 
@@ -77,7 +76,7 @@ const CARD_THEMES = [
   },
   { 
     key: 'PADMA', 
-    name: 'Lotus (पद्मम्)', 
+    name: '🌸 Lotus (पद्मम्)', 
     primary: '#c084fc', 
     secondary: '#e879f9', 
     bg: 'linear-gradient(135deg, #200d2d 0%, #080310 100%)', 
@@ -202,7 +201,7 @@ export default function GiftClientPage({
 
   const activeThemeObj = cardTheme === 'CUSTOM' ? {
     key: 'CUSTOM',
-    name: 'Custom Palette',
+    name: '🎨 Custom Palette',
     primary: customColor,
     secondary: customColor,
     bg: `linear-gradient(135deg, ${customColor}22 0%, #080a0f 100%)`,
@@ -290,7 +289,7 @@ export default function GiftClientPage({
         image: "/assets/logo-200-x-70-px.png",
         order_id: orderPayload.orderId,
         handler: async function (response: any) {
-          console.log("Payment Captured Successfully!", response.razorpay_payment_id);
+          console.log("💳 Payment Captured Successfully!", response.razorpay_payment_id);
           trackPurchase({ transactionId: response.razorpay_payment_id || orderPayload.orderId, value: giftValue, currency: giftCurrency, item: giftItem });
           await finalizeVoucherCreation(finalRel, response);
         },
@@ -569,7 +568,7 @@ export default function GiftClientPage({
               marginBottom: '10px',
               transition: 'all 0.3s ease'
             }}>
-              <span><EmojiIcon char="🎁" /></span> Sacred Gifting Studio
+              <span>🎁</span> Sacred Gifting Studio
             </div>
             <h1 style={{ 
               fontSize: '2.4rem', 
@@ -588,13 +587,13 @@ export default function GiftClientPage({
           {/* TRUST BADGES */}
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={{ background: 'rgba(70,211,105,0.08)', border: '1px solid rgba(70,211,105,0.25)', padding: '5px 12px', borderRadius: '20px', color: '#46d369', fontSize: '0.74rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
-              <span><EmojiIcon char="✨" /></span> 1-Click Unboxing
+              <span>✨</span> 1-Click Unboxing
             </span>
             <span style={{ background: activeThemeObj.accentBg, border: `1px solid ${activeThemeObj.primary}40`, padding: '5px 12px', borderRadius: '20px', color: activeThemeObj.primary, fontSize: '0.74rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap', transition: 'all 0.3s ease' }}>
-              <span><EmojiIcon char="📜" /></span> Certified Membership
+              <span>📜</span> Certified Membership
             </span>
             <span style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', padding: '5px 12px', borderRadius: '20px', color: '#cbd5e1', fontSize: '0.74rem', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
-              <span><EmojiIcon char="🔒" /></span> Encrypted Checkout
+              <span>🔒</span> Encrypted Checkout
             </span>
           </div>
         </div>
@@ -624,7 +623,7 @@ export default function GiftClientPage({
                 fontSize: '0.75rem',
                 fontWeight: 900
               }}>
-                {isFormValid && step === 'checkout' ? <EmojiIcon char="✓" /> : '1'}
+                {isFormValid && step === 'checkout' ? '✓' : '1'}
               </span>
               <span>1. Personalize E-Card</span>
             </button>
@@ -702,7 +701,7 @@ export default function GiftClientPage({
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '1.1rem', display: 'inline-flex' }}><EmojiIcon char={activeThemeObj.icon} /></span>
+                          <span style={{ fontSize: '1.1rem' }}>{activeThemeObj.icon}</span>
                           <span style={{ fontSize: '0.84rem', fontWeight: 800, color: activeThemeObj.primary, transition: 'color 0.3s ease' }}>
                             Gifter (You) • Verified Account
                           </span>
@@ -715,7 +714,7 @@ export default function GiftClientPage({
                             fontSize: '0.68rem', 
                             fontWeight: 800 
                           }}>
-                            <EmojiIcon char="✓" /> Logged In
+                            ✓ Logged In
                           </span>
                         </div>
                         {currentUser?.email && (
@@ -742,7 +741,7 @@ export default function GiftClientPage({
                           }}
                         />
                         <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '5px' }}>
-                          <EmojiIcon char="💡" /> This signature will be featured on the recipient's digital E-Card, claim unboxing page, and activation notification email.
+                          💡 This signature will be featured on the recipient's digital E-Card, claim unboxing page, and activation notification email.
                         </div>
                       </div>
                     </div>
@@ -751,7 +750,7 @@ export default function GiftClientPage({
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px', marginBottom: '18px' }}>
                       {/* 1. CARD THEME SELECTOR DROPDOWN */}
                       <div>
-                        <label htmlFor="gift-theme-select" style={labelStyle}><EmojiIcon char="🎨" /> 1. Select Card Theme &amp; Aesthetic</label>
+                        <label htmlFor="gift-theme-select" style={labelStyle}>🎨 1. Select Card Theme &amp; Aesthetic</label>
                         <div className="gift-select-wrap">
                           <span style={{
                             position: 'absolute',
@@ -776,7 +775,7 @@ export default function GiftClientPage({
                                 {th.name}
                               </option>
                             ))}
-                            <option value="CUSTOM">Custom Color Palette</option>
+                            <option value="CUSTOM">🎨 Custom Color Palette</option>
                           </select>
                           <svg
                             width="16"
@@ -796,7 +795,7 @@ export default function GiftClientPage({
 
                       {/* 2. OCCASION SELECTOR DROPDOWN */}
                       <div>
-                        <label htmlFor="gift-occasion-select" style={labelStyle}><EmojiIcon char="✨" /> 2. Select Occasion / Purpose</label>
+                        <label htmlFor="gift-occasion-select" style={labelStyle}>✨ 2. Select Occasion / Purpose</label>
                         <div className="gift-select-wrap">
                           <select
                             id="gift-occasion-select"
@@ -911,7 +910,7 @@ export default function GiftClientPage({
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px', marginBottom: '18px' }}>
                       {/* 3. RELATIONSHIP SELECTOR DROPDOWN */}
                       <div>
-                        <label htmlFor="gift-relation-select" style={labelStyle}><EmojiIcon char="👥" /> 3. Honoring Relationship</label>
+                        <label htmlFor="gift-relation-select" style={labelStyle}>👥 3. Honoring Relationship</label>
                         <div className="gift-select-wrap">
                           <select
                             id="gift-relation-select"
@@ -943,7 +942,7 @@ export default function GiftClientPage({
 
                       {/* 4. AUSPICIOUS BLESSING QUOTE DROPDOWN */}
                       <div>
-                        <label htmlFor="gift-blessing-select" style={labelStyle}><EmojiIcon char="🪔" /> 4. Auspicious Blessing Quote</label>
+                        <label htmlFor="gift-blessing-select" style={labelStyle}>🪔 4. Auspicious Blessing Quote</label>
                         <div className="gift-select-wrap">
                           <select
                             id="gift-blessing-select"
@@ -967,10 +966,10 @@ export default function GiftClientPage({
                           >
                             {SHLOKA_PRESETS.map((sh, idx) => (
                               <option key={idx} value={String(idx)}>
-                                <EmojiIcon char="🪔" /> {sh.label}
+                                🪔 {sh.label}
                               </option>
                             ))}
-                            <option value="CUSTOM">Write Custom Blessing / Message</option>
+                            <option value="CUSTOM">✍️ Write Custom Blessing / Message</option>
                           </select>
                           <svg
                             width="16"
@@ -1009,7 +1008,7 @@ export default function GiftClientPage({
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                         <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
                           {!SHLOKA_PRESETS.some(sh => sh.text === msg) 
-                            ? 'Your Custom Blessing (Rendered on card):' 
+                            ? '✍️ Your Custom Blessing (Rendered on card):' 
                             : 'Selected Blessing Text (Editable):'}
                         </span>
                         <span style={{ fontSize: '0.7rem', color: '#64748b' }}>{msg.length} / 300</span>
@@ -1042,7 +1041,7 @@ export default function GiftClientPage({
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
                         <label style={{ ...labelStyle, color: activeThemeObj.primary, fontSize: '0.82rem', marginBottom: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span><EmojiIcon char="🎯" /></span> 5. Recipient Delivery Details
+                          <span>🎯</span> 5. Recipient Delivery Details
                         </label>
                         <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
                           Instant digital delivery to recipient
@@ -1082,7 +1081,7 @@ export default function GiftClientPage({
                         </div>
                       </div>
                       <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '10px' }}>
-                        <EmojiIcon char="✨" /> The recipient will receive their interactive E-Card with 1-click unboxing ceremony at this email address.
+                        ✨ The recipient will receive their interactive E-Card with 1-click unboxing ceremony at this email address.
                       </div>
                     </div>
 
@@ -1168,7 +1167,7 @@ export default function GiftClientPage({
                         >
                           {isPlatinumYearly && (
                             <div style={{ position: 'absolute', top: '-10px', right: '18px', background: 'linear-gradient(135deg, #ffd700, #ff8c00)', color: '#000', fontSize: '0.65rem', fontWeight: 900, padding: '3px 10px', borderRadius: '12px', letterSpacing: '0.5px' }}>
-                              <EmojiIcon char="⭐" /> MOST POPULAR FOR GIFTING
+                              ⭐ MOST POPULAR FOR GIFTING
                             </div>
                           )}
                           {isGoldYearly && (
@@ -1191,10 +1190,10 @@ export default function GiftClientPage({
                           </div>
 
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '6px', fontSize: '0.75rem', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '10px' }}>
-                            <div><EmojiIcon char="✓" /> Unlimited HD Sanskrit Streams</div>
-                            <div><EmojiIcon char="✓" /> Audiobooks & Chanting Decks</div>
-                            <div><EmojiIcon char="✓" /> Interactive Games & Quizzes</div>
-                            <div><EmojiIcon char="✓" /> Verified Digital Certificate</div>
+                            <div>✓ Unlimited HD Sanskrit Streams</div>
+                            <div>✓ Audiobooks & Chanting Decks</div>
+                            <div>✓ Interactive Games & Quizzes</div>
+                            <div>✓ Verified Digital Certificate</div>
                           </div>
                         </div>
                       );
@@ -1273,7 +1272,7 @@ export default function GiftClientPage({
                     gap: '10px'
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: '#cbd5e1' }}>
-                      <span><EmojiIcon char="🔒" /></span>
+                      <span>🔒</span>
                       <span><strong>Secure Gateway:</strong> UPI (GPay, PhonePe), Cards & NetBanking</span>
                     </div>
                     <span style={{ fontSize: '0.74rem', color: '#64748b' }}>256-bit SSL</span>
@@ -1313,7 +1312,7 @@ export default function GiftClientPage({
                           gap: '6px'
                         }}
                       >
-                        <span><EmojiIcon char="🔄" /></span> Instant Refresh
+                        <span>🔄</span> Instant Refresh
                       </button>
                     </div>
                   )}
@@ -1340,8 +1339,8 @@ export default function GiftClientPage({
                       }}
                     >
                       {loading 
-                        ? 'LAUNCHING SECURE GATEWAY...' 
-                        : `PAY SECURELY (${currencySymbol}${totalDue.toLocaleString()})`
+                        ? '⚡ LAUNCHING SECURE GATEWAY...' 
+                        : `💳 PAY SECURELY (${currencySymbol}${totalDue.toLocaleString()})`
                       }
                     </button>
                   </form>
@@ -1422,12 +1421,12 @@ export default function GiftClientPage({
                       GIFT-VYOM-XXXX-XXXX
                     </div>
                   </div>
-                  <div style={{ fontSize: '2rem' }}><EmojiIcon char={activeThemeObj.icon} /></div>
+                  <div style={{ fontSize: '2rem' }}>{activeThemeObj.icon}</div>
                 </div>
               </div>
 
               <div style={{ textAlign: 'center', marginTop: '12px', color: '#64748b', fontSize: '0.75rem' }}>
-                <EmojiIcon char="✨" /> Consecrated digital delivery with 1-click unboxing ceremony
+                ✨ Consecrated digital delivery with 1-click unboxing ceremony
               </div>
             </div>
           </div>
@@ -1437,13 +1436,13 @@ export default function GiftClientPage({
         {step === 'success' && (
           <div style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
             <div style={{ background: 'rgba(10,18,32,0.7)', border: `2px solid ${activeThemeObj.primary}`, borderRadius: '24px', padding: '40px 32px', boxShadow: `0 25px 60px ${activeThemeObj.glow}` }}>
-              <div style={{ fontSize: '3.8rem', marginBottom: '14px' }}><EmojiIcon char="🏆" /></div>
+              <div style={{ fontSize: '3.8rem', marginBottom: '14px' }}>🏆</div>
               <h2 style={{ fontSize: '2.2rem', fontWeight: 900, color: activeThemeObj.primary, marginBottom: '8px', letterSpacing: '-0.8px' }}>
                 Wisdom Shared Successfully!
               </h2>
               
               <div style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.25)', borderRadius: '12px', padding: '14px 18px', color: '#93c5fd', fontSize: '0.88rem', marginBottom: '26px', textAlign: 'left', display: 'flex', gap: '12px', alignItems: 'center' }}>
-                <span style={{ fontSize: '1.4rem' }}><EmojiIcon char="📧" /></span>
+                <span style={{ fontSize: '1.4rem' }}>📧</span>
                 <div>
                   <strong>Automated E-Card Sent:</strong> Delivered to <strong style={{ color: '#fff' }}>{email}</strong> from <strong style={{ color: activeThemeObj.primary }}>{senderName}</strong> with 1-click unboxing ceremony. Order logged under your account ({currentUser?.email ? <strong style={{ color: '#fff' }}>{currentUser.email}</strong> : 'Verified Gifter'}).
                 </div>
@@ -1492,12 +1491,12 @@ export default function GiftClientPage({
                       {resultCodes[0] || 'GIFT-VYOM-XXXX-XXXX'}
                     </div>
                   </div>
-                  <div style={{ fontSize: '2rem' }}><EmojiIcon char={activeThemeObj.icon} /></div>
+                  <div style={{ fontSize: '2rem' }}>{activeThemeObj.icon}</div>
                 </div>
               </div>
 
               {/* DISTRIBUTION CONTROLS */}
-              <h4 style={{ textAlign: 'left', fontSize: '1.1rem', fontWeight: 800, marginBottom: '16px' }}><EmojiIcon char="🔑" /> Gift Key Distribution Center</h4>
+              <h4 style={{ textAlign: 'left', fontSize: '1.1rem', fontWeight: 800, marginBottom: '16px' }}>🔑 Gift Key Distribution Center</h4>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '30px' }}>
                 {resultCodes.map((code, idx) => {
@@ -1505,9 +1504,9 @@ export default function GiftClientPage({
                     ? `${window.location.origin}/gift/claim/${code}?theme=${cardTheme}` 
                     : `https://vyoma-ott-platform.vercel.app/gift/claim/${code}?theme=${cardTheme}`;
                   
-                  const indWhatsappMsg = `*Vyoma Gift of Wisdom*\n\nDear *${name}*,\n\nI (*${senderName}*) have gifted you a *${activePkg.name} Plan* subscription (${activePkg.months} Months) to Vyoma Sanskrit OTT for ${activeOccasionLabel}!\n\nMessage: _"${msg || 'Wishing you knowledge, peace, and spiritual growth.'}"_\n\n*Activation Key*: *${code}*\n\n*Open Your Gift & Activate*: ${claimUrl}\n\nEnjoy your learning journey!`;
+                  const indWhatsappMsg = `🎁 *Vyoma Gift of Wisdom* 🎁\n\nDear *${name}*,\n\nI (*${senderName}*) have gifted you a *${activePkg.name} Plan* subscription (${activePkg.months} Months) to Vyoma Sanskrit OTT for ${activeOccasionLabel}!\n\n💬 Message: _"${msg || 'Wishing you knowledge, peace, and spiritual growth.'}"_\n\n🔑 *Activation Key*: *${code}*\n\n👉 *Open Your Gift & Activate*: ${claimUrl}\n\nEnjoy your learning journey! 🪔`;
                   const indWhatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(indWhatsappMsg)}`;
-                  const indEmailSubject = `Gift of Wisdom from ${senderName}: Your Vyoma Sanskrit Subscription Key (${activeOccasionLabel})!`;
+                  const indEmailSubject = `🎁 Gift of Wisdom from ${senderName}: Your Vyoma Sanskrit Subscription Key (${activeOccasionLabel})!`;
                   const indEmailBody = `Dear ${name},\n\nI (${senderName}) have gifted you a ${activePkg.name} Plan subscription (${activePkg.months} Months) to Vyoma Sanskrit OTT for ${activeOccasionLabel}!\n\nMessage: "${msg || 'Wishing you knowledge, peace, and spiritual growth.'}"\n\nYour Activation Key: ${code}\n\nOpen Your Gift & Activate in 1 Click: ${claimUrl}\n\nEnjoy your learning journey!\n\nWith love,\n${senderName}\nVyoma Academy`;
                   const indEmailUrl = `mailto:${email}?subject=${encodeURIComponent(indEmailSubject)}&body=${encodeURIComponent(indEmailBody)}`;
                   
@@ -1518,12 +1517,12 @@ export default function GiftClientPage({
                         <span style={{ fontSize: '1.25rem', fontFamily: 'monospace', fontWeight: 900, color: '#fff' }}>{code}</span>
                       </div>
                       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                        <button onClick={() => { navigator.clipboard.writeText(code); showVyomaAlert({ title: 'Key Copied', message: `Key #${idx + 1} copied to clipboard!`, variant: 'success' }); }} className="share-btn" style={{ flex: 1, minWidth: '95px', background: 'rgba(255,255,255,0.06)', color: '#fff', border: '1px solid rgba(255,255,255,0.12)' }}><EmojiIcon char="📋" /> Copy Key</button>
-                        <button onClick={() => { navigator.clipboard.writeText(claimUrl); showVyomaAlert({ title: 'Claim Link Copied', message: `Unboxing claim link copied: ${claimUrl}`, variant: 'success' }); }} className="share-btn" style={{ flex: 1, minWidth: '115px', background: 'rgba(242,100,34,0.15)', color: '#f26422', border: '1px solid rgba(242,100,34,0.3)' }}><EmojiIcon char="🔗" /> Copy Link</button>
-                        <a href={indWhatsappUrl} target="_blank" rel="noopener noreferrer" className="share-btn" style={{ flex: 1, minWidth: '110px', background: '#25D366', color: '#fff' }}><EmojiIcon char="💬" /> WhatsApp</a>
-                        <a href={indEmailUrl} className="share-btn" style={{ flex: 1, minWidth: '95px', background: '#3b82f6', color: '#fff' }}><EmojiIcon char="✉" /> Email</a>
-                        <button onClick={() => triggerPrintModal(code)} className="share-btn" style={{ flex: 1, minWidth: '120px', background: 'rgba(255,215,0,0.15)', color: '#ffd700', border: '1px solid rgba(255,215,0,0.3)' }}><EmojiIcon char="🖨" /> Print PDF</button>
-                        <a href={claimUrl} target="_blank" rel="noopener noreferrer" className="share-btn" style={{ flex: 1, minWidth: '100px', background: 'rgba(255,255,255,0.05)', color: '#cbd5e1', border: '1px solid rgba(255,255,255,0.15)' }}><EmojiIcon char="👁" /> Preview</a>
+                        <button onClick={() => { navigator.clipboard.writeText(code); showVyomaAlert({ title: 'Key Copied', message: `Key #${idx + 1} copied to clipboard!`, variant: 'success' }); }} className="share-btn" style={{ flex: 1, minWidth: '95px', background: 'rgba(255,255,255,0.06)', color: '#fff', border: '1px solid rgba(255,255,255,0.12)' }}>📋 Copy Key</button>
+                        <button onClick={() => { navigator.clipboard.writeText(claimUrl); showVyomaAlert({ title: 'Claim Link Copied', message: `Unboxing claim link copied: ${claimUrl}`, variant: 'success' }); }} className="share-btn" style={{ flex: 1, minWidth: '115px', background: 'rgba(242,100,34,0.15)', color: '#f26422', border: '1px solid rgba(242,100,34,0.3)' }}>🔗 Copy Link</button>
+                        <a href={indWhatsappUrl} target="_blank" rel="noopener noreferrer" className="share-btn" style={{ flex: 1, minWidth: '110px', background: '#25D366', color: '#fff' }}>💬 WhatsApp</a>
+                        <a href={indEmailUrl} className="share-btn" style={{ flex: 1, minWidth: '95px', background: '#3b82f6', color: '#fff' }}>✉️ Email</a>
+                        <button onClick={() => triggerPrintModal(code)} className="share-btn" style={{ flex: 1, minWidth: '120px', background: 'rgba(255,215,0,0.15)', color: '#ffd700', border: '1px solid rgba(255,215,0,0.3)' }}>🖨️ Print PDF</button>
+                        <a href={claimUrl} target="_blank" rel="noopener noreferrer" className="share-btn" style={{ flex: 1, minWidth: '100px', background: 'rgba(255,255,255,0.05)', color: '#cbd5e1', border: '1px solid rgba(255,255,255,0.15)' }}>👁️ Preview</a>
                       </div>
                     </div>
                   );
@@ -1532,7 +1531,7 @@ export default function GiftClientPage({
 
               <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '22px', display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
                 <a href="/" style={{ background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', padding: '12px 26px', borderRadius: '12px', fontWeight: 800, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', fontSize: '0.9rem' }}>Return Home</a>
-                <button onClick={() => { setStep('compose'); setQuantity(1); setName(''); setEmail(''); setMsg('Wishing you peace, enlightenment, and joyful Sanskrit learning on this auspicious path.'); setRel('Friend'); }} style={{ background: `linear-gradient(135deg, ${activeThemeObj.primary}, ${activeThemeObj.secondary})`, color: '#000', border: 'none', padding: '12px 26px', borderRadius: '12px', fontWeight: 900, cursor: 'pointer', fontSize: '0.9rem' }}><EmojiIcon char="🎁" /> Share Another Gift</button>
+                <button onClick={() => { setStep('compose'); setQuantity(1); setName(''); setEmail(''); setMsg('Wishing you peace, enlightenment, and joyful Sanskrit learning on this auspicious path.'); setRel('Friend'); }} style={{ background: `linear-gradient(135deg, ${activeThemeObj.primary}, ${activeThemeObj.secondary})`, color: '#000', border: 'none', padding: '12px 26px', borderRadius: '12px', fontWeight: 900, cursor: 'pointer', fontSize: '0.9rem' }}>🎁 Share Another Gift</button>
               </div>
             </div>
           </div>
@@ -1568,7 +1567,7 @@ export default function GiftClientPage({
             boxShadow: '0 25px 50px rgba(0,0,0,0.5)',
             position: 'relative'
           }}>
-            <button aria-label="Close"
+            <button
               onClick={() => setPrintCode(null)}
               className="no-print"
               style={{
@@ -1584,7 +1583,7 @@ export default function GiftClientPage({
                 fontWeight: 900
               }}
             >
-              <EmojiIcon char="✕" />
+              ✕
             </button>
 
             <div style={{ textAlign: 'center', borderBottom: '2px solid #b8860b', paddingBottom: '12px', marginBottom: '20px' }}>
@@ -1627,7 +1626,7 @@ export default function GiftClientPage({
                 onClick={() => window.print()}
                 style={{ background: '#b8860b', color: '#fff', border: 'none', padding: '10px 24px', borderRadius: '8px', fontWeight: 800, cursor: 'pointer', fontSize: '0.9rem' }}
               >
-                <EmojiIcon char="🖨" /> Print Now
+                🖨️ Print Now
               </button>
               <button 
                 onClick={() => setPrintCode(null)}

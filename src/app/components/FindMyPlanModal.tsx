@@ -10,7 +10,6 @@ import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
 import { computePlanProration, type ProrationResult, type UpgradePricingMode } from '@/lib/proration';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { detectClientGeo } from '@/lib/geo-client';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface FindMyPlanModalProps {
   isOpen: boolean;
@@ -435,7 +434,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
             fontSize: '0.9rem',
             color: '#aaa'
           }}>
-            <EmojiIcon char="🔐" /> <Link href="/login" onClick={onClose} style={{ color: 'var(--primary)', fontWeight: 'bold', textDecoration: 'underline' }}>Sign In</Link> to view active plan telemetry &amp; authorize direct subscriptions.
+            🔐 <Link href="/login" onClick={onClose} style={{ color: 'var(--primary)', fontWeight: 'bold', textDecoration: 'underline' }}>Sign In</Link> to view active plan telemetry &amp; authorize direct subscriptions.
           </div>
         )}
 
@@ -459,7 +458,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.95rem', fontWeight: 800, color: '#fff' }}>
               <Key size={18} color="#ff8c53" />
-              <span><EmojiIcon char="🔑" /> Have a Gift Code?</span>
+              <span>🔑 Have a Gift Code?</span>
               <span style={{ fontSize: '0.75rem', color: '#ff8c53', background: 'rgba(242,100,34,0.15)', border: '1px solid rgba(242,100,34,0.3)', padding: '2px 8px', borderRadius: '10px', fontWeight: 800 }}>
                 Redeem Voucher
               </span>
@@ -508,19 +507,19 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                     boxShadow: '0 4px 15px rgba(242,100,34,0.3)'
                   }}
                 >
-                  {giftLoading ? 'VALIDATING...' : 'UNLOCK MEMBERSHIP'}
+                  {giftLoading ? 'VALIDATING...' : 'UNLOCK MEMBERSHIP 🔓'}
                 </button>
               </div>
 
               {giftStatus.type === 'error' && (
                 <div style={{ marginTop: '12px', color: '#f87171', fontSize: '0.85rem', fontWeight: 800, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '10px 14px', borderRadius: '8px' }}>
-                  <EmojiIcon char="🚨" /> {giftStatus.message}
+                  🚨 {giftStatus.message}
                 </div>
               )}
 
               {giftStatus.type === 'success' && (
                 <div style={{ marginTop: '12px', color: '#46d369', fontSize: '0.9rem', fontWeight: 900, background: 'rgba(70, 211, 105, 0.1)', border: '1px solid rgba(70, 211, 105, 0.3)', padding: '10px 14px', borderRadius: '8px' }}>
-                  <EmojiIcon char="🎉" /> Voucher Activated! Unlocked {giftStatus.meta?.durationLabel || (giftStatus.meta?.months ? `${giftStatus.meta?.months} Months` : '15 Days')} {giftStatus.meta?.plan} Access!{giftStatus.meta?.note ? ` ${giftStatus.meta.note}` : ''} Reloading...
+                  🎉 Voucher Activated! Unlocked {giftStatus.meta?.durationLabel || (giftStatus.meta?.months ? `${giftStatus.meta?.months} Months` : '15 Days')} {giftStatus.meta?.plan} Access!{giftStatus.meta?.note ? ` ${giftStatus.meta.note}` : ''} Reloading...
                 </div>
               )}
             </form>
@@ -569,14 +568,14 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                   : `Confirm ${checkoutData.planName} Membership Mandate`}
               </h3>
               <p style={{ color: '#aaa', fontSize: '0.9rem', margin: 0 }}>
-                {checkoutData.currency === 'INR' ? 'Local Domestic' : 'International Abroad'} ({checkoutData.interval} Billing)
+                {checkoutData.currency === 'INR' ? '🇮🇳 Local Domestic' : '🌍 International Abroad'} ({checkoutData.interval} Billing)
               </p>
               <div style={{ fontSize: '2.5rem', fontWeight: 950, color: '#fff', margin: '14px 0 6px 0' }}>
                 {checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.amount}
               </div>
               {checkoutData.isUpgrade && (
                 <div style={{ fontSize: '0.8rem', color: '#46d369', fontWeight: 700 }}>
-                  <EmojiIcon char="✓" /> Prorated upgrade difference only (Unused credit: {checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.unusedCredit} applied across {checkoutData.proration.remainingDays} remaining days)
+                  ✓ Prorated upgrade difference only (Unused credit: {checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.unusedCredit} applied across {checkoutData.proration.remainingDays} remaining days)
                 </div>
               )}
             </div>
@@ -610,7 +609,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                       color: '#fff'
                     }}
                   >
-                    <EmojiIcon char="⏱" /> Daily Prorated ({checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.proratedDue})
+                    ⏱️ Daily Prorated ({checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.proratedDue})
                   </button>
                   <button
                     type="button"
@@ -630,7 +629,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                       color: '#fff'
                     }}
                   >
-                    <EmojiIcon char="⚡" /> Flat Difference ({checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.flatDifference})
+                    ⚡ Flat Difference ({checkoutData.currency === 'INR' ? '₹' : '$'}{checkoutData.proration.flatDifference})
                   </button>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
@@ -672,7 +671,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
               onSuccess={handleSuccess}
               onError={(err: any) => console.error("Payment failed", err)}
               buttonText={checkoutData.isUpgrade
-                ? `PAY ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} & ACTIVATE AUTO-MANDATE`
+                ? `💳 PAY ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} & ACTIVATE AUTO-MANDATE`
                 : `CONFIRM MANDATE & SUBSCRIBE (${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount})`}
             />
           </div>
@@ -695,7 +694,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                 {user?.country && user.country !== 'IN' ? (
                   <>
                     <Globe size={16} color="#60a5fa" />
-                    <span><EmojiIcon char="🔒" /> Currency locked to USD ($) based on your international profile ({user.country})</span>
+                    <span>🔒 Currency locked to USD ($) based on your international profile ({user.country})</span>
                   </>
                 ) : isAbroad ? (
                   <>
@@ -853,7 +852,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                           fontSize: '0.78rem',
                           textAlign: 'center'
                         }}>
-                          <EmojiIcon char="✓" /> Gold Monthly Active
+                          ✓ Gold Monthly Active
                         </div>
                         <button
                           onClick={() => handleCheckout('GOLD', 'YEARLY')}
@@ -873,7 +872,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                         >
                           {goldYrProration.isUpgrade
                             ? `Upgrade to Yearly (${curSym}${goldYrProration.effectiveDue} Prorated)`
-                            : `Subscribe Yearly (${getPlanDisplayPrice('GOLD', 'YEARLY')})`}
+                            : `Subscribe Yearly (${getPlanDisplayPrice('GOLD', 'YEARLY')}) 🎁`}
                         </button>
                       </div>
                     );
@@ -930,7 +929,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                         boxShadow: '0 4px 15px rgba(242, 100, 34, 0.3)'
                       }}
                     >
-                      Subscribe Yearly ({getPlanDisplayPrice('GOLD', 'YEARLY')}) <EmojiIcon char="🎁" />
+                      Subscribe Yearly ({getPlanDisplayPrice('GOLD', 'YEARLY')}) 🎁
                     </button>
                   </div>
                 )}
@@ -1045,8 +1044,8 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                           }}
                         >
                           {platYrProration.isUpgrade
-                            ? `Upgrade Yearly (${curSym}${platYrProration.effectiveDue} Prorated)`
-                            : `Subscribe Yearly (${getPlanDisplayPrice('PLATINUM', 'YEARLY')})`}
+                            ? `Upgrade Yearly (${curSym}${platYrProration.effectiveDue} Prorated) 🚀`
+                            : `Subscribe Yearly (${getPlanDisplayPrice('PLATINUM', 'YEARLY')}) 🚀`}
                         </button>
                       </div>
                     );

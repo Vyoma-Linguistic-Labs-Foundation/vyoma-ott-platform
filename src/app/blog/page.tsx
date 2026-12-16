@@ -5,7 +5,6 @@ import NavBar from '@/app/components/NavBar';
 import SeoImage from '@/app/components/SeoImage';
 import Link from 'next/link';
 import { buildBreadcrumbSchema, buildPageMetadata, serializeJsonLd } from '@/lib/seo-schema';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const revalidate = 60;
 
@@ -92,8 +91,8 @@ export default async function BlogListingPage() {
                     <h2 style={{ fontSize: '1.8rem', fontWeight: 800, margin: '0 0 15px 0' }}>{b.title}</h2>
                     <p style={{ color: '#aaa', fontSize: '1.1rem', lineHeight: 1.6, margin: '0 0 25px 0' }}>{b.excerpt}</p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 20px', alignItems: 'center', color: '#777', fontSize: '0.9rem' }}>
-                      <span><EmojiIcon char="✍" /> {b.author}</span>
-                      <span><EmojiIcon char="📅" /> {new Date(b.createdAt).toLocaleDateString()}</span>
+                      <span>✍️ {b.author}</span>
+                      <span>📅 {new Date(b.createdAt).toLocaleDateString()}</span>
                     </div>
                   </div>
                 </div>

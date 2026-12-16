@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function AboutUsPage() {
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
@@ -321,7 +320,7 @@ export default function AboutUsPage() {
                     }}
                     className="about-feature-card"
                   >
-                    <div style={{ fontSize: '2rem', marginBottom: '12px' }}><EmojiIcon char={pillar.icon} color="var(--primary)" /></div>
+                    <div style={{ fontSize: '2rem', marginBottom: '12px' }}>{pillar.icon}</div>
                     <h3 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 6px 0', color: pillar.color }}>
                       {pillar.name}
                     </h3>
@@ -458,7 +457,7 @@ export default function AboutUsPage() {
                   }}
                   className="persona-pill"
                 >
-                  <span style={{ fontSize: '1.25rem', display: 'inline-flex', color: 'var(--primary)' }}><EmojiIcon char={persona.icon} /></span>
+                  <span style={{ fontSize: '1.25rem' }}>{persona.icon}</span>
                   <span>{persona.label}</span>
                 </div>
               ))}
@@ -624,7 +623,7 @@ export default function AboutUsPage() {
                     whiteSpace: 'nowrap',
                     flexShrink: 0
                   }}>
-                    <span><EmojiIcon char="💎" /></span> PLATINUM
+                    <span>💎</span> PLATINUM
                   </span>
                   <span style={{ fontSize: '0.72rem', color: '#cbd5e1', fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>VIP All-Access</span>
                 </div>
@@ -633,7 +632,7 @@ export default function AboutUsPage() {
                     Platinum Membership
                   </div>
                   <p style={{ color: '#94a3b8', fontSize: '0.88rem', lineHeight: 1.6, margin: 0 }}>
-                    If content displays the <strong style={{ color: '#e5e4e2' }}><EmojiIcon char="💎" /> PLATINUM</strong> (or <strong style={{ color: '#e5e4e2' }}><EmojiIcon char="💎" /> PLATINUM MONTHLY</strong>) badge, it is reserved exclusively for <strong style={{ color: '#fff' }}>Platinum subscribers</strong>. Includes live masterclasses, advanced shastra courses, and certification programs.
+                    If content displays the <strong style={{ color: '#e5e4e2' }}>💎 PLATINUM</strong> (or <strong style={{ color: '#e5e4e2' }}>💎 PLATINUM MONTHLY</strong>) badge, it is reserved exclusively for <strong style={{ color: '#fff' }}>Platinum subscribers</strong>. Includes live masterclasses, advanced shastra courses, and certification programs.
                   </p>
                 </div>
               </div>
@@ -668,7 +667,7 @@ export default function AboutUsPage() {
                     whiteSpace: 'nowrap',
                     flexShrink: 0
                   }}>
-                    <span><EmojiIcon char="👑" /></span> GOLD
+                    <span>👑</span> GOLD
                   </span>
                   <span style={{ fontSize: '0.72rem', color: '#ffd700', fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>Standard Tier</span>
                 </div>
@@ -677,7 +676,7 @@ export default function AboutUsPage() {
                     Gold Membership
                   </div>
                   <p style={{ color: '#94a3b8', fontSize: '0.88rem', lineHeight: 1.6, margin: 0 }}>
-                    If content displays the <strong style={{ color: '#ffd700' }}><EmojiIcon char="👑" /> GOLD</strong> (or <strong style={{ color: '#ffd700' }}><EmojiIcon char="👑" /> GOLD MONTHLY</strong>) badge, it is available to all <strong style={{ color: '#fff' }}>Gold & Platinum subscribers</strong>. Unlocks full curated video lessons, comprehensive e-books, and stotra audio recitation tracks.
+                    If content displays the <strong style={{ color: '#ffd700' }}>👑 GOLD</strong> (or <strong style={{ color: '#ffd700' }}>👑 GOLD MONTHLY</strong>) badge, it is available to all <strong style={{ color: '#fff' }}>Gold & Platinum subscribers</strong>. Unlocks full curated video lessons, comprehensive e-books, and stotra audio recitation tracks.
                   </p>
                 </div>
               </div>
@@ -712,7 +711,7 @@ export default function AboutUsPage() {
                     whiteSpace: 'nowrap',
                     flexShrink: 0
                   }}>
-                    <span><EmojiIcon char="🔓" /></span> FREE
+                    <span>🔓</span> FREE
                   </span>
                   <span style={{ fontSize: '0.72rem', color: '#4ade80', fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>Lifetime Access</span>
                 </div>
@@ -721,7 +720,7 @@ export default function AboutUsPage() {
                     Free Starter Path
                   </div>
                   <p style={{ color: '#94a3b8', fontSize: '0.88rem', lineHeight: 1.6, margin: 0 }}>
-                    Content marked with <strong style={{ color: '#4ade80' }}><EmojiIcon char="🔓" /> FREE</strong> (or with no subscription restriction) is 100% free for everyone. Simply sign in to stream foundational lectures, games, and podcasts at zero cost.
+                    Content marked with <strong style={{ color: '#4ade80' }}>🔓 FREE</strong> (or with no subscription restriction) is 100% free for everyone. Simply sign in to stream foundational lectures, games, and podcasts at zero cost.
                   </p>
                 </div>
               </div>
@@ -755,7 +754,7 @@ export default function AboutUsPage() {
                     whiteSpace: 'nowrap',
                     flexShrink: 0
                   }}>
-                    <span><EmojiIcon char="🔥" /></span> NEWLY ADDED
+                    <span>🔥</span> NEWLY ADDED
                   </span>
                   <span style={{ 
                     fontSize: '0.72rem', 
@@ -793,7 +792,7 @@ export default function AboutUsPage() {
               alignItems: 'center', 
               gap: '12px' 
             }}>
-              <span style={{ fontSize: '1.3rem' }}><EmojiIcon char="💡" /></span>
+              <span style={{ fontSize: '1.3rem' }}>💡</span>
               <p style={{ fontSize: '0.9rem', color: '#94a3b8', lineHeight: 1.6, margin: 0 }}>
                 <strong style={{ color: '#fff' }}>Podcast & Video Collection Rule:</strong> Across podcasts and videos, there is always at least one free collection open to all learners, while advanced thematic collections require Gold or Platinum membership as designated by their badge.
               </p>
