@@ -449,6 +449,39 @@ export const CATEGORY_LANDINGS: Record<string, CategoryLandingConfig> = {
       },
     ],
   },
+  'game-based-learning': {
+    slug: 'game-based-learning',
+    canonicalTitle: 'Game-based Learning',
+    metaTitle: 'Game-based Learning | Interactive Sanskrit Vocabulary & Culture',
+    metaDescription:
+      'Explore structured Game-based Learning modules on Vyoma OTT—combining vocabulary builders, cultural starter kits, and guided Sanskrit play.',
+    keywords: [
+      'Game-based Learning Sanskrit',
+      'Sanskrit Vocabulary Builder',
+      'Sanskrit From Home interactive learning',
+      'Digital Sanskrit gamified modules',
+    ],
+    badge: 'Interactive Curriculum • Play & Learn Sanskrit',
+    introHeading: 'Structured Game-Based Sanskrit Learning Modules',
+    introParagraphs: [
+      'Build lasting Sanskrit vocabulary and cultural familiarity through guided game-based learning modules designed to teach concepts step by step.',
+      'Each module pairs interactive play with structured learning outcomes so learners of all ages progress naturally.',
+    ],
+    searchCategories: ['Game-based Learning'],
+    aliases: ['gblgame-based-learning', 'game based learning'],
+    faqs: [
+      {
+        question: 'How is Game-based Learning different from standalone Sanskrit games?',
+        answer:
+          'Game-based Learning modules combine structured curriculum topics like vocabulary building and cultural orientation with interactive gameplay, whereas standalone games focus on quick practice challenges.',
+      },
+      {
+        question: 'Who are Game-based Learning modules designed for?',
+        answer:
+          'They are crafted for children, beginners, and families looking for an engaging, structured entry point into Sanskrit From Home.',
+      },
+    ],
+  },
   kids: {
     slug: 'kids',
     canonicalTitle: 'Sanskrit Kids Academy',
