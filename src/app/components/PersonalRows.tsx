@@ -42,7 +42,7 @@ export default function PersonalRows() {
         <div style={{ marginBottom: '25px' }}>
           <CourseRow
             icon={<PlayCircle size={24} />}
-            title="Continue Watching"
+            title="Continue Learning"
             viewAllHref="/progress"
             courses={continueWatching.map((c: any) => ({
               id: c.id,
