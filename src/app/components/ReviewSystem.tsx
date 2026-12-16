@@ -15,8 +15,11 @@ function Stars({ value, size = 14 }: { value: number; size?: number }) {
   );
 }
 
-/** Reviews for a course: write one (sent for approval) and read approved ones. */
-export default function ReviewSystem({ courseId, reviews }: { courseId: string; reviews: Review[] }) {
+const signInHref = () =>
+  typeof window === 'undefined' ? '/login' : `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search + '#reviews')}`;
+
+/** Reviews for a course: write one (sent for approval; signed-in only) and read approved ones. */
+export default function ReviewSystem({ courseId, reviews, signedIn = true }: { courseId: string; reviews: Review[]; signedIn?: boolean }) {
   const [comment, setComment] = useState('');
   const [rating, setRating] = useState(5);
   const [list, setList] = useState<Review[]>(reviews);
@@ -64,6 +67,7 @@ export default function ReviewSystem({ courseId, reviews }: { courseId: string; 
         )}
       </div>
 
+      {signedIn ? (
       <div className={ui.panel} style={{ marginBottom: 18 }}>
         <div className={ui.row} style={{ justifyContent: 'space-between', marginBottom: 8 }}>
           <span style={{ fontWeight: 600, color: '#e5e7eb', fontSize: '0.92rem' }}>Your rating</span>
@@ -103,6 +107,12 @@ export default function ReviewSystem({ courseId, reviews }: { courseId: string; 
           </button>
         </div>
       </div>
+      ) : (
+        <div className={ui.panel} style={{ marginBottom: 18, textAlign: 'center' }}>
+          <p style={{ margin: '0 0 12px', color: '#d1d5db' }}>Sign in to rate this course and write a review.</p>
+          <a className={`${ui.btn} ${ui.btnPrimary}`} href={signInHref()}>Sign in to write a review</a>
+        </div>
+      )}
 
       {list.length === 0 ? (
         <p className={ui.empty}>No reviews yet. Be the first to review this course.</p>

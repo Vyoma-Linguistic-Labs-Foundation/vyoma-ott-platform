@@ -1,16 +1,15 @@
 "use client";
 
+import { canGoBackInApp } from '@/lib/in-app-history';
+
 
 /** Back to the previous page on this site, or home when the page was opened directly. */
 export default function BackButton({ fallback = '/' }: { fallback?: string }) {
   function onClick(e: React.MouseEvent<HTMLAnchorElement>) {
-    try {
-      const ref = document.referrer ? new URL(document.referrer) : null;
-      if (ref && ref.origin === window.location.origin && window.history.length > 1) {
-        e.preventDefault();
-        window.history.back();
-      }
-    } catch { /* follow the link */ }
+    if (canGoBackInApp()) {
+      e.preventDefault();
+      window.history.back();
+    }
   }
   return (
     <a

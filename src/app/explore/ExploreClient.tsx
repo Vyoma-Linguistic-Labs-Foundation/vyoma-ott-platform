@@ -129,7 +129,30 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
     if (sort && sortOptions.includes(sort)) setSelectedSort(sort);
     const type = searchParams.get('type');
     if (type && contentTypes.includes(type.toUpperCase())) setSelectedContentType(type.toUpperCase());
+    const cat = searchParams.get('category');
+    if (cat && categories.includes(cat)) setSelectedCategory(cat);
+    const lang = searchParams.get('lang');
+    if (lang) setSelectedLanguage(lang);
   }, [initialFilter, categories, searchParams]);
+
+  // Keep search and filters in the address (UAT30): opening a book and pressing Back restores them.
+  // replaceState keeps one history entry per visit instead of one per keystroke.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const set = (k: string, v: string, def: string) => { if (v && v !== def) url.searchParams.set(k, v); else url.searchParams.delete(k); };
+    set('search', searchQuery.trim(), '');
+    set('category', selectedCategory, 'All');
+    set('type', selectedContentType, 'All');
+    set('access', selectedAccess, 'All');
+    set('lang', selectedLanguage, 'All');
+    set('sort', selectedSort, 'Newest');
+    url.searchParams.delete('filter');
+    const next = url.pathname + (url.search ? url.search : '') + url.hash;
+    if (next !== window.location.pathname + window.location.search + window.location.hash) {
+      window.history.replaceState(window.history.state, '', next);
+    }
+  }, [searchQuery, selectedCategory, selectedContentType, selectedAccess, selectedLanguage, selectedSort]);
 
   // Dynamically compute dynamic counts for Explore Hub Matrix Counter
   const matrixMetrics = useMemo(() => {

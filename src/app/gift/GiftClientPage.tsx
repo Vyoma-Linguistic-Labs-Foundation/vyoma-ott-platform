@@ -703,7 +703,7 @@ export default function GiftClientPage({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span style={{ fontSize: '1.1rem' }}>{activeThemeObj.icon}</span>
                           <span style={{ fontSize: '0.84rem', fontWeight: 800, color: activeThemeObj.primary, transition: 'color 0.3s ease' }}>
-                            Gifter (You) • Verified Account
+                            Your Details (Gift Sender)
                           </span>
                           <span style={{ 
                             background: 'rgba(70,211,105,0.15)', 
