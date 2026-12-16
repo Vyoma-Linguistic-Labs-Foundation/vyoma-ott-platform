@@ -396,15 +396,16 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   // Only built when the episode is unlocked, so locked media never gets a signature.
   const playerUrl = !isLocked && activeEpisode ? attachPreviewQuery(playableMediaUrl(activeEpisode.id, playUrl)) : '';
   const displayTitle = activeEpisode ? `${course.title} - ${activeEpisode.title}` : course.title;
+  const activeModuleContentType = (activeEpisode as any)?.contentType || course.contentType;
   const watchMediaKind = resolveWatchMediaKind({
     url: playUrl,
     videoUrl: activeEpisode?.videoUrl,
     audioUrl: activeEpisode?.audioUrl,
-    contentType: course.contentType,
+    contentType: activeModuleContentType,
     category: course.category,
     title: course.title,
   });
-  const isGameContent = watchMediaKind === 'GAME' || isInteractiveGame(playUrl, course.contentType, course.category);
+  const isGameContent = watchMediaKind === 'GAME' || isInteractiveGame(playUrl, activeModuleContentType, course.category);
   const showEpisodeTimestamps = supportsMediaTimestamps(watchMediaKind);
 
   // Fetch interactive markers for WOW features
@@ -918,6 +919,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     const locked = !checkAccess(ep.accessLevel) || isCourseLocked;
                     return {
                       ...ep,
+                      contentType: (ep as any).contentType || null,
                       // Never leak direct CDN video or audio URLs to unauthorized visitors
                       videoUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.videoUrl)),
                       audioUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.audioUrl)),

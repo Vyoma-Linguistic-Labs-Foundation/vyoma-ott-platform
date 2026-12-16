@@ -14,6 +14,7 @@ interface ExpanderEpisode {
   videoUrl: string | null;
   duration: number | null;
   accessLevel: string;
+  contentType?: string | null;
   isActive: boolean;
   isLocked: boolean;
   durationStr: string;
@@ -59,7 +60,8 @@ export default function EpisodeListExpander({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
         {visibleEpisodes.map((ep) => {
           const epThumb = ep.thumbnailUrl || courseThumbnail || '/assets/Ayodhyakanda.jpg';
-          const isInteractiveEp = isInteractiveGame(ep.videoUrl, contentType, category);
+          const epContentType = ep.contentType || contentType;
+          const isInteractiveEp = isInteractiveGame(ep.videoUrl, epContentType, category);
           const cleanDesc = ep.description ? ep.description.replace(/&amp;/g, '&').trim() : '';
           const displayDesc = isInteractiveEp
             ? (cleanDesc && cleanDesc !== 'Lesson episode module.' ? cleanDesc : 'Interactive game-based learning activity.')
@@ -167,7 +169,7 @@ export default function EpisodeListExpander({
                             courseId={courseId}
                             episodeId={ep.id}
                             thumbnailUrl={epThumb}
-                            contentType={contentType}
+                            contentType={epContentType}
                             category={category}
                             isLoggedIn={isLoggedIn}
                           />

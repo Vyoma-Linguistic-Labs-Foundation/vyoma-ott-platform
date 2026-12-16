@@ -10,6 +10,11 @@ import { getCoursePreviewPath } from '@/lib/course-preview-token';
 import { invalidateCourseCatalogCaches } from '@/app/actions/analytics';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 import { validateProductDescription } from '@/lib/course-text';
+import {
+  MODULE_CONTENT_TYPE_OPTIONS,
+  buildModulesFromCourse,
+  normalizeEpisodeContentType,
+} from '@/lib/course-module-import';
 
 export default async function CourseEditorPage(props: any) {
   const params = await props.params;
@@ -39,10 +44,30 @@ export default async function CourseEditorPage(props: any) {
     );
   }
 
-  // Get available categories from taxonomy
+  // Get available categories from taxonomy & other courses for module import
   let categories: any[] = [];
+  let availableCourses: Array<{
+    id: string;
+    title: string;
+    contentType: string;
+    accessLevel: string;
+    _count: { episodes: number };
+  }> = [];
   try {
-    categories = await prisma.category.findMany({ orderBy: { name: 'asc' } });
+    [categories, availableCourses] = await Promise.all([
+      prisma.category.findMany({ orderBy: { name: 'asc' } }),
+      prisma.course.findMany({
+        where: { id: { not: course.id } },
+        orderBy: { title: 'asc' },
+        select: {
+          id: true,
+          title: true,
+          contentType: true,
+          accessLevel: true,
+          _count: { select: { episodes: true } },
+        },
+      }),
+    ]);
   } catch (e) {}
 
   const targetId = course.id;
@@ -111,22 +136,76 @@ export default async function CourseEditorPage(props: any) {
   async function addEpisode(formData: FormData) {
     "use server";
     await requireStaff('content');
-    const epTitle = formData.get('epTitle') as string;
-    const epVideo = formData.get('epVideo') as string;
-    const epDesc = formData.get('epDesc') as string;
-    const epAccess = formData.get('epAccess') as string;
-    const epOrder = parseInt(formData.get('epOrder') as string || "0");
+    const epTitle = String(formData.get('epTitle') ?? '').trim();
+    const epVideo = String(formData.get('epVideo') ?? '').trim();
+    const epDesc = String(formData.get('epDesc') ?? '').trim();
+    const epAccess = String(formData.get('epAccess') ?? 'FREE');
+    const epContentType = normalizeEpisodeContentType(formData.get('epContentType') as string);
+    const epOrder = parseInt(formData.get('epOrder') as string || "0", 10);
 
     await prisma.episode.create({
       data: {
         title: epTitle,
         videoUrl: epVideo,
-        description: epDesc,
+        description: epDesc || null,
         accessLevel: epAccess,
-        order: epOrder,
+        contentType: epContentType,
+        order: Number.isFinite(epOrder) ? epOrder : 0,
         courseId: targetId
       }
     });
+    revalidatePath(`/watch/${targetId}`);
+    revalidatePath('/admin/episodes');
+    revalidatePath(`/admin/courses/${courseId}`);
+  }
+
+  // Server Action: Import an existing Course as Curriculum Module(s) / Episode(s)
+  async function importCourseAsModules(formData: FormData) {
+    "use server";
+    await requireStaff('content');
+    const sourceCourseId = String(formData.get('sourceCourseId') ?? '').trim();
+    if (!sourceCourseId || sourceCourseId === targetId) return;
+
+    const moduleContentType = String(formData.get('moduleContentType') ?? '');
+    const moduleAccessLevel = String(formData.get('moduleAccessLevel') ?? 'INHERIT');
+    const customTitle = String(formData.get('customTitle') ?? '');
+
+    const [sourceCourse, maxOrderAgg] = await Promise.all([
+      prisma.course.findUnique({
+        where: { id: sourceCourseId },
+        include: { episodes: { orderBy: { order: 'asc' } } },
+      }),
+      prisma.episode.aggregate({
+        where: { courseId: targetId },
+        _max: { order: true },
+      }),
+    ]);
+
+    if (!sourceCourse) {
+      throw new Error('Selected source course could not be found.');
+    }
+
+    const startingOrder = (maxOrderAgg._max.order ?? 0) + 1;
+    const modules = buildModulesFromCourse(sourceCourse, {
+      startingOrder,
+      overrideContentType: moduleContentType,
+      overrideAccessLevel: moduleAccessLevel,
+      customTitle,
+    });
+
+    if (modules.length === 0) {
+      throw new Error(`"${sourceCourse.title}" has no episodes or playable media URL yet.`);
+    }
+
+    await prisma.episode.createMany({
+      data: modules.map((m) => ({
+        ...m,
+        courseId: targetId,
+      })),
+    });
+
+    revalidatePath(`/watch/${targetId}`);
+    revalidatePath('/admin/episodes');
     revalidatePath(`/admin/courses/${courseId}`);
   }
 
@@ -138,6 +217,8 @@ export default async function CourseEditorPage(props: any) {
     // Wipe dependency records
     await prisma.progress.deleteMany({ where: { episodeId: epId } });
     await prisma.episode.delete({ where: { id: epId } });
+    revalidatePath(`/watch/${targetId}`);
+    revalidatePath('/admin/episodes');
     revalidatePath(`/admin/courses/${courseId}`);
   }
 
@@ -188,11 +269,14 @@ export default async function CourseEditorPage(props: any) {
                           <div style={{ minWidth: 0, flex: 1 }}>
                              <div style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#fff', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', overflowWrap: 'anywhere' }}>
                                <span>{ep.title}</span>
+                               <span style={{ fontSize: '0.65rem', background: ep.contentType ? 'rgba(242,100,34,0.16)' : '#111', border: `1px solid ${ep.contentType ? 'rgba(242,100,34,0.45)' : '#333'}`, padding: '2px 6px', borderRadius: '4px', color: ep.contentType ? '#ff9f6e' : '#888', fontWeight: 'bold' }}>
+                                 {ep.contentType ? ep.contentType : `INHERIT (${course.contentType || 'VIDEO'})`}
+                               </span>
                                <span style={{ fontSize: '0.65rem', background: '#111', border: '1px solid #333', padding: '2px 6px', borderRadius: '4px', color: '#aaa', fontWeight: 'bold' }}>
                                  🛡️ {ep.accessLevel || 'FREE'}
                                </span>
                              </div>
-                             <div style={{ fontSize: '0.7rem', color: '#666', fontFamily: 'monospace', marginTop: '4px', overflowWrap: 'anywhere' }}>VIDEO: {ep.videoUrl ? (ep.videoUrl.length > 45 ? ep.videoUrl.substring(0,45)+'...' : ep.videoUrl) : 'None'}</div>
+                             <div style={{ fontSize: '0.7rem', color: '#666', fontFamily: 'monospace', marginTop: '4px', overflowWrap: 'anywhere' }}>{ep.contentType || course.contentType || 'VIDEO'}: {ep.videoUrl ? (ep.videoUrl.length > 45 ? ep.videoUrl.substring(0,45)+'...' : ep.videoUrl) : 'None'}</div>
                           </div>
                        </div>
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexShrink: 0 }}>
@@ -222,12 +306,21 @@ export default async function CourseEditorPage(props: any) {
                       <input required type="text" name="epTitle" placeholder="e.g. Balakanda - Part 1" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }} />
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>Cloud Streaming/Video URL</label>
-                      <input required type="text" name="epVideo" placeholder="https://digitalsanskrit.b-cdn.net/..." style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }} />
+                      <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>Media / Flipbook / Stream URL</label>
+                      <input required type="text" name="epVideo" placeholder="https://... (MP4, PDF, Audio, HTML Game)" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }} />
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '10px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>Module Type / Category</label>
+                      <select name="epContentType" defaultValue="" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }}>
+                        <option value="">Inherit ({course.contentType || 'VIDEO'})</option>
+                        {MODULE_CONTENT_TYPE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        ))}
+                      </select>
+                    </div>
                     <div>
                       <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>Module Synopsis (Optional)</label>
                       <input type="text" name="epDesc" placeholder="Short context..." style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }} />
@@ -251,6 +344,68 @@ export default async function CourseEditorPage(props: any) {
                   <button type="submit" style={{ marginTop: '5px', width: '100%', padding: '12px', background: 'rgba(242, 100, 34, 0.1)', color: '#f26422', border: '1px solid rgba(242, 100, 34, 0.3)', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 900, cursor: 'pointer', letterSpacing: '0.5px' }}>
                      🚀 INJECT MODULE INTO SEQUENCE
                   </button>
+               </form>
+             </div>
+
+             {/* Import Existing Course as Curriculum Modules / Episodes */}
+             <div style={{ marginTop: '16px', background: '#0a0a0a', padding: '20px', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.22)' }}>
+               <h4 style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#38bdf8', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                 🔗 Select Course to Add as Curriculum Module(s) / Episode(s)
+               </h4>
+               <p style={{ fontSize: '0.75rem', color: '#888', marginTop: 0, marginBottom: '14px' }}>
+                 Pick any existing course, e-book, audio, or game from the catalog to append its unit(s) into this course&apos;s curriculum sequence.
+               </p>
+               <form action={importCourseAsModules} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                 <div>
+                   <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>
+                     Select Source Course
+                   </label>
+                   <select required name="sourceCourseId" defaultValue="" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }}>
+                     <option value="">-- Choose a Course / E-book / Video / Audio --</option>
+                     {availableCourses.map((c) => (
+                       <option key={c.id} value={c.id}>
+                         {c.title} [{c.contentType || 'VIDEO'}] ({c._count.episodes} {c._count.episodes === 1 ? 'unit' : 'units'})
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+
+                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '10px' }}>
+                   <div>
+                     <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>
+                       Module Type / Category
+                     </label>
+                     <select name="moduleContentType" defaultValue="" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }}>
+                       <option value="">Keep Source Format (Auto)</option>
+                       {MODULE_CONTENT_TYPE_OPTIONS.map((opt) => (
+                         <option key={opt.value} value={opt.value}>{opt.label}</option>
+                       ))}
+                     </select>
+                   </div>
+                   <div>
+                     <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>
+                       Episode Lock Tier
+                     </label>
+                     <select name="moduleAccessLevel" defaultValue="INHERIT" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }}>
+                       <option value="INHERIT">Keep Source Tier</option>
+                       <option value="FREE">FREE ACCESS</option>
+                       <option value="GOLD_MONTHLY">GOLD (MONTHLY)</option>
+                       <option value="GOLD_YEARLY">GOLD (YEARLY)</option>
+                       <option value="PLATINUM_MONTHLY">PLATINUM (MONTHLY)</option>
+                       <option value="PLATINUM_YEARLY">PLATINUM (YEARLY)</option>
+                     </select>
+                   </div>
+                   <div>
+                     <label style={{ display: 'block', fontSize: '0.65rem', color: '#888', textTransform: 'uppercase', fontWeight: 'bold', marginBottom: '4px' }}>
+                       Custom Title (Optional)
+                     </label>
+                     <input type="text" name="customTitle" placeholder="Auto from source course" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff', fontSize: '0.85rem' }} />
+                   </div>
+                 </div>
+
+                 <button type="submit" style={{ marginTop: '4px', width: '100%', padding: '12px', background: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.35)', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 900, cursor: 'pointer', letterSpacing: '0.5px' }}>
+                   📥 ADD SELECTED COURSE AS MODULE(S)
+                 </button>
                </form>
              </div>
           </div>

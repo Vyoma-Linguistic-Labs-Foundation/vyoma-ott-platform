@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
+import { MODULE_CONTENT_TYPE_OPTIONS, normalizeEpisodeContentType } from '@/lib/course-module-import';
 
 export default async function AdminEpisodesPage() {
   // 1. Fetch ALL Episodes with Parent Course relations
@@ -27,6 +28,7 @@ export default async function AdminEpisodesPage() {
     const thumbnailUrl = fd.get('thumbnailUrl') as string;
     const orderStr = fd.get('order') as string;
     const description = fd.get('description') as string;
+    const contentType = normalizeEpisodeContentType(fd.get('contentType') as string);
 
     if (!title || !courseId) return;
 
@@ -36,11 +38,14 @@ export default async function AdminEpisodesPage() {
         courseId,
         videoUrl: videoUrl || "https://digitalsanskrit.b-cdn.net/Videos/Raghuveera_Gadyam_Chanting/01_Balakanda.mp4",
         thumbnailUrl: thumbnailUrl || null,
+        contentType,
         order: Number(orderStr) || 1,
         description: description || ''
       }
     });
 
+    revalidatePath(`/watch/${courseId}`);
+    revalidatePath(`/admin/courses/${courseId}`);
     revalidatePath('/admin/episodes');
   }
 
@@ -77,6 +82,7 @@ export default async function AdminEpisodesPage() {
                         <div style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#fff' }}>{ep.title}</div>
                         <div style={{ fontSize: '0.8rem', marginTop: '5px', display: 'flex', flexWrap: 'wrap', gap: '6px 15px', color: '#aaa' }}>
                            <span>📚 Parent Course: <strong style={{ color: 'var(--primary)' }}>{ep.course.title}</strong></span>
+                           <span>🎬 Type: <strong style={{ color: '#fff' }}>{ep.contentType || ep.course.contentType || 'VIDEO'}</strong></span>
                            <span>🔢 Position Order: <strong style={{ color: '#fff' }}>{ep.order}</strong></span>
                         </div>
                         <div style={{ fontSize: '0.7rem', fontFamily: 'monospace', color: '#555', marginTop: '5px', wordBreak: 'break-all' }}>
@@ -141,10 +147,13 @@ export default async function AdminEpisodesPage() {
                         <input type="number" name="order" defaultValue={episodes.length + 1} required style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '12px', borderRadius: '6px', outline: 'none' }} />
                      </div>
                      <div>
-                        <label style={{ display: 'block', color: '#aaa', fontSize: '0.75rem', fontWeight: 'bold', marginBottom: '6px', textTransform: 'uppercase' }}>Access Tier</label>
-                        <div style={{ background: '#222', border: '1px solid #333', color: '#666', padding: '12px', borderRadius: '6px', fontSize: '0.85rem' }}>
-                           Inherited from Parent
-                        </div>
+                        <label style={{ display: 'block', color: '#aaa', fontSize: '0.75rem', fontWeight: 'bold', marginBottom: '6px', textTransform: 'uppercase' }}>Module Type / Category</label>
+                        <select name="contentType" defaultValue="" style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '12px', borderRadius: '6px', outline: 'none' }}>
+                           <option value="">Inherit from Course</option>
+                           {MODULE_CONTENT_TYPE_OPTIONS.map((opt) => (
+                             <option key={opt.value} value={opt.value}>{opt.label}</option>
+                           ))}
+                        </select>
                      </div>
                   </div>
 
