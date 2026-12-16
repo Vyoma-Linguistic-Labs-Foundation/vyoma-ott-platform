@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import MatchBadge from './MatchBadge';
 import { realDescription } from '@/lib/course-text';
 import Link from 'next/link';
@@ -38,15 +38,27 @@ function slideMeta(item: SliderItem) {
 
 export default function HeroSlider({ items }: { items: SliderItem[] }) {
   const [index, setIndex] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Auto-advance the hero banner every 7 seconds
+  const count = items?.length ?? 0;
+  const goPrev = () => {
+    if (count <= 1) return;
+    setIndex((prev) => (prev - 1 + count) % count);
+  };
+  const goNext = () => {
+    if (count <= 1) return;
+    setIndex((prev) => (prev + 1) % count);
+  };
+
+  // Auto-advance the hero banner every 7 seconds (paused while hovering)
   useEffect(() => {
-    if (!items || items.length <= 1) return;
+    if (count <= 1 || isHovered) return;
     const timer = setInterval(() => {
-      setIndex((prev) => (prev + 1) % items.length);
+      setIndex((prev) => (prev + 1) % count);
     }, 7000);
     return () => clearInterval(timer);
-  }, [items]);
+  }, [count, index, isHovered]);
 
   if (!items || items.length === 0) {
     return (
@@ -60,7 +72,28 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
   }
 
   return (
-    <div className="hero-slider-wrapper" style={{ position: 'relative', width: '100%', overflow: 'hidden', background: '#000' }}>
+    <div
+      className="hero-slider-wrapper"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        touchStartRef.current = t ? { x: t.clientX, y: t.clientY } : null;
+      }}
+      onTouchEnd={(e) => {
+        const start = touchStartRef.current;
+        const t = e.changedTouches[0];
+        touchStartRef.current = null;
+        if (!start || !t) return;
+        const dx = t.clientX - start.x;
+        const dy = t.clientY - start.y;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) goNext();
+          else goPrev();
+        }
+      }}
+      style={{ position: 'relative', width: '100%', overflow: 'hidden', background: '#000' }}
+    >
       {items.map((item, i) => {
         const isActive = i === index;
         const bgImg = item.thumbnailUrl || '/assets/Bala-new.jpg';
@@ -335,6 +368,32 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
           </div>
         );
       })}
+
+      {/* SMALL HOVER NAV ARROWS */}
+      {items.length > 1 && (
+        <>
+          <button
+            type="button"
+            className="hero-nav-arrow hero-nav-arrow--prev"
+            onClick={goPrev}
+            aria-label="Previous slide"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="hero-nav-arrow hero-nav-arrow--next"
+            onClick={goNext}
+            aria-label="Next slide"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </>
+      )}
 
       {/* PAGINATION DOTS NAVIGATION OVERLAY */}
       {items.length > 1 && (
