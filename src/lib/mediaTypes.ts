@@ -34,6 +34,25 @@ function isExplicitGameSignal(
   );
 }
 
+/**
+ * Course types whose HTML pages are page-turning books (flipbooks), not games. Migrated audiobooks
+ * often carry the read-along book as an index.html under /Audiobook/…, with no "flipbook" in the path.
+ */
+const BOOK_LIKE_TYPES = new Set(['AUDIOBOOK', 'EBOOK', 'PODCAST']);
+
+function isHtmlPageUrl(url?: string | null): boolean {
+  if ((url || '').toLowerCase().includes('<iframe')) return false; // embed snippets stay embeds
+  const lower = extractClientMediaUrl(url).toLowerCase();
+  if (!lower || lower.includes('youtube.com') || lower.includes('youtu.be') || lower.includes('vimeo.com')) return false;
+  const cleanPath = lower.split('#')[0].split('?')[0];
+  return cleanPath.endsWith('.html') || cleanPath.endsWith('.htm');
+}
+
+/** An HTML book inside a book-like course (e.g. the Panchatantra read-along in an Audiobook course). */
+function isBookHtmlInBookCourse(url?: string | null, contentType?: string | null): boolean {
+  return BOOK_LIKE_TYPES.has((contentType || '').toUpperCase()) && isHtmlPageUrl(url);
+}
+
 export function isEbookContent(
   url?: string | null,
   contentType?: string | null,
@@ -42,6 +61,7 @@ export function isEbookContent(
   if (isExplicitGameSignal(url, contentType, category)) return false;
   if (isPdfMediaUrl(url)) return true;
   if ((contentType || '').toUpperCase() === 'EBOOK') return true;
+  if (isBookHtmlInBookCourse(url, contentType)) return true;
   const cat = (category || '').toLowerCase();
   if (cat.includes('ebook') || cat.includes('e-book') || cat.includes('flipbook')) return true;
   const lower = extractClientMediaUrl(url).toLowerCase();
