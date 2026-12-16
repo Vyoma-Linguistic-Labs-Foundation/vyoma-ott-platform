@@ -4,7 +4,7 @@ import prisma from '@/lib/prisma';
 import { extractMediaUrl, isOwnMediaUrl, isSigningEnabled, signMediaUrl } from '@/lib/cloudfront-signing';
 import { isEbookContent, isNonDownloadableMedia, withoutSignature } from '@/lib/mediaTypes';
 import { getAllowedCdnHosts, isUrlInsideFlipbookFolder } from '@/lib/offline-ebook';
-import { hasAccess } from '@/lib/access';
+import { hasEpisodeAccess } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'This file does not belong to the selected episode.' }, { status: 403 });
   }
   const episodeCourseId = episode.course?.id;
-  if (!hasAccess(user, episode.course?.accessLevel, episodeCourseId) || !hasAccess(user, episode.accessLevel, episodeCourseId)) {
+  if (!hasEpisodeAccess(user, episode.course?.accessLevel, episode.accessLevel, episodeCourseId)) {
     return NextResponse.json({ error: 'Your plan does not include this episode, so it cannot be downloaded.' }, { status: 403 });
   }
 

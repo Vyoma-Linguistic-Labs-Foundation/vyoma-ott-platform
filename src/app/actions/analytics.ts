@@ -6,6 +6,12 @@ import {
   getCatalogSearchSnapshot,
   invalidateCatalogSearchSnapshot,
 } from '@/lib/catalog-search';
+import {
+  FRONT_SLIDER_ORDER_KEY,
+  MAX_FRONT_SLIDER_ITEMS,
+  parseSliderOrder,
+  sortSliderCourses,
+} from '@/lib/front-slider';
 
 const HOME_CATALOG_CACHE_TTL_MS = 60 * 1000;
 let cachedTrendingNow: { data: any[]; expiresAt: number } | null = null;
@@ -98,23 +104,34 @@ export async function getFeaturedSlider() {
     return cachedFeaturedSlider.data;
   }
   try {
-    const featured = await prisma.course.findMany({
-      where: { isPrivate: false, featuredInSlider: true },
-      orderBy: { createdAt: 'desc' },
-      take: 8,
-      select: {
-        id: true,
-        title: true,
-        description: true,
-        thumbnailUrl: true,
-        imageAlt: true,
-        accessLevel: true,
-        category: true,
-        contentType: true,
-        createdAt: true,
-        _count: { select: { episodes: true } }
-      }
-    });
+    const [featuredRaw, orderSetting] = await Promise.all([
+      prisma.course.findMany({
+        where: { isPrivate: false, featuredInSlider: true },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          thumbnailUrl: true,
+          imageAlt: true,
+          accessLevel: true,
+          category: true,
+          contentType: true,
+          createdAt: true,
+          _count: { select: { episodes: true } },
+        }
+      }),
+      prisma.systemSetting.findUnique({
+        where: { key: FRONT_SLIDER_ORDER_KEY },
+        select: { value: true },
+      }),
+    ]);
+
+    const featured = sortSliderCourses(
+      featuredRaw,
+      parseSliderOrder(orderSetting?.value)
+    )
+      .slice(0, MAX_FRONT_SLIDER_ITEMS); // createdAt + episode count feed the banner's year / episodes line
     
     // Import placeholder text ("Imported premium module.") is not a description
     const clean = <T extends { description: string | null }>(rows: T[]) =>

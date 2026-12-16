@@ -142,7 +142,7 @@ export const getSessionIdentity = cache(async () => {
     }
 
     // Active subscription expiration enforcement (without heavy joins)
-    if (user.plan !== 'FREE') {
+    if ((user.plan || 'FREE').trim().toUpperCase() !== 'FREE') {
       let end: Date;
       if (user.planExpiresAt) {
         end = new Date(user.planExpiresAt);
@@ -208,7 +208,7 @@ export const getCurrentUser = cache(async () => {
     if (!user || user.sessionVersion !== verified.version) return null;
 
     // ACTIVE SUBSCRIPTION ENFORCEMENT
-    if (user.plan !== 'FREE') {
+    if ((user.plan || 'FREE').trim().toUpperCase() !== 'FREE') {
       let end: Date;
       if (user.planExpiresAt) {
         end = new Date(user.planExpiresAt);

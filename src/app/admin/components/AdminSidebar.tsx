@@ -243,6 +243,15 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
               Theme & Customization
             </Link>
 
+            <Link href="/admin/front-slider" className={pathname.includes('/admin/front-slider') ? 'active' : ''}>
+              <RealisticBadge 
+                icon={Sparkles} 
+                gradient="linear-gradient(135deg, #fb923c 0%, #ea580c 100%)" 
+                glow="rgba(251, 146, 60, 0.45)" 
+              />
+              Front Slider
+            </Link>
+
             <Link href="/admin/layout-settings" className={pathname.includes('/layout-settings') ? 'active' : ''}>
               <RealisticBadge 
                 icon={Settings} 

@@ -4,7 +4,7 @@ import NavBar from '../components/NavBar';
 import { Clapperboard } from 'lucide-react';
 import ShortsFeedClient from './ShortsFeedClient';
 import { getCurrentUser } from '@/lib/auth';
-import { hasAccess } from '@/lib/access';
+import { hasEpisodeAccess } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
 import { RATING, countsAsLike, type Rating } from '@/lib/ratings';
 import { buildBreadcrumbSchema, buildPageMetadata, buildVideoObjectSchema, serializeJsonLd } from '@/lib/seo-schema';
@@ -44,7 +44,7 @@ export default async function ShortsPage() {
   const shorts = rawShorts
     .filter(short => {
       const ep = short.episodes[0];
-      return ep?.videoUrl && hasAccess(user, short.accessLevel, short.id) && hasAccess(user, ep.accessLevel, short.id);
+      return ep?.videoUrl && hasEpisodeAccess(user, short.accessLevel, ep.accessLevel, short.id);
     })
     .map(short => ({
       id: short.id,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { hasAccess } from '@/lib/access';
+import { hasEpisodeAccess } from '@/lib/access';
 import { extractMediaUrl, isOwnMediaUrl, isSigningEnabled, signedFolderCookies } from '@/lib/cloudfront-signing';
 import { canViewCourse, shouldBypassLockForPrivatePreview } from '@/lib/course-visibility';
 import { verifyCoursePreviewToken } from '@/lib/course-preview-token';
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ episo
     verifyPreviewToken: verifyCoursePreviewToken,
   });
 
-  if (!previewBypass && (!hasAccess(user, episode.course?.accessLevel, courseId) || !hasAccess(user, episode.accessLevel, courseId))) {
+  if (!previewBypass && !hasEpisodeAccess(user, episode.course?.accessLevel, episode.accessLevel, courseId)) {
     return new NextResponse('This content needs a plan or purchase that includes it.', { status: 403, headers: noStore });
   }
 

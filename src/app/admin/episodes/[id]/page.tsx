@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireStaff } from '@/lib/auth';
 import EmojiIcon from '@/app/components/EmojiIcon';
+import { MODULE_CONTENT_TYPE_OPTIONS, normalizeEpisodeContentType } from '@/lib/course-module-import';
 
 export default async function EpisodeEditorPage(props: any) {
   const params = await props.params;
@@ -38,6 +39,7 @@ export default async function EpisodeEditorPage(props: any) {
     const subtitleUrl = formData.get('subtitleUrl') as string;
     const order = parseInt(formData.get('order') as string || "1");
     const accessLevel = formData.get('accessLevel') as string;
+    const contentType = normalizeEpisodeContentType(formData.get('contentType') as string);
     const duration = parseInt(formData.get('duration') as string || "0");
     const courseId = formData.get('courseId') as string;
 
@@ -52,12 +54,14 @@ export default async function EpisodeEditorPage(props: any) {
         subtitleUrl: subtitleUrl || null,
         order,
         accessLevel,
+        contentType,
         duration: duration || null,
         courseId
       }
     });
 
     revalidatePath('/admin/episodes');
+    revalidatePath(`/watch/${courseId}`);
     revalidatePath(`/admin/courses/${courseId}`);
     redirect(`/admin/courses/${courseId}`);
   }
@@ -117,10 +121,19 @@ export default async function EpisodeEditorPage(props: any) {
              </div>
            </div>
 
-           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px' }}>
+           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '20px' }}>
               <div>
                  <label style={{ display: 'block', fontSize: '0.75rem', color: '#aaa', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '6px' }}>Seq Order</label>
                  <input type="number" name="order" defaultValue={episode.order} style={{ width: '100%', padding: '12px', background: '#000', border: '1px solid #333', borderRadius: '8px', color: '#fff' }} />
+              </div>
+              <div>
+                 <label style={{ display: 'block', fontSize: '0.75rem', color: '#aaa', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '6px' }}>Module Type / Category</label>
+                 <select name="contentType" defaultValue={episode.contentType || ''} style={{ width: '100%', padding: '12px', background: '#000', border: '1px solid #333', borderRadius: '8px', color: '#fff' }}>
+                    <option value="">Inherit ({episode.course?.contentType || 'VIDEO'})</option>
+                    {MODULE_CONTENT_TYPE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                 </select>
               </div>
               <div>
                  <label style={{ display: 'block', fontSize: '0.75rem', color: '#aaa', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '6px' }}>Lock Tier</label>

@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import Link from 'next/link';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import {
   COURSE_ID_REDIRECTS,
   canonicalCourseSlug,
@@ -35,7 +35,7 @@ import { extractChaptersFromText, parseTimestamp, formatTimestamp } from '@/lib/
 import { getWatchlistStatus, getCourseRating, getCourseLikesCount } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
 import { getSystemSettingsMap } from '@/lib/settings';
-import { hasAccess, stricterAccessLevel } from '@/lib/access';
+import { buildWatchAuthHref, hasAccess, hasEpisodeAccess, resolveWatchGateState } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
 import {
   buildBreadcrumbSchema,
@@ -373,23 +373,31 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   }
 
   // AUTHENTIC ACCESS LEVEL AUDITING (shared with the /media gate: src/lib/access.ts)
-  const checkAccess = (required: string | null | undefined) =>
-    previewBypass || hasAccess(user, required, course?.id);
-
-  // DUAL COMPONENT LEVEL GATING
-  const isCourseLocked = !checkAccess(course.accessLevel);
-  const isEpisodeLocked = activeEpisode ? !checkAccess(activeEpisode.accessLevel) : false;
-  const isLocked = isCourseLocked || isEpisodeLocked;
+  const isLocked = activeEpisode
+    ? !(previewBypass || hasEpisodeAccess(user, course.accessLevel, activeEpisode.accessLevel, course?.id))
+    : !(previewBypass || hasAccess(user, course.accessLevel, course?.id));
 
   // Determine active thumbnail to display (Episode priority if it has distinct art, satisfying USER requirement 3)
   const activePosterUrl = activeEpisode?.thumbnailUrl || course.thumbnailUrl || '/assets/Ayodhyakanda.jpg';
   
-  // The plan named in the lock message must be the one that actually opens this page: when both
-  // the course and the episode are locked, that is the stricter of the two levels.
-  const displayRequiredLevel =
-    isCourseLocked && isEpisodeLocked ? stricterAccessLevel(course.accessLevel, activeEpisode?.accessLevel)
-    : isEpisodeLocked ? activeEpisode?.accessLevel
-    : course.accessLevel;
+  // The plan named in the lock message must match what actually opens the active episode (or course).
+  const displayRequiredLevel = activeEpisode?.accessLevel || course.accessLevel;
+  const gateState = resolveWatchGateState({
+    isLocked,
+    user,
+    requiredLevel: displayRequiredLevel,
+  });
+
+  const watchReturnParams = new URLSearchParams();
+  if (typeof searchParams.ep === 'string' && searchParams.ep) watchReturnParams.set('ep', searchParams.ep);
+  if (typeof tParam === 'string' && tParam) watchReturnParams.set('t', tParam);
+  if (typeof room === 'string' && room) watchReturnParams.set('room', room);
+  const watchReturnQuery = watchReturnParams.toString();
+  const watchReturnPath = `/watch/${canonicalCourseSlug(course.id)}${watchReturnQuery ? `?${watchReturnQuery}` : ''}`;
+
+  if (gateState.mode === 'LOGIN_REQUIRED' && searchParams.play === '1') {
+    redirect(buildWatchAuthHref('/login', watchReturnPath));
+  }
 
   const noteContent = userNoteRow?.content || "";
 
@@ -399,15 +407,16 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   // Only built when the episode is unlocked, so locked media never gets a signature.
   const playerUrl = !isLocked && activeEpisode ? attachPreviewQuery(playableMediaUrl(activeEpisode.id, playUrl)) : '';
   const displayTitle = activeEpisode ? `${course.title} - ${activeEpisode.title}` : course.title;
+  const activeModuleContentType = (activeEpisode as any)?.contentType || course.contentType;
   const watchMediaKind = resolveWatchMediaKind({
     url: playUrl,
     videoUrl: activeEpisode?.videoUrl,
     audioUrl: activeEpisode?.audioUrl,
-    contentType: course.contentType,
+    contentType: activeModuleContentType,
     category: course.category,
     title: course.title,
   });
-  const isGameContent = watchMediaKind === 'GAME' || isInteractiveGame(playUrl, course.contentType, course.category);
+  const isGameContent = watchMediaKind === 'GAME' || isInteractiveGame(playUrl, activeModuleContentType, course.category);
   const showEpisodeTimestamps = supportsMediaTimestamps(watchMediaKind);
 
   // Fetch interactive markers for WOW features
@@ -594,8 +603,8 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
            {/* MAIN PLAYER AREA / OTT LOCK GATEWAY */}
            <div id="player-container" style={{ minWidth: 0, width: '100%' }}>
              
-             {isLocked ? (
-                /* PREMIUM OTT DYNAMIC LOCK OVERLAY WITH EPISODE POSTER REVEAL */
+             {gateState.mode !== 'UNLOCKED' ? (
+                /* PREMIUM OTT DYNAMIC LOCK OVERLAY: LOGIN-FIRST FOR GUESTS, UPGRADE FOR LOWER TIERS */
                 <div style={{ 
                   position: 'relative', 
                   aspectRatio: '16/9',
@@ -620,50 +629,82 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                          display: 'flex', alignItems: 'center', justifyContent: 'center', 
                          boxShadow: '0 10px 40px rgba(0,0,0,0.5)' 
                        }}>
-                          <span style={{ fontSize: '3rem' }}><EmojiIcon char="🔒" /></span>
+                          <span style={{ fontSize: '3rem' }}><EmojiIcon char={gateState.mode === 'LOGIN_REQUIRED' ? '🔑' : '🔒'} /></span>
                        </div>
                        <div style={{ 
                          position: 'absolute', bottom: '-5px', right: '-5px', 
                          background: '#f26422', color: '#fff', fontSize: '0.65rem', 
                          fontWeight: 600, padding: '4px 8px', borderRadius: '4px', textTransform: 'uppercase' 
                        }}>
-                         {displayRequiredLevel?.replace('_', ' ')}
+                         {gateState.requiredLevel.replace(/_/g, ' ')}
                        </div>
                     </div>
 
-                    <h3 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: '10px', color: '#fff', textShadow: '0 4px 15px rgba(0,0,0,0.9)' }}>
-                      Premium Access Required
-                    </h3>
-                    
-                    <p style={{ maxWidth: '450px', color: '#eee', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '25px', fontWeight: 300, textShadow: '0 2px 10px rgba(0,0,0,0.9)' }}>
-                      This content is restricted to <strong style={{ color: 'var(--primary)', fontWeight: 600 }}>{displayRequiredLevel?.replace('_', ' ')}</strong> Plan Members. 
-                      {displayRequiredLevel === 'PAID' ? ' You can purchase absolute individual lifetime access below.' : ' Upgrade your plan instantly to unlock access.'}
-                    </p>
-
-                    <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                       <Link href="/subscribe" style={{ 
-                         background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', 
-                         color: '#fff', textDecoration: 'none', padding: '14px 30px', 
-                         borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', 
-                         letterSpacing: '1px', boxShadow: '0 10px 30px rgba(242,100,34,0.3)',
-                         transition: 'transform 0.2s'
-                       }}>
-                         <EmojiIcon char="🚀" /> UPGRADE PLAN NOW
-                       </Link>
-                       
-                       <Link href={`/checkout/${courseId}`} style={{ 
-                         background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)',
-                         color: '#fff', textDecoration: 'none', padding: '14px 30px', 
-                         borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', 
-                         letterSpacing: '1px', backdropFilter: 'blur(10px)', boxShadow: '0 10px 30px rgba(0,0,0,0.4)',
-                         transition: 'transform 0.2s'
-                       }}>
-                         <EmojiIcon char="🏷" /> BUY SEPARATELY (₹{course.price || 299})
-                       </Link>
-                        {(course as any).trailerUrl && (
-                          <TrailerPlayer trailerUrl={(course as any).trailerUrl} title={course.title} />
-                        )}
-                    </div>
+                    {gateState.mode === 'LOGIN_REQUIRED' ? (
+                      <>
+                        <h3 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: '10px', color: '#fff', textShadow: '0 4px 15px rgba(0,0,0,0.9)' }}>
+                          Sign In Required
+                        </h3>
+                        <p style={{ maxWidth: '470px', color: '#eee', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '25px', fontWeight: 300, textShadow: '0 2px 10px rgba(0,0,0,0.9)' }}>
+                          This <strong style={{ color: 'var(--primary)', fontWeight: 600 }}>{gateState.requiredLevel.replace(/_/g, ' ')}</strong> content requires an account. Sign in so we can verify your plan (Free, Gold, or Platinum) and grant access automatically.
+                        </p>
+                        <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                          <Link href={buildWatchAuthHref('/login', watchReturnPath)} style={{ 
+                            background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', 
+                            color: '#fff', textDecoration: 'none', padding: '14px 30px', 
+                            borderRadius: '30px', fontWeight: 700, fontSize: '0.9rem', 
+                            letterSpacing: '0.8px', boxShadow: '0 10px 30px rgba(242,100,34,0.35)'
+                          }}>
+                            <EmojiIcon char="🔑" /> SIGN IN TO CONTINUE
+                          </Link>
+                          <Link href={buildWatchAuthHref('/register', watchReturnPath)} style={{ 
+                            background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.22)',
+                            color: '#fff', textDecoration: 'none', padding: '14px 26px', 
+                            borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', 
+                            letterSpacing: '0.5px', backdropFilter: 'blur(10px)'
+                          }}>
+                            <EmojiIcon char="✨" /> CREATE FREE ACCOUNT
+                          </Link>
+                          {(course as any).trailerUrl && (
+                            <TrailerPlayer trailerUrl={(course as any).trailerUrl} title={course.title} />
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <h3 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: '10px', color: '#fff', textShadow: '0 4px 15px rgba(0,0,0,0.9)' }}>
+                          Upgrade Required
+                        </h3>
+                        <p style={{ maxWidth: '470px', color: '#eee', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '25px', fontWeight: 300, textShadow: '0 2px 10px rgba(0,0,0,0.9)' }}>
+                          You are currently on the <strong style={{ color: '#fbbf24', fontWeight: 700 }}>{gateState.currentPlan.replace(/_/g, ' ')}</strong> plan. This content requires <strong style={{ color: 'var(--primary)', fontWeight: 600 }}>{gateState.requiredLevel.replace(/_/g, ' ')}</strong> membership.
+                          {gateState.requiredLevel === 'PAID' ? ' You can purchase individual lifetime access below.' : ' Upgrade your plan instantly to unlock access.'}
+                        </p>
+                        <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                           <Link href="/subscribe" style={{ 
+                             background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', 
+                             color: '#fff', textDecoration: 'none', padding: '14px 30px', 
+                             borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', 
+                             letterSpacing: '1px', boxShadow: '0 10px 30px rgba(242,100,34,0.3)',
+                             transition: 'transform 0.2s'
+                           }}>
+                             <EmojiIcon char="🚀" /> UPGRADE PLAN NOW
+                           </Link>
+                           
+                           <Link href={`/checkout/${courseId}`} style={{ 
+                             background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)',
+                             color: '#fff', textDecoration: 'none', padding: '14px 30px', 
+                             borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', 
+                             letterSpacing: '1px', backdropFilter: 'blur(10px)', boxShadow: '0 10px 30px rgba(0,0,0,0.4)',
+                             transition: 'transform 0.2s'
+                           }}>
+                             <EmojiIcon char="🏷" /> BUY SEPARATELY (₹{course.price || 299})
+                           </Link>
+                            {(course as any).trailerUrl && (
+                              <TrailerPlayer trailerUrl={(course as any).trailerUrl} title={course.title} />
+                            )}
+                        </div>
+                      </>
+                    )}
 
                   </div>
                 </div>
@@ -812,9 +853,10 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                       label: `${isGameContent ? 'Activities' : watchMediaKind === 'EBOOK' ? 'Parts' : 'Episodes'} (${course.episodes.length})`,
                       content: course.episodes.length > 1 && (() => {
                   const processedEpisodes = course.episodes.map((ep) => {
-                    const locked = !checkAccess(ep.accessLevel) || isCourseLocked;
+                    const locked = !(previewBypass || hasEpisodeAccess(user, course.accessLevel, ep.accessLevel, course?.id));
                     return {
                       ...ep,
+                      contentType: (ep as any).contentType || null,
                       // Never leak direct CDN video or audio URLs to unauthorized visitors
                       videoUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.videoUrl)),
                       audioUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.audioUrl)),

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { hasAccess } from '@/lib/access';
+import { hasEpisodeAccess } from '@/lib/access';
 import { completeEpisode } from '@/lib/course-completion';
 import { computeStatus, getMeta, parseReport, recordReport } from '@/lib/checkpoints';
 
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       select: { id: true, courseId: true, accessLevel: true, course: { select: { accessLevel: true } } },
     });
     if (!episode) return NextResponse.json({ success: false }, { status: 404 });
-    if (!hasAccess(user, episode.course?.accessLevel, episode.courseId) || !hasAccess(user, episode.accessLevel, episode.courseId)) {
+    if (!hasEpisodeAccess(user, episode.course?.accessLevel, episode.accessLevel, episode.courseId)) {
       return NextResponse.json({ success: false }, { status: 403 });
     }
 

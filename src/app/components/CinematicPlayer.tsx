@@ -1771,6 +1771,24 @@ export default function CinematicPlayer({
                   input[type=range]:hover::-webkit-slider-thumb {
                     transform: scale(1.3);
                   }
+                  input[type=range]::-moz-range-thumb {
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 50%;
+                    background: var(--primary, #f26422);
+                    cursor: pointer;
+                    border: 2px solid #fff;
+                    box-shadow: 0 0 10px rgba(242,100,34,0.8);
+                    transition: transform 0.1s ease;
+                  }
+                  input[type=range]:hover::-moz-range-thumb {
+                    transform: scale(1.3);
+                  }
+                  input.volume-slider::-moz-range-progress {
+                    background: var(--primary, #f26422);
+                    height: 4px;
+                    border-radius: 2px;
+                  }
                 `}</style>
               </div>
             )}
@@ -1817,21 +1835,32 @@ export default function CinematicPlayer({
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77zm-2 16.77l-5-5H3V9h4l5-5v16zM16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
                       )}
                     </button>
-                    <input 
-                      className="volume-slider"
-                      type="range"
-                      min={0} max={1} step={0.05}
-                      value={isMuted ? 0 : volume}
-                      onChange={handleVolumeChange}
-                      style={{
-                        width: '70px',
-                        height: '4px',
-                        background: 'rgba(255,255,255,0.3)',
-                        borderRadius: '2px',
-                        appearance: 'none',
-                        cursor: 'pointer'
-                      }}
-                    />
+                    {(() => {
+                      const activeVolume = isMuted ? 0 : volume;
+                      const volumePercent = Math.round(Math.max(0, Math.min(1, activeVolume)) * 100);
+                      return (
+                        <input
+                          className="volume-slider"
+                          aria-label="Volume"
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={activeVolume}
+                          onChange={handleVolumeChange}
+                          style={{
+                            width: '70px',
+                            height: '4px',
+                            background: `linear-gradient(to right, var(--primary, #f26422) 0%, var(--primary, #f26422) ${volumePercent}%, rgba(255,255,255,0.25) ${volumePercent}%, rgba(255,255,255,0.25) 100%)`,
+                            borderRadius: '2px',
+                            WebkitAppearance: 'none',
+                            appearance: 'none',
+                            outline: 'none',
+                            cursor: 'pointer'
+                          }}
+                        />
+                      );
+                    })()}
                   </div>
                 )}
 

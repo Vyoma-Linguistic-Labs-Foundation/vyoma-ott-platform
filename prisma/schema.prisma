@@ -155,6 +155,7 @@ model Episode {
   course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   
   accessLevel String   @default("FREE") // GRANULAR: FREE, GOLD_MONTHLY, GOLD_YEARLY, PLATINUM_MONTHLY, PLATINUM_YEARLY
+  contentType String?  // Optional module format override: VIDEO, EBOOK, AUDIOBOOK, PODCAST, GAME, PROGRAM
   thumbnailUrl String?  // Individual module visual
   videoUrl    String?
   audioUrl    String?

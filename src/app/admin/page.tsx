@@ -20,6 +20,7 @@ import {
   Eye,
   BookOpen,
   RefreshCw,
+  Sparkles,
 } from 'lucide-react';
 import EmojiIcon from '@/app/components/EmojiIcon';
 
@@ -1122,6 +1123,40 @@ export default function AdminDashboard() {
               <PlusCircle size={13} strokeWidth={2.4} />
             </span>
             Create Content
+          </Link>
+          <Link
+            href="/admin/front-slider"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              background: 'rgba(242, 100, 34, 0.14)',
+              border: '1px solid rgba(242, 100, 34, 0.38)',
+              color: '#fb923c',
+              padding: '10px 18px',
+              borderRadius: '8px',
+              textDecoration: 'none',
+              fontWeight: 'bold',
+              fontSize: '0.9rem',
+              transition: 'all 0.2s',
+            }}
+          >
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '24px',
+                height: '24px',
+                borderRadius: '6px',
+                background: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)',
+                boxShadow: '0 2px 6px rgba(242,100,34,0.4)',
+                color: '#fff',
+              }}
+            >
+              <Sparkles size={13} strokeWidth={2.4} />
+            </span>
+            Front Slider
           </Link>
           <Link
             href="/admin/layout-settings"

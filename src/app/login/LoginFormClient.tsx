@@ -25,6 +25,10 @@ interface LoginFormClientProps {
 
 export default function LoginFormClient({ allowPassword, allowGoogle, googleClientId }: LoginFormClientProps) {
   const searchParams = useSearchParams();
+  const redirectParam = searchParams.get('redirect') || searchParams.get('callbackUrl');
+  const safeRedirectTarget = getSafeRedirectUrl(redirectParam);
+  const hasExplicitRedirect = Boolean(redirectParam && safeRedirectTarget !== '/');
+  const registerHref = hasExplicitRedirect ? `/register?redirect=${encodeURIComponent(safeRedirectTarget)}` : '/register';
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState('');
   const [email, setEmail] = useState('');
@@ -177,7 +181,21 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
           fontWeight: 'bold'
         }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.2)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'}><EmojiIcon char="✕" /></Link>
 
-        <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '30px' }}>Sign In</h1>
+        <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: hasExplicitRedirect ? '12px' : '30px' }}>Sign In</h1>
+        {hasExplicitRedirect && (
+          <div style={{
+            background: 'rgba(242, 100, 34, 0.12)',
+            border: '1px solid rgba(242, 100, 34, 0.35)',
+            borderRadius: '8px',
+            padding: '10px 14px',
+            color: '#fdba74',
+            fontSize: '0.84rem',
+            marginBottom: '20px',
+            fontWeight: 600
+          }}>
+            Sign in to verify your membership plan and continue to your course.
+          </div>
+        )}
         
         {error && (
           <div style={{ 
@@ -306,7 +324,7 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
         )}
         
         <div style={{ marginTop: '40px', color: '#737373', fontSize: '0.95rem' }}>
-          New to Vyoma? <Link href="/register" style={{ color: 'white', textDecoration: 'none' }}>Sign up now.</Link>
+          New to Vyoma? <Link href={registerHref} style={{ color: 'white', textDecoration: 'none' }}>Sign up now.</Link>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 // Access rules (src/lib/access.ts). Run: npm test  (Node 22+, no extra dependencies)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasAccess, effectiveInterval, getPlanCycleSummary } from '../src/lib/access.ts';
+import { hasAccess, hasEpisodeAccess, resolveWatchGateState, buildWatchAuthHref, effectiveInterval, getPlanCycleSummary } from '../src/lib/access.ts';
 
 const day = 864e5;
 const now = Date.now();
@@ -94,4 +94,93 @@ test('getPlanCycleSummary computes exact start date, end date, and remaining day
   assert.equal(expiredUser.isPaid, true);
   assert.equal(expiredUser.expired, true);
   assert.equal(expiredUser.remainingDays, 0);
+});
+
+test('case-insensitive and trimmed tier checks across FREE, GOLD, and PLATINUM', () => {
+  const freeUser = { plan: 'free' };
+  const goldUser = { plan: 'gold ', planInterval: 'MONTHLY' };
+  const platUser = { plan: 'platinum', planInterval: 'YEARLY' };
+
+  // FREE product open to everyone including FREE users regardless of casing
+  assert.equal(hasAccess(freeUser, 'free', 'c1'), true);
+  assert.equal(hasAccess(freeUser, ' FREE ', 'c1'), true);
+  assert.equal(hasAccess(freeUser, 'gold', 'c1'), false);
+
+  // GOLD unlocks FREE + GOLD (blocked on PLATINUM)
+  assert.equal(hasAccess(goldUser, 'FREE', 'c1'), true);
+  assert.equal(hasAccess(goldUser, 'GOLD', 'c1'), true);
+  assert.equal(hasAccess(goldUser, 'PLATINUM', 'c1'), false);
+
+  // PLATINUM unlocks FREE + GOLD + PLATINUM
+  assert.equal(hasAccess(platUser, 'FREE', 'c1'), true);
+  assert.equal(hasAccess(platUser, 'GOLD', 'c1'), true);
+  assert.equal(hasAccess(platUser, 'PLATINUM', 'c1'), true);
+});
+
+test('hasEpisodeAccess unlocks FREE sample episodes in paid courses and respects GOLD/PLATINUM tiers', () => {
+  const freeUser = { plan: 'FREE' };
+  const goldUser = { plan: 'GOLD', planInterval: 'MONTHLY' };
+  const platUser = { plan: 'PLATINUM', planInterval: 'YEARLY' };
+
+  // FREE episode inside a PLATINUM or GOLD course is open to FREE users
+  assert.equal(hasEpisodeAccess(freeUser, 'PLATINUM', 'FREE', 'c1'), true);
+  assert.equal(hasEpisodeAccess(freeUser, 'GOLD', 'FREE', 'c1'), true);
+  assert.equal(hasEpisodeAccess(null, 'PLATINUM', 'FREE', 'c1'), true);
+
+  // GOLD episode inside a PLATINUM course is open to GOLD + PLATINUM, locked for FREE
+  assert.equal(hasEpisodeAccess(freeUser, 'PLATINUM', 'GOLD', 'c1'), false);
+  assert.equal(hasEpisodeAccess(goldUser, 'PLATINUM', 'GOLD', 'c1'), true);
+  assert.equal(hasEpisodeAccess(platUser, 'PLATINUM', 'GOLD', 'c1'), true);
+
+  // PLATINUM episode is locked for FREE and GOLD, open for PLATINUM
+  assert.equal(hasEpisodeAccess(freeUser, 'PLATINUM', 'PLATINUM', 'c1'), false);
+  assert.equal(hasEpisodeAccess(goldUser, 'PLATINUM', 'PLATINUM', 'c1'), false);
+  assert.equal(hasEpisodeAccess(platUser, 'PLATINUM', 'PLATINUM', 'c1'), true);
+
+  // Missing episode level falls back to course level
+  assert.equal(hasEpisodeAccess(freeUser, 'GOLD', null, 'c1'), false);
+  assert.equal(hasEpisodeAccess(goldUser, 'GOLD', null, 'c1'), true);
+  assert.equal(hasEpisodeAccess(freeUser, 'FREE', '', 'c1'), true);
+});
+
+test('resolveWatchGateState enforces login-first for guests, upgrade for lower tiers, and unlocked for Platinum', () => {
+  // 1. Logged out on GOLD or PLATINUM course -> asks login, not upgrade
+  assert.deepEqual(
+    resolveWatchGateState({ isLocked: true, user: null, requiredLevel: 'PLATINUM' }),
+    { mode: 'LOGIN_REQUIRED', requiredLevel: 'PLATINUM' }
+  );
+  assert.deepEqual(
+    resolveWatchGateState({ isLocked: true, user: null, requiredLevel: 'GOLD' }),
+    { mode: 'LOGIN_REQUIRED', requiredLevel: 'GOLD' }
+  );
+
+  // 2. Logged in FREE on GOLD or PLATINUM -> shows upgrade with currentPlan FREE
+  assert.deepEqual(
+    resolveWatchGateState({ isLocked: true, user: { plan: 'FREE' }, requiredLevel: 'GOLD' }),
+    { mode: 'UPGRADE_REQUIRED', requiredLevel: 'GOLD', currentPlan: 'FREE' }
+  );
+  assert.deepEqual(
+    resolveWatchGateState({ isLocked: true, user: { plan: 'FREE' }, requiredLevel: 'PLATINUM' }),
+    { mode: 'UPGRADE_REQUIRED', requiredLevel: 'PLATINUM', currentPlan: 'FREE' }
+  );
+
+  // 3. Logged in GOLD on PLATINUM -> shows upgrade with currentPlan GOLD; on GOLD -> UNLOCKED
+  assert.deepEqual(
+    resolveWatchGateState({ isLocked: true, user: { plan: 'GOLD' }, requiredLevel: 'PLATINUM' }),
+    { mode: 'UPGRADE_REQUIRED', requiredLevel: 'PLATINUM', currentPlan: 'GOLD' }
+  );
+  assert.deepEqual(
+    resolveWatchGateState({ isLocked: false, user: { plan: 'GOLD' }, requiredLevel: 'GOLD' }),
+    { mode: 'UNLOCKED' }
+  );
+
+  // 4. Logged in PLATINUM -> always UNLOCKED (shows nothing, product accessible)
+  assert.deepEqual(
+    resolveWatchGateState({ isLocked: false, user: { plan: 'PLATINUM' }, requiredLevel: 'PLATINUM' }),
+    { mode: 'UNLOCKED' }
+  );
+  assert.equal(
+    buildWatchAuthHref('/login', '/watch/srimadbhagavadgita?ep=chapter_1'),
+    '/login?redirect=%2Fwatch%2Fsrimadbhagavadgita%3Fep%3Dchapter_1'
+  );
 });
