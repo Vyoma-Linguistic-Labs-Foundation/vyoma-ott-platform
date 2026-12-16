@@ -316,7 +316,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
               <span style={{ padding: '8px', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa' }}>
                 <Video size={20} />
               </span>
-              <span style={{ fontSize: '0.7rem', color: '#93c5fd', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>HD Lectures</span>
+              <span style={{ fontSize: '0.7rem', color: '#93c5fd', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Video lessons</span>
             </div>
             <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1 }}>
               <AnimatedCounter target={matrixMetrics.videoCount} />

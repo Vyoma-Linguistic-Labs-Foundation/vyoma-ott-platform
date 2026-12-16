@@ -191,7 +191,7 @@ export default async function InterestsPage() {
                 Curated Recommendations For You
               </h2>
               <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '4px 0 0 0', fontWeight: 300 }}>
-                Powered by our AI recommendation engine analyzing your watch patterns and syllabus topics.
+                Powered by our AI recommendation engine based on what you watch.
               </p>
             </div>
           </div>

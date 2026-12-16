@@ -137,7 +137,7 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
            <textarea 
               value={note}
               onChange={(e) => handleNoteChange(e.target.value)}
-              placeholder="Jot down core insights, timestamp references, or notes from this curriculum module..."
+              placeholder="Write a note…"
               style={{ 
                  width: '100%', 
                  background: 'transparent', 

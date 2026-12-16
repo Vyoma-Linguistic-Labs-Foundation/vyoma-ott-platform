@@ -2212,10 +2212,11 @@ footer h3 {
     height: 28px !important;
   }
 
-  /* Hero Mobile WOW Factor - Netflix Style Image Top Fit */
+  /* Hero on phones: same height as the phone slide inside it (80vh, min 560px). It was 70vh,
+     which cut off the bottom of the slide, so the slide dots sat on top of the buttons. */
   .hero-slider-wrapper {
-    height: 70vh !important;
-    min-height: 450px !important;
+    height: 80vh !important;
+    min-height: 560px !important;
   }
   .hero {
     height: 100% !important;

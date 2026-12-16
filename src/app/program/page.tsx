@@ -6,8 +6,8 @@ export default function ProgramGenrePage() {
   return (
     <GenreShowcase 
       contentType="PROGRAM" 
-      title="🎓 Full Academy Programs" 
-      description="Structured long-form pathways, multi-semester academies, and comprehensive study programs leading to certifications."
+      title="Programmes" 
+      description="Longer guided programmes that take you step by step, with a certificate when you finish."
     />
   );
 }

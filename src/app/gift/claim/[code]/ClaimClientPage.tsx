@@ -590,7 +590,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
             </button>
 
             <div style={{ textAlign: 'center', borderBottom: '2px solid #b8860b', paddingBottom: '15px', marginBottom: '25px' }}>
-              <div style={{ fontSize: '1.8rem', color: '#b8860b', fontWeight: 900, letterSpacing: '2px' }}>VYOMA ACADEMY</div>
+              <div style={{ fontSize: '1.8rem', color: '#b8860b', fontWeight: 900, letterSpacing: '2px' }}>VYOMA</div>
               <div style={{ fontSize: '0.9rem', color: '#666', textTransform: 'uppercase', letterSpacing: '1px' }}>Sacred Gift of Sanskrit Wisdom</div>
             </div>
 

@@ -1129,7 +1129,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                 <tr>
                   <td className="matrix-feature-name">Sanskrit Video Lectures</td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Select introductory lectures</span></div></td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Curated standard syllabus</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Hand-picked free courses</span></div></td>
                   <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>All videos &amp; masterclasses</span></div></td>
                 </tr>
                 <tr>

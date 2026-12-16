@@ -284,7 +284,7 @@ export default function GiftClientPage({
         key: orderPayload.publicKey,
         amount: orderPayload.amount,
         currency: orderPayload.currency,
-        name: "Vyoma Academy",
+        name: "Vyoma",
         description: `Gifting ${quantity}x ${activePkg.name} Access (${activeOccasionLabel})`,
         image: "/assets/logo-200-x-70-px.png",
         order_id: orderPayload.orderId,
@@ -1587,7 +1587,7 @@ export default function GiftClientPage({
             </button>
 
             <div style={{ textAlign: 'center', borderBottom: '2px solid #b8860b', paddingBottom: '12px', marginBottom: '20px' }}>
-              <div style={{ fontSize: '1.7rem', color: '#b8860b', fontWeight: 900, letterSpacing: '2px' }}>VYOMA ACADEMY</div>
+              <div style={{ fontSize: '1.7rem', color: '#b8860b', fontWeight: 900, letterSpacing: '2px' }}>VYOMA</div>
               <div style={{ fontSize: '0.85rem', color: '#666', textTransform: 'uppercase', letterSpacing: '1px' }}>Sacred Gift of Sanskrit Wisdom</div>
             </div>
 

@@ -110,7 +110,9 @@ export async function getFeaturedSlider() {
         imageAlt: true,
         accessLevel: true,
         category: true,
-        contentType: true
+        contentType: true,
+        createdAt: true,
+        _count: { select: { episodes: true } }
       }
     });
     
@@ -137,7 +139,9 @@ export async function getFeaturedSlider() {
         imageAlt: true,
         accessLevel: true,
         category: true,
-        contentType: true
+        contentType: true,
+        createdAt: true,
+        _count: { select: { episodes: true } }
       }
     }));
     cachedFeaturedSlider = { data: fallback, expiresAt: now + HOME_CATALOG_CACHE_TTL_MS };

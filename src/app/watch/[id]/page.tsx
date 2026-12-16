@@ -8,13 +8,12 @@ import {
 } from '@/lib/course-redirects';
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { Sparkles, ArrowRight, Gamepad2 } from 'lucide-react';
 import { incrementView } from '@/app/actions/analytics';
 import { recordDailyMaterialAccess } from '@/app/actions/gamification';
 import DownloadButton from '@/app/components/DownloadButton';
 import CourseEngagement from '@/app/components/CourseEngagement';
 import ReviewSystem from '@/app/components/ReviewSystem';
-import AssessmentGate from '@/app/components/AssessmentGate';
 import CohortIndicator from '@/app/components/CohortIndicator';
 import EpisodeListExpander from '@/app/components/EpisodeListExpander';
 import TrailerPlayer from '@/app/components/TrailerPlayer';
@@ -711,8 +710,12 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   letterSpacing: '0.5px' 
                 }}>
                    <MatchBadge courseId={course.id} />
-                   <span style={{ color: '#444', fontSize: '0.7rem' }}>●</span>
-                   <span>HD</span>
+                   {watchMediaKind === 'VIDEO' && (
+                     <>
+                       <span style={{ color: '#444', fontSize: '0.7rem' }}>●</span>
+                       <span>HD</span>
+                     </>
+                   )}
                    <span style={{ color: '#444', fontSize: '0.7rem' }}>●</span>
                    <span style={{ 
                      background: 'var(--primary)', 
@@ -853,44 +856,24 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                      {/* COMPILING DOWNSTREAM TRIGGERS - ONLY SHOWN WHEN LOGGED IN (OR LIVE GAME BADGE) */}
                      {isGameContent ? (
                        <div style={{ marginLeft: 'auto' }}>
-                         <div 
-                           style={{ 
-                             display: 'inline-flex', 
-                             alignItems: 'center', 
-                             flexWrap: 'wrap',
-                             gap: '8px', 
-                             padding: '7px 16px', 
-                             borderRadius: '24px', 
-                             background: 'linear-gradient(135deg, rgba(147, 51, 234, 0.16) 0%, rgba(79, 70, 229, 0.2) 100%)', 
-                             border: '1px solid rgba(147, 51, 234, 0.45)', 
-                             boxShadow: '0 4px 15px rgba(147, 51, 234, 0.2)' 
-                           }} 
-                           title="Live interactive game (online play) cannot be downloaded (In-app download)"
+                         <span
+                           style={{
+                             display: 'inline-flex',
+                             alignItems: 'center',
+                             gap: '8px',
+                             padding: '7px 14px',
+                             borderRadius: '24px',
+                             background: 'rgba(147, 51, 234, 0.14)',
+                             border: '1px solid rgba(147, 51, 234, 0.4)',
+                             color: '#e9d5ff',
+                             fontSize: '0.82rem',
+                             fontWeight: 500,
+                           }}
+                           title="Games are played online and can't be downloaded."
                          >
-                           <span style={{ 
-                             display: 'inline-flex', 
-                             alignItems: 'center', 
-                             gap: '6px', 
-                             color: '#e9d5ff', 
-                             fontSize: '0.82rem', 
-                             fontWeight: 500, 
-                             letterSpacing: '0.3px' 
-                           }}>
-                             <span style={{ fontSize: '1rem' }}>🎮</span> Live Interactive Game (Online Play)
-                           </span>
-                           <span style={{ 
-                             color: 'rgba(240, 231, 255, 0.95)', 
-                             background: 'rgba(0, 0, 0, 0.35)', 
-                             border: '1px solid rgba(168, 85, 247, 0.35)', 
-                             padding: '2px 9px', 
-                             borderRadius: '12px', 
-                             fontSize: '0.73rem', 
-                             fontWeight: 400, 
-                             letterSpacing: '0.2px' 
-                           }}>
-                             Cannot be downloaded (In-app download)
-                           </span>
-                         </div>
+                           <Gamepad2 size={16} aria-hidden="true" /> Play online
+                           <span style={{ color: 'rgba(233, 213, 255, 0.7)', fontWeight: 400 }}>· Needs internet</span>
+                         </span>
                        </div>
                      ) : (
                        !isLocked && user && (
@@ -964,10 +947,6 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   isLoggedIn={Boolean(user)}
                 />
 
-                {/* RESPONSIVE UNLOCK GATEWAY */}
-                <div style={{ marginTop: '25px' }}>
-                  <AssessmentGate courseId={course.id} mediaKind={watchMediaKind} />
-                </div>
               </div>
            </div>
 

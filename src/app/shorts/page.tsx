@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import NavBar from '../components/NavBar';
+import { Clapperboard } from 'lucide-react';
 import ShortsFeedClient from './ShortsFeedClient';
 import { getCurrentUser } from '@/lib/auth';
 import { hasAccess } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
+import { RATING, countsAsLike, type Rating } from '@/lib/ratings';
 import { buildBreadcrumbSchema, buildPageMetadata, buildVideoObjectSchema, serializeJsonLd } from '@/lib/seo-schema';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
@@ -53,6 +55,25 @@ export default async function ShortsPage() {
     }))
     .filter(s => s.videoUrl); // Only send shorts that actually have a video
 
+  // Real likes and saves (the buttons used to show a message without storing anything)
+  const ids = shorts.map(s => s.id);
+  const [likeCounts, myRatings, mySaves] = ids.length
+    ? await Promise.all([
+        prisma.courseLike.groupBy({ by: ['courseId'], where: { courseId: { in: ids }, rating: { in: [RATING.LIKE, RATING.LOVE] } }, _count: { _all: true } }),
+        user ? prisma.courseLike.findMany({ where: { userId: user.id, courseId: { in: ids } }, select: { courseId: true, rating: true } }) : Promise.resolve([]),
+        user ? prisma.watchlistItem.findMany({ where: { userId: user.id, courseId: { in: ids } }, select: { courseId: true } }) : Promise.resolve([]),
+      ]).catch(() => [[], [], []] as const)
+    : [[], [], []] as const;
+  const likeCountBy = new Map(likeCounts.map(r => [r.courseId, r._count._all]));
+  const myRatingBy = new Map(myRatings.map(r => [r.courseId, r.rating]));
+  const savedSet = new Set(mySaves.map(r => r.courseId));
+  const feed = shorts.map(s => ({
+    ...s,
+    likes: likeCountBy.get(s.id) ?? 0,
+    liked: countsAsLike(myRatingBy.get(s.id) as Rating | undefined),
+    saved: savedSet.has(s.id),
+  }));
+
   const breadcrumbSchema = buildBreadcrumbSchema([
     { name: 'Home', path: '/' },
     { name: 'Micro Learning', path: '/shorts' },
@@ -77,6 +98,8 @@ export default async function ShortsPage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd([breadcrumbSchema, ...videoSchemas]) }}
       />
       <NavBar />
+      {/* Below the fixed header: 135px on desktop (two rows), 63px on phones */}
+      <style>{`.shorts-stage{position:relative;height:calc(100dvh - 135px);margin-top:135px}@media (max-width:768px){.shorts-stage{height:calc(100dvh - 63px);margin-top:63px}}`}</style>
       <h1
         style={{
           position: 'absolute',
@@ -92,14 +115,14 @@ export default async function ShortsPage() {
       >
         Vyoma Micro Learning — Bite-Sized Digital Sanskrit Videos
       </h1>
-      <div style={{ height: 'calc(100dvh - 135px)', marginTop: '135px', position: 'relative' }}>
+      <div className="shorts-stage">
         {shorts.length > 0 ? (
-          <ShortsFeedClient shorts={shorts} />
+          <ShortsFeedClient shorts={feed} signedIn={Boolean(user)} />
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#666' }}>
-            <span style={{ fontSize: '4rem', marginBottom: '20px' }}>📱</span>
-            <h2>No Micro Learning Clips Available Yet</h2>
-            <p>Check back later for bite-sized learning!</p>
+            <Clapperboard size={56} strokeWidth={1.5} aria-hidden="true" style={{ marginBottom: 16, color: '#f26422' }} />
+            <h2 style={{ color: '#e5e7eb', margin: '0 0 6px' }}>No clips yet</h2>
+            <p style={{ margin: 0 }}>New short lessons are on the way. Check back soon.</p>
           </div>
         )}
       </div>

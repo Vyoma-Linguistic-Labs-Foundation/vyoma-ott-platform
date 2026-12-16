@@ -70,7 +70,7 @@ export default function SkillConstellation({ syllabi }: { syllabi: any[] }) {
                <Sparkles size="0.85em" color="#a78bfa" aria-hidden="true" style={{ flexShrink: 0 }} /> Knowledge Roadmap (Constellation)
             </h2>
             <p style={{ color: '#888', fontSize: '0.9rem', margin: 0, maxWidth: '600px', lineHeight: 1.5 }}>
-               A clear, linear mapping of your academic journey. Scroll horizontally to trace your progress across the stars.
+               A map of your learning journey. Scroll horizontally to trace your progress across the stars.
             </p>
          </div>
 

@@ -8,6 +8,8 @@ import prisma from "@/lib/prisma";
 import { getSystemSettingsMap } from "@/lib/settings";
 import OneSignalRegistry from "./components/OneSignalRegistry";
 import { GlobalPlayerProvider } from "./components/GlobalPlayerProvider";
+import PendingActionRunner from "./components/PendingActionRunner";
+import { Suspense } from "react";
 import SiteWidgets from "./components/SiteWidgets";
 import StaleBuildReloader from "./components/StaleBuildReloader";
 import AnnouncementBar from "./components/AnnouncementBar";
@@ -232,6 +234,9 @@ export default async function RootLayout({
           </Script>
           <CookieConsent />
           <StaleBuildReloader />
+          <Suspense fallback={null}>
+            <PendingActionRunner />
+          </Suspense>
         </GlobalPlayerProvider>
       </body>
     </html>

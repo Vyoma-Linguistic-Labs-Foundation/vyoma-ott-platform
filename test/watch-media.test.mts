@@ -4,7 +4,6 @@ import { resolveEffectiveContentType } from '../src/lib/content-classification.t
 import { cleanMediaUrl, detectMediaKind } from '../src/lib/media-kind.ts';
 import { isEbookContent, isInteractiveGame } from '../src/lib/mediaTypes.ts';
 import {
-  getAssessmentGateCopy,
   getWatchHeaderBadge,
   resolveWatchMediaKindWithDeps,
   shouldShowVideoBookmarks,
@@ -109,11 +108,4 @@ test('Video Bookmarks tab shows ONLY for video modules, while non-video copy ada
   assert.equal(getWatchHeaderBadge('VIDEO'), 'NOW PLAYING');
   assert.equal(getWatchHeaderBadge('GAME'), 'NOW PLAYING');
 
-  assert.match(getAssessmentGateCopy('EBOOK').lockDescription, /reading this e-book/i);
-  assert.equal(getAssessmentGateCopy('EBOOK').lockActionLabel, 'COMPLETE READING TO UNLOCK');
-  assert.match(getAssessmentGateCopy('GAME').lockDescription, /game activity/i);
-  assert.equal(getAssessmentGateCopy('GAME').lockActionLabel, 'COMPLETE ACTIVITY TO UNLOCK');
-  assert.match(getAssessmentGateCopy('AUDIO').lockDescription, /audio lesson/i);
-  assert.equal(getAssessmentGateCopy('AUDIO').lockActionLabel, 'LISTEN FULLY TO UNLOCK');
-  assert.match(getAssessmentGateCopy('VIDEO').lockDescription, /watching entire video/i);
 });

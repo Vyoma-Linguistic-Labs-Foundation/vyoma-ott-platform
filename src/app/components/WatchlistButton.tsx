@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { toggleWatchlist } from '@/app/actions/ott';
+import { loginUrlForAction } from '@/lib/pending-action';
 
 interface WatchlistButtonProps {
   courseId: string;
@@ -13,6 +14,13 @@ export default function WatchlistButton({ courseId, initialStatus }: WatchlistBu
   const [isInWatchlist, setIsInWatchlist] = useState(initialStatus);
   const [isPending, setIsPending] = useState(false);
 
+  // A save completed after sign-in refreshes the page with the new status
+  const [lastInitial, setLastInitial] = useState(initialStatus);
+  if (lastInitial !== initialStatus) {
+    setLastInitial(initialStatus);
+    setIsInWatchlist(initialStatus);
+  }
+
   async function handleToggle() {
     if (isPending) return;
     setIsPending(true);
@@ -22,6 +30,11 @@ export default function WatchlistButton({ courseId, initialStatus }: WatchlistBu
 
     try {
       const res = await toggleWatchlist(courseId);
+      if (res && !res.success && res.message === 'Authentication required') {
+        // Signed out: sign in, come back here, and the save is finished automatically
+        window.location.assign(loginUrlForAction(window.location.pathname + window.location.search, { type: 'save', courseId }));
+        return;
+      }
       if (res && res.success) {
         setIsInWatchlist(res.isAdded || false);
       } else {
@@ -39,6 +52,7 @@ export default function WatchlistButton({ courseId, initialStatus }: WatchlistBu
     <button
       onClick={handleToggle}
       disabled={isPending}
+      aria-pressed={isInWatchlist}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -66,8 +80,8 @@ export default function WatchlistButton({ courseId, initialStatus }: WatchlistBu
         e.currentTarget.style.background = isInWatchlist ? 'rgba(70, 211, 105, 0.15)' : 'rgba(255, 255, 255, 0.08)';
       }}
     >
-      {isInWatchlist ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
-      {isInWatchlist ? 'In My List' : 'My List'}
+      {isInWatchlist ? <BookmarkCheck size={18} aria-hidden="true" /> : <Bookmark size={18} aria-hidden="true" />}
+      {isInWatchlist ? 'Saved' : 'Save'}
     </button>
   );
 }

@@ -124,7 +124,7 @@ export default async function ProgressTrackerPage() {
     {
       id: 'dedicated',
       name: 'Grammar Aspirant',
-      desc: 'Mastered at least 5 curriculum units.',
+      desc: 'Completed at least 5 episodes.',
       emoji: '🎯',
       unlocked: totalUnitsCompleted >= 5,
       color: '#f26422'
@@ -168,10 +168,10 @@ export default async function ProgressTrackerPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '30px' }}>
           <div>
             <h1 style={{ fontSize: '2.8rem', fontWeight: 700, margin: 0, background: 'linear-gradient(to right, #ffffff, #8f98a9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
-              Academic Progress Tracker
+              Your Progress
             </h1>
             <p style={{ color: '#8f98a9', margin: '8px 0 0 0', fontSize: '1.1rem', fontWeight: 300 }}>
-              Track your educational journey, review completed courses, and unlock scholarly badges.
+              See what you have completed and the badges you have earned.
             </p>
           </div>
           <Link href="/profile" style={{ background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', padding: '12px 24px', borderRadius: '30px', fontWeight: 500, textDecoration: 'none', transition: 'all 0.3s ease', fontSize: '0.9rem' }}>
@@ -226,7 +226,7 @@ export default async function ProgressTrackerPage() {
             <span>🗺️</span> Interactive Learning Path Roadmap
           </h2>
           <p style={{ color: '#8f98a9', margin: '0 0 30px 0', fontSize: '0.9rem', fontWeight: 300 }}>
-            Visualize your progress across the syllabus hierarchy. Complete courses to unlock advanced units.
+            Your progress across each category. Finish courses to move ahead.
           </p>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative', minHeight: '160px', padding: '0 40px', overflowX: 'auto', gap: '50px' }}>
@@ -294,7 +294,7 @@ export default async function ProgressTrackerPage() {
             {/* ACTIVE COURSES */}
             <div style={{ marginBottom: '45px' }}>
               <h2 style={{ fontSize: '1.6rem', fontWeight: 600, color: '#fff', marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ color: '#f26422' }}><Zap size={24} /></span> Active Curriculum Queue
+                <span style={{ color: '#f26422' }}><Zap size={24} /></span> Continue Learning
               </h2>
 
               {activeTracks.length === 0 ? (
@@ -415,7 +415,7 @@ export default async function ProgressTrackerPage() {
           <div>
             <div style={sidebarPanelStyle}>
               <h3 style={{ fontSize: '1.3rem', fontWeight: 600, margin: '0 0 20px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '15px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span>🛡️</span> Scholar Badges & Ranks
+                Badges
               </h3>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>

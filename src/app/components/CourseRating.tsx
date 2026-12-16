@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ThumbsUp, ThumbsDown, Heart } from 'lucide-react';
 import { rateCourse } from '@/app/actions/ott';
 import { RATING, nextRating, countsAsLike, type Rating } from '@/lib/ratings';
+import { loginUrlForAction } from '@/lib/pending-action';
 
 interface CourseRatingProps {
   courseId: string;
@@ -39,7 +40,7 @@ export default function CourseRating({ courseId, initialRating, initialLikesCoun
       } else {
         setRating(prevRating);
         setLikesCount(prevCount);
-        if (res?.message === 'Authentication required') window.location.href = '/login';
+        if (res?.message === 'Authentication required') window.location.assign(loginUrlForAction(window.location.pathname + window.location.search, { type: 'rate', courseId, rating: clicked }));
       }
     } catch {
       setRating(prevRating);

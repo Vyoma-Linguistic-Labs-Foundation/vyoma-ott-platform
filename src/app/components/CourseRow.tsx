@@ -65,7 +65,7 @@ function resolveViewAllHref(title: string, customHref?: string): string {
     return '/game';
   }
 
-  // 9. Kids Academy
+  // 9. Kids
   if (t.includes('kid')) {
     return '/genre/kids';
   }

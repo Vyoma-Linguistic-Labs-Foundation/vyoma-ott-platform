@@ -160,7 +160,7 @@ export default function SponsorSlider({
           fontWeight: 600,
           margin: '0 0 8px 0'
         }}>
-          🤝 Academic Partners & Patrons
+          Partners & Patrons
         </h4>
         <p style={{
           fontSize: '0.85rem',

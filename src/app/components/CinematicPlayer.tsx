@@ -16,6 +16,7 @@ import {
 } from '@/app/actions/learning-ott';
 import { parseTimestamp, formatTimestamp } from '@/lib/timestamps';
 import { cleanMediaUrl, detectMediaKind } from '@/lib/media-kind';
+import { SlidersHorizontal, BookOpen, Users, Subtitles, Gauge, Settings2, Headphones } from 'lucide-react';
 import { WatchMediaKind } from '@/lib/watch-media';
 
 /** Records a playback event (see /api/events). Fire-and-forget; never blocks playback. */
@@ -1568,7 +1569,7 @@ export default function CinematicPlayer({
               pointerEvents: 'auto'
             }}
           >
-            🖥️ Show Player Controls
+            <SlidersHorizontal size={15} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: 6 }} />Player controls
           </button>
         )}
 
@@ -1792,12 +1793,12 @@ export default function CinematicPlayer({
                     </button>
 
                     {/* Skip Back 10 */}
-                    <button onClick={() => skip(-10)} style={btnStyle} title="Backward 10s">
+                    <button onClick={() => skip(-10)} style={btnStyle} title="Back 10 seconds" aria-label="Back 10 seconds">
                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8zm-1.33 9.24h-.93v-3.06h-.03l-1 .7v-.7l1-.7h.96v3.76zm2.93-3.82c.67 0 1.19.53 1.19 1.89s-.52 1.93-1.19 1.93-1.2-.55-1.2-1.93.53-1.89 1.2-1.89zm0 .52c-.32 0-.54.36-.54 1.37s.21 1.41.54 1.41.53-.36.53-1.41-.22-1.37-.53-1.37z"/></svg>
                     </button>
 
                     {/* Skip Fwd 10 */}
-                    <button onClick={() => skip(10)} style={btnStyle} title="Forward 10s">
+                    <button onClick={() => skip(10)} style={btnStyle} title="Forward 10 seconds" aria-label="Forward 10 seconds">
                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 13c0 4.42 3.58 8 8 8s8-3.58 8-8h-2c0 3.31-2.69 6-6 6s-6-2.69-6-6 2.69-6 6-6v4l5-5-5-5v4c-4.42 0-8 3.58-8 8zm8.67 1.24h-.93v-3.06h-.03l-1 .7v-.7l1-.7h.96v3.76zm2.93-3.82c.67 0 1.19.53 1.19 1.89s-.52 1.93-1.19 1.93-1.2-.55-1.2-1.93.53-1.89 1.2-1.89zm0 .52c-.32 0-.54.36-.54 1.37s.21 1.41.54 1.41.53-.36.53-1.41-.22-1.37-.53-1.37z"/></svg>
                     </button>
                   </>
@@ -1840,7 +1841,7 @@ export default function CinematicPlayer({
                   </div>
                 ) : (
                   <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: '0.8rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                    {mediaKind === 'EBOOK' || isPdf ? '📖 Interactive E-book' : '🎮 Interactive Activity'}
+                    {mediaKind === 'EBOOK' || isPdf ? 'E-book' : 'Game'}
                   </div>
                 )}
 
@@ -1931,9 +1932,9 @@ export default function CinematicPlayer({
                       whiteSpace: 'nowrap',
                       backdropFilter: 'blur(5px)'
                     }}
-                    title="Interact with Document Controls"
+                    title={mediaKind === 'EBOOK' || isPdf ? "Use the book's own controls" : "Use the game's own controls"}
                   >
-                    🖥️ Doc Controls
+                    <BookOpen size={14} aria-hidden="true" /> {mediaKind === 'EBOOK' || isPdf ? 'Book controls' : 'Game controls'}
                   </button>
                 )}
 
@@ -1955,7 +1956,7 @@ export default function CinematicPlayer({
                         } catch (err) {
                           showVyomaAlert({
                             title: 'Sign In Required',
-                            message: 'Please log in to start a Study Room session.',
+                            message: 'Sign in to start a watch party.',
                             variant: 'warning',
                           });
                           console.error("Failed to create study room", err);
@@ -1980,9 +1981,9 @@ export default function CinematicPlayer({
                     whiteSpace: 'nowrap',
                     backdropFilter: 'blur(5px)'
                   }}
-                  title={studyRoomId ? "Study Room Active" : "Start Study Room"}
+                  title={studyRoomId ? "Watch party is on" : "Start a watch party"}
                 >
-                  👥 {studyRoomId ? 'Room Active' : 'Study Room'}
+                  <Users size={14} aria-hidden="true" /> {studyRoomId ? 'Watch party on' : 'Watch party'}
                 </button>
 
 
@@ -2006,7 +2007,7 @@ export default function CinematicPlayer({
                       backdropFilter: 'blur(5px)'
                     }}
                   >
-                    {audioMode ? "📻 Audio" : "📺 Video"}
+                    <Headphones size={14} aria-hidden="true" /> Audio only
                   </button>
                 )}
 
@@ -2029,7 +2030,7 @@ export default function CinematicPlayer({
                       backdropFilter: 'blur(5px)'
                     }}
                   >
-                    💬 {subtitlesEnabled ? 'CC ON' : 'CC OFF'}
+                    <Subtitles size={14} aria-hidden="true" /> Subtitles{subtitlesEnabled ? ' on' : ''}
                   </button>
                 )}
 
@@ -2044,7 +2045,7 @@ export default function CinematicPlayer({
                          cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', backdropFilter: 'blur(5px)'
                        }}
                      >
-                       ⚡ {playbackRate === 1 ? 'Normal' : `${playbackRate}x`}
+                       <Gauge size={14} aria-hidden="true" /> Speed {playbackRate}×
                      </button>
 
                      {showSpeedMenu && (
@@ -2089,7 +2090,7 @@ export default function CinematicPlayer({
                          cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', backdropFilter: 'blur(5px)'
                        }}
                      >
-                       ⚙️ {currentQuality === -1 ? `Auto (${activeResolution || '...'})` : `${qualityLevels[currentQuality]?.height}p`}
+                       <Settings2 size={14} aria-hidden="true" /> {currentQuality === -1 ? `Auto (${activeResolution || '...'})` : `${qualityLevels[currentQuality]?.height}p`}
                      </button>
                      {showQualityMenu && (
                        <div style={{ position: 'absolute', bottom: '120%', right: 0, background: 'rgba(15,22,36,0.95)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', padding: '8px 0', width: '150px', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', zIndex: 50, display: 'flex', flexDirection: 'column', backdropFilter: 'blur(10px)' }}>
@@ -2110,7 +2111,7 @@ export default function CinematicPlayer({
                 <button
                   onClick={() => setIsLightsOut(!isLightsOut)}
                   style={{...btnStyle, color: isLightsOut ? '#f26422' : '#fff'}}
-                  title="Lights Out Mode"
+                  title="Cinema mode" aria-label="Cinema mode"
                 >
                   <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
                      <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
@@ -2128,7 +2129,7 @@ export default function CinematicPlayer({
                       }
                     }}
                     style={btnStyle}
-                    title="Picture-in-Picture"
+                    title="Picture in picture" aria-label="Picture in picture"
                   >
                     <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 11V9a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2h4m6-8v4m-4-2h8"/>
@@ -2169,7 +2170,7 @@ export default function CinematicPlayer({
                 )}
 
                 {/* Fullscreen Trigger */}
-                <button onClick={toggleFullscreen} style={btnStyle} title="Full Screen">
+                <button onClick={toggleFullscreen} style={btnStyle} title="Full screen" aria-label="Full screen">
                   {!isFullscreen ? (
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
                   ) : (
@@ -2341,7 +2342,7 @@ export default function CinematicPlayer({
             pointerEvents: 'auto'
           }}>
             <div style={{ background: 'linear-gradient(135deg, rgba(15,22,36,0.95), rgba(15,22,36,0.7))', padding: '40px', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.1)', maxWidth: '600px', width: '90%', textAlign: 'center', boxShadow: '0 20px 60px rgba(0,0,0,0.8)' }}>
-              <span style={{ color: '#f26422', fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px' }}>AI Chant Pronunciation Validator</span>
+              <span style={{ color: '#f26422', fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px' }}>Pronunciation Practice</span>
               <h2 style={{ fontSize: '2rem', fontWeight: 900, margin: '15px 0', color: '#fff', fontFamily: 'serif' }}>{activeChant.text}</h2>
               {activeChant.transliteration && (
                 <p style={{ color: '#aaa', fontStyle: 'italic', fontSize: '1.1rem', margin: '-5px 0 15px 0' }}>"{activeChant.transliteration}"</p>
@@ -2362,7 +2363,7 @@ export default function CinematicPlayer({
                         <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
                       </svg>
                     </div>
-                    <span style={{ color: 'rgb(255,75,75)', fontWeight: 800, fontSize: '0.9rem', marginTop: '10px' }}>Listening... Speak Sanskrit now</span>
+                    <span style={{ color: 'rgb(255,75,75)', fontWeight: 800, fontSize: '0.9rem', marginTop: '10px' }}>Listening… say the verse now</span>
                   </div>
                 ) : (
                   <button 
@@ -2386,7 +2387,7 @@ export default function CinematicPlayer({
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
                     </svg>
-                    START VALUATION
+                    Start
                   </button>
                 )}
 
@@ -2400,7 +2401,7 @@ export default function CinematicPlayer({
                 {/* Speech recognition transcription and score */}
                 {chantTranscript && (
                   <div style={{ marginTop: '20px', width: '100%', padding: '15px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                    <div style={{ color: '#888', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Captured audio transcript:</div>
+                    <div style={{ color: '#888', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px' }}>What we heard:</div>
                     <p style={{ color: '#fff', fontSize: '1.1rem', margin: '5px 0 15px 0', fontWeight: 700 }}>"{chantTranscript}"</p>
                     
                     {chantScore !== null && (
@@ -2415,7 +2416,7 @@ export default function CinematicPlayer({
                             <div style={{ fontWeight: 800, color: '#fff' }}>
                               {chantScore >= 80 ? 'Perfect Pronunciation!' : chantScore >= 50 ? 'Good effort! Try again.' : 'Needs practice!'}
                             </div>
-                            <div style={{ fontSize: '0.75rem', color: '#aaa' }}>Accuracy score based on Sanskrit phonetics</div>
+                            <div style={{ fontSize: '0.75rem', color: '#aaa' }}>Pronunciation score</div>
                           </div>
                         </div>
                       </div>
@@ -2425,7 +2426,7 @@ export default function CinematicPlayer({
 
                 {/* Fallback keyboard entry for manual testing */}
                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '15px' }}>
-                  <span style={{ color: '#888', fontSize: '0.75rem' }}>Or type transliterated Sanskrit to test:</span>
+                  <span style={{ color: '#888', fontSize: '0.75rem' }}>Or type the verse in English letters to check:</span>
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <input 
                       type="text"
@@ -2472,7 +2473,7 @@ export default function CinematicPlayer({
                       }}
                       style={{ padding: '12px 30px', background: 'rgba(70,211,105,0.2)', border: '1px solid #46d369', color: '#46d369', borderRadius: '30px', cursor: 'pointer', fontWeight: 800 }}
                     >
-                      CONTINUE VIDEO
+                      Continue
                     </button>
                   )}
                   <button 
@@ -2483,7 +2484,7 @@ export default function CinematicPlayer({
                     }}
                     style={{ padding: '12px 30px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: '30px', cursor: 'pointer', fontWeight: 800 }}
                   >
-                    SKIP CHANT
+                    Skip
                   </button>
                 </div>
               </div>
@@ -2501,7 +2502,7 @@ export default function CinematicPlayer({
             pointerEvents: 'auto'
           }}>
             <div style={{ background: 'linear-gradient(135deg, rgba(15,22,36,0.95), rgba(15,22,36,0.7))', padding: '45px 40px', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.1)', maxWidth: '650px', width: '90%', textAlign: 'center', boxShadow: '0 20px 60px rgba(0,0,0,0.8)' }}>
-              <span style={{ color: '#f26422', fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px' }}>Branching Interactive Narrative</span>
+              <span style={{ color: '#f26422', fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px' }}>Choose what happens next</span>
               <h2 style={{ fontSize: '2.2rem', fontWeight: 900, margin: '20px 0 30px 0', color: '#fff', lineHeight: 1.3 }}>{activeBranch.question}</h2>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
@@ -2583,9 +2584,9 @@ export default function CinematicPlayer({
           {/* Header */}
           <div style={{ padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <h3 style={{ margin: 0, color: '#fff', fontSize: '1rem', fontWeight: 800 }}>Co-Watching Study Room</h3>
+              <h3 style={{ margin: 0, color: '#fff', fontSize: '1rem', fontWeight: 800 }}>Watch Party</h3>
               <span style={{ fontSize: '0.75rem', color: isHost ? '#f26422' : '#46d369' }}>
-                {isHost ? '👑 Hosting Session' : '👥 Joined Session (Synced)'}
+                {isHost ? "You're hosting" : 'Joined · in sync with host'}
               </span>
             </div>
             <button 
@@ -2604,8 +2605,8 @@ export default function CinematicPlayer({
                 if (typeof window !== 'undefined') {
                   navigator.clipboard.writeText(window.location.href);
                   showVyomaAlert({
-                    title: 'Invite Link Copied',
-                    message: 'Invite link copied to clipboard!',
+                    title: 'Invite link copied',
+                    message: 'Share it so others can join your watch party.',
                     variant: 'success',
                   });
                 }
@@ -2632,7 +2633,7 @@ export default function CinematicPlayer({
           >
             {chatMessages.length === 0 ? (
               <div style={{ color: '#666', fontSize: '0.85rem', textAlign: 'center', marginTop: '40px' }}>
-                No messages yet. Chat live and study together!
+                No messages yet. Say hello!
               </div>
             ) : (
               <>
@@ -2694,7 +2695,7 @@ export default function CinematicPlayer({
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Say something to room..."
+                placeholder="Message the group…"
                 style={{
                   flex: 1,
                   minWidth: 0,

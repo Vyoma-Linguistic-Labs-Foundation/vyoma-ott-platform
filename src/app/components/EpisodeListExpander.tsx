@@ -62,8 +62,8 @@ export default function EpisodeListExpander({
           const isInteractiveEp = isInteractiveGame(ep.videoUrl, contentType, category);
           const cleanDesc = ep.description ? ep.description.replace(/&amp;/g, '&').trim() : '';
           const displayDesc = isInteractiveEp
-            ? (cleanDesc && cleanDesc !== 'Lesson episode module.' ? cleanDesc : 'Interactive game-based learning activity.')
-            : (cleanDesc && cleanDesc !== 'Lesson episode module.' ? cleanDesc : 'Detailed conceptual module anchored inside the broader curriculum syllabus.');
+            ? (cleanDesc && cleanDesc !== 'Lesson episode module.' ? cleanDesc : 'Interactive game.')
+            : (cleanDesc && cleanDesc !== 'Lesson episode module.' ? cleanDesc : '');
 
           return (
             <Link 
@@ -124,9 +124,11 @@ export default function EpisodeListExpander({
                   )}
                 </div>
                 
-                <p style={{ fontSize: '0.9rem', margin: '0 0 15px 0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: '1.6', fontWeight: 300, color: '#aaa' }}>
-                  {displayDesc}
-                </p>
+                {displayDesc ? (
+                  <p style={{ fontSize: '0.9rem', margin: '0 0 15px 0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: '1.6', fontWeight: 300, color: '#aaa' }}>
+                    {displayDesc}
+                  </p>
+                ) : null}
 
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                   {ep.isLocked ? (

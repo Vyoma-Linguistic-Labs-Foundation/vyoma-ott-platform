@@ -8,7 +8,6 @@ import {
 } from './watch-media-core';
 
 export {
-  getAssessmentGateCopy,
   getWatchHeaderBadge,
   shouldShowVideoBookmarks,
   supportsMediaTimestamps,

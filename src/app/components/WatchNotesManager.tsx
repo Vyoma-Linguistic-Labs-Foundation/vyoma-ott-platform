@@ -92,10 +92,10 @@ export default function WatchNotesManager({
     } catch (e) {}
 
     if (!signedIn) {
-      setSyncStatus({ text: 'Saved locally • Sign in to cloud sync', tone: 'warn' });
+      setSyncStatus({ text: 'Saved on this device · Sign in to keep it on all devices', tone: 'warn' });
       const goLogin = await showVyomaConfirm({
-        title: 'Sign In to Cloud Sync',
-        message: 'Your study notes are autosaved in this browser. Sign in to sync them to your account across devices.',
+        title: 'Sign in to save your notes',
+        message: 'Your notes are saved in this browser. Sign in to keep them on your account and see them on every device.',
         confirmLabel: 'Sign In',
         cancelLabel: 'Keep Local',
       });
@@ -185,7 +185,7 @@ export default function WatchNotesManager({
   const exportStudyGuide = () => {
     const cleanTitle = (courseTitle || courseId).replace(/&amp;/g, '&').trim();
     const header = `# Vyoma Sanskrit Study Guide & Notes\nCourse: ${cleanTitle}\nExported: ${new Date().toLocaleDateString()}\n\n`;
-    const notesSection = `## 📝 General Study Notes\n${note.trim() || "*No notes recorded yet — add your study notes on the course watch page anytime.*"}\n\n`;
+    const notesSection = `## My Notes\n${note.trim() || "*No notes recorded yet — add notes on the course page anytime.*"}\n\n`;
     
     let bookmarksSection = '';
     if (showVideoBookmarks) {
@@ -223,12 +223,12 @@ export default function WatchNotesManager({
   const hasStudyEntries = Boolean(note.trim()) || (showVideoBookmarks && bookmarks.length > 0);
   const notePlaceholder =
     mediaKind === 'EBOOK'
-      ? 'Jot down reading notes, page references, shloka verses, or key takeaways from this e-book here...'
+      ? 'Write a note… e.g. a verse or page to come back to'
       : mediaKind === 'GAME'
-        ? 'Jot down activity notes, Sanskrit words, or key takeaways from this interactive game here...'
+        ? 'Write a note… e.g. new words from this game'
         : mediaKind === 'AUDIO'
-          ? 'Jot down notes, shloka highlights, or key takeaways from this audio lesson here... You can use timestamps like [02:15]!'
-          : 'Jot down notes, grammar formulas, or shloka highlights from this class module here... You can use timestamps like [02:15] to create clickable bookmarks!';
+          ? 'Write a note… add a time like [02:15] to jump back to it'
+          : 'Write a note… add a time like [02:15] to jump back to it';
 
   return (
     <div style={{
@@ -259,7 +259,7 @@ export default function WatchNotesManager({
             transition: 'all 0.2s'
           }}
         >
-          <FileText size={15} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Study Notes
+          <FileText size={15} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> My Notes
         </button>
         {showVideoBookmarks && (
           <button
@@ -300,7 +300,7 @@ export default function WatchNotesManager({
           }}
           title={hasStudyEntries ? 'Export your study guide to Markdown (.md)' : 'Download a starter Study Guide (.md)'}
         >
-          <Download size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Export guide
+          <Download size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Download
         </button>
       </div>
 
@@ -309,7 +309,7 @@ export default function WatchNotesManager({
         <div>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px 12px', marginBottom: '12px' }}>
             <span style={{ fontSize: '0.75rem', color: '#8f98a9', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
-              Notebook desk
+              Notes
             </span>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px' }}>
               {showTimestampTools && (
@@ -360,7 +360,7 @@ export default function WatchNotesManager({
                           : '#94a3b8',
                 }}
               >
-                {saving ? 'Syncing...' : syncStatus ? syncStatus.text : 'Autosaved locally'}
+                {saving ? 'Saving…' : syncStatus ? syncStatus.text : 'Saved on this device'}
               </span>
             </div>
           </div>
@@ -404,7 +404,7 @@ export default function WatchNotesManager({
               }}
             >
               <Cloud size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '6px' }} />
-              {saving ? 'Syncing…' : signedIn ? 'Cloud Sync' : 'Sign in to Cloud Sync'}
+              {saving ? 'Saving…' : signedIn ? 'Save to my account' : 'Sign in to save'}
             </button>
           </div>
 
@@ -449,7 +449,7 @@ export default function WatchNotesManager({
               type="text"
               value={newBookmarkText}
               onChange={(e) => setNewBookmarkText(e.target.value)}
-              placeholder="Tag this moment (e.g. Word Meanings start)..."
+              placeholder="Name this moment, e.g. Word meanings"
               style={{
                 flex: 1,
                 background: 'rgba(0,0,0,0.25)',

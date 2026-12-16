@@ -76,7 +76,7 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
-      content: 'Namaste! 🙏 I am **Vyoma AI Bot**, your guide for the Vyoma Sanskrit OTT platform.\n\nAsk me about our Sanskrit courses, subscription plans, earnable certificates, rewards coins, study rooms, or how to navigate the site!'
+      content: 'Namaste! 🙏 I am **Vyoma AI Bot**, your guide for the Vyoma Sanskrit OTT platform.\n\nAsk me about our Sanskrit courses, subscription plans, earnable certificates, rewards coins, watch parties, or how to navigate the site!'
     }
   ]);
   const [input, setInput] = useState('');
