@@ -87,7 +87,7 @@ export default function BroadcastButton({
         opacity: isPrivate || loading ? 0.5 : 1
       }}
     >
-      {loading ? 'Sending...' : isPrivate ? 'Private 🔒' : announcedAt ? 'Announced ✓' : 'Broadcast'}
+      {loading ? 'Sending...' : isPrivate ? 'Private' : announcedAt ? 'Announced' : 'Broadcast'}
     </button>
   );
 }

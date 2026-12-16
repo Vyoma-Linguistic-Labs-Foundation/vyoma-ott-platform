@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminUpdateUserPlan } from '@/app/actions/plans';
 import { adminUpdateUserRole } from '@/app/actions/users';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export function UserPlanControls({ userId }: { userId: string }) {
   const router = useRouter();
@@ -30,7 +31,7 @@ export function UserPlanControls({ userId }: { userId: string }) {
 
   return (
     <div style={{ background: 'rgba(255,255,255,0.05)', padding: '15px', borderRadius: '6px', fontSize: '0.8rem', color: '#aaa' }}>
-      <div style={{ marginBottom: '10px', color: '#ccc', fontWeight: 'bold' }}>🛠️ Force Administrative Override</div>
+      <div style={{ marginBottom: '10px', color: '#ccc', fontWeight: 'bold' }}><EmojiIcon char="🛠" /> Force Administrative Override</div>
       <p style={{ marginBottom: '10px', fontSize: '0.7rem' }}>Manually forcing updates triggers transactional confirmation emails.</p>
 
       <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
@@ -110,13 +111,13 @@ export function UserAuthorityForm({
         onChange={(e) => setSelectedRole(e.target.value)}
         style={{ width: '100%', padding: '10px', background: '#000', color: '#fff', border: '1px solid #333', borderRadius: '6px', fontWeight: 700 }}
       >
-        <option value="USER">🧑‍🎓 USER (Standard Learner)</option>
-        <option value="FINANCE">💰 FINANCE (Fiscal Reports & Invoices)</option>
-        <option value="MANAGER">📝 MANAGER (Content Editor & Courses)</option>
-        <option value="ADMIN">🎖️ ADMIN (General Administrator)</option>
+        <option value="USER">USER (Standard Learner)</option>
+        <option value="FINANCE">FINANCE (Fiscal Reports & Invoices)</option>
+        <option value="MANAGER">MANAGER (Content Editor & Courses)</option>
+        <option value="ADMIN">ADMIN (General Administrator)</option>
         {(actorIsSuperAdmin || currentRole === 'SUPER_ADMIN') && (
           <option value="SUPER_ADMIN" disabled={!actorIsSuperAdmin}>
-            👑 SUPER_ADMIN (All Capabilities)
+            SUPER_ADMIN (All Capabilities)
           </option>
         )}
       </select>

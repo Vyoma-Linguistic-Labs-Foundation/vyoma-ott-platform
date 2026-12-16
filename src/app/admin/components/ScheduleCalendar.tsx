@@ -12,6 +12,7 @@ import {
 } from '@/lib/subhashita-schedule';
 import IstTimePicker from '@/app/admin/components/IstTimePicker';
 import { showVyomaConfirm } from '@/lib/app-dialog';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export interface SchedulableCalendarEntry {
   id: string;
@@ -80,7 +81,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
   onEditFull,
   onUpdateSchedule,
   busyId,
-  calendarHeading = '📅 Subhashita Publishing Calendar',
+  calendarHeading = 'Subhashita Publishing Calendar',
   itemLabel = 'Shloka',
   getChipText,
   getSecondaryText,
@@ -540,7 +541,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                   cursor: 'pointer',
                 }}
               >
-                Filtered: {selectedDateFilter} ✕
+                Filtered: {selectedDateFilter} <EmojiIcon char="✕" />
               </button>
             )}
           </div>
@@ -646,7 +647,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                     justifyContent: 'center',
                   }}
                 >
-                  ✕
+                  <EmojiIcon char="✕" />
                 </button>
               </div>
             </div>
@@ -660,7 +661,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
               className="btn btn-primary"
               style={{ width: '100%', padding: '8px 12px', fontSize: '0.8rem', justifyContent: 'center' }}
             >
-              ➕ New {itemLabel} on This Day
+              <EmojiIcon char="➕" /> New {itemLabel} on This Day
             </button>
 
             {/* Full Word / Shloka Cards Inside Popup */}
@@ -716,7 +717,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                           {meta.label}
                         </span>
                         <span style={{ fontSize: '0.74rem', color: '#cbd5e1', fontWeight: 600 }}>
-                          ⏰ {item.scheduledTime ? `${formatTime12h(item.scheduledTime)} IST` : 'Any time'}
+                          <EmojiIcon char="⏰" /> {item.scheduledTime ? `${formatTime12h(item.scheduledTime)} IST` : 'Any time'}
                         </span>
                       </div>
 
@@ -776,7 +777,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                             cursor: 'pointer',
                           }}
                         >
-                          🕒 Schedule
+                          <EmojiIcon char="🕒" /> Schedule
                         </button>
                         {st !== 'DRAFT' ? (
                           <button
@@ -800,7 +801,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                               cursor: 'pointer',
                             }}
                           >
-                            📝 Draft
+                            <EmojiIcon char="📝" /> Draft
                           </button>
                         ) : (
                           <button
@@ -824,7 +825,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                               cursor: 'pointer',
                             }}
                           >
-                            ✅ Publish
+                            <EmojiIcon char="✅" /> Publish
                           </button>
                         )}
                         <button
@@ -844,7 +845,7 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                             cursor: 'pointer',
                           }}
                         >
-                          ✏️ Edit
+                          <EmojiIcon char="✏" /> Edit
                         </button>
                         <button
                           type="button"
@@ -934,9 +935,9 @@ export default function ScheduleCalendar<T extends SchedulableCalendarEntry>({
                       fontSize: '0.78rem',
                     }}
                   >
-                    <option value="SCHEDULED">🕒 Auto-Publish</option>
-                    <option value="DRAFT">📝 Keep as Draft</option>
-                    <option value="PUBLISHED">✅ Published</option>
+                    <option value="SCHEDULED">Auto-Publish</option>
+                    <option value="DRAFT">Keep as Draft</option>
+                    <option value="PUBLISHED">Published</option>
                   </select>
                 </div>
 

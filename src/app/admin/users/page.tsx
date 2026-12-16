@@ -11,6 +11,7 @@ import {
 import { TableSectionSkeleton } from '../components/AdminSkeletons';
 import AdminPagination from '../components/AdminPagination';
 import SyncWpUsersButton from './SyncWpUsersButton';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 type UsersSearchParams = {
   plan?: string;
@@ -85,7 +86,7 @@ export default async function UserManagementPage({
               fontSize: '0.9rem',
             }}
           >
-            ⬇ Export CSV (Filtered)
+            <EmojiIcon char="⬇" /> Export CSV (Filtered)
           </a>
           <a
             href="/admin/users/sources"
@@ -103,7 +104,7 @@ export default async function UserManagementPage({
               fontSize: '0.9rem',
             }}
           >
-            📈 Sign-ups by Source
+            <EmojiIcon char="📈" /> Sign-ups by Source
           </a>
           <a
             href="/admin/users/import"
@@ -121,7 +122,7 @@ export default async function UserManagementPage({
               boxShadow: '0 4px 15px rgba(242,100,34,0.3)',
             }}
           >
-            📥 Bulk Import / Ingestion
+            <EmojiIcon char="📥" /> Bulk Import / Ingestion
           </a>
         </div>
       </div>
@@ -148,7 +149,7 @@ export default async function UserManagementPage({
             </span>
             <span style={{ display: 'flex', gap: '12px' }}>
               <a href={`/admin/users/sources${filterJoined ? `?period=${filterJoined}` : '?period=all'}`} style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 700 }}>← Back to report</a>
-              <a href={clearHref} style={{ color: '#aaa', textDecoration: 'none', fontWeight: 700 }}>Clear source filter ✕</a>
+              <a href={clearHref} style={{ color: '#aaa', textDecoration: 'none', fontWeight: 700 }}>Clear source filter <EmojiIcon char="✕" /></a>
             </span>
           </div>
         );
@@ -194,7 +195,7 @@ export default async function UserManagementPage({
             <select name="region" defaultValue={filterRegion} style={{ background: '#000', border: '1px solid #333', color: '#fff', padding: '10px 12px', borderRadius: '6px', outline: 'none', minWidth: '140px' }}>
               <option value="">-- All Regions --</option>
               <option value="DOMESTIC">🇮🇳 Domestic (IN)</option>
-              <option value="ABROAD">🌍 Abroad</option>
+              <option value="ABROAD">Abroad</option>
             </select>
           </div>
 
@@ -239,7 +240,7 @@ export default async function UserManagementPage({
 
           <div style={{ display: 'flex', gap: '8px' }}>
             <button type="submit" style={{ background: 'var(--primary)', color: '#fff', padding: '10px 18px', borderRadius: '6px', border: 'none', fontWeight: 900, cursor: 'pointer' }}>
-              🔍 Search
+              <EmojiIcon char="🔍" /> Search
             </button>
             {(filterPlan || filterPlanStatus || filterRole || searchQuery || filterRegion || hasSourceFilter || pageSize !== 100) && (
               <a href="/admin/users" style={{ background: '#222', color: '#bbb', padding: '10px 14px', borderRadius: '6px', textDecoration: 'none', fontSize: '0.9rem', display: 'flex', alignItems: 'center' }}>
@@ -493,7 +494,7 @@ async function UsersTableSection({
             {users.length === 0 ? (
               <tr>
                 <td colSpan={7} style={{ padding: '60px', textAlign: 'center', color: '#555' }}>
-                  🚫 No matching customer records located for the specified query.
+                  <EmojiIcon char="🚫" /> No matching customer records located for the specified query.
                 </td>
               </tr>
             ) : (
@@ -533,7 +534,7 @@ async function UsersTableSection({
                               fontWeight: 700,
                             }}
                           >
-                            🌍 {row.country}
+                            <EmojiIcon char="🌍" /> {row.country}
                           </span>
                         )}
                       </div>
@@ -613,7 +614,7 @@ async function UsersTableSection({
                           display: 'inline-block',
                         }}
                       >
-                        📊 Profile &amp; Orders
+                        <EmojiIcon char="📊" /> Profile &amp; Orders
                       </a>
                     </td>
                   </tr>

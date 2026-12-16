@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { getAllReviewsForAdmin, approveReview, disapproveReview } from '@/app/actions/comments';
 import Link from 'next/link';
 import { showVyomaConfirm } from '@/lib/app-dialog';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface ReviewWithUserAndCourse {
   id: string;
@@ -202,7 +203,7 @@ export default function CommentsModerationPage() {
               transition: 'background 0.2s'
             }}
           >
-            {loading ? '⏱ Loading...' : '🔄 Refresh Queue'}
+            {loading ? 'Loading...' : 'Refresh Queue'}
           </button>
         </div>
       </div>
@@ -219,7 +220,7 @@ export default function CommentsModerationPage() {
           fontWeight: 600,
           fontSize: '0.95rem'
         }}>
-          {feedback.type === 'success' ? '✅' : '❌'} {feedback.message}
+          <EmojiIcon char={feedback.type === 'success' ? '✅' : '❌'} /> {feedback.message}
         </div>
       )}
 
@@ -246,7 +247,7 @@ export default function CommentsModerationPage() {
             transition: 'all 0.2s'
           }}
         >
-          ⏳ Pending Approval ({pendingCount})
+          <EmojiIcon char="⏳" /> Pending Approval ({pendingCount})
         </button>
         <button 
           onClick={() => setActiveTab('approved')}
@@ -263,7 +264,7 @@ export default function CommentsModerationPage() {
             transition: 'all 0.2s'
           }}
         >
-          ✅ Approved ({approvedCount})
+          <EmojiIcon char="✅" /> Approved ({approvedCount})
         </button>
         <button 
           onClick={() => setActiveTab('all')}
@@ -280,7 +281,7 @@ export default function CommentsModerationPage() {
             transition: 'all 0.2s'
           }}
         >
-          🌐 All Comments ({totalCount})
+          <EmojiIcon char="🌐" /> All Comments ({totalCount})
         </button>
       </div>
 
@@ -318,7 +319,7 @@ export default function CommentsModerationPage() {
           borderRadius: '16px',
           color: '#888'
         }}>
-          <span style={{ fontSize: '3rem', display: 'block', marginBottom: '15px' }}>📭</span>
+          <span style={{ fontSize: '3rem', display: 'block', marginBottom: '15px' }}><EmojiIcon char="📭" /></span>
           <h3 style={{ fontSize: '1.2rem', color: '#ccc', fontWeight: 'bold' }}>No comments found</h3>
           <p style={{ marginTop: '5px', fontSize: '0.9rem' }}>No comments match the selected moderation status: <strong style={{ color: '#fff' }}>{activeTab}</strong></p>
         </div>
@@ -403,7 +404,7 @@ export default function CommentsModerationPage() {
                   <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
                     <div style={{ color: '#ffd700', fontSize: '1.1rem' }}>
                       {Array.from({ length: 5 }).map((_, idx) => (
-                        <span key={idx}>{idx < review.rating ? '★' : '☆'}</span>
+                        <span key={idx}><EmojiIcon char={idx < review.rating ? '★' : '☆'} /></span>
                       ))}
                     </div>
                     <Link 
@@ -420,7 +421,7 @@ export default function CommentsModerationPage() {
                         border: '1px solid rgba(242,100,34,0.15)'
                       }}
                     >
-                      🎥 {review.course?.title || 'Unknown Course'}
+                      <EmojiIcon char="🎥" /> {review.course?.title || 'Unknown Course'}
                     </Link>
                   </div>
                 </div>
@@ -460,7 +461,7 @@ export default function CommentsModerationPage() {
                         boxShadow: '0 4px 10px rgba(70,211,105,0.2)'
                       }}
                     >
-                      {isActioning ? '⏱ Processing...' : '✅ Approve Comment'}
+                      {isActioning ? 'Processing...' : 'Approve Comment'}
                     </button>
                   )}
                   <button
@@ -479,7 +480,7 @@ export default function CommentsModerationPage() {
                       opacity: isActioning ? 0.6 : 1
                     }}
                   >
-                    {isActioning ? '⏱ Processing...' : '🗑️ Delete Comment'}
+                    {isActioning ? 'Processing...' : 'Delete Comment'}
                   </button>
                 </div>
               </div>

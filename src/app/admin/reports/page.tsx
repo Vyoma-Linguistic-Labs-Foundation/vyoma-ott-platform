@@ -5,6 +5,7 @@ import {
   PanelListSkeleton,
   TableSectionSkeleton,
 } from '../components/AdminSkeletons';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -120,7 +121,7 @@ async function ReportsFiscalSection({
             boxShadow: '0 10px 30px rgba(255,255,255,0.1)',
           }}
         >
-          ⬇️ EXPORT FISCAL CSV ({transactions.length} rows)
+          <EmojiIcon char="⬇" /> EXPORT FISCAL CSV ({transactions.length} rows)
         </a>
       </div>
 
@@ -219,7 +220,7 @@ async function ReportsFiscalSection({
         }}
       >
         <h3 style={{ marginBottom: '20px', fontWeight: 800 }}>
-          📝 Recent Transactions
+          <EmojiIcon char="📝" /> Recent Transactions
         </h3>
 
         <div style={{ width: '100%', overflowX: 'auto' }}>
@@ -375,7 +376,7 @@ async function ReportsEngagementSection() {
             gap: '12px',
           }}
         >
-          <span>🧠</span> Platform Engagement &amp; Playtime Intelligence
+          <span><EmojiIcon char="🧠" /></span> Platform Engagement &amp; Playtime Intelligence
         </h2>
         <p style={{ color: '#888', marginTop: '5px' }}>
           Audit who is fully active, which users stream the most content, and
@@ -509,7 +510,7 @@ async function ReportsEngagementSection() {
         >
           <div>
             <h3 style={{ fontSize: '1.3rem', fontWeight: 900, margin: 0 }}>
-              🏆 Top 10 Super-Scholars (Activity Leaderboard)
+              <EmojiIcon char="🏆" /> Top 10 Super-Scholars (Activity Leaderboard)
             </h3>
             <p style={{ color: '#555', fontSize: '0.85rem', marginTop: '4px' }}>
               Ranked strictly by cumulative active study hours tracked via media
@@ -613,7 +614,7 @@ async function ReportsEngagementSection() {
                       marginTop: '2px',
                     }}
                   >
-                    🔥 {student.completed}{' '}
+                    <EmojiIcon char="🔥" /> {student.completed}{' '}
                     <span style={{ color: '#444', fontWeight: 400 }}>
                       / {student.courses} Courses
                     </span>
@@ -881,7 +882,7 @@ export default async function ReportsPage({
                 cursor: 'pointer',
               }}
             >
-              🔍 Apply Filter
+              <EmojiIcon char="🔍" /> Apply Filter
             </button>
             {(startDateStr || endDateStr || selectedPlan || q) && (
               <a

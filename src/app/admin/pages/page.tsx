@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default async function PagesManager() {
   let pages: any[] = [];
@@ -99,7 +100,7 @@ export default async function PagesManager() {
                             confirmLabel="Delete"
                          >
                             <input type="hidden" name="id" value={pg.id} />
-                            <button type="submit" style={{ background: 'none', color: '#666', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }}>✕</button>
+                            <button aria-label="Close" type="submit" style={{ background: 'none', color: '#666', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }}><EmojiIcon char="✕" /></button>
                          </ConfirmDeleteForm>
                       </div>
                    ))

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface SignupTrend {
   month: string;
@@ -297,7 +298,7 @@ export default function AnalyticsClientPage({
               borderRadius: '8px', fontWeight: 'bold', fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px'
             }}
           >
-            🖨️ Print / Save PDF
+            <EmojiIcon char="🖨" /> Print / Save PDF
           </button>
           <a 
             href={`data:text/csv;charset=utf-8,Category,Metric,Value\nEngagement,Total Users,${totalUsersCount}\nEngagement,Total Watch Hours,${totalHoursOverall}\nGrowth,Referral Shares,${totalReferrals}\nEngagement,Quiz Attempts,${totalQuizAttempts}\nEngagement,Certificates Issued,${totalCertificates}\nEngagement,Average Rating,${avgRating}\n`}
@@ -307,7 +308,7 @@ export default function AnalyticsClientPage({
               borderRadius: '8px', textDecoration: 'none', fontWeight: 800, fontSize: '0.9rem', boxShadow: '0 4px 15px rgba(242,100,34,0.3)'
             }}
           >
-            📥 Export CSV Summary
+            <EmojiIcon char="📥" /> Export CSV Summary
           </a>
         </div>
       </div>
@@ -315,12 +316,12 @@ export default function AnalyticsClientPage({
       {/* MAIN NAVIGATION TAB SWITCHER */}
       <div className="no-print" style={{ display: 'flex', gap: '10px', marginBottom: '35px', overflowX: 'auto', paddingBottom: '5px' }}>
         {[
-          { id: 'overview', label: '📊 General & Content Engagement' },
-          { id: 'upgrades', label: '🚀 Plan Upgrades & Geo Distribution' },
-          { id: 'renewals', label: '🔄 Auto-Renewals & Mandates' },
-          { id: 'churn_failures', label: '⚠️ Churn, Cancellations & Payment Failures' },
-          { id: 'gifts', label: '🎁 Gift Wisdom & Vouchers Ledger' },
-          { id: 'downloads', label: `📥 Offline Downloads Audit (${offlineDownloads.length})` },
+          { id: 'overview', label: 'General & Content Engagement' },
+          { id: 'upgrades', label: 'Plan Upgrades & Geo Distribution' },
+          { id: 'renewals', label: 'Auto-Renewals & Mandates' },
+          { id: 'churn_failures', label: 'Churn, Cancellations & Payment Failures' },
+          { id: 'gifts', label: 'Gift Wisdom & Vouchers Ledger' },
+          { id: 'downloads', label: `Offline Downloads Audit (${offlineDownloads.length})` },
         ].map((sec) => (
           <button
             key={sec.id}
@@ -383,7 +384,7 @@ export default function AnalyticsClientPage({
             <div className="trend-card print-card" style={{ borderLeft: '4px solid #22c55e' }}>
               <div style={{ color: '#777', fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Avg User Rating</div>
               <div className="metric-num" style={{ fontSize: '2.2rem', fontWeight: 900, marginTop: '8px', color: '#22c55e' }}>
-                ★ {avgRating} <span style={{ fontSize: '1rem', color: '#777', fontWeight: 'normal' }}>/ 5.0</span>
+                <EmojiIcon char="★" /> {avgRating} <span style={{ fontSize: '1rem', color: '#777', fontWeight: 'normal' }}>/ 5.0</span>
               </div>
               <div style={{ fontSize: '0.8rem', color: '#555', marginTop: '6px' }}>Based on {totalReviews} text reviews</div>
             </div>
@@ -393,7 +394,7 @@ export default function AnalyticsClientPage({
           <div className="trend-card print-card" style={{ marginBottom: '45px', borderLeft: '4px solid var(--primary)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '15px' }}>
               <div>
-                <h2 style={{ fontSize: '1.4rem', fontWeight: 900, margin: 0 }}>💎 Subscription Tier Analytics & Conversion Matrix</h2>
+                <h2 style={{ fontSize: '1.4rem', fontWeight: 900, margin: 0 }}><EmojiIcon char="💎" /> Subscription Tier Analytics & Conversion Matrix</h2>
                 <p style={{ color: '#aaa', fontSize: '0.85rem', marginTop: '4px', margin: 0 }}>
                   Captured user breakdown across Free, Gold (Monthly/Yearly), and Platinum (Monthly/Yearly) tiers.
                 </p>
@@ -412,7 +413,7 @@ export default function AnalyticsClientPage({
                   textDecoration: 'none',
                 }}
               >
-                📥 Export {timeframeTab.toUpperCase()} CSV
+                <EmojiIcon char="📥" /> Export {timeframeTab.toUpperCase()} CSV
               </a>
             </div>
 
@@ -443,10 +444,10 @@ export default function AnalyticsClientPage({
             {/* TIMEFRAME TABS */}
             <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '12px', marginBottom: '20px' }}>
               {[
-                { id: 'daily', label: '📅 Daily (Day-wise)' },
-                { id: 'weekly', label: '🗓️ Weekly (Week-wise)' },
-                { id: 'monthly', label: '📆 Monthly (Month-wise)' },
-                { id: 'yearly', label: '📊 Yearly (Year-wise)' },
+                { id: 'daily', label: 'Daily (Day-wise)' },
+                { id: 'weekly', label: 'Weekly (Week-wise)' },
+                { id: 'monthly', label: 'Monthly (Month-wise)' },
+                { id: 'yearly', label: 'Yearly (Year-wise)' },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -513,7 +514,7 @@ export default function AnalyticsClientPage({
             {/* GRAPH 1: MONTHLY REGISTRATION TRENDS */}
             <div className="trend-card print-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>📈 Registration Volume Trends (Last 6 Months)</h3>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}><EmojiIcon char="📈" /> Registration Volume Trends (Last 6 Months)</h3>
                 <a 
                   href={`data:text/csv;charset=utf-8,Month,Count\n${signupTrendData.map(d => `"${d.month}",${d.count}`).join('\n')}`} 
                   download="Monthly_Registrations.csv"
@@ -559,7 +560,7 @@ export default function AnalyticsClientPage({
             {/* GRAPH 2: USER RATINGS DISTRIBUTION */}
             <div className="trend-card print-card" style={{ display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>★ User Ratings Spread</h3>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}><EmojiIcon char="★" /> User Ratings Spread</h3>
                 <span style={{ fontSize: '0.75rem', color: '#777' }}>Total: {totalReviews} Reviews</span>
               </div>
 
@@ -579,7 +580,7 @@ export default function AnalyticsClientPage({
                     ))}
                   </svg>
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                    <span style={{ fontSize: '1.6rem', fontWeight: 900 }}>★{avgRating}</span>
+                    <span style={{ fontSize: '1.6rem', fontWeight: 900 }}><EmojiIcon char="★" />{avgRating}</span>
                     <span style={{ fontSize: '0.7rem', color: '#555' }}>Avg Score</span>
                   </div>
                 </div>
@@ -605,7 +606,7 @@ export default function AnalyticsClientPage({
             {/* TABLE A: TOP SEEN COURSES (BY VISITS) */}
             <div className="trend-card print-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>🎥 Most Viewed Courses</h3>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}><EmojiIcon char="🎥" /> Most Viewed Courses</h3>
                 <a 
                   href={`data:text/csv;charset=utf-8,Title,Views,Category\n${topSeenCourses.map(c => `"${c.title}",${c.views},"${c.category||'General'}"`).join('\n')}`} 
                   download="Top_Viewed_Courses.csv"
@@ -639,7 +640,7 @@ export default function AnalyticsClientPage({
             {/* TABLE B: TOP HOURS SPENT COURSES */}
             <div className="trend-card print-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>⏳ Highest Study-Duration Courses</h3>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}><EmojiIcon char="⏳" /> Highest Study-Duration Courses</h3>
                 <a 
                   href={`data:text/csv;charset=utf-8,Title,WatchHours\n${topWatchCourses.map(c => `"${c.title}",${c.hours}`).join('\n')}`} 
                   download="Top_Watch_Duration_Courses.csv"
@@ -761,7 +762,7 @@ export default function AnalyticsClientPage({
             <div className="trend-card print-card" style={{ borderTop: '4px solid #3b82f6' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
                 <div>
-                  <span style={{ fontSize: '1.3rem' }}>🌍</span>
+                  <span style={{ fontSize: '1.3rem' }}><EmojiIcon char="🌍" /></span>
                   <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: '4px 0 0 0' }}>International Users</h3>
                   <div style={{ fontSize: '0.8rem', color: '#8f98a9' }}>Global Accounts (USD Pricing)</div>
                 </div>
@@ -834,7 +835,7 @@ export default function AnalyticsClientPage({
 
             {/* TOP COUNTRY ORIGINS */}
             <div className="trend-card print-card">
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 900, marginBottom: '15px' }}>📍 Top Geographic Origins</h3>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 900, marginBottom: '15px' }}><EmojiIcon char="📍" /> Top Geographic Origins</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {regionalAnalytics.topCountries.map((c, i) => (
                   <div key={c.code} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
@@ -858,7 +859,7 @@ export default function AnalyticsClientPage({
           <div className="trend-card print-card" style={{ marginBottom: '35px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '10px' }}>
               <div>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0 }}>🚀 Plan Upgrade Pathways & Conversions</h3>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0 }}><EmojiIcon char="🚀" /> Plan Upgrade Pathways & Conversions</h3>
                 <p style={{ color: '#8f98a9', fontSize: '0.85rem', margin: '4px 0 0 0' }}>
                   Real-time telemetry showing how users move between Free, Gold, and Platinum tiers.
                 </p>
@@ -920,7 +921,7 @@ export default function AnalyticsClientPage({
                         </td>
                         <td style={{ padding: '10px', color: '#aaa' }}>{ev.country}</td>
                         <td style={{ padding: '10px', color: '#777' }}>{ev.date}</td>
-                        <td style={{ padding: '10px', textAlign: 'right', color: '#22c55e', fontWeight: 'bold' }}>✓ Completed</td>
+                        <td style={{ padding: '10px', textAlign: 'right', color: '#22c55e', fontWeight: 'bold' }}><EmojiIcon char="✓" /> Completed</td>
                       </tr>
                     ))
                   )}
@@ -966,7 +967,7 @@ export default function AnalyticsClientPage({
           <div className="trend-card print-card" style={{ marginBottom: '35px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
               <div>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0 }}>📅 Scheduled Mandate Renewals (Next 30 Days)</h3>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0 }}><EmojiIcon char="📅" /> Scheduled Mandate Renewals (Next 30 Days)</h3>
                 <p style={{ color: '#8f98a9', fontSize: '0.85rem', margin: '4px 0 0 0' }}>Forecast of active subscriber accounts reaching their auto-debit anniversary date.</p>
               </div>
             </div>
@@ -1009,7 +1010,7 @@ export default function AnalyticsClientPage({
 
           {/* AUTO-RENEWAL TRANSACTIONS LOG */}
           <div className="trend-card print-card">
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, marginBottom: '15px' }}>⚡ Executed Auto-Renewal History (Razorpay Webhook Events)</h3>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 900, marginBottom: '15px' }}><EmojiIcon char="⚡" /> Executed Auto-Renewal History (Razorpay Webhook Events)</h3>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
                 <thead>
@@ -1090,7 +1091,7 @@ export default function AnalyticsClientPage({
             {/* TABLE 1: SUBSCRIPTION CANCELLATIONS LOG */}
             <div className="trend-card print-card">
               <h3 style={{ fontSize: '1.15rem', fontWeight: 900, marginBottom: '15px', color: '#f97316' }}>
-                📉 Subscription Churn & Cancellations
+                <EmojiIcon char="📉" /> Subscription Churn & Cancellations
               </h3>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8rem' }}>
@@ -1127,7 +1128,7 @@ export default function AnalyticsClientPage({
             {/* TABLE 2: PAYMENT FAILURES LOG */}
             <div className="trend-card print-card">
               <h3 style={{ fontSize: '1.15rem', fontWeight: 900, marginBottom: '15px', color: '#eab308' }}>
-                ⚠️ Failed Mandate Debits & Errors
+                <EmojiIcon char="⚠" /> Failed Mandate Debits & Errors
               </h3>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8rem' }}>
@@ -1166,7 +1167,7 @@ export default function AnalyticsClientPage({
           {/* TABLE 3: PERMANENT ACCOUNT DELETIONS */}
           <div className="trend-card print-card">
             <h3 style={{ fontSize: '1.15rem', fontWeight: 900, marginBottom: '15px', color: '#ef4444' }}>
-              🗑️ Permanent Account Deletion Log
+              <EmojiIcon char="🗑" /> Permanent Account Deletion Log
             </h3>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
@@ -1299,7 +1300,7 @@ export default function AnalyticsClientPage({
             <div className="trend-card print-card" style={{ marginBottom: '35px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '15px' }}>
                 <div>
-                  <h3 style={{ fontSize: '1.3rem', fontWeight: 900, margin: 0 }}>🎁 Complete Gift Wisdom Transaction Ledger</h3>
+                  <h3 style={{ fontSize: '1.3rem', fontWeight: 900, margin: 0 }}><EmojiIcon char="🎁" /> Complete Gift Wisdom Transaction Ledger</h3>
                   <p style={{ color: '#8f98a9', fontSize: '0.85rem', margin: '4px 0 0 0' }}>
                     Full audit history capturing who gifted whom, personal messages, voucher keys, and live redemption status.
                   </p>
@@ -1322,7 +1323,7 @@ export default function AnalyticsClientPage({
                     boxShadow: '0 4px 15px rgba(255,215,0,0.2)'
                   }}
                 >
-                  📥 Export Gift Ledger CSV
+                  <EmojiIcon char="📥" /> Export Gift Ledger CSV
                 </a>
               </div>
 
@@ -1330,7 +1331,7 @@ export default function AnalyticsClientPage({
               <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap', alignItems: 'center' }}>
                 <input
                   type="text"
-                  placeholder="🔍 Search by Sender, Recipient, Email, Key Code..."
+                  placeholder="Search by Sender, Recipient, Email, Key Code..."
                   value={giftSearch}
                   onChange={(e) => setGiftSearch(e.target.value)}
                   style={{
@@ -1349,8 +1350,8 @@ export default function AnalyticsClientPage({
                 <div style={{ display: 'flex', gap: '6px' }}>
                   {[
                     { key: 'ALL', label: `All (${giftAnalytics.totalGiftsCount})` },
-                    { key: 'REDEEMED', label: `✓ Redeemed (${giftAnalytics.redeemedGiftsCount})` },
-                    { key: 'PENDING', label: `⏳ Pending (${giftAnalytics.pendingGiftsCount})` },
+                    { key: 'REDEEMED', label: `Redeemed (${giftAnalytics.redeemedGiftsCount})` },
+                    { key: 'PENDING', label: `Pending (${giftAnalytics.pendingGiftsCount})` },
                   ].map((btn) => (
                     <button
                       key={btn.key}
@@ -1428,7 +1429,7 @@ export default function AnalyticsClientPage({
                             {g.isRedeemed ? (
                               <div>
                                 <span style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', padding: '4px 10px', borderRadius: '6px', fontWeight: 800, fontSize: '0.75rem' }}>
-                                  ✓ REDEEMED
+                                  <EmojiIcon char="✓" /> REDEEMED
                                 </span>
                                 {g.redeemedBy && (
                                   <div style={{ fontSize: '0.7rem', color: '#777', marginTop: '3px' }}>
@@ -1438,7 +1439,7 @@ export default function AnalyticsClientPage({
                               </div>
                             ) : (
                               <span style={{ background: 'rgba(234,179,8,0.15)', color: '#eab308', padding: '4px 10px', borderRadius: '6px', fontWeight: 800, fontSize: '0.75rem' }}>
-                                ⏳ PENDING
+                                <EmojiIcon char="⏳" /> PENDING
                               </span>
                             )}
                           </td>
@@ -1474,7 +1475,7 @@ export default function AnalyticsClientPage({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', marginBottom: '25px' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 900, color: '#fff', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span>📥</span> Offline Video Downloads Audit Log
+                  <span><EmojiIcon char="📥" /></span> Offline Video Downloads Audit Log
                 </h3>
                 <p style={{ margin: '4px 0 0 0', color: '#aaa', fontSize: '0.85rem' }}>
                   Audited records of verified logged-in users who initiated 30-day offline video downloads.

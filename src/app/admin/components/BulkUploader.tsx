@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { bulkCreateCourses } from '../courses/actions';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 function parseCsvLine(line: string): string[] {
   const cells: string[] = [];
@@ -90,7 +91,7 @@ export default function BulkUploader() {
     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed #444', padding: '25px', borderRadius: '10px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px' }}>
         <div>
-          <h3 style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '5px' }}>📊 Bulk Sheet Ingest</h3>
+          <h3 style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '5px' }}><EmojiIcon char="📊" /> Bulk Sheet Ingest</h3>
           <p style={{ fontSize: '0.85rem', color: '#888' }}>Requires valid Title &amp; Description per row (blank or placeholder rows are rejected).</p>
         </div>
         <div style={{ fontSize: '0.75rem', background: '#111', border: '1px solid #222', padding: '8px', borderRadius: '4px' }}>
@@ -106,7 +107,7 @@ export default function BulkUploader() {
         disabled={uploading}
         style={{ width: '100%', padding: '20px', border: '2px dashed var(--primary)', textAlign: 'center', background: 'rgba(242,100,34,0.05)', borderRadius: '6px', cursor: uploading ? 'wait' : 'pointer', color: '#f26422', fontWeight: 700 }}
       />
-      {uploading && <div style={{ marginTop: '10px', color: 'var(--primary)', fontWeight: 'bold' }}>⏱ Parsing & Synchronizing DB...</div>}
+      {uploading && <div style={{ marginTop: '10px', color: 'var(--primary)', fontWeight: 'bold' }}><EmojiIcon char="⏱" /> Parsing & Synchronizing DB...</div>}
       {status && (
         <div style={{
           marginTop: '12px',

@@ -290,7 +290,7 @@ export default function GiftClientPage({
         image: "/assets/logo-200-x-70-px.png",
         order_id: orderPayload.orderId,
         handler: async function (response: any) {
-          console.log("Payment Captured Successfully!", response.razorpay_payment_id);
+          console.log("💳 Payment Captured Successfully!", response.razorpay_payment_id);
           trackPurchase({ transactionId: response.razorpay_payment_id || orderPayload.orderId, value: giftValue, currency: giftCurrency, item: giftItem });
           await finalizeVoucherCreation(finalRel, response);
         },
@@ -967,7 +967,7 @@ export default function GiftClientPage({
                           >
                             {SHLOKA_PRESETS.map((sh, idx) => (
                               <option key={idx} value={String(idx)}>
-                                <EmojiIcon char="🪔" /> {sh.label}
+                                {sh.label}
                               </option>
                             ))}
                             <option value="CUSTOM">Write Custom Blessing / Message</option>
@@ -1505,9 +1505,9 @@ export default function GiftClientPage({
                     ? `${window.location.origin}/gift/claim/${code}?theme=${cardTheme}` 
                     : `https://vyoma-ott-platform.vercel.app/gift/claim/${code}?theme=${cardTheme}`;
                   
-                  const indWhatsappMsg = `*Vyoma Gift of Wisdom*\n\nDear *${name}*,\n\nI (*${senderName}*) have gifted you a *${activePkg.name} Plan* subscription (${activePkg.months} Months) to Vyoma Sanskrit OTT for ${activeOccasionLabel}!\n\nMessage: _"${msg || 'Wishing you knowledge, peace, and spiritual growth.'}"_\n\n*Activation Key*: *${code}*\n\n*Open Your Gift & Activate*: ${claimUrl}\n\nEnjoy your learning journey!`;
+                  const indWhatsappMsg = `🎁 *Vyoma Gift of Wisdom* 🎁\n\nDear *${name}*,\n\nI (*${senderName}*) have gifted you a *${activePkg.name} Plan* subscription (${activePkg.months} Months) to Vyoma Sanskrit OTT for ${activeOccasionLabel}!\n\n💬 Message: _"${msg || 'Wishing you knowledge, peace, and spiritual growth.'}"_\n\n🔑 *Activation Key*: *${code}*\n\n👉 *Open Your Gift & Activate*: ${claimUrl}\n\nEnjoy your learning journey! 🪔`;
                   const indWhatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(indWhatsappMsg)}`;
-                  const indEmailSubject = `Gift of Wisdom from ${senderName}: Your Vyoma Sanskrit Subscription Key (${activeOccasionLabel})!`;
+                  const indEmailSubject = `🎁 Gift of Wisdom from ${senderName}: Your Vyoma Sanskrit Subscription Key (${activeOccasionLabel})!`;
                   const indEmailBody = `Dear ${name},\n\nI (${senderName}) have gifted you a ${activePkg.name} Plan subscription (${activePkg.months} Months) to Vyoma Sanskrit OTT for ${activeOccasionLabel}!\n\nMessage: "${msg || 'Wishing you knowledge, peace, and spiritual growth.'}"\n\nYour Activation Key: ${code}\n\nOpen Your Gift & Activate in 1 Click: ${claimUrl}\n\nEnjoy your learning journey!\n\nWith love,\n${senderName}\nVyoma Academy`;
                   const indEmailUrl = `mailto:${email}?subject=${encodeURIComponent(indEmailSubject)}&body=${encodeURIComponent(indEmailBody)}`;
                   

@@ -7,6 +7,9 @@ import {
   Users, Cake, Spool, Mail, ArrowRight, ClipboardList, Map as MapIcon, MapPin, House, Briefcase, PersonStanding, Globe,
   SkipForward, Signal, Smartphone, Bot, ChartColumn, Pause, VolumeX, Volume2, Compass, ListOrdered, NotebookPen,
   Pin, Save, ShoppingCart, Scale, CircleX, Clapperboard, ChevronUp, ChevronDown, Trash2, Video, Sprout, Hand,
+  Inbox, Hourglass, Clock, ThumbsDown, TrendingUp, Settings, AlarmClock, MailOpen, Folder, Ban, Package, MessageSquare,
+  CalendarRange, TrendingDown, Phone, Radiation, Puzzle, Hash, Wrench, Award, Brain, Footprints, TreePine, Truck,
+  OctagonX, Megaphone, EyeOff,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -40,6 +43,13 @@ const MAP: Record<string, { Icon: LucideIcon; color?: string; fill?: boolean }> 
   '🔇': { Icon: VolumeX }, '🔊': { Icon: Volume2 }, '🧭': { Icon: Compass }, '📑': { Icon: ListOrdered }, '📝': { Icon: NotebookPen },
   '📌': { Icon: Pin }, '💾': { Icon: Save }, '🛒': { Icon: ShoppingCart }, '⚖': { Icon: Scale }, '🔼': { Icon: ChevronUp },
   '🔽': { Icon: ChevronDown }, '🗑': { Icon: Trash2 }, '🌱': { Icon: Sprout }, '👋': { Icon: Hand }, '➔': { Icon: ArrowRight },
+  '📥': { Icon: Inbox }, '⏳': { Icon: Hourglass }, '🌐': { Icon: Globe }, '🕒': { Icon: Clock }, '👎': { Icon: ThumbsDown },
+  '📈': { Icon: TrendingUp }, '📉': { Icon: TrendingDown }, '⚙': { Icon: Settings }, '⏰': { Icon: AlarmClock }, '📭': { Icon: MailOpen },
+  '📁': { Icon: Folder }, '✎': { Icon: Pencil }, '🚫': { Icon: Ban }, '📦': { Icon: Package }, '🗨': { Icon: MessageSquare },
+  '💥': { Icon: Zap }, '🗓': { Icon: CalendarRange }, '📆': { Icon: CalendarDays }, '📞': { Icon: Phone }, '☢': { Icon: Radiation },
+  '🧩': { Icon: Puzzle }, '📱': { Icon: Smartphone }, '🔢': { Icon: Hash }, '🛠': { Icon: Wrench }, '🎖': { Icon: Award },
+  '🧠': { Icon: Brain }, '👣': { Icon: Footprints }, '🌲': { Icon: TreePine }, '🚚': { Icon: Truck }, '🛑': { Icon: OctagonX },
+  '📣': { Icon: Megaphone }, '👁‍🗨': { Icon: EyeOff },
   '🟢': { Icon: Circle, color: '#22c55e', fill: true }, '🟡': { Icon: Circle, color: '#eab308', fill: true },
   '🔴': { Icon: Circle, color: '#ef4444', fill: true }, '⚪': { Icon: Circle, color: '#e5e7eb', fill: true },
 };

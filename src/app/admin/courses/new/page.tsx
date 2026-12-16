@@ -4,6 +4,7 @@ import { createCourse } from '../actions';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { showVyomaAlert } from '@/lib/app-dialog';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function AddCoursePage() {
   const router = useRouter();
@@ -77,7 +78,7 @@ export default function AddCoursePage() {
                 <option value="Grammar Simplified">Grammar Simplified</option>
                 <option value="Evergreen Epics & Puranas">Evergreen Epics & Puranas</option>
                 <option value="Shaastra Studies">Shaastra Studies</option>
-                <option value="ADD_NEW_CUSTOM" style={{ color: '#f26422', fontWeight: 'bold' }}>➕ + Add Custom Genre...</option>
+                <option value="ADD_NEW_CUSTOM" style={{ color: '#f26422', fontWeight: 'bold' }}>+ Add Custom Genre...</option>
               </select>
             )}
           </div>
@@ -146,13 +147,13 @@ export default function AddCoursePage() {
         </div>
 
         <div style={{ marginBottom: '25px' }}>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.7rem', color: '#f26422', fontWeight: 'bold', textTransform: 'uppercase' }}>🎬 DEMO URL</label>
+          <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.7rem', color: '#f26422', fontWeight: 'bold', textTransform: 'uppercase' }}><EmojiIcon char="🎬" /> DEMO URL</label>
           <input type="text" name="trailerUrl" placeholder="e.g. Direct MP4 Link, HTML Demo Page URL, or YouTube Link" style={{ width: '100%', padding: '14px', background: '#000', border: '1px solid #333', color: 'white', borderRadius: '8px', fontSize: '0.95rem' }} />
           <p style={{ fontSize: '0.7rem', color: '#666', marginTop: '4px' }}>Activates interactive "View Demo" cinema preview mode on frontend (supports HTML, MP4, Web, YouTube).</p>
         </div>
 
         <div style={{ marginBottom: '35px', padding: '25px', background: 'rgba(0,0,0,0.2)', border: '1px dashed #444', borderRadius: '12px' }}>
-          <h3 style={{ fontSize: '1.05rem', marginBottom: '15px', color: '#fff', fontWeight: 800, borderBottom: '1px solid #222', paddingBottom: '10px' }}>🔍 SEO & Marketing Metadata</h3>
+          <h3 style={{ fontSize: '1.05rem', marginBottom: '15px', color: '#fff', fontWeight: 800, borderBottom: '1px solid #222', paddingBottom: '10px' }}><EmojiIcon char="🔍" /> SEO & Marketing Metadata</h3>
           
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
             <div>
@@ -177,7 +178,7 @@ export default function AddCoursePage() {
         </div>
 
         <div style={{ marginBottom: '35px', padding: '25px', background: 'rgba(0,0,0,0.2)', border: '1px dashed #444', borderRadius: '12px' }}>
-          <h3 style={{ fontSize: '1.05rem', marginBottom: '15px', color: '#fff', fontWeight: 800, borderBottom: '1px solid #222', paddingBottom: '10px' }}>🚀 Stream Source & Visibility</h3>
+          <h3 style={{ fontSize: '1.05rem', marginBottom: '15px', color: '#fff', fontWeight: 800, borderBottom: '1px solid #222', paddingBottom: '10px' }}><EmojiIcon char="🚀" /> Stream Source & Visibility</h3>
           
           <div style={{ marginBottom: '20px' }}>
             <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.7rem', color: '#888', fontWeight: 'bold' }}>DEFAULT MAIN VIDEO SOURCE URL (MP4 / M3U8)</label>
@@ -186,18 +187,18 @@ export default function AddCoursePage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: 'rgba(242, 100, 34, 0.05)', borderRadius: '8px', border: '1px solid rgba(242, 100, 34, 0.15)', marginBottom: '10px' }}>
             <input type="checkbox" name="featuredInSlider" id="featured" style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#f26422' }} />
-            <label htmlFor="featured" style={{ fontWeight: 800, color: '#f26422', cursor: 'pointer', fontSize: '0.9rem' }}>📌 Pin Asset to Primary Top Homepage Billboard Slider</label>
+            <label htmlFor="featured" style={{ fontWeight: 800, color: '#f26422', cursor: 'pointer', fontSize: '0.9rem' }}><EmojiIcon char="📌" /> Pin Asset to Primary Top Homepage Billboard Slider</label>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: 'rgba(70, 211, 105, 0.05)', borderRadius: '8px', border: '1px solid rgba(70, 211, 105, 0.15)' }}>
               <input type="checkbox" name="showRibbon" id="showRibbon" style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#46d369' }} />
-              <label htmlFor="showRibbon" style={{ fontWeight: 800, color: '#46d369', cursor: 'pointer', fontSize: '0.9rem' }}>🏷️ Enable "NEWLY ADDED" Ribbon</label>
+              <label htmlFor="showRibbon" style={{ fontWeight: 800, color: '#46d369', cursor: 'pointer', fontSize: '0.9rem' }}><EmojiIcon char="🏷" /> Enable "NEWLY ADDED" Ribbon</label>
             </div>
             
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: 'rgba(242, 100, 34, 0.05)', borderRadius: '8px', border: '1px solid rgba(242, 100, 34, 0.15)' }}>
               <input type="checkbox" name="hasFreeTrial" id="hasFreeTrial" style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#f26422' }} />
-              <label htmlFor="hasFreeTrial" style={{ fontWeight: 800, color: '#f26422', cursor: 'pointer', fontSize: '0.9rem' }}>🎁 Enable Free Trial Access</label>
+              <label htmlFor="hasFreeTrial" style={{ fontWeight: 800, color: '#f26422', cursor: 'pointer', fontSize: '0.9rem' }}><EmojiIcon char="🎁" /> Enable Free Trial Access</label>
             </div>
           </div>
 
@@ -211,7 +212,7 @@ export default function AddCoursePage() {
               style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#fbbf24', flexShrink: 0 }}
             />
             <label htmlFor="isPrivate" style={{ cursor: 'pointer', fontSize: '0.9rem' }}>
-              <span style={{ fontWeight: 800, color: '#fbbf24' }}>🔒 Set Course to Private Mode (Admin &amp; Preview Link Only)</span>
+              <span style={{ fontWeight: 800, color: '#fbbf24' }}><EmojiIcon char="🔒" /> Set Course to Private Mode (Admin &amp; Preview Link Only)</span>
               <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.78rem', marginTop: 4 }}>
                 Hidden from the public frontend, homepage, search, and categories until switched back to Public. A private preview link will be generated immediately for testing.
               </span>
@@ -221,7 +222,7 @@ export default function AddCoursePage() {
           <div style={{ marginTop: '15px', display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '15px', background: 'rgba(56, 189, 248, 0.05)', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.2)', opacity: isPrivateMode ? 0.5 : 1 }}>
             <input type="checkbox" name="notifyLearners" id="notifyLearners" defaultChecked disabled={isPrivateMode} style={{ width: '20px', height: '20px', cursor: isPrivateMode ? 'not-allowed' : 'pointer', accentColor: '#38bdf8', flexShrink: 0 }} />
             <label htmlFor="notifyLearners" style={{ cursor: isPrivateMode ? 'not-allowed' : 'pointer', fontSize: '0.9rem' }}>
-              <span style={{ fontWeight: 800, color: '#38bdf8' }}>🔔 Notify learners when saved</span>
+              <span style={{ fontWeight: 800, color: '#38bdf8' }}><EmojiIcon char="🔔" /> Notify learners when saved</span>
               <span style={{ display: 'block', color: '#888', fontSize: '0.78rem', marginTop: 4 }}>
                 {isPrivateMode
                   ? 'Disabled while course is Private — learners will not be notified until you publish it.'
@@ -242,7 +243,7 @@ export default function AddCoursePage() {
             Cancel Creation
           </button>
           <button type="submit" disabled={isPending} style={{ background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', color: '#fff', border: 'none', padding: '14px 35px', borderRadius: '8px', fontWeight: 900, cursor: 'pointer', boxShadow: '0 10px 30px rgba(242,100,34,0.2)', opacity: isPending ? 0.7 : 1, transition: 'transform 0.1s' }}>
-            {isPending ? 'INJECTING CORE PAYLOAD...' : '⚡ PUBLISH CORE ASSET'}
+            {isPending ? 'INJECTING CORE PAYLOAD...' : 'PUBLISH CORE ASSET'}
           </button>
         </div>
       </form>

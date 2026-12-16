@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default async function AdminEpisodesPage() {
   // 1. Fetch ALL Episodes with Parent Course relations
@@ -60,7 +61,7 @@ export default async function AdminEpisodesPage() {
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif' }}>
       <div style={{ marginBottom: '30px' }}>
-         <h1 style={{ fontSize: '2.2rem', fontWeight: 900, color: '#fff' }}>🎬 Episodes & Video Stream Asset Management</h1>
+         <h1 style={{ fontSize: '2.2rem', fontWeight: 900, color: '#fff' }}><EmojiIcon char="🎬" /> Episodes & Video Stream Asset Management</h1>
          <p style={{ color: '#888', marginTop: '5px' }}>Manage discrete curriculum assets, upload streams, and establish parent-child relationship binds.</p>
       </div>
 
@@ -68,7 +69,7 @@ export default async function AdminEpisodesPage() {
          
          {/* MAIN EPISODES LISTINGS */}
          <div style={{ background: 'var(--card-bg)', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
-            <h3 style={{ marginBottom: '20px', fontWeight: 800 }}>📂 Active Learning Catalog ({episodes.length})</h3>
+            <h3 style={{ marginBottom: '20px', fontWeight: 800 }}><EmojiIcon char="📂" /> Active Learning Catalog ({episodes.length})</h3>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
                {episodes.map(ep => (
@@ -76,8 +77,8 @@ export default async function AdminEpisodesPage() {
                      <div style={{ minWidth: 0, flex: '1 1 260px' }}>
                         <div style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#fff' }}>{ep.title}</div>
                         <div style={{ fontSize: '0.8rem', marginTop: '5px', display: 'flex', flexWrap: 'wrap', gap: '6px 15px', color: '#aaa' }}>
-                           <span>📚 Parent Course: <strong style={{ color: 'var(--primary)' }}>{ep.course.title}</strong></span>
-                           <span>🔢 Position Order: <strong style={{ color: '#fff' }}>{ep.order}</strong></span>
+                           <span><EmojiIcon char="📚" /> Parent Course: <strong style={{ color: 'var(--primary)' }}>{ep.course.title}</strong></span>
+                           <span><EmojiIcon char="🔢" /> Position Order: <strong style={{ color: '#fff' }}>{ep.order}</strong></span>
                         </div>
                         <div style={{ fontSize: '0.7rem', fontFamily: 'monospace', color: '#555', marginTop: '5px', wordBreak: 'break-all' }}>
                            Stream: {ep.videoUrl}
@@ -86,7 +87,7 @@ export default async function AdminEpisodesPage() {
                      
                      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <Link href={`/admin/episodes/${ep.id}`} style={{ background: 'rgba(70,211,105,0.1)', color: '#46d369', border: '1px solid rgba(70,211,105,0.3)', padding: '8px 12px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 'bold', cursor: 'pointer', textDecoration: 'none' }}>
-                           ✎ Edit
+                           <EmojiIcon char="✎" /> Edit
                         </Link>
                         <ConfirmDeleteForm
                            action={handleDeleteEpisode}
@@ -96,7 +97,7 @@ export default async function AdminEpisodesPage() {
                         >
                            <input type="hidden" name="id" value={ep.id} />
                            <button type="submit" style={{ background: 'rgba(255,0,0,0.1)', color: 'red', border: '1px solid rgba(255,0,0,0.2)', padding: '8px 12px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 'bold', cursor: 'pointer' }}>
-                              🗑️ Delete
+                              <EmojiIcon char="🗑" /> Delete
                            </button>
                         </ConfirmDeleteForm>
                      </div>
@@ -114,14 +115,14 @@ export default async function AdminEpisodesPage() {
          <div>
             <div style={{ background: '#111', padding: '30px', borderRadius: '16px', border: '1px solid rgba(242,100,34,0.2)', position: 'sticky', top: '20px' }}>
                <h3 style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '1.2rem', color: 'var(--primary)' }}>
-                  ✨ Provision Episode / Lesson
+                  <EmojiIcon char="✨" /> Provision Episode / Lesson
                </h3>
                
                <form action={handleCreateEpisode} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
                   
                   {/* RECURSIVE RELATIONAL SELECT DROPDOWN (Ultimate Request Solved) */}
                   <div>
-                     <label style={{ display: 'block', color: '#aaa', fontSize: '0.75rem', fontWeight: 'bold', marginBottom: '6px', textTransform: 'uppercase' }}>🔗 Select Parent Course</label>
+                     <label style={{ display: 'block', color: '#aaa', fontSize: '0.75rem', fontWeight: 'bold', marginBottom: '6px', textTransform: 'uppercase' }}><EmojiIcon char="🔗" /> Select Parent Course</label>
                      <select name="courseId" required style={{ width: '100%', background: '#000', border: '1px solid #333', color: '#fff', padding: '12px', borderRadius: '6px', outline: 'none', fontWeight: 'bold' }}>
                         <option value="">-- Select Target Parent Course --</option>
                         {courses.map(c => (
@@ -164,7 +165,7 @@ export default async function AdminEpisodesPage() {
                   </div>
 
                   <button type="submit" style={{ marginTop: '10px', width: '100%', background: 'linear-gradient(135deg, var(--primary) 0%, #ff8c53 100%)', color: '#fff', border: 'none', padding: '15px', borderRadius: '8px', fontWeight: 900, cursor: 'pointer', fontSize: '1rem', boxShadow: '0 10px 25px rgba(242,100,34,0.15)' }}>
-                     ➕ PROVISION VIDEO EPISODE
+                     <EmojiIcon char="➕" /> PROVISION VIDEO EPISODE
                   </button>
 
                </form>

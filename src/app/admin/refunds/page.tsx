@@ -121,7 +121,7 @@ export default async function AdminRefundsPage() {
         amount: remaining,
         currency: o.currency,
         razorpayPaymentId: o.razorpayPaymentId,
-        label: `${eligibility.code === 'OUTSIDE' ? '' : '✅ '}${o.invoiceNumber || o.id} — ${o.user?.email || 'Customer'} (${o.currency} ${remaining.toFixed(2)})`,
+        label: `${eligibility.code === 'OUTSIDE' ? '' : ''}${o.invoiceNumber || o.id} — ${o.user?.email || 'Customer'} (${o.currency} ${remaining.toFixed(2)})`,
       };
     });
 
@@ -157,7 +157,7 @@ export default async function AdminRefundsPage() {
       });
       const autopay = stops.map((e) => {
         const ok = (() => { try { return JSON.parse(e.metadata || '{}').cancelled === true; } catch { return false; } })();
-        return ok ? `Auto-pay ${e.sourceId} stopped.` : `⚠ Could not stop auto-pay ${e.sourceId}: cancel it in the Razorpay dashboard now.`;
+        return ok ? `Auto-pay ${e.sourceId} stopped.` : `Could not stop auto-pay ${e.sourceId}: cancel it in the Razorpay dashboard now.`;
       }).join(' ');
 
       const { invalidateFinancialLedgerCache } = await import('@/lib/financial-ledger');

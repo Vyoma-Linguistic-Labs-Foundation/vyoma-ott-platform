@@ -4,6 +4,7 @@ import { requireStaff } from '@/lib/auth';
 import crypto from 'crypto';
 import { voucherState, voucherDurationLabel } from '@/lib/voucher-grant';
 import AdminPagination from '../components/AdminPagination';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default async function VoucherManager({
   searchParams,
@@ -309,7 +310,7 @@ export default async function VoucherManager({
                   textDecoration: 'none',
                 }}
               >
-                📥 Export Last 50 CSV
+                <EmojiIcon char="📥" /> Export Last 50 CSV
               </a>
               <a
                 href="/api/admin/vouchers/export"
@@ -327,7 +328,7 @@ export default async function VoucherManager({
                   textDecoration: 'none',
                 }}
               >
-                📥 Export All ({totalVouchers}) CSV
+                <EmojiIcon char="📥" /> Export All ({totalVouchers}) CSV
               </a>
             </div>
           </div>
