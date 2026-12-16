@@ -7,7 +7,6 @@ import AddPlanForm from './AddPlanForm';
 import { validatePlanForm, type PlanFormErrors } from '@/lib/plan-form';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 import { PanelListSkeleton } from '../components/AdminSkeletons';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -149,7 +148,7 @@ async function RazorpayGatewayPanel() {
       </div>
 
       <h2 style={{ fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '5px' }}>
-        <EmojiIcon char="💳" /> Razorpay Key Infrastructure
+        💳 Razorpay Key Infrastructure
       </h2>
       <p style={{ fontSize: '0.9rem', color: statusMsg.includes('Success') ? '#46d369' : '#888', marginBottom: '25px' }}>
         {statusMsg}
@@ -288,7 +287,7 @@ export default function SubscriptionManagementPage() {
       {/* 3. Add New Plan Card - Immediate */}
       <div style={{ background: 'linear-gradient(to right, #0f1624, #070b14)', border: '1px solid rgba(255,255,255,0.06)', padding: '25px', borderRadius: '12px', marginTop: '40px' }}>
         <h2 style={{ fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-          <EmojiIcon char="➕" /> Add New Subscription Plan
+          ➕ Add New Subscription Plan
         </h2>
         <p style={{ color: '#aaa', fontSize: '0.85rem', marginBottom: '20px' }}>Inject a brand new tier or custom billing period into the regional pricing matrix.</p>
         <AddPlanForm addPlan={addPlan} />

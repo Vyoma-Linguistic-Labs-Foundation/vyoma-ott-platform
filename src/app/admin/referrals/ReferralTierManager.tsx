@@ -3,7 +3,6 @@
 import { useRef, useState, useTransition } from 'react';
 import { saveTierAction, deleteTierAction } from './actions';
 import { showVyomaConfirm } from '@/lib/app-dialog';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface ReferralTier {
   id: string;
@@ -89,7 +88,7 @@ export default function ReferralTierManager({ tiers }: ReferralTierManagerProps)
         }}
       >
         <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span><EmojiIcon char={isEditing ? '✏️' : '⚙️'} /></span> {isEditing ? 'Edit Milestone Tier' : 'Add Milestone Tier'}
+          <span>{isEditing ? '✏️' : '⚙️'}</span> {isEditing ? 'Edit Milestone Tier' : 'Add Milestone Tier'}
         </h3>
         
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
@@ -146,7 +145,7 @@ export default function ReferralTierManager({ tiers }: ReferralTierManagerProps)
                 opacity: isPending ? 0.7 : 1
               }}
             >
-              {isPending ? 'SAVING...' : isEditing ? 'UPDATE REWARD' : 'SAVE MILESTONE TIER'}
+              {isPending ? 'SAVING...' : isEditing ? '💾 UPDATE REWARD' : '➕ SAVE MILESTONE TIER'}
             </button>
             
             {isEditing && (
@@ -173,7 +172,7 @@ export default function ReferralTierManager({ tiers }: ReferralTierManagerProps)
 
       {/* 2. Active Tiers List */}
       <div style={{ background: '#0a0a0c', border: '1px solid #1c1c24', padding: '25px', borderRadius: '20px' }}>
-        <h3 style={{ margin: '0 0 15px 0', fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}><EmojiIcon char="🎯" /> Current Reward Tiers</h3>
+        <h3 style={{ margin: '0 0 15px 0', fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>🎯 Current Reward Tiers</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {tiers.length === 0 ? (
             <div style={{ padding: '20px', textAlign: 'center', color: '#555', fontSize: '0.85rem' }}>
@@ -216,7 +215,7 @@ export default function ReferralTierManager({ tiers }: ReferralTierManagerProps)
                     }} 
                     title="Edit Tier"
                   >
-                    <EmojiIcon char="✏" /> Edit
+                    ✏️ Edit
                   </button>
                   
                   {/* Delete Button */}
@@ -235,7 +234,7 @@ export default function ReferralTierManager({ tiers }: ReferralTierManagerProps)
                     }} 
                     title="Delete Tier"
                   >
-                    <EmojiIcon char="🗑" /> Delete
+                    🗑️ Delete
                   </button>
                 </div>
               </div>

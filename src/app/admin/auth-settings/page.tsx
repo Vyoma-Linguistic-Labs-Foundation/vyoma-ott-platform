@@ -2,7 +2,6 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import { requireStaff } from '@/lib/auth';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default async function AuthSettingsPage() {
   // Load current values
@@ -63,7 +62,7 @@ export default async function AuthSettingsPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 900, color: '#fff', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span><EmojiIcon char="🔑" /></span> Authentication & Login Portal Controls
+            <span>🔑</span> Authentication & Login Portal Controls
           </h1>
           <p style={{ color: '#666', margin: '5px 0 0 0', fontSize: '0.9rem' }}>
             Toggle login/register methods, enable Google Single Sign-On (SSO), and configure your OAuth keys.
@@ -83,13 +82,13 @@ export default async function AuthSettingsPage() {
             {/* Setting 1: Standard Password Login */}
             <div style={settingRow}>
               <div style={infoPane}>
-                <h3 style={settingTitle}><EmojiIcon char="📧" /> Standard Password Credentials</h3>
+                <h3 style={settingTitle}>📧 Standard Password Credentials</h3>
                 <p style={settingDesc}>Allow users to register and sign in using standard Email and Password credentials.</p>
               </div>
               <div>
                 <select name="allowPassword" defaultValue={allowPassword} style={selectStyle}>
-                  <option value="true">ENABLED</option>
-                  <option value="false">DISABLED</option>
+                  <option value="true">🟢 ENABLED</option>
+                  <option value="false">🔴 DISABLED</option>
                 </select>
               </div>
             </div>
@@ -99,13 +98,13 @@ export default async function AuthSettingsPage() {
             {/* Setting 2: Google SSO Login */}
             <div style={settingRow}>
               <div style={infoPane}>
-                <h3 style={settingTitle}><EmojiIcon char="🌐" /> Google Sign-In (Single Sign-On)</h3>
+                <h3 style={settingTitle}>🌐 Google Sign-In (Single Sign-On)</h3>
                 <p style={settingDesc}>Enable the Google OAuth button on Login & Registration flows so users can instantly sign in.</p>
               </div>
               <div>
                 <select name="allowGoogle" defaultValue={allowGoogle} style={selectStyle}>
-                  <option value="true">ENABLED</option>
-                  <option value="false">DISABLED</option>
+                  <option value="true">🟢 ENABLED</option>
+                  <option value="false">🔴 DISABLED</option>
                 </select>
               </div>
             </div>
@@ -131,7 +130,7 @@ export default async function AuthSettingsPage() {
 
             <div style={{ marginTop: '10px', borderTop: '1px solid #1c1c24', paddingTop: '25px', textAlign: 'right' }}>
               <button type="submit" style={{ background: 'var(--primary, #f26422)', color: '#fff', border: 'none', padding: '12px 30px', borderRadius: '8px', fontWeight: 900, cursor: 'pointer', fontSize: '0.9rem', boxShadow: '0 5px 15px rgba(242,100,34,0.3)', transition: 'all 0.2s' }}>
-                <EmojiIcon char="💾" /> SAVE PORTAL CONTROLS
+                💾 SAVE PORTAL CONTROLS
               </button>
             </div>
 
@@ -143,7 +142,7 @@ export default async function AuthSettingsPage() {
           
           <div style={{ background: 'linear-gradient(135deg, rgba(242,100,34,0.05) 0%, rgba(15,22,36,0.6) 100%)', border: '1px solid rgba(242,100,34,0.2)', padding: '25px', borderRadius: '20px' }}>
             <h4 style={{ margin: '0 0 10px 0', fontSize: '1rem', color: '#ffaf85', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span><EmojiIcon char="💡" /></span> Google SSO Setup Guide
+              <span>💡</span> Google SSO Setup Guide
             </h4>
             <ol style={{ margin: 0, paddingLeft: '18px', fontSize: '0.8rem', color: '#aaa', lineHeight: '1.6', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <li>Go to the <a href="https://console.cloud.google.com/" target="_blank" rel="noreferrer" style={{ color: 'var(--primary, #f26422)', textDecoration: 'none' }}>Google Cloud Console</a>.</li>
@@ -156,7 +155,7 @@ export default async function AuthSettingsPage() {
           </div>
 
           <div style={{ background: '#0a0a0c', border: '1px solid #1c1c24', padding: '25px', borderRadius: '20px' }}>
-            <h4 style={{ margin: '0 0 15px 0', fontSize: '0.9rem', fontWeight: 800, color: '#fff' }}><EmojiIcon char="⚙" /> Active Portal Settings</h4>
+            <h4 style={{ margin: '0 0 15px 0', fontSize: '0.9rem', fontWeight: 800, color: '#fff' }}>⚙️ Active Portal Settings</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.8rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.03)', paddingBottom: '8px' }}>
                 <span style={{ color: '#666' }}>Password login</span>
@@ -189,7 +188,7 @@ export default async function AuthSettingsPage() {
           <div style={{ background: '#0a0a0c', border: '1px solid #1c1c24', padding: '25px', borderRadius: '20px' }}>
             <h4 style={{ margin: '0 0 10px 0', fontSize: '0.9rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
                <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: '#46d369', boxShadow: '0 0 8px #46d369' }}></span>
-               <span><EmojiIcon char="🛡" /> Auto Spam Defender</span>
+               <span>🛡️ Auto Spam Defender</span>
             </h4>
             <p style={{ margin: '0 0 15px 0', fontSize: '0.75rem', color: '#666', lineHeight: '1.4' }}>
               Multi-vector heuristic audits run in the background to automatically identify spambots.
@@ -217,7 +216,7 @@ export default async function AuthSettingsPage() {
           {/* FUTURE HACKING ACTIONS */}
           <div style={{ background: '#0a0a0c', border: '1px solid #1c1c24', padding: '25px', borderRadius: '20px' }}>
             <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', fontWeight: 800, color: '#f26422', display: 'flex', alignItems: 'center', gap: '6px' }}>
-               <span><EmojiIcon char="🔒" /> Security Hardening Blueprint</span>
+               <span>🔒 Security Hardening Blueprint</span>
             </h4>
             <p style={{ margin: '0 0 15px 0', fontSize: '0.75rem', color: '#666', lineHeight: '1.4' }}>
               Immediate actions to enhance security and prevent malicious hacking attempts:

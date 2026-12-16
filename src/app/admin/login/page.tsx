@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { authenticateAdmin, verifyAdminTwoFactor } from '@/app/actions/admin-auth';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
@@ -132,7 +131,7 @@ export default function AdminLogin() {
               fontWeight: 700,
             }}
           >
-            <EmojiIcon char="🚨" /> {error}
+            🚨 {error}
           </div>
         )}
 
@@ -264,7 +263,7 @@ export default function AdminLogin() {
                 boxShadow: '0 8px 25px rgba(242,100,34,0.3)',
               }}
             >
-              {loading ? 'Verifying TOTP...' : 'Verify & Enter Dashboard'}
+              {loading ? 'Verifying TOTP...' : '🔐 Verify & Enter Dashboard'}
             </button>
 
             <button

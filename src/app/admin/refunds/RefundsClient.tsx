@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AdminPagination from '../components/AdminPagination';
 import { matchesFinanceSearch, paginateList } from '@/lib/order-filters';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export interface SerializedCreditNote {
   id: string;
@@ -286,7 +285,7 @@ export default function RefundsClient({
             </select>
             {selectedOrder?.eligibility && (
               <div style={{ marginTop: 6, fontSize: '0.75rem', fontWeight: 600, color: selectedOrder.eligibility.code === 'OUTSIDE' ? '#fbbf24' : '#46d369' }}>
-                <EmojiIcon char={selectedOrder.eligibility.code === 'OUTSIDE' ? '⚠' : '✅'} />{selectedOrder.eligibility.text}
+                {selectedOrder.eligibility.code === 'OUTSIDE' ? '⚠ ' : '✅ '}{selectedOrder.eligibility.text}
               </div>
             )}
           </div>

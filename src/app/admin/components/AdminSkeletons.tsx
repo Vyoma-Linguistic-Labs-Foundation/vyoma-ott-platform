@@ -1,4 +1,3 @@
-import EmojiIcon from '@/app/components/EmojiIcon';
 export function AdminCyberLoaderBanner({
   title = 'VYOMA MISSION CONTROL',
   subtitle = 'Streaming telemetry & encrypted ledger chunks in real time...',
@@ -21,7 +20,7 @@ export function AdminCyberLoaderBanner({
           <div className="admin-orbit-wrap" aria-hidden="true">
             <div className="admin-orbit-outer" />
             <div className="admin-orbit-inner" />
-            <div className="admin-orbit-core"><EmojiIcon char="⚡" /></div>
+            <div className="admin-orbit-core">⚡</div>
           </div>
 
           <div>

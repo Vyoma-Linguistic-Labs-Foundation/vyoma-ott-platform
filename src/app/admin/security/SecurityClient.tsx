@@ -37,7 +37,6 @@ import {
   Gauge,
   Ban,
 } from 'lucide-react';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface AdminSummary {
   id: string;
@@ -401,7 +400,7 @@ export default function SecurityClient({
           }}
         >
           <span>
-            <EmojiIcon char={notice.type === 'success' ? '✅' : '⚠️'} />
+            {notice.type === 'success' ? '✅ ' : '⚠️ '}
             {notice.text}
           </span>
           <button
@@ -678,11 +677,11 @@ export default function SecurityClient({
             }}
           >
             <div style={{ fontWeight: 800, marginBottom: '6px', color: '#fff' }}>
-              <EmojiIcon char="⚡" /> Self-Heal Diagnostic Report ({healLog.durationMs}ms • {healLog.actionsApplied} repair/optimization action(s)):
+              ⚡ Self-Heal Diagnostic Report ({healLog.durationMs}ms • {healLog.actionsApplied} repair/optimization action(s)):
             </div>
             {healLog.steps.map((s, idx) => (
               <div key={idx} style={{ lineHeight: 1.6 }}>
-                <EmojiIcon char="✓" /> {s}
+                ✓ {s}
               </div>
             ))}
           </div>
@@ -729,7 +728,7 @@ export default function SecurityClient({
               border: twoFactorMaster ? '1px solid rgba(74, 222, 128, 0.35)' : '1px solid rgba(251, 191, 36, 0.35)',
             }}
           >
-            {twoFactorMaster ? '2FA SWITCH: ON' : '2FA SWITCH: OFF'}
+            {twoFactorMaster ? '🔐 2FA SWITCH: ON' : '🔓 2FA SWITCH: OFF'}
           </span>
         </div>
 
@@ -851,7 +850,7 @@ export default function SecurityClient({
                   >
                     <div>
                       <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#fff' }}>
-                        <EmojiIcon char="📱" /> {dev.label}
+                        📱 {dev.label}
                       </div>
                       <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
                         Added {new Date(dev.createdAt).toLocaleDateString()}
@@ -1041,7 +1040,7 @@ export default function SecurityClient({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     {u.twoFactorEnabled && u.deviceCount > 0 ? (
                       <span style={{ color: '#4ade80', fontWeight: 700, fontSize: '0.82rem' }}>
-                        <EmojiIcon char="✅" /> {u.deviceCount} {u.deviceCount === 1 ? 'Device' : 'Devices'}
+                        ✅ {u.deviceCount} {u.deviceCount === 1 ? 'Device' : 'Devices'}
                       </span>
                     ) : (
                       <span style={{ color: '#94a3b8', fontSize: '0.82rem' }}>— None Linked</span>
@@ -1191,7 +1190,7 @@ export default function SecurityClient({
 
             {modalError && (
               <div style={{ background: 'rgba(255,77,79,0.12)', border: '1px solid rgba(255,77,79,0.35)', color: '#ff6b6b', padding: '10px 12px', borderRadius: '8px', fontSize: '0.82rem', fontWeight: 700, marginBottom: '16px' }}>
-                <EmojiIcon char="⚠" /> {modalError}
+                ⚠️ {modalError}
               </div>
             )}
 

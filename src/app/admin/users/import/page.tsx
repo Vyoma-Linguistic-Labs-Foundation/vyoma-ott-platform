@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import { registerUsersFromCSV, handleMigrationCSV } from '@/app/actions/import-users';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function UserImportDashboard() {
   const [activeTab, setActiveTab] = useState<'register' | 'wordpress'>('register');
@@ -59,7 +58,7 @@ export default function UserImportDashboard() {
       {/* HEADER */}
       <div style={{ marginBottom: '40px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '20px' }}>
         <h1 style={{ fontSize: '2.5rem', fontWeight: 900, letterSpacing: '-0.8px', display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <span><EmojiIcon char="📥" /></span> User Ingestion Portal
+          <span>📥</span> User Ingestion Portal
         </h1>
         <p style={{ color: '#aaa', marginTop: '8px', fontSize: '1.05rem', maxWidth: '800px', lineHeight: '1.6' }}>
           Bulk register new users with temporary credentials or import historical subscription records from WordPress.
@@ -83,7 +82,7 @@ export default function UserImportDashboard() {
             boxShadow: activeTab === 'register' ? '0 4px 12px rgba(242,100,34,0.3)' : 'none'
           }}
         >
-          <EmojiIcon char="🔑" /> CSV User Registration
+          🔑 CSV User Registration
         </button>
         <button
           onClick={() => setActiveTab('wordpress')}
@@ -100,7 +99,7 @@ export default function UserImportDashboard() {
             boxShadow: activeTab === 'wordpress' ? '0 4px 12px rgba(242,100,34,0.3)' : 'none'
           }}
         >
-          <EmojiIcon char="🌐" /> WordPress Migration
+          🌐 WordPress Migration
         </button>
       </div>
 
@@ -112,7 +111,7 @@ export default function UserImportDashboard() {
           <>
             {/* Form Console */}
             <div style={{ background: '#121214', padding: '35px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.06)', boxShadow: '0 20px 40px rgba(0,0,0,0.4)' }}>
-              <h3 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '15px' }}><EmojiIcon char="🚀" /> Ingest Registration CSV</h3>
+              <h3 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '15px' }}>🚀 Ingest Registration CSV</h3>
               <p style={{ color: '#888', fontSize: '0.9rem', marginBottom: '25px', lineHeight: '1.5' }}>
                 This tool registers users directly with temporary credentials. Registered users will be prompted to setup a new personal password on their very next login.
               </p>
@@ -125,7 +124,7 @@ export default function UserImportDashboard() {
 
               {regError && (
                 <div style={{ background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', padding: '16px', color: '#ff6b6b', fontSize: '0.95rem', marginBottom: '25px' }}>
-                  <EmojiIcon char="⚠" /> {regError}
+                  ⚠️ {regError}
                 </div>
               )}
 
@@ -141,7 +140,7 @@ export default function UserImportDashboard() {
               <form onSubmit={handleRegisterSubmit}>
                 {/* File Dropzone */}
                 <div style={{ background: 'rgba(0,0,0,0.3)', border: '2px dashed rgba(255,255,255,0.1)', padding: '30px 20px', borderRadius: '12px', textAlign: 'center', marginBottom: '20px', transition: 'border-color 0.2s' }}>
-                  <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}><EmojiIcon char="📁" /></div>
+                  <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>📁</div>
                   <input type="file" name="csvFile" accept=".csv" style={{ color: '#aaa', cursor: 'pointer' }} />
                   <div style={{ fontSize: '0.75rem', color: '#666', marginTop: '10px' }}>Upload `.csv` spreadsheet file with user matrix</div>
                 </div>
@@ -163,7 +162,7 @@ export default function UserImportDashboard() {
                   disabled={isPending}
                   style={{ width: '100%', marginTop: '25px', background: 'var(--primary)', color: '#fff', border: 'none', padding: '15px', borderRadius: '8px', fontWeight: 900, cursor: isPending ? 'not-allowed' : 'pointer', fontSize: '1.1rem', boxShadow: '0 8px 24px rgba(242,100,34,0.3)', opacity: isPending ? 0.7 : 1 }}
                 >
-                  {isPending ? 'Processing Registration Ingestion...' : 'REGISTER USERS FROM CSV'}
+                  {isPending ? 'Processing Registration Ingestion...' : '🚀 REGISTER USERS FROM CSV'}
                 </button>
               </form>
             </div>
@@ -171,7 +170,7 @@ export default function UserImportDashboard() {
             {/* Playbook Documentation */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
               <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', padding: '30px', borderRadius: '16px' }}>
-                <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '12px' }}><EmojiIcon char="📖" /> CSV Formatting Rules</h4>
+                <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '12px' }}>📖 CSV Formatting Rules</h4>
                 
                 <div style={{ fontSize: '0.88rem', color: '#bbb', lineHeight: '1.6', display: 'flex', flexDirection: 'column', gap: '15px' }}>
                   <div>
@@ -190,7 +189,7 @@ export default function UserImportDashboard() {
                   </div>
 
                   <div style={{ marginTop: '5px', background: 'rgba(0, 0, 0, 0.4)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)', padding: '15px' }}>
-                    <strong style={{ color: '#fff', fontSize: '0.85rem', display: 'block', marginBottom: '10px' }}><EmojiIcon char="📄" /> Live CSV Template Preview:</strong>
+                    <strong style={{ color: '#fff', fontSize: '0.85rem', display: 'block', marginBottom: '10px' }}>📄 Live CSV Template Preview:</strong>
                     <div style={{ overflowX: 'auto' }}>
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem', color: '#ccc', textAlign: 'left' }}>
                         <thead>
@@ -246,7 +245,7 @@ export default function UserImportDashboard() {
                       onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.15)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
                     >
-                      <EmojiIcon char="💾" /> Download Example CSV
+                      💾 Download Example CSV
                     </a>
                   </div>
                 </div>
@@ -260,7 +259,7 @@ export default function UserImportDashboard() {
           <>
             {/* Form Console */}
             <div style={{ background: '#121214', padding: '35px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.06)', boxShadow: '0 20px 40px rgba(0,0,0,0.4)' }}>
-              <h3 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '15px' }}><EmojiIcon char="🌐" /> WordPress Plan Sync Conduit</h3>
+              <h3 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '15px' }}>🌐 WordPress Plan Sync Conduit</h3>
               <p style={{ color: '#888', fontSize: '0.9rem', marginBottom: '25px', lineHeight: '1.5' }}>
                 Seamlessly import or synchronize historical WordPress member lists to set subscription access levels and validities instantly.
               </p>
@@ -273,14 +272,14 @@ export default function UserImportDashboard() {
 
               {wpError && (
                 <div style={{ background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', padding: '16px', color: '#ff6b6b', fontSize: '0.95rem', marginBottom: '25px' }}>
-                  <EmojiIcon char="⚠" /> {wpError}
+                  ⚠️ {wpError}
                 </div>
               )}
 
               <form onSubmit={handleWpSubmit}>
                 {/* File Dropzone */}
                 <div style={{ background: 'rgba(0,0,0,0.3)', border: '2px dashed rgba(255,255,255,0.1)', padding: '30px 20px', borderRadius: '12px', textAlign: 'center', marginBottom: '20px' }}>
-                  <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}><EmojiIcon char="📁" /></div>
+                  <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>📁</div>
                   <input type="file" name="csvFile" accept=".csv" style={{ color: '#aaa', cursor: 'pointer' }} />
                   <div style={{ fontSize: '0.75rem', color: '#666', marginTop: '10px' }}>Upload physical WP exported `.csv` file</div>
                 </div>
@@ -302,7 +301,7 @@ export default function UserImportDashboard() {
                   disabled={isPending}
                   style={{ width: '100%', marginTop: '25px', background: 'var(--primary)', color: '#fff', border: 'none', padding: '15px', borderRadius: '8px', fontWeight: 900, cursor: isPending ? 'not-allowed' : 'pointer', fontSize: '1.1rem', boxShadow: '0 8px 24px rgba(242,100,34,0.3)', opacity: isPending ? 0.7 : 1 }}
                 >
-                  {isPending ? 'Syncing WordPress Users...' : 'INGEST WORDPRESS USER LIST'}
+                  {isPending ? 'Syncing WordPress Users...' : '🔥 INGEST WORDPRESS USER LIST'}
                 </button>
               </form>
             </div>
@@ -310,7 +309,7 @@ export default function UserImportDashboard() {
             {/* Playbook Documentation */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
               <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', padding: '30px', borderRadius: '16px' }}>
-                <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '12px' }}><EmojiIcon char="📖" /> Ingestion Flow Steps</h4>
+                <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '12px' }}>📖 Ingestion Flow Steps</h4>
                 
                 <div style={{ fontSize: '0.88rem', color: '#bbb', lineHeight: '1.6', display: 'flex', flexDirection: 'column', gap: '15px' }}>
                   <div>

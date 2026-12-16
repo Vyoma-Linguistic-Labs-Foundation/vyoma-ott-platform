@@ -23,7 +23,6 @@ import MasterSalesFilterBar from './MasterSalesFilterBar';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 import SyncWpOrdersButton from './SyncWpOrdersButton';
 import { TableSectionSkeleton } from '../components/AdminSkeletons';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -306,7 +305,7 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
               textDecoration: 'none',
             }}
           >
-            <EmojiIcon char="📥" /> Export CSV Report ({filteredOrders.length.toLocaleString('en-IN')})
+            📥 Export CSV Report ({filteredOrders.length.toLocaleString('en-IN')})
           </a>
         </div>
       </div>
@@ -613,7 +612,7 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
                         textAlign: 'center',
                       }}
                     >
-                      <EmojiIcon char="📄" /> View Invoice
+                      📄 View Invoice
                     </Link>
                     <ConfirmDeleteForm
                       action={deleteOrder}
@@ -637,7 +636,7 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
                           fontWeight: 'bold',
                         }}
                       >
-                        <EmojiIcon char="🗑" /> Void Order
+                        🗑️ Void Order
                       </button>
                     </ConfirmDeleteForm>
                   </div>

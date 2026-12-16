@@ -1,7 +1,6 @@
 import prisma from '@/lib/prisma';
 import { serializeAdminTestimonial, type AdminTestimonialDTO } from '@/lib/testimonials';
 import TestimonialsClient from './TestimonialsClient';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +31,7 @@ export default async function AdminTestimonialsPage() {
   return (
     <div>
       <div className="admin-header" style={{ marginBottom: '20px' }}>
-        <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}><EmojiIcon char="🌟" /> Testimonial Approvals</h1>
+        <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>🌟 Testimonial Approvals</h1>
         <p style={{ color: '#aaa', marginTop: '5px' }}>
           Review user submissions, approve them for the frontend, or add custom testimonials.
         </p>

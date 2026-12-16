@@ -22,7 +22,6 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 const getTotalCourseViews = unstable_cache(
   async () => {
@@ -442,7 +441,7 @@ async function AssetImpactPanel() {
       >
         <div>
           <h2 style={{ fontSize: '1.2rem', fontWeight: 800 }}>
-            <EmojiIcon char="📈" /> Asset Impact Analytics
+            📈 Asset Impact Analytics
           </h2>
           <p style={{ fontSize: '0.8rem', color: '#666', marginTop: '2px' }}>
             Curriculums ordered by raw visual extraction rate.
@@ -727,7 +726,7 @@ async function ReferralRewardsPanel() {
               gap: '10px',
             }}
           >
-            <span><EmojiIcon char="🎁" /></span> Referral Milestone Delivery Panel
+            <span>🎁</span> Referral Milestone Delivery Panel
           </h2>
           <p style={{ margin: '4px 0 0 0', fontSize: '0.8rem', color: '#666' }}>
             Track referral achievements (50, 100, 150 tiers) and fulfill gift
@@ -875,7 +874,7 @@ async function ReferralRewardsPanel() {
                           boxShadow: '0 4px 15px rgba(255,215,0,0.2)',
                         }}
                       >
-                        <EmojiIcon char="🚚" /> MARK AS DELIVERED
+                        🚚 MARK AS DELIVERED
                       </button>
                     </form>
                   ) : (
@@ -889,7 +888,7 @@ async function ReferralRewardsPanel() {
                         fontWeight: 'bold',
                       }}
                     >
-                      <span><EmojiIcon char="✅" /></span> Delivered
+                      <span>✅</span> Delivered
                     </div>
                   )}
                 </div>
