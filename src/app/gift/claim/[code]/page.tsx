@@ -3,6 +3,7 @@ import { getVoucherClaimDetails } from '@/app/actions/gift';
 import ClaimClientPage from './ClaimClientPage';
 import NavBar from '@/app/components/NavBar';
 import Link from 'next/link';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -33,7 +34,7 @@ export default async function ClaimPage({
         <NavBar />
         <div style={{ maxWidth: '600px', margin: '0 auto', padding: 'clamp(96px, 12vw, 160px) 20px 80px', textAlign: 'center' }}>
           <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '50px 30px' }}>
-            <div style={{ fontSize: '3.5rem', marginBottom: '20px' }}>🔍</div>
+            <div style={{ fontSize: '3.5rem', marginBottom: '20px' }}><EmojiIcon char="🔍" /></div>
             <h1 style={{ fontSize: '2rem', fontWeight: 900, marginBottom: '15px' }}>Gift Voucher Not Found</h1>
             <p style={{ color: '#8f98a9', fontSize: '1rem', lineHeight: '1.6', marginBottom: '30px' }}>
               We couldn't locate an active gift for code <code style={{ color: '#ffd700', background: 'rgba(255,215,0,0.1)', padding: '3px 8px', borderRadius: '4px' }}>{code}</code>. Please double-check your link or try entering it manually.

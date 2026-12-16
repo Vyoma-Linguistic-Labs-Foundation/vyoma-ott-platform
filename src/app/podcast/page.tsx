@@ -18,7 +18,7 @@ export default function PodcastGenrePage() {
   return (
     <GenreShowcase
       contentType="PODCAST"
-      title={`🎙️ ${cfg.heading}`}
+      title={`${cfg.heading}`}
       description={cfg.subtitle}
     />
   );

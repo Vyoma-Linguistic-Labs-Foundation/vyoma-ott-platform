@@ -18,6 +18,7 @@ import { parseTimestamp, formatTimestamp } from '@/lib/timestamps';
 import { cleanMediaUrl, detectMediaKind } from '@/lib/media-kind';
 import { SlidersHorizontal, BookOpen, Users, Subtitles, Gauge, Settings2, Headphones } from 'lucide-react';
 import { WatchMediaKind } from '@/lib/watch-media';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 /** Records a playback event (see /api/events). Fire-and-forget; never blocks playback. */
 function sendPlaybackEvent(eventType: 'PLAYBACK_START' | 'PLAYBACK_ERROR', episodeId: string | undefined, metadata: Record<string, unknown>) {
@@ -313,7 +314,7 @@ export default function CinematicPlayer({
           ? 'audio lesson'
           : 'video';
   const [aiChatMessages, setAiChatMessages] = useState<any[]>([
-    { role: 'model', content: `Namaste! 🙏 I am Vyoma Guru, your AI Tutor for this specific ${aiTutorSubject}. I have full context of what you are currently studying.\n\nAsk me to explain concepts, translate terms, or elaborate on the content of this lesson!` }
+    { role: 'model', content: `Namaste! I am Vyoma Guru, your AI Tutor for this specific ${aiTutorSubject}. I have full context of what you are currently studying.\n\nAsk me to explain concepts, translate terms, or elaborate on the content of this lesson!` }
   ]);
   const [aiChatInput, setAiChatInput] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
@@ -1528,7 +1529,7 @@ export default function CinematicPlayer({
         {!isNonNativeVideo && playbackError && (
           <div role="alert" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 120, background: 'rgba(0,0,0,0.82)', padding: '20px' }}>
             <div style={{ maxWidth: '460px', textAlign: 'center', color: '#fff' }}>
-              <div style={{ fontSize: '2rem', marginBottom: '10px' }}>⚠️</div>
+              <div style={{ fontSize: '2rem', marginBottom: '10px' }}><EmojiIcon char="⚠" /></div>
               <p style={{ margin: '0 0 18px', fontSize: '0.95rem', lineHeight: 1.5, color: '#ddd' }}>{playbackError}</p>
               <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
                 <button
@@ -1872,7 +1873,7 @@ export default function CinematicPlayer({
                           color: c.cleared ? '#46d369' : 'rgba(255,255,255,0.7)'
                         }}
                       >
-                        {c.cleared ? '✓ ' : ''}{c.label}
+                        {c.cleared ? <EmojiIcon char="✓" style={{ marginRight: 4 }} /> : null}{c.label}
                       </span>
                     ))}
                     {interactiveDone && (
@@ -1904,12 +1905,12 @@ export default function CinematicPlayer({
                     }}
                   >
                     {interactiveDone
-                      ? '✓ Completed'
+                      ? 'Completed'
                       : markingComplete
                         ? 'Saving…'
                         : completeWaitSeconds > 0
                           ? `Mark as completed (${formatTime(completeWaitSeconds)})`
-                          : '✓ Mark as completed'}
+                          : 'Mark as completed'}
                   </button>
                 )}
 
@@ -2163,7 +2164,7 @@ export default function CinematicPlayer({
                         zIndex: 100,
                         pointerEvents: 'none'
                       }}>
-                        ✓ {copiedTimeToast}
+                        <EmojiIcon char="✓" /> {copiedTimeToast}
                       </span>
                     )}
                   </button>
@@ -2218,7 +2219,7 @@ export default function CinematicPlayer({
               e.currentTarget.style.color = '#fff';
             }}
           >
-            Skip Intro ⏭
+            Skip Intro <EmojiIcon char="⏭" />
           </button>
         )}
 
@@ -2239,16 +2240,16 @@ export default function CinematicPlayer({
               animation: 'spinVinyl 1.5s linear infinite', marginBottom: '35px', position: 'relative'
              }}>
                 <div style={{ position: 'absolute', transform: 'rotate(0deg)', color: '#fff', fontSize: '2.5rem', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
-                   <span style={{ animation: 'spinBack 1.5s linear infinite' }}>{count > 0 ? count : '✓'}</span>
+                   <span style={{ animation: 'spinBack 1.5s linear infinite' }}>{count > 0 ? count : <EmojiIcon char="✓" />}</span>
                 </div>
              </div>
 
              <div style={{ display: 'flex', gap: '15px' }}>
                 <button onClick={() => { if(timerRef.current) clearInterval(timerRef.current); setShowCountdown(false); }} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', padding: '12px 30px', borderRadius: '30px', cursor: 'pointer', fontWeight: 800, backdropFilter: 'blur(5px)' }}>
-                   ✕ CANCEL
+                   <EmojiIcon char="✕" /> CANCEL
                 </button>
                 <button onClick={() => { if(timerRef.current) clearInterval(timerRef.current); window.location.href = finalNextUrl!; }} style={{ background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', border: 'none', color: '#fff', padding: '12px 35px', borderRadius: '30px', cursor: 'pointer', fontWeight: 900, boxShadow: '0 10px 30px rgba(242,100,34,0.3)' }}>
-                   ▶ PLAY NOW
+                   <EmojiIcon char="▶" /> PLAY NOW
                 </button>
              </div>
           </div>
@@ -2291,7 +2292,7 @@ export default function CinematicPlayer({
               onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.02)'}
               onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
             >
-              {flashcardStatus || "➕ Add to Flashcard Deck"}
+              {flashcardStatus || "Add to Flashcard Deck"}
             </button>
 
             {activeXray.link && (
@@ -2394,7 +2395,7 @@ export default function CinematicPlayer({
                 {/* Error / Fallback indicator */}
                 {chantError && (
                   <div style={{ color: '#ffeb3b', fontSize: '0.85rem', fontWeight: 600 }}>
-                    ⚠️ {chantError}
+                    <EmojiIcon char="⚠" /> {chantError}
                   </div>
                 )}
 
@@ -2589,11 +2590,11 @@ export default function CinematicPlayer({
                 {isHost ? "You're hosting" : 'Joined · in sync with host'}
               </span>
             </div>
-            <button 
+            <button aria-label="Close" 
               onClick={() => setShowStudyRoomSidebar(false)}
               style={{ background: 'transparent', border: 'none', color: '#aaa', cursor: 'pointer', fontSize: '1.1rem' }}
             >
-              ✕
+              <EmojiIcon char="✕" />
             </button>
           </div>
 

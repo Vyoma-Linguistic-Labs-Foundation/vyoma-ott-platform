@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { changePassword } from '../actions/auth';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -93,7 +94,7 @@ export default function ChangePasswordPage() {
             fontSize: '0.85rem', 
             marginBottom: '20px'
           }}>
-            ⚠️ {error}
+            <EmojiIcon char="⚠" /> {error}
           </div>
         )}
 
@@ -108,7 +109,7 @@ export default function ChangePasswordPage() {
             textAlign: 'center',
             fontWeight: 'bold'
           }}>
-            🎉 Password updated successfully! Redirecting you now...
+            <EmojiIcon char="🎉" /> Password updated successfully! Redirecting you now...
           </div>
         ) : (
           <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>

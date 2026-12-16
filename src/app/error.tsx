@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { isStaleBuildError, reloadForNewBuild } from '@/lib/stale-build';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 /**
  * Shown when a page fails while rendering (NFR-012). The real error stays on the server and in
@@ -25,7 +26,7 @@ export default function Error({
   return (
     <main style={{ minHeight: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '120px 20px 40px', color: '#fff' }}>
       <div style={{ maxWidth: '520px', textAlign: 'center' }}>
-        <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>🪔</div>
+        <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}><EmojiIcon char="🪔" /></div>
         <h1 style={{ fontSize: '1.6rem', margin: '0 0 10px' }}>Something went wrong</h1>
         <p style={{ color: '#aaa', lineHeight: 1.6, margin: '0 0 24px' }}>
           This page could not be loaded right now. Please try again in a moment.

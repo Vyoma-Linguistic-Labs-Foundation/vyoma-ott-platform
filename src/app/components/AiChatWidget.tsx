@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { askAiAgent, ChatMessage } from '@/app/actions/ai-agent';
 import { getSanskritSettings } from '@/app/actions/sanskrit-settings';
 import { Bot, Phone, Flower2 } from 'lucide-react';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface ContactSettings {
   widgetEnabled: boolean;
@@ -76,7 +77,7 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'model',
-      content: 'Namaste! 🙏 I am **Vyoma AI Bot**, your guide for the Vyoma Sanskrit OTT platform.\n\nAsk me about our Sanskrit courses, subscription plans, earnable certificates, rewards coins, watch parties, or how to navigate the site!'
+      content: 'Namaste! I am **Vyoma AI Bot**, your guide for the Vyoma Sanskrit OTT platform.\n\nAsk me about our Sanskrit courses, subscription plans, earnable certificates, rewards coins, watch parties, or how to navigate the site!'
     }
   ]);
   const [input, setInput] = useState('');
@@ -137,10 +138,10 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
   };
 
   const suggestions = [
-    { label: '📚 List Courses', text: 'What Sanskrit courses do you have?' },
-    { label: '🔑 Subscriptions', text: 'How do subscription tiers work and what are the prices?' },
-    { label: '🏆 Certificates', text: 'How can I pass quizzes and get certificates?' },
-    { label: '🪙 Sanskrit Coins', text: 'How do I earn Sanskrit Coins?' }
+    { label: 'List Courses', text: 'What Sanskrit courses do you have?' },
+    { label: 'Subscriptions', text: 'How do subscription tiers work and what are the prices?' },
+    { label: 'Certificates', text: 'How can I pass quizzes and get certificates?' },
+    { label: 'Sanskrit Coins', text: 'How do I earn Sanskrit Coins?' }
   ];
 
   // Clean inline + block Markdown parser so headings, bold links (**[Label](url)**),
@@ -337,7 +338,7 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div style={{ position: 'relative', width: '36px', height: '36px', borderRadius: '50%', background: 'linear-gradient(135deg, #f26422 0%, #ff8c00 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(242, 100, 34, 0.3)' }}>
-                <span style={{ fontSize: '1.2rem' }}>🤖</span>
+                <span style={{ fontSize: '1.2rem' }}><EmojiIcon char="🤖" /></span>
                 <span style={{
                   position: 'absolute',
                   bottom: 0,
@@ -822,7 +823,7 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
                       boxShadow: '0 4px 10px rgba(242, 100, 34, 0.2)',
                       flexShrink: 0
                     }}>
-                      <span style={{ fontSize: '1.1rem' }}>🔌</span>
+                      <span style={{ fontSize: '1.1rem' }}><EmojiIcon char="🔌" /></span>
                     </div>
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>Grammar & Sandhi Analyzer</div>
@@ -860,7 +861,7 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
                       boxShadow: '0 4px 10px rgba(56, 189, 248, 0.2)',
                       flexShrink: 0
                     }}>
-                      <span style={{ fontSize: '1.1rem' }}>🎮</span>
+                      <span style={{ fontSize: '1.1rem' }}><EmojiIcon char="🎮" /></span>
                     </div>
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>Shloka Memorizer Game</div>
@@ -905,7 +906,7 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
           e.currentTarget.style.boxShadow = '0 8px 25px rgba(242, 100, 34, 0.4), inset 0 2px 4px rgba(255,255,255,0.3)';
         }}
       >
-        {isOpen ? '✕' : (
+        {isOpen ? <EmojiIcon char="✕" /> : (
           <Bot size={32} color="#ffffff" className="bot-avatar" />
         )}
       </button>

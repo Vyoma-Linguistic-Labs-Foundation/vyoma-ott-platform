@@ -21,6 +21,7 @@ import {
   normalizeImageAlt,
   serializeJsonLd,
 } from '@/lib/seo-schema';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const revalidate = 60;
 
@@ -225,7 +226,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
 
         {courses.length === 0 ? (
           <div style={{ padding: '80px 20px', background: 'rgba(15, 23, 42, 0.4)', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '20px', textAlign: 'center' }}>
-            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>📂</div>
+            <div style={{ fontSize: '3rem', marginBottom: '16px' }}><EmojiIcon char="📂" /></div>
             <h3 style={{ fontSize: '1.2rem', color: '#cbd5e1', marginBottom: '8px', fontWeight: 600 }}>No courses found in &quot;{categoryName}&quot;.</h3>
             <p style={{ color: '#64748b', fontSize: '0.9rem', margin: 0, fontWeight: 300 }}>New course additions for this genre will appear here automatically.</p>
           </div>
@@ -276,7 +277,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
                         color: course.contentType === 'GAME' ? '#c084fc' : '#fbbf24',
                       }}
                     >
-                      {course.contentType === 'GAME' ? '🎮 GAME' : `🛡️ ${course.accessLevel?.replace('_', ' ')}`}
+                      {course.contentType === 'GAME' ? 'GAME' : `${course.accessLevel?.replace('_', ' ')}`}
                     </div>
                   </div>
 
@@ -313,7 +314,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
                         {course._count?.episodes || 0} {course.contentType === 'GAME' ? 'Activities' : 'Units'}
                       </span>
                       <span style={{ color: course.contentType === 'GAME' ? '#c084fc' : 'var(--primary, #f26422)', fontWeight: 600 }}>
-                        {course.contentType === 'GAME' ? 'PLAY NOW 🎮' : 'EXPLORE →'}
+                        {course.contentType === 'GAME' ? 'PLAY NOW' : 'EXPLORE →'}
                       </span>
                     </div>
                   </div>

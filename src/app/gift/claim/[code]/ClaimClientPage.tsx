@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import NavBar from '@/app/components/NavBar';
 import { redeemVoucherCode } from '@/app/actions/gift';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export interface VoucherClaimDetails {
   success: boolean;
@@ -198,7 +199,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
 
         {/* TOP STATUS HEADER */}
         <div style={{ textAlign: 'center', marginBottom: '35px' }}>
-          <div style={{ fontSize: '3rem', marginBottom: '10px' }}>{theme.icon}</div>
+          <div style={{ fontSize: '3rem', marginBottom: '10px' }}><EmojiIcon char={theme.icon} /></div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: theme.accentBg, border: `1px solid ${theme.primary}`, padding: '6px 16px', borderRadius: '20px', color: theme.primary, fontSize: '0.82rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '14px' }}>
             Sacred Gift of Wisdom
           </div>
@@ -255,7 +256,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
               boxShadow: `0 10px 25px ${theme.glow}`,
               animation: 'floatSeal 4s infinite ease-in-out'
             }}>
-              🪔
+              <EmojiIcon char="🪔" />
             </div>
 
             <h3 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#fff', margin: '0 0 8px 0' }}>
@@ -283,7 +284,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                 gap: '8px'
               }}
             >
-              <span>✨</span> OPEN YOUR GIFT OF WISDOM
+              <span><EmojiIcon char="✨" /></span> OPEN YOUR GIFT OF WISDOM
             </button>
             <div style={{ marginTop: '16px', color: '#64748b', fontSize: '0.8rem' }}>
               Click anywhere to unbox your card
@@ -388,7 +389,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
             }}>
               {claimSuccess ? (
                 <div>
-                  <div style={{ fontSize: '3rem', marginBottom: '10px' }}>🎉</div>
+                  <div style={{ fontSize: '3rem', marginBottom: '10px' }}><EmojiIcon char="🎉" /></div>
                   <h3 style={{ fontSize: '1.6rem', fontWeight: 900, color: '#46d369', marginBottom: '8px' }}>
                     Access Successfully Activated!
                   </h3>
@@ -407,12 +408,12 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                       display: 'inline-block'
                     }}
                   >
-                    📺 START LEARNING NOW →
+                    <EmojiIcon char="📺" /> START LEARNING NOW →
                   </Link>
                 </div>
               ) : initialData.isUsed ? (
                 <div>
-                  <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}>🔒</div>
+                  <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}><EmojiIcon char="🔒" /></div>
                   <h3 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#fbbf24', marginBottom: '8px' }}>
                     This Gift Has Already Been Redeemed
                   </h3>
@@ -432,7 +433,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                 <div>
                   {claimError && (
                     <div style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', padding: '12px', borderRadius: '10px', fontSize: '0.88rem', marginBottom: '20px', fontWeight: 600 }}>
-                      ⚠️ {claimError}
+                      <EmojiIcon char="⚠" /> {claimError}
                     </div>
                   )}
 
@@ -457,7 +458,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                             boxShadow: `0 8px 25px ${theme.glow}`
                           }}
                         >
-                          {claiming ? '⚡ ACTIVATING MEMBERSHIP...' : '🎁 CLAIM & ACTIVATE ACCESS NOW'}
+                          {claiming ? 'ACTIVATING MEMBERSHIP...' : 'CLAIM & ACTIVATE ACCESS NOW'}
                         </button>
 
                         <button
@@ -474,7 +475,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                             cursor: 'pointer'
                           }}
                         >
-                          🖨️ Print / Save PDF
+                          <EmojiIcon char="🖨" /> Print / Save PDF
                         </button>
                       </div>
                     </div>
@@ -496,7 +497,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                             fontSize: '0.95rem'
                           }}
                         >
-                          🔑 SIGN IN TO CLAIM
+                          <EmojiIcon char="🔑" /> SIGN IN TO CLAIM
                         </Link>
                         <Link
                           href={`/register?redirect=${encodeURIComponent(`/gift/claim/${initialData.code}`)}`}
@@ -511,7 +512,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                             fontSize: '0.95rem'
                           }}
                         >
-                          ✨ CREATE FREE ACCOUNT
+                          <EmojiIcon char="✨" /> CREATE FREE ACCOUNT
                         </Link>
                         <button
                           onClick={handlePrint}
@@ -527,7 +528,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                             cursor: 'pointer'
                           }}
                         >
-                          🖨️ Print Card
+                          <EmojiIcon char="🖨" /> Print Card
                         </button>
                       </div>
                     </div>
@@ -570,7 +571,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
             boxShadow: '0 25px 50px rgba(0,0,0,0.5)',
             position: 'relative'
           }}>
-            <button
+            <button aria-label="Close"
               onClick={() => setShowPrintModal(false)}
               className="no-print"
               style={{
@@ -586,7 +587,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                 fontWeight: 900
               }}
             >
-              ✕
+              <EmojiIcon char="✕" />
             </button>
 
             <div style={{ textAlign: 'center', borderBottom: '2px solid #b8860b', paddingBottom: '15px', marginBottom: '25px' }}>
@@ -629,7 +630,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                 onClick={() => window.print()}
                 style={{ background: '#b8860b', color: '#fff', border: 'none', padding: '12px 28px', borderRadius: '8px', fontWeight: 800, cursor: 'pointer' }}
               >
-                🖨️ Print Now
+                <EmojiIcon char="🖨" /> Print Now
               </button>
               <button 
                 onClick={() => setShowPrintModal(false)}

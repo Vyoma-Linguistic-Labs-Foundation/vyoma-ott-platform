@@ -10,6 +10,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { registerUser, loginWithGoogleAction } from '../actions/auth';
 import { clearAuthStatusCache } from '@/lib/auth-status-cache';
 import { track } from '@/lib/analytics';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 function getSafeRedirectUrl(param: string | null): string {
   if (!param) return '/profile';
@@ -179,14 +180,14 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
         boxSizing: 'border-box'
       }}>
         {/* Close Icon */}
-        <Link href="/" style={{ 
+        <Link aria-label="Close" href="/" style={{ 
           position: 'absolute', right: '20px', top: '20px', 
           color: '#fff', fontSize: '1.2rem', textDecoration: 'none', 
           width: '32px', height: '32px', borderRadius: '50%', 
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           background: 'rgba(255,255,255,0.1)', cursor: 'pointer', transition: 'background 0.2s',
           fontWeight: 'bold'
-        }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.2)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'}>✕</Link>
+        }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.2)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'}><EmojiIcon char="✕" /></Link>
 
         <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '30px' }}>Sign up</h1>
         
@@ -214,7 +215,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
             fontSize: '0.9rem', 
             marginBottom: '20px'
           }}>
-            ⚠️ {error}
+            <EmojiIcon char="⚠" /> {error}
           </div>
         ) : null}
 
@@ -439,9 +440,9 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
               {confirmPassword && (
                 <div style={{ fontSize: '0.75rem', fontWeight: 'bold', marginTop: '2px' }}>
                   {confirmPassword === password ? (
-                    <span style={{ color: '#22c55e' }}>✓ Passwords match</span>
+                    <span style={{ color: '#22c55e' }}><EmojiIcon char="✓" /> Passwords match</span>
                   ) : (
-                    <span style={{ color: '#ef4444' }}>✕ Passwords do not match</span>
+                    <span style={{ color: '#ef4444' }}><EmojiIcon char="✕" /> Passwords do not match</span>
                   )}
                 </div>
               )}

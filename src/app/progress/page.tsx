@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { Zap, BookOpen, Target, Clock, Gem, Award, GraduationCap } from 'lucide-react';
 import { formatWatchDuration } from '@/lib/timestamps';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -175,35 +176,35 @@ export default async function ProgressTrackerPage() {
             </p>
           </div>
           <Link href="/profile" style={{ background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', padding: '12px 24px', borderRadius: '30px', fontWeight: 500, textDecoration: 'none', transition: 'all 0.3s ease', fontSize: '0.9rem' }}>
-            👤 View Profile Settings
+            <EmojiIcon char="👤" /> View Profile Settings
           </Link>
         </div>
 
         {/* METRICS DASHBOARD GRID */}
         <div className="responsive-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '45px' }}>
           <div style={metricCardStyle}>
-            <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(242,100,34,0.4))' }}>📚</span>
+            <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(242,100,34,0.4))' }}><EmojiIcon char="📚" /></span>
             <div>
               <div style={metricValueStyle}>{activeSyllabi.length}</div>
               <div style={metricLabelStyle}>Enrolled Tracks</div>
             </div>
           </div>
           <div style={metricCardStyle}>
-            <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(0,229,255,0.4))' }}>🎯</span>
+            <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(0,229,255,0.4))' }}><EmojiIcon char="🎯" /></span>
             <div>
               <div style={metricValueStyle}>{totalUnitsCompleted}</div>
               <div style={metricLabelStyle}>Units Mastered</div>
             </div>
           </div>
           <div style={metricCardStyle}>
-            <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(157,78,221,0.4))' }}>⏱️</span>
+            <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(157,78,221,0.4))' }}><EmojiIcon char="⏱" /></span>
             <div>
               <div style={metricValueStyle}>{formatWatchDuration(user.totalWatchSeconds)}</div>
               <div style={metricLabelStyle}>Time Logged</div>
             </div>
           </div>
           <div style={metricCardStyle}>
-            <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(255,215,0,0.4))' }}>💎</span>
+            <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(255,215,0,0.4))' }}><EmojiIcon char="💎" /></span>
             <div>
               <div style={metricValueStyle}>{user.coins}</div>
               <div style={metricLabelStyle}>Vyoma Coins</div>
@@ -223,7 +224,7 @@ export default async function ProgressTrackerPage() {
           boxShadow: '0 10px 30px rgba(0,0,0,0.2)'
         }}>
           <h2 style={{ fontSize: '1.6rem', fontWeight: 700, color: '#fff', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span>🗺️</span> Interactive Learning Path Roadmap
+            <span><EmojiIcon char="🗺" /></span> Interactive Learning Path Roadmap
           </h2>
           <p style={{ color: '#8f98a9', margin: '0 0 30px 0', fontSize: '0.9rem', fontWeight: 300 }}>
             Your progress across each category. Finish courses to move ahead.
@@ -260,7 +261,7 @@ export default async function ProgressTrackerPage() {
                   boxShadow: node.status === 'active' ? '0 0 20px rgba(242,100,34,0.6)' : node.status === 'completed' ? '0 0 15px rgba(70,211,105,0.4)' : 'none',
                   transition: 'all 0.3s'
                 }}>
-                  {node.status === 'completed' ? '🏆' : node.status === 'active' ? '⚡' : '🔒'}
+                  <EmojiIcon char={node.status === 'completed' ? '🏆' : node.status === 'active' ? '⚡' : '🔒'} />
                 </div>
                 
                 {/* Node Meta */}
@@ -327,7 +328,7 @@ export default async function ProgressTrackerPage() {
                             {item.course.title}
                           </h3>
                           <p style={{ color: '#8f98a9', fontSize: '0.85rem', margin: '6px 0 0 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span>📍 Resuming: <strong>{item.lastEpTitle}</strong></span>
+                            <span><EmojiIcon char="📍" /> Resuming: <strong>{item.lastEpTitle}</strong></span>
                           </p>
                         </div>
 
@@ -342,7 +343,7 @@ export default async function ProgressTrackerPage() {
                             </div>
                             
                             <Link href={`/watch/${item.course.id}?ep=${item.lastEpId}`} style={resumeButtonStyle}>
-                              ▶ Resume
+                              <EmojiIcon char="▶" /> Resume
                             </Link>
                           </div>
                         </div>
@@ -356,7 +357,7 @@ export default async function ProgressTrackerPage() {
             {/* COMPLETED COURSES */}
             <div>
               <h2 style={{ fontSize: '1.6rem', fontWeight: 600, color: '#fff', marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ color: '#46d369' }}>🏆</span> Completed & Graduated Courses
+                <span style={{ color: '#46d369' }}><EmojiIcon char="🏆" /></span> Completed & Graduated Courses
               </h2>
 
               {completedTracks.length === 0 ? (
@@ -384,20 +385,20 @@ export default async function ProgressTrackerPage() {
                             {item.course.title}
                           </h3>
                           <div style={{ background: 'rgba(70,211,105,0.1)', color: '#46d369', border: '1px solid rgba(70,211,105,0.2)', padding: '5px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600, display: 'inline-block', marginTop: '10px' }}>
-                             🎓 Certificate Available
+                             <EmojiIcon char="🎓" /> Certificate Available
                           </div>
                         </div>
 
                         <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
                           <Link href={`/watch/${item.course.id}`} style={{ ...resumeButtonStyle, flex: 1, padding: '10px', textAlign: 'center', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}>
-                            🔄 Review Course
+                            <EmojiIcon char="🔄" /> Review Course
                           </Link>
                           {(() => {
                              const cObj = ((user as any).certificates || []).find((c: any) => c.courseId === item.course.id);
                              const cPath = cObj ? (cObj.code || cObj.id) : null;
                              return (
                                <Link href={cPath ? `/certificate/${cPath}` : '/profile'} style={{ ...resumeButtonStyle, flex: 1, padding: '10px', textAlign: 'center', background: 'linear-gradient(135deg, #46d369 0%, #3bb258 100%)', boxShadow: '0 5px 15px rgba(70,211,105,0.2)' }}>
-                                 📜 View Certificate
+                                 <EmojiIcon char="📜" /> View Certificate
                                </Link>
                              );
                            })()}
@@ -428,7 +429,7 @@ export default async function ProgressTrackerPage() {
                       display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem',
                       boxShadow: badge.unlocked ? `0 0 15px ${badge.color}25` : 'none'
                     }}>
-                      {badge.emoji}
+                      <EmojiIcon char={badge.emoji} />
                     </div>
                     
                     <div>

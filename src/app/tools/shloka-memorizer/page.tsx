@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import NavBar from '@/app/components/NavBar';
 import { getSanskritSettings, awardSanskritCoins } from '@/app/actions/sanskrit-settings';
 import { getMemorizerLiveFeed } from '@/app/actions/memorizer';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface ShlokaGameData {
   id: string;
@@ -290,7 +291,7 @@ export default function ShlokaMemorizerPage() {
       <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#fff', fontFamily: 'var(--font-geist-sans), sans-serif' }}>
         <NavBar />
         <div style={{ maxWidth: '600px', margin: '160px auto 40px auto', padding: '40px', background: 'rgba(30, 41, 59, 0.45)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '24px', textAlign: 'center', backdropFilter: 'blur(20px)' }}>
-          <span style={{ fontSize: '3.5rem', display: 'block', marginBottom: '20px' }}>🔒</span>
+          <span style={{ fontSize: '3.5rem', display: 'block', marginBottom: '20px' }}><EmojiIcon char="🔒" /></span>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#f26422', marginBottom: '12px' }}>Memorizer Game Offline</h2>
           <p style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '25px' }}>
             This practice tool is currently disabled by the platform administrators. Please check back later or explore other courses in the meantime!
@@ -313,7 +314,7 @@ export default function ShlokaMemorizerPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '20px', marginBottom: '35px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
             <div style={{ width: '50px', height: '50px', borderRadius: '16px', background: 'rgba(242, 100, 34, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', border: '1px solid rgba(242, 100, 34, 0.2)' }}>
-              🎮
+              <EmojiIcon char="🎮" />
             </div>
             <div>
               <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 800, color: '#fff' }}>Shloka Memorizer Game</h1>
@@ -452,7 +453,7 @@ export default function ShlokaMemorizerPage() {
                   border-color: rgba(242, 100, 34, 0.3);
                 }
               `}} />
-              <span style={{ fontSize: '3.5rem', display: 'block', marginBottom: '15px' }}>🎉</span>
+              <span style={{ fontSize: '3.5rem', display: 'block', marginBottom: '15px' }}><EmojiIcon char="🎉" /></span>
               <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#10b981', margin: '0 0 10px 0' }}>Stotram Memorized Successfully!</h3>
               
               {coinsAwarded !== null && (
@@ -469,7 +470,7 @@ export default function ShlokaMemorizerPage() {
                   gap: '8px',
                   marginBottom: '15px'
                 }}>
-                  🪙 Earned {coinsAwarded} Vyoma Coins!
+                  <EmojiIcon char="🪙" /> Earned {coinsAwarded} Vyoma Coins!
                 </div>
               )}
 

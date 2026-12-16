@@ -7,6 +7,7 @@ import MatchBadge from './MatchBadge';
 import CardQuickActions from './CardQuickActions';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { canonicalCourseSlug } from '@/lib/course-redirects';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface CourseRowProps {
   title: string;
@@ -121,7 +122,7 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
     <div id={resolvedSectionId} className="row" style={{ position: 'relative', overflow: 'visible', scrollMarginTop: '110px' }}>
       <div className="course-row-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px', paddingRight: '20px' }}>
         <h2 className="row-title" style={{ fontWeight: 600, color: '#fff', zIndex: 1, margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {icon && <span style={{ color: 'var(--primary)' }}>{icon}</span>}
+          {icon && <span style={{ color: 'var(--primary)', display: 'inline-flex' }}>{typeof icon === 'string' ? <EmojiIcon char={icon} /> : icon}</span>}
           {title ? title.replace(/&amp;/g, '&') : ''}
         </h2>
         <Link 
@@ -230,7 +231,7 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
                       alignItems: 'center',
                       gap: '4px'
                     }}>
-                      <span>{icon}</span>
+                      <EmojiIcon char={icon} />
                       <span>{label}</span>
                     </div>
                   );
@@ -282,7 +283,7 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
                                ? '1px solid rgba(134,239,172,0.7)'
                                : 'none';
 
-                         const icon = isPlatinum ? '💎 ' : isGold ? '👑 ' : isFree ? '🔓 ' : '';
+                         const icon = isPlatinum ? '💎' : isGold ? '👑' : isFree ? '🔓' : '';
                          const label = course.tag ? course.tag.replace(/_/g, ' ') : '';
 
                          return (
@@ -292,7 +293,7 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
                              border: border,
                              fontWeight: 600
                            }}>
-                             {icon}{label}
+                             {icon && <EmojiIcon char={icon} style={{ marginRight: 4 }} />}{label}
                            </span>
                          );
                        })()

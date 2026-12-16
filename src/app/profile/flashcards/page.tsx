@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { getAllFlashcards } from '@/app/actions/learning-ott';
 import Link from 'next/link';
 import FlashcardDeckClient from './FlashcardDeckClient';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -32,10 +33,10 @@ export default async function FlashcardsPage() {
         {/* Navigation Breadcrumb */}
         <div style={{ marginBottom: '30px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Link href="/profile" className="hover:text-white transition-colors" style={{ color: '#888', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 600 }}>
-            👤 Profile
+            <EmojiIcon char="👤" /> Profile
           </Link>
           <span style={{ color: '#444' }}>/</span>
-          <span style={{ color: 'var(--primary, #f26422)', fontSize: '0.9rem', fontWeight: 700 }}>🎴 Flashcard Mastery</span>
+          <span style={{ color: 'var(--primary, #f26422)', fontSize: '0.9rem', fontWeight: 700 }}><EmojiIcon char="🎴" /> Flashcard Mastery</span>
         </div>
 
         {/* Header Hero Banner */}
@@ -57,7 +58,7 @@ export default async function FlashcardsPage() {
           }} />
 
           <h1 style={{ fontSize: '2.5rem', fontWeight: 900, marginBottom: '15px', color: '#fff', textShadow: '0 2px 10px rgba(0,0,0,0.5)' }}>
-            🎴 Vocabulary Mastery Center
+            <EmojiIcon char="🎴" /> Vocabulary Mastery Center
           </h1>
           <p style={{ color: '#aaa', fontSize: '1rem', lineHeight: '1.6', maxWidth: '650px', margin: 0 }}>
             Reinforce terms and phrases saved during your course sessions. Our Leitner System queues difficult concepts more frequently to maximize long-term memory retrieval.

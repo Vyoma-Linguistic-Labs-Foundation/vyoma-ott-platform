@@ -66,6 +66,7 @@ import {
   resolveWatchMediaKind,
   supportsMediaTimestamps,
 } from '@/lib/watch-media';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -570,7 +571,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
               fontWeight: 700,
             }}>
               <span>
-                🔒 PRIVATE TESTING PREVIEW — This course is hidden from public learners until switched back to Public in Admin.
+                <EmojiIcon char="🔒" /> PRIVATE TESTING PREVIEW — This course is hidden from public learners until switched back to Public in Admin.
               </span>
               {isCourseAdminRole(user?.role) && (
                 <Link
@@ -619,7 +620,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                          display: 'flex', alignItems: 'center', justifyContent: 'center', 
                          boxShadow: '0 10px 40px rgba(0,0,0,0.5)' 
                        }}>
-                          <span style={{ fontSize: '3rem' }}>🔒</span>
+                          <span style={{ fontSize: '3rem' }}><EmojiIcon char="🔒" /></span>
                        </div>
                        <div style={{ 
                          position: 'absolute', bottom: '-5px', right: '-5px', 
@@ -647,7 +648,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                          letterSpacing: '1px', boxShadow: '0 10px 30px rgba(242,100,34,0.3)',
                          transition: 'transform 0.2s'
                        }}>
-                         🚀 UPGRADE PLAN NOW
+                         <EmojiIcon char="🚀" /> UPGRADE PLAN NOW
                        </Link>
                        
                        <Link href={`/checkout/${courseId}`} style={{ 
@@ -657,7 +658,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                          letterSpacing: '1px', backdropFilter: 'blur(10px)', boxShadow: '0 10px 30px rgba(0,0,0,0.4)',
                          transition: 'transform 0.2s'
                        }}>
-                         🏷️ BUY SEPARATELY (₹{course.price || 299})
+                         <EmojiIcon char="🏷" /> BUY SEPARATELY (₹{course.price || 299})
                        </Link>
                         {(course as any).trailerUrl && (
                           <TrailerPlayer trailerUrl={(course as any).trailerUrl} title={course.title} />
@@ -1033,12 +1034,12 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                 const isSameCat = rec.category && course.category && rec.category.toLowerCase() === course.category.toLowerCase();
                 const unitCount = rec._count?.episodes ?? rec.episodes?.length ?? 0;
                 
-                let contentTypeBadge = '📺 Video';
-                if (rec.contentType === 'AUDIOBOOK') contentTypeBadge = '🎧 Audiobook';
-                else if (rec.contentType === 'PODCAST') contentTypeBadge = '🎙️ Podcast';
-                else if (rec.contentType === 'GAME') contentTypeBadge = '🎮 Game';
-                else if (rec.contentType === 'EBOOK') contentTypeBadge = '📖 E-Book';
-                else if (rec.contentType === 'PROGRAM') contentTypeBadge = '📜 Program';
+                let contentTypeBadge = 'Video';
+                if (rec.contentType === 'AUDIOBOOK') contentTypeBadge = 'Audiobook';
+                else if (rec.contentType === 'PODCAST') contentTypeBadge = 'Podcast';
+                else if (rec.contentType === 'GAME') contentTypeBadge = 'Game';
+                else if (rec.contentType === 'EBOOK') contentTypeBadge = 'E-Book';
+                else if (rec.contentType === 'PROGRAM') contentTypeBadge = 'Program';
 
                 return (
                   <Link 
@@ -1094,7 +1095,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                           color: rec.accessLevel === 'FREE' ? '#4ade80' : rec.accessLevel?.includes('PLATINUM') ? '#e5e4e2' : '#fbbf24',
                           letterSpacing: '0.5px'
                         }}>
-                          {rec.accessLevel === 'FREE' ? '🟢 FREE' : rec.accessLevel?.includes('PLATINUM') ? '⚪ PLATINUM' : '🟡 GOLD'}
+                          {rec.accessLevel === 'FREE' ? 'FREE' : rec.accessLevel?.includes('PLATINUM') ? 'PLATINUM' : 'GOLD'}
                         </div>
 
                         {/* CONTENT TYPE BADGE */}

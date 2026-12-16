@@ -8,6 +8,7 @@ import BackToHomeButton from '@/app/components/BackToHomeButton';
 import SeoImage from '@/app/components/SeoImage';
 import { Flame, Eye } from 'lucide-react';
 import { buildBreadcrumbSchema, buildCollectionListSchema, buildPageMetadata, normalizeImageAlt, serializeJsonLd } from '@/lib/seo-schema';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const revalidate = 60;
 
@@ -107,7 +108,7 @@ export default async function TrendingPage() {
         {/* TRENDING COURSES GRID */}
         {courses.length === 0 ? (
           <div style={{ padding: '80px 20px', background: 'rgba(15, 23, 42, 0.4)', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '20px', textAlign: 'center' }}>
-            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🔥</div>
+            <div style={{ fontSize: '3rem', marginBottom: '16px' }}><EmojiIcon char="🔥" /></div>
             <h3 style={{ fontSize: '1.2rem', color: '#cbd5e1', marginBottom: '8px', fontWeight: 600 }}>No trending titles recorded yet.</h3>
             <p style={{ color: '#64748b', fontSize: '0.9rem', margin: 0, fontWeight: 300 }}>Popular courses will appear here automatically as learners watch.</p>
           </div>
@@ -179,7 +180,7 @@ export default async function TrendingPage() {
                         fontWeight: 700,
                         color: course.contentType === 'GAME' ? '#c084fc' : '#fbbf24'
                       }}>
-                        {course.contentType === 'GAME' ? '🎮 GAME' : `🛡️ ${course.accessLevel?.replace('_', ' ')}`}
+                        {course.contentType === 'GAME' ? 'GAME' : `${course.accessLevel?.replace('_', ' ')}`}
                       </div>
                     </div>
 
@@ -204,7 +205,7 @@ export default async function TrendingPage() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', fontSize: '0.78rem', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px' }}>
                         <span style={{ fontWeight: 300 }}>{course._count?.episodes || 0} {course.contentType === 'GAME' ? 'Activities' : 'Units'}</span>
                         <span style={{ color: course.contentType === 'GAME' ? '#c084fc' : 'var(--primary, #f26422)', fontWeight: 600 }}>
-                          {course.contentType === 'GAME' ? 'PLAY NOW 🎮' : 'WATCH NOW →'}
+                          {course.contentType === 'GAME' ? 'PLAY NOW' : 'WATCH NOW →'}
                         </span>
                       </div>
                     </div>

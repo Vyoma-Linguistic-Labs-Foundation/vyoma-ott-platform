@@ -6,6 +6,7 @@ import BackToHomeButton from '@/app/components/BackToHomeButton';
 import { getUserFavoriteCourses } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
 import { Heart, Sparkles, Compass, Play } from 'lucide-react';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +33,7 @@ export default async function FavoritesPage() {
                 </h1>
               </div>
               <p style={{ color: '#94a3b8', fontSize: '1.05rem', maxWidth: '680px', lineHeight: '1.6', margin: 0, fontWeight: 300 }}>
-                The Sanskrit courses, books and games you loved. Tap ❤️ Favorite on any course to add it here.
+                The Sanskrit courses, books and games you loved. Tap <EmojiIcon char="❤" /> Favorite on any course to add it here.
               </p>
             </div>
 
@@ -65,7 +66,7 @@ export default async function FavoritesPage() {
             maxWidth: '600px',
             margin: '40px auto'
           }}>
-            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🔐</div>
+            <div style={{ fontSize: '3rem', marginBottom: '16px' }}><EmojiIcon char="🔐" /></div>
             <h3 style={{ fontSize: '1.4rem', fontWeight: 600, color: '#fff', marginBottom: '10px' }}>
               Sign In to Access Your Favorites
             </h3>
@@ -101,12 +102,12 @@ export default async function FavoritesPage() {
             maxWidth: '680px',
             margin: '30px auto'
           }}>
-            <div style={{ fontSize: '3.5rem', marginBottom: '16px' }}>📂</div>
+            <div style={{ fontSize: '3.5rem', marginBottom: '16px' }}><EmojiIcon char="📂" /></div>
             <h3 style={{ fontSize: '1.4rem', fontWeight: 600, color: '#cbd5e1', marginBottom: '10px' }}>
               No Favorites Yet
             </h3>
             <p style={{ color: '#64748b', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '25px', fontWeight: 300 }}>
-              Tap <strong>❤️ Favorite</strong> on any course page to keep the ones you love here. To save something to watch later, use <strong>My List</strong>.
+              Tap <strong><EmojiIcon char="❤" /> Favorite</strong> on any course page to keep the ones you love here. To save something to watch later, use <strong>My List</strong>.
             </p>
             <Link 
               href="/explore" 
@@ -206,7 +207,7 @@ export default async function FavoritesPage() {
                           alignItems: 'center',
                           gap: '4px'
                         }}>
-                          <span>{icon}</span>
+                          <EmojiIcon char={icon} />
                           <span>{label}</span>
                         </span>
                       );

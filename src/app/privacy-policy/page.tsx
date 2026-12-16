@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -164,16 +165,16 @@ export default function PrivacyPolicyPage() {
               color: '#cbd5e1'
             }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                📅 <strong>Effective Date:</strong> 19 July 2027
+                <EmojiIcon char="📅" /> <strong>Effective Date:</strong> 19 July 2027
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                🔄 <strong>Last Updated:</strong> 19 July 2027
+                <EmojiIcon char="🔄" /> <strong>Last Updated:</strong> 19 July 2027
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(34, 197, 94, 0.1)', color: '#4ade80', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(34, 197, 94, 0.2)' }}>
-                🛡️ <strong>DPDP Act, 2023 Compliant</strong>
+                <EmojiIcon char="🛡" /> <strong>DPDP Act, 2023 Compliant</strong>
               </span>
               <Link href="/terms-and-conditions" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(56, 189, 248, 0.1)', color: '#38bdf8', padding: '6px 12px', borderRadius: '8px', textDecoration: 'none', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
-                📜 Terms & Conditions &rarr;
+                <EmojiIcon char="📜" /> Terms & Conditions &rarr;
               </Link>
             </div>
           </header>
@@ -342,7 +343,7 @@ export default function PrivacyPolicyPage() {
                 <span style={{ color: '#f26422' }}>3.</span> How Do We Use the Data?
               </h2>
               <div style={{ background: 'rgba(34, 197, 94, 0.08)', borderLeft: '4px solid #22c55e', padding: '14px 18px', borderRadius: '0 8px 8px 0', marginBottom: '18px', color: '#86efac', fontWeight: 600 }}>
-                ✓ We do not for any reason whatsoever share, rent, or sell your Data to any third party or otherwise trade on it.
+                <EmojiIcon char="✓" /> We do not for any reason whatsoever share, rent, or sell your Data to any third party or otherwise trade on it.
               </div>
               <p style={{ marginBottom: '14px' }}>
                 We process your Personal Data with explicit consent for specific and lawful purposes:
@@ -604,7 +605,7 @@ export default function PrivacyPolicyPage() {
                     Vijayanagar, Bangalore, Karnataka – 560040, India
                   </p>
                   <div style={{ marginTop: '12px', fontSize: '0.85rem', color: '#22c55e', fontWeight: 600 }}>
-                    ⚡ Resolution Commitment: Within 30 days of formal receipt
+                    <EmojiIcon char="⚡" /> Resolution Commitment: Within 30 days of formal receipt
                   </div>
                 </div>
               </div>

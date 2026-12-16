@@ -18,7 +18,7 @@ export default function EbookGenrePage() {
   return (
     <GenreShowcase
       contentType="EBOOK"
-      title={`📖 ${cfg.heading}`}
+      title={`${cfg.heading}`}
       description={cfg.subtitle}
     />
   );

@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import NavBar from '@/app/components/NavBar';
 import { notFound } from 'next/navigation';
 import { buildBlogPostSchema, buildBreadcrumbSchema, serializeJsonLd, stripHtml } from '@/lib/seo-schema';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Was `revalidate = 3600`, which never applied (the root layout made every page dynamic).
 // Kept per request for now: prerendering it needs the database at build time.
@@ -84,8 +85,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         <h1 style={{ fontSize: '3rem', fontWeight: 900, marginBottom: '20px', lineHeight: 1.2 }}>{blog.title}</h1>
         
         <div style={{ display: 'flex', gap: '20px', alignItems: 'center', color: '#888', fontSize: '1rem', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '30px', marginBottom: '40px' }}>
-          <span><strong>✍️ {blog.author}</strong></span>
-          <span>📅 {new Date(blog.createdAt).toLocaleDateString()}</span>
+          <span><strong><EmojiIcon char="✍" /> {blog.author}</strong></span>
+          <span><EmojiIcon char="📅" /> {new Date(blog.createdAt).toLocaleDateString()}</span>
         </div>
 
         {/* Since content is plain HTML/Text for V1, we use dangerouslySetInnerHTML */}

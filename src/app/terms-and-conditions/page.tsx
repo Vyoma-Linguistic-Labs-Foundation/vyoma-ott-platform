@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import NavBar from '@/app/components/NavBar';
 import Footer from '@/app/components/Footer';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -173,16 +174,16 @@ export default function TermsAndConditionsPage() {
               color: '#cbd5e1'
             }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                ⚖️ <strong>Governing Law:</strong> Republic of India
+                <EmojiIcon char="⚖" /> <strong>Governing Law:</strong> Republic of India
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                🏛️ <strong>Arbitration Seat:</strong> Bengaluru, Karnataka
+                <EmojiIcon char="🏛" /> <strong>Arbitration Seat:</strong> Bengaluru, Karnataka
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(34, 197, 94, 0.1)', color: '#4ade80', padding: '6px 12px', borderRadius: '8px', border: '1px solid rgba(34, 197, 94, 0.2)' }}>
-                🔄 <strong>30-Day Refund Policy</strong>
+                <EmojiIcon char="🔄" /> <strong>30-Day Refund Policy</strong>
               </span>
               <Link href="/privacy-policy" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(56, 189, 248, 0.1)', color: '#38bdf8', padding: '6px 12px', borderRadius: '8px', textDecoration: 'none', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
-                🛡️ Privacy Policy &rarr;
+                <EmojiIcon char="🛡" /> Privacy Policy &rarr;
               </Link>
             </div>
           </header>

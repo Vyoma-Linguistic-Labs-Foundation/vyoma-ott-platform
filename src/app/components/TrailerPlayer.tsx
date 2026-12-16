@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface TrailerPlayerProps {
   trailerUrl: string;
@@ -79,7 +80,7 @@ export default function TrailerPlayer({ trailerUrl, title }: TrailerPlayerProps)
           e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.25)';
         }}
       >
-        <span style={{ fontSize: '1.2rem' }}>🎬</span> View Demo
+        <span style={{ fontSize: '1.2rem' }}><EmojiIcon char="🎬" /></span> View Demo
       </button>
 
       {/* Fullscreen Cinema Overlay Modal */}
@@ -142,9 +143,9 @@ export default function TrailerPlayer({ trailerUrl, title }: TrailerPlayerProps)
               zIndex: 10
             }}>
               <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>
-                 📽️ Demo Preview: {title}
+                 <EmojiIcon char="📽" /> Demo Preview: {title}
               </h4>
-              <button 
+              <button aria-label="Close trailer" 
                 onClick={() => setIsOpen(false)}
                 style={{
                   background: 'rgba(255,255,255,0.1)',
@@ -164,7 +165,7 @@ export default function TrailerPlayer({ trailerUrl, title }: TrailerPlayerProps)
                 onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,77,79,0.8)'}
                 onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
               >
-                ✕
+                <EmojiIcon char="✕" />
               </button>
             </div>
 

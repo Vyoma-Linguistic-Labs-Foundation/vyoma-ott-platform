@@ -6,7 +6,7 @@ import { Bot, X, Send, Loader } from 'lucide-react';
 export default function AiSalesBot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<{role: 'user'|'model', content: string}[]>([
-    { role: 'model', content: 'Namaste! 👋 Need help choosing a plan or exploring our courses?' }
+    { role: 'model', content: 'Namaste! Need help choosing a plan or exploring our courses?' }
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);

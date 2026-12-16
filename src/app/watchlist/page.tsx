@@ -6,6 +6,7 @@ import BackToHomeButton from '@/app/components/BackToHomeButton';
 import { getUserWatchlist } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
 import { Bookmark, BookmarkCheck, Sparkles, Compass, Play } from 'lucide-react';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,7 +65,7 @@ export default async function WatchlistPage() {
             maxWidth: '600px',
             margin: '40px auto'
           }}>
-            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🔐</div>
+            <div style={{ fontSize: '3rem', marginBottom: '16px' }}><EmojiIcon char="🔐" /></div>
             <h3 style={{ fontSize: '1.4rem', fontWeight: 600, color: '#fff', marginBottom: '10px' }}>
               Sign In to Access My List
             </h3>
@@ -100,7 +101,7 @@ export default async function WatchlistPage() {
             maxWidth: '680px',
             margin: '30px auto'
           }}>
-            <div style={{ fontSize: '3.5rem', marginBottom: '16px' }}>📂</div>
+            <div style={{ fontSize: '3.5rem', marginBottom: '16px' }}><EmojiIcon char="📂" /></div>
             <h3 style={{ fontSize: '1.4rem', fontWeight: 600, color: '#cbd5e1', marginBottom: '10px' }}>
               Your Watchlist is Empty
             </h3>
@@ -205,7 +206,7 @@ export default async function WatchlistPage() {
                           alignItems: 'center',
                           gap: '4px'
                         }}>
-                          <span>{icon}</span>
+                          <EmojiIcon char={icon} />
                           <span>{label}</span>
                         </span>
                       );

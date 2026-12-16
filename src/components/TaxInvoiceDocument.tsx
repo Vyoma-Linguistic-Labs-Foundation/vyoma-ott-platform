@@ -224,7 +224,7 @@ export default function TaxInvoiceDocument({
           {backLabel}
         </Link>
         <PrintInvoiceButton
-          label={printVariant === 'blue' ? '🖨️ Print / Download PDF' : '🖨️ Download Invoice PDF'}
+          label={printVariant === 'blue' ? 'Print / Download PDF' : 'Download Invoice PDF'}
           variant={printVariant}
         />
       </div>
