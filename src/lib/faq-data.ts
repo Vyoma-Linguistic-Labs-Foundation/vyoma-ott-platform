@@ -34,7 +34,7 @@ export const FAQ_ITEMS: FAQItem[] = [
   {
     question: "How can I register on the website?",
     answer:
-      "Click the 'Free Register' button on the top right of the homepage. Fill in your basic details (Name, Email, Password) to instantly create your free account and start exploring."
+      "Click the 'Register for free' button on the top right of the homepage. Fill in your basic details (Name, Email, Password) to instantly create your free account and start exploring."
   },
   {
     question: "Where can I find my purchased courses and audiobooks?",

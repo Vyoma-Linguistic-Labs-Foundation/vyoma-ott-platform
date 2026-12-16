@@ -43,6 +43,9 @@ export async function submitTestimonial(formData: FormData) {
     }
 
     const user = await getCurrentUser();
+    if (!user) {
+      return { success: false, error: "Please sign in to share your experience." };
+    }
 
     await prisma.testimonial.create({
       data: {

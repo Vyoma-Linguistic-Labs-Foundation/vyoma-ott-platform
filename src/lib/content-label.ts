@@ -45,3 +45,23 @@ export function isVideoContent(contentType: string | null | undefined): boolean 
   const t = (contentType || 'VIDEO').toUpperCase();
   return t === 'VIDEO' || t === 'PROGRAM';
 }
+
+/**
+ * Category text for a card that already shows the content type as a badge: drops entries that
+ * only repeat the type ("Audiobooks, Kids, Stories" on an Audiobook card -> "Kids, Stories").
+ */
+const TYPE_WORDS: Record<string, RegExp> = {
+  AUDIOBOOK: /^audio\s*-?\s*books?$/i,
+  PODCAST: /^podcasts?$/i,
+  VIDEO: /^(videos?|video series)$/i,
+  EBOOK: /^e\s*-?\s*books?$/i,
+  GAME: /^(games?|game\s*-?\s*based learning|games? & activities)$/i,
+  PROGRAM: /^(programs?|programmes?)$/i,
+};
+
+export function categoryWithoutType(category: string | null | undefined, contentType: string | null | undefined): string {
+  const parts = (category || '').replace(/&amp;/g, '&').split(',').map(p => p.trim()).filter(Boolean);
+  const re = TYPE_WORDS[(contentType || 'VIDEO').toUpperCase()];
+  const kept = re ? parts.filter(p => !re.test(p)) : parts;
+  return kept.join(', ');
+}

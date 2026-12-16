@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { submitTestimonial } from '@/app/actions/testimonials';
 
-export default function SubmitTestimonialClient() {
+export default function SubmitTestimonialClient({ defaultName = '' }: { defaultName?: string }) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export default function SubmitTestimonialClient() {
 
       <div style={{ marginBottom: '20px' }}>
         <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>Your Name *</label>
-        <input name="name" required placeholder="John Doe" style={{ width: '100%', padding: '15px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: 'white', fontSize: '1rem' }} />
+        <input name="name" required defaultValue={defaultName} placeholder="John Doe" style={{ width: '100%', padding: '15px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: 'white', fontSize: '1rem' }} />
       </div>
 
       <div style={{ marginBottom: '20px' }}>

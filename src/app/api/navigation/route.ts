@@ -54,7 +54,9 @@ export async function GET(request: Request) {
       }
 
       if (children.length > 0) {
-        items.push({
+        // Practice Hub sits before "About Us" (UAT4); it used to be added at the very end
+        const aboutIdx = items.findIndex((i: any) => !i.parentId && /about/i.test(`${i.label ?? ''} ${i.url ?? ''}`));
+        items.splice(aboutIdx >= 0 ? aboutIdx : items.length, 0, {
           id: 'sans-hub-menu',
           label: 'Practice Hub',
           url: '#',

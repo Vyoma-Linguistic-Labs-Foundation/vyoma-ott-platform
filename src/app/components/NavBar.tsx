@@ -278,7 +278,7 @@ export default function NavBar() {
                 Login
               </Link>
               <Link href="/register" className="premium-glow-btn" style={{ marginLeft: '10px' }}>
-                FREE REGISTER
+                REGISTER FOR FREE
               </Link>
             </div>
           )}
@@ -482,7 +482,7 @@ export default function NavBar() {
               className="btn btn-primary" 
               style={{ width: '100%', display: 'flex', justifyContent: 'center', padding: '14px', fontSize: '0.95rem', fontWeight: 600, marginTop: '10px' }}
             >
-              Free Register
+              Register for free
             </Link>
           )}
         </div>

@@ -9,6 +9,7 @@ import { getSystemSettingsMap } from "@/lib/settings";
 import OneSignalRegistry from "./components/OneSignalRegistry";
 import { GlobalPlayerProvider } from "./components/GlobalPlayerProvider";
 import PendingActionRunner from "./components/PendingActionRunner";
+import NavHistoryTracker from "./components/NavHistoryTracker";
 import { Suspense } from "react";
 import SiteWidgets from "./components/SiteWidgets";
 import StaleBuildReloader from "./components/StaleBuildReloader";
@@ -236,6 +237,7 @@ export default async function RootLayout({
           <StaleBuildReloader />
           <Suspense fallback={null}>
             <PendingActionRunner />
+            <NavHistoryTracker />
           </Suspense>
         </GlobalPlayerProvider>
       </body>

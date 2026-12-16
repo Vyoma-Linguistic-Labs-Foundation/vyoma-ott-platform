@@ -3,6 +3,7 @@
 import React, { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { canGoBackInApp } from '@/lib/in-app-history';
 
 interface BackToHomeButtonProps {
   label?: string;
@@ -34,7 +35,7 @@ function BackToHomeButtonInner({
     }
 
     // Try browser history back if we have prior navigation history from this site
-    if (typeof window !== 'undefined' && window.history.length > 1 && document.referrer.includes(window.location.host)) {
+    if (typeof window !== 'undefined' && canGoBackInApp()) {
       window.history.back();
     } else {
       const fallbackUrl = from ? `/#${from}` : defaultHref;

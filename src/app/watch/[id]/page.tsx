@@ -52,7 +52,7 @@ import { buildCourseWatchFaqs, resolveCategoryLanding } from '@/lib/seo-categori
 import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
 import BackButton from '@/app/components/BackButton';
-import { contentTypeDisplay } from '@/lib/content-label';
+import { contentTypeDisplay, categoryWithoutType } from '@/lib/content-label';
 import WatchTabs from '@/app/components/WatchTabs';
 import { isSpeechCoachActiveForWatchPage } from '@/lib/sanskrit-config';
 import {
@@ -959,7 +959,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     {
                       id: 'reviews',
                       label: `Reviews${course.reviews?.length ? ` (${course.reviews.length})` : ''}`,
-                      content: <ReviewSystem courseId={course.id} reviews={(course.reviews || []) as any} />,
+                      content: <ReviewSystem courseId={course.id} reviews={(course.reviews || []) as any} signedIn={Boolean(user)} />,
                     },
                   ]}
                 />
@@ -1190,7 +1190,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                             overflow: 'hidden',
                             textOverflow: 'ellipsis'
                           }}>
-                            {rec.category || 'Curated Content'}
+                            {categoryWithoutType(rec.category, rec.contentType) || 'Curated Content'}
                           </div>
                           <h3 style={{ 
                             fontSize: '0.98rem', 
