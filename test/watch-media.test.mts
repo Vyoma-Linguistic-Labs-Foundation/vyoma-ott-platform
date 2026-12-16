@@ -109,3 +109,17 @@ test('Video Bookmarks tab shows ONLY for video modules, while non-video copy ada
   assert.equal(getWatchHeaderBadge('GAME'), 'NOW PLAYING');
 
 });
+
+test('an HTML read-along book inside an Audiobook course is a book, not a game', () => {
+  const url = 'https://media.example.com/Audiobook/Panchatantra_Story/The_Donkey_Story/TheDonekyStoryOutput/index.html';
+  assert.equal(isInteractiveGame(url, 'AUDIOBOOK', 'Audiobooks, Kids, Stories & Subhashitas'), false);
+  assert.equal(isEbookContent(url, 'AUDIOBOOK', 'Audiobooks, Kids, Stories & Subhashitas'), true);
+  assert.equal(resolveWatchMediaKind({ videoUrl: url, contentType: 'AUDIOBOOK', category: 'Audiobooks, Kids, Stories & Subhashitas' }), 'EBOOK');
+});
+
+test('Storyline games stay games even inside a book-like course', () => {
+  const url = 'https://media.example.com/sanskrit-games/Maths/Snake and Ladder/story_html5.html';
+  assert.equal(isInteractiveGame(url, 'AUDIOBOOK', 'Kids'), true);
+  assert.equal(isInteractiveGame('https://media.example.com/activities/quiz/index.html', 'GAME', 'Games & Activities'), true);
+  assert.equal(isInteractiveGame('https://media.example.com/activities/quiz/index.html', 'PROGRAM', 'Language Learning'), true);
+});
