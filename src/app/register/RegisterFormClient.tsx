@@ -33,6 +33,12 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
   useEffect(() => { router.prefetch('/'); }, [router]);
   const searchParams = useSearchParams();
   const refCode = searchParams.get('ref') || "";
+  const redirectParam = searchParams.get('redirect') || searchParams.get('callbackUrl');
+  const safeExplicitRedirect =
+    redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') && !redirectParam.includes('://')
+      ? redirectParam
+      : null;
+  const loginHref = safeExplicitRedirect ? `/login?redirect=${encodeURIComponent(safeExplicitRedirect)}` : '/login';
 
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState('');
@@ -61,8 +67,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
             const target = searchParams.get('redirect') || searchParams.get('callbackUrl');
             const redirectUrl = getSafeRedirectUrl(target);
             clearAuthStatusCache();
-            router.push(redirectUrl);
-            router.refresh();
+            window.location.assign(redirectUrl);
           } else {
             setError('Google Sign-up failed.');
           }
@@ -137,7 +142,11 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
         track('sign_up', { method: 'email' });
         clearAuthStatusCache();
         setAccountCreated(true);
-        router.push('/?registered=true');
+        if (safeExplicitRedirect) {
+          window.location.assign(safeExplicitRedirect);
+        } else {
+          router.push('/?registered=true');
+        }
       } else {
         setError('Something went wrong. Please try again.');
       }
@@ -509,7 +518,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
         )}
         
         <div style={{ marginTop: '30px', color: '#737373', fontSize: '0.95rem' }}>
-          Already using Vyoma? <Link href="/login" style={{ color: 'white', textDecoration: 'none' }}>Sign In</Link>
+          Already using Vyoma? <Link href={loginHref} style={{ color: 'white', textDecoration: 'none' }}>Sign In</Link>
         </div>
         
         <p style={{ marginTop: '20px', color: '#8c8c8c', fontSize: '0.82rem', lineHeight: '1.5', textAlign: 'center' }}>

@@ -170,3 +170,42 @@ export function hasEpisodeAccess(
   }
   return hasAccess(user, courseAccessLevel, courseId);
 }
+
+export type WatchGateState =
+  | { mode: 'UNLOCKED' }
+  | { mode: 'LOGIN_REQUIRED'; requiredLevel: string }
+  | { mode: 'UPGRADE_REQUIRED'; requiredLevel: string; currentPlan: string };
+
+/**
+ * Resolves the watch page gate cleanly:
+ * - Unlocked content (or users whose plan covers it, e.g. Platinum) -> UNLOCKED (no banner)
+ * - Logged-out visitors on locked Gold/Platinum content -> LOGIN_REQUIRED (never Upgrade before login)
+ * - Logged-in Free/Gold visitors lacking the required tier -> UPGRADE_REQUIRED
+ */
+export function resolveWatchGateState(params: {
+  isLocked: boolean;
+  user: AccessUser | null | undefined;
+  requiredLevel: string | null | undefined;
+}): WatchGateState {
+  if (!params.isLocked) {
+    return { mode: 'UNLOCKED' };
+  }
+  const requiredLevel = normalizeAccessLevel(params.requiredLevel);
+  if (!params.user) {
+    return { mode: 'LOGIN_REQUIRED', requiredLevel };
+  }
+  return {
+    mode: 'UPGRADE_REQUIRED',
+    requiredLevel,
+    currentPlan: normalizeAccessLevel(params.user.plan),
+  };
+}
+
+/** Formats internal auth links with a safe ?redirect= path back to the watch page. */
+export function buildWatchAuthHref(authPath: '/login' | '/register', watchReturnPath: string): string {
+  const safePath =
+    watchReturnPath.startsWith('/') && !watchReturnPath.startsWith('//')
+      ? watchReturnPath
+      : '/';
+  return `${authPath}?redirect=${encodeURIComponent(safePath)}`;
+}
