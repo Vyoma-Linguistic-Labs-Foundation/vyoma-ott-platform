@@ -257,45 +257,8 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
                     {course.match && !/%/.test(String(course.match))
                       ? <span style={{color: '#46d369', fontWeight: 600}}>{course.match}</span>
                       : <MatchBadge courseId={course.id} />}
-                    {course.durationLeftStr ? (
+                    {course.durationLeftStr && (
                        <span className="poster-tag" style={{ background: '#f26422' }}>{course.durationLeftStr}</span>
-                    ) : (
-                       (() => {
-                         const tagUpper = String(course.tag || '').toUpperCase();
-                         const isPlatinum = tagUpper.startsWith('PLATINUM');
-                         const isGold = tagUpper.startsWith('GOLD');
-                         const isFree = tagUpper === 'FREE';
-
-                         const bg = isPlatinum 
-                           ? 'linear-gradient(135deg, #e5e4e2, #b0b0b0)' 
-                           : isGold 
-                             ? 'linear-gradient(135deg, #ffd700, #b8860b)' 
-                             : isFree 
-                               ? 'linear-gradient(135deg, #4ade80, #16a34a)' 
-                               : 'var(--primary)';
-
-                         const border = isPlatinum
-                           ? '1px solid rgba(255,255,255,0.6)'
-                           : isGold
-                             ? '1px solid rgba(255,235,100,0.6)'
-                             : isFree
-                               ? '1px solid rgba(134,239,172,0.7)'
-                               : 'none';
-
-                         const icon = isPlatinum ? '💎 ' : isGold ? '👑 ' : isFree ? '🔓 ' : '';
-                         const label = course.tag ? course.tag.replace(/_/g, ' ') : '';
-
-                         return (
-                           <span className="poster-tag" style={{
-                             background: bg,
-                             color: (isPlatinum || isGold || isFree) ? '#000' : '#fff',
-                             border: border,
-                             fontWeight: 600
-                           }}>
-                             {icon}{label}
-                           </span>
-                         );
-                       })()
                     )}
                   </div>
                 </div>
