@@ -752,7 +752,6 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   letterSpacing: '0.5px' 
                 }}>
                    <MatchBadge courseId={course.id} />
-                   {course.createdAt && <span>{new Date(course.createdAt).getFullYear()}</span>}
                    <span>{contentTypeDisplay(course.contentType)}</span>
                    {course.episodes.length > 1 && <span>{course.episodes.length} {watchMediaKind === 'EBOOK' ? 'parts' : isGameContent ? 'activities' : 'episodes'}</span>}
                    {watchMediaKind === 'VIDEO' && <span><span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '0 5px', borderRadius: '3px', fontSize: '0.75rem', color: '#e5e7eb' }}>HD</span></span>}

@@ -23,13 +23,11 @@ interface SliderItem {
   _count?: { episodes: number };
 }
 
-/** Real details for the slide's meta line: year added, type, episode count, and HD for video only. */
+/** Real details for the slide's meta line: type, episode count, and HD for video only. */
 function slideMeta(item: SliderItem) {
-  const year = item.createdAt ? new Date(item.createdAt).getFullYear() : null;
   const episodes = item._count?.episodes ?? 0;
   const unit = (item.contentType || '').toUpperCase() === 'EBOOK' ? 'part' : 'episode';
   return {
-    year: year && !Number.isNaN(year) ? String(year) : null,
     type: contentTypeDisplay(item.contentType),
     episodes: episodes > 1 ? `${episodes} ${unit}s` : null,
     hd: isVideoContent(item.contentType),
@@ -159,7 +157,6 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '12px', color: '#c4c4c4', fontSize: '0.85rem', fontWeight: 400, letterSpacing: '0.5px' }}>
                     <MatchBadge courseId={item.id} style={{ fontWeight: 700 }} />
-                    {slideMeta(item).year && <span>{slideMeta(item).year}</span>}
                     <span>{slideMeta(item).type}</span>
                     {slideMeta(item).episodes && <span>{slideMeta(item).episodes}</span>}
                     {slideMeta(item).hd && <span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '1px 6px', borderRadius: '3px', fontSize: '0.7rem', color: '#e0e0e0' }}>HD</span>}
@@ -307,7 +304,6 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '6px', color: '#c4c4c4', fontSize: '0.75rem', fontWeight: 400 }}>
                   <MatchBadge courseId={item.id} style={{ fontWeight: 700 }} />
-                  {slideMeta(item).year && <span>{slideMeta(item).year}</span>}
                   <span>{slideMeta(item).type}</span>
                   {slideMeta(item).hd && <span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '1px 4px', borderRadius: '3px' }}>HD</span>}
                 </div>
