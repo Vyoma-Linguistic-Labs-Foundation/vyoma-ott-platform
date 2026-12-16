@@ -11,7 +11,6 @@ import { computePlanProration, getDaysForInterval, type UpgradePricingMode } fro
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { realDescription } from '@/lib/course-text';
 import { detectClientGeo } from '@/lib/geo-client';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface Plan {
   id?: string;
@@ -629,7 +628,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             boxShadow: '0 4px 15px rgba(0,0,0,0.1)'
           }}>
             {currentUser?.country && currentUser.country !== 'IN' ? (
-              <span><EmojiIcon char="🔒" /> Currency locked to USD (International) based on your billing profile country ({currentUser.country})</span>
+              <span>🔒 Currency locked to USD (International) based on your billing profile country ({currentUser.country})</span>
             ) : (
               <>
                 <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e', boxShadow: '0 0 10px #22c55e' }}></span>
@@ -715,19 +714,19 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
 
             <div style={{ flex: 1, marginBottom: '35px', zIndex: 2 }}>
               <div className="feature-item" style={{ fontWeight: 300 }}>
-                <span className="feature-icon"><EmojiIcon char="✓" /></span>
+                <span className="feature-icon">✓</span>
                 <span>Select introductory video lectures</span>
               </div>
               <div className="feature-item" style={{ fontWeight: 300 }}>
-                <span className="feature-icon"><EmojiIcon char="✓" /></span>
+                <span className="feature-icon">✓</span>
                 <span>Basic Sanskrit vocabulary games</span>
               </div>
               <div className="feature-item" style={{ fontWeight: 300 }}>
-                <span className="feature-icon"><EmojiIcon char="✓" /></span>
+                <span className="feature-icon">✓</span>
                 <span>Public podcast streams</span>
               </div>
               <div className="feature-item" style={{ opacity: 0.4, fontWeight: 300 }}>
-                <span style={{ color: '#ef4444', marginRight: '6px' }}><EmojiIcon char="✗" /></span>
+                <span style={{ color: '#ef4444', marginRight: '6px' }}>✗</span>
                 <span>Advanced Grammarian tracks</span>
               </div>
             </div>
@@ -777,19 +776,19 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
 
             <div style={{ flex: 1, marginBottom: '35px', zIndex: 2 }}>
               <div className="feature-item">
-                <span className="feature-icon"><EmojiIcon char="✓" /></span>
+                <span className="feature-icon">✓</span>
                 <span>Full access to curated standard video library</span>
               </div>
               <div className="feature-item">
-                <span className="feature-icon"><EmojiIcon char="✓" /></span>
+                <span className="feature-icon">✓</span>
                 <span>Comprehensive Sanskrit E-book catalog</span>
               </div>
               <div className="feature-item">
-                <span className="feature-icon"><EmojiIcon char="✓" /></span>
+                <span className="feature-icon">✓</span>
                 <span>Guided audio lessons & interactive quizzes</span>
               </div>
               <div className="feature-item" style={{ opacity: 0.4 }}>
-                <span style={{ color: '#ef4444', marginRight: '6px' }}><EmojiIcon char="✗" /></span>
+                <span style={{ color: '#ef4444', marginRight: '6px' }}>✗</span>
                 <span>Premium Live Masterclasses & Certifications</span>
               </div>
             </div>
@@ -808,7 +807,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                 textAlign: 'center',
                 letterSpacing: '1px'
               }}>
-                <EmojiIcon char="✓" /> YOUR ACTIVE MEMBERSHIP
+                ✓ YOUR ACTIVE MEMBERSHIP
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', zIndex: 2 }}>
@@ -916,19 +915,19 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
 
             <div style={{ flex: 1, marginBottom: '35px', zIndex: 2 }}>
               <div className="feature-item">
-                <span className="feature-icon"><EmojiIcon char="✓" /></span>
+                <span className="feature-icon">✓</span>
                 <strong>All-access catalog (Every Video, Audio, Book)</strong>
               </div>
               <div className="feature-item">
-                <span className="feature-icon"><EmojiIcon char="✓" /></span>
+                <span className="feature-icon">✓</span>
                 <span>Interactive Sandhi & Grammar Game-Engines</span>
               </div>
               <div className="feature-item">
-                <span className="feature-icon"><EmojiIcon char="✓" /></span>
+                <span className="feature-icon">✓</span>
                 <span>Authentic Course Completion Certificates</span>
               </div>
               <div className="feature-item">
-                <span className="feature-icon"><EmojiIcon char="✓" /></span>
+                <span className="feature-icon">✓</span>
                 <span>Priority 1-on-1 Sanskrit Tutor consultation</span>
               </div>
             </div>
@@ -947,7 +946,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                 textAlign: 'center',
                 letterSpacing: '1px'
               }}>
-                <EmojiIcon char="✓" /> HIGHEST TIER ACTIVE
+                ✓ HIGHEST TIER ACTIVE
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', zIndex: 2 }}>
@@ -1140,45 +1139,45 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               <tbody>
                 <tr>
                   <td className="matrix-feature-name">Sanskrit Video Lectures</td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>Select introductory lectures</span></div></td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>Hand-picked free courses</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span style={{ fontWeight: 600 }}>All videos &amp; masterclasses</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Select introductory lectures</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Hand-picked free courses</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>All videos &amp; masterclasses</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">E-Books &amp; Chanting Manuals</td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>Select free e-books</span></div></td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>50+ digital e-books</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span style={{ fontWeight: 600 }}>Unlimited catalog access</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Select free e-books</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>50+ digital e-books</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Unlimited catalog access</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Audiobooks &amp; Podcasts</td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>Public podcast streams</span></div></td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>Guided audio lessons</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span style={{ fontWeight: 600 }}>Full audio &amp; podcast library</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Public podcast streams</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Guided audio lessons</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Full audio &amp; podcast library</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Interactive Grammar Games</td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>Basic vocabulary games</span></div></td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>Standard practice modes</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span style={{ fontWeight: 600 }}>Sandbox &amp; arcade engines</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Basic vocabulary games</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Standard practice modes</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Sandbox &amp; arcade engines</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Quizzes &amp; Progress Tracking</td>
-                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no"><EmojiIcon char="✗" /></span><span>Not included</span></div></td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>Standard dashboard metrics</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span style={{ fontWeight: 600 }}>Full syllabus analytics</span></div></td>
+                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Not included</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Standard dashboard metrics</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Full syllabus analytics</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Completion Certificates</td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>On free courses you complete</span></div></td>
-                  <td><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span>On Gold courses you complete</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span style={{ fontWeight: 600 }}>Verified certificates on every course</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>On free courses you complete</span></div></td>
+                  <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>On Gold courses you complete</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Verified certificates on every course</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Tutor Consultation &amp; Support</td>
-                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no"><EmojiIcon char="✗" /></span><span>Standard help center</span></div></td>
-                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no"><EmojiIcon char="✗" /></span><span>Standard help center</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes"><EmojiIcon char="✓" /></span><span style={{ fontWeight: 600 }}>Priority 1-on-1 tutor chat</span></div></td>
+                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Standard help center</span></div></td>
+                  <td><div className="matrix-cell matrix-text-muted"><span className="matrix-icon-no">✗</span><span>Standard help center</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Priority 1-on-1 tutor chat</span></div></td>
                 </tr>
               </tbody>
             </table>
@@ -1206,7 +1205,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
                  <h2 style={{ fontSize: '1.6rem', fontWeight: 600, background: 'linear-gradient(135deg, #fff 0%, #a5b4fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Confirm Your Upgrade</h2>
-                 <button aria-label="Close" onClick={() => setIsCalculating(false)} style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: '#aaa', cursor: 'pointer', fontSize: '1.2rem', padding: '6px 12px', borderRadius: '50%' }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.05)'}><EmojiIcon char="✕" /></button>
+                 <button onClick={() => setIsCalculating(false)} style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: '#aaa', cursor: 'pointer', fontSize: '1.2rem', padding: '6px 12px', borderRadius: '50%' }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.05)'}>✕</button>
               </div>
 
               <div style={{ background: 'rgba(242,100,34,0.05)', padding: '18px', borderRadius: '16px', marginBottom: '25px', border: '1px solid rgba(242,100,34,0.15)' }}>
@@ -1265,7 +1264,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                          textAlign: 'center'
                        }}
                      >
-                       <EmojiIcon char="⏱" /> Daily Prorated ({currency}{calc.netDue})
+                       ⏱️ Daily Prorated ({currency}{calc.netDue})
                      </button>
                      <button
                        type="button"
@@ -1283,7 +1282,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                          textAlign: 'center'
                        }}
                      >
-                       <EmojiIcon char="⚡" /> Flat Difference ({currency}{calc.flatDifference})
+                       ⚡ Flat Difference ({currency}{calc.flatDifference})
                      </button>
                    </div>
                  )}
@@ -1344,7 +1343,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                   </label>
                   {appliedCode ? (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontFamily: 'monospace', color: '#22c55e', fontWeight: 700 }}><EmojiIcon char="✓" /> {appliedCode} applied</span>
+                      <span style={{ fontFamily: 'monospace', color: '#22c55e', fontWeight: 700 }}>✓ {appliedCode} applied</span>
                       <button type="button" onClick={removeCoupon} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.15)', color: '#ccc', borderRadius: '8px', padding: '6px 12px', cursor: 'pointer' }}>Remove</button>
                     </div>
                   ) : (
@@ -1421,7 +1420,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                      onSuccess={handleSuccess}
                      onError={(err: any) => console.error("Payment failed", err)}
                      buttonText={calc.isUpgrade 
-                       ? `PAY ${currency}${calc.effectiveDue} & ACTIVATE AUTO-MANDATE` 
+                       ? `💳 PAY ${currency}${calc.effectiveDue} & ACTIVATE AUTO-MANDATE` 
                        : `CONFIRM MANDATE & ACTIVATE (${currency}${typeof subData.amount === 'number' ? subData.amount.toFixed(2) : dueToday})`}
                    />
                  </div>

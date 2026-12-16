@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from 'react';
-import { Sparkles, GraduationCap, Check } from 'lucide-react';
 
 interface Node {
   id: string;
@@ -67,7 +66,7 @@ export default function SkillConstellation({ syllabi }: { syllabi: any[] }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
          <div>
             <h2 style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fff', margin: '0 0 10px 0', display: 'flex', alignItems: 'center', gap: '10px' }}>
-               <Sparkles size="0.85em" color="#a78bfa" aria-hidden="true" style={{ flexShrink: 0 }} /> Knowledge Roadmap (Constellation)
+               🌌 Knowledge Roadmap (Constellation)
             </h2>
             <p style={{ color: '#888', fontSize: '0.9rem', margin: 0, maxWidth: '600px', lineHeight: 1.5 }}>
                A map of your learning journey. Scroll horizontally to trace your progress across the stars.
@@ -180,8 +179,8 @@ export default function SkillConstellation({ syllabi }: { syllabi: any[] }) {
                     alignItems: 'center',
                     justifyContent: 'center'
                   }}>
-                     {n.isCore && <GraduationCap size={18} color="#fff" aria-hidden="true" />}
-                     {isComplete && !n.isCore && <Check size={10} color="#fff" strokeWidth={4} aria-hidden="true" />}
+                     {n.isCore && <span style={{ fontSize: '1.2rem' }}>🎓</span>}
+                     {isComplete && !n.isCore && <span style={{ color: '#fff', fontSize: '0.6rem', fontWeight: 900 }}>✓</span>}
                   </div>
 
                   {/* Clean Static Title Label Below Node */}

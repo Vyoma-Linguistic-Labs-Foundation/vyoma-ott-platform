@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { ui, pill, message } from './adminUi';
 import { showVyomaConfirm } from '@/lib/app-dialog';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Define pre-populated templates for high-fidelity campaigns
 const CAMPAIGN_TEMPLATES = {
@@ -113,13 +112,13 @@ export default function EmailCampaignForge({
     <div style={ui.card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap', marginBottom: '20px' }}>
         <div>
-          <h2 style={ui.h2}><EmojiIcon char="✉" /> Email to all users</h2>
+          <h2 style={ui.h2}>✉️ Email to all users</h2>
           <p style={{ ...ui.sectionIntro, marginBottom: 0 }}>
             Goes to the {totalUsersCount} people who allow offers (users and email sign-ups), through {via === 'mailmodo' ? 'Mailmodo' : 'Gmail (Mailmodo is off)'}.
             The logo, greeting and unsubscribe footer are added for you.
           </p>
         </div>
-        <span style={pill('ok')}><EmojiIcon char="👥" /> {totalUsersCount} recipients</span>
+        <span style={pill('ok')}>👥 {totalUsersCount} recipients</span>
       </div>
 
       {statusMessage && (

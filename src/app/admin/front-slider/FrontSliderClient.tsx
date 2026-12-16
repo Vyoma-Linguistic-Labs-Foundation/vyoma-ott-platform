@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { saveFrontSliderSelection } from './actions';
 import { MAX_FRONT_SLIDER_ITEMS, sortSliderCourses } from '@/lib/front-slider';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export interface FrontSliderCourseItem {
   id: string;
@@ -333,7 +332,7 @@ export default function FrontSliderClient({
               fontSize: '1rem',
             }}
           >
-            <EmojiIcon char="✕" />
+            ✕
           </button>
         </div>
       )}
@@ -879,9 +878,9 @@ export default function FrontSliderClient({
                       </td>
                       <td style={{ padding: '12px 10px', fontSize: '0.78rem', fontWeight: 700 }}>
                         {course.isPrivate ? (
-                          <span style={{ color: '#fbbf24' }}><EmojiIcon char="🔒" /> Private</span>
+                          <span style={{ color: '#fbbf24' }}>🔒 Private</span>
                         ) : (
-                          <span style={{ color: '#46d369' }}><EmojiIcon char="🌐" /> Public</span>
+                          <span style={{ color: '#46d369' }}>🌐 Public</span>
                         )}
                       </td>
                       <td style={{ padding: '12px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>

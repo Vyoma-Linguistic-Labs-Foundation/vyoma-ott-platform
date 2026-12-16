@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { getSanskritSettings } from '@/app/actions/sanskrit-settings';
 import { getSubhashitaOfTheDay } from '@/app/actions/subhashitas';
 import { BookOpen } from 'lucide-react';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface QuoteWord {
   word: string;
@@ -244,7 +243,7 @@ export default function SubhashitaWidget() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '1.4rem' }}><EmojiIcon char="🪔" /></span>
+          <span style={{ fontSize: '1.4rem' }}>🪔</span>
           <span style={{ fontSize: '0.82rem', textTransform: 'uppercase', letterSpacing: '2px', color: '#f26422', fontWeight: 600 }}>
             Subhashita of the Day
           </span>

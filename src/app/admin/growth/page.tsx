@@ -4,7 +4,6 @@ import { getSystemSettingsMap } from '@/lib/settings';
 import { ui, pill, type Tone } from '../components/adminUi';
 import ConfirmDeleteForm from '../components/ConfirmDeleteForm';
 import { saveAnnouncementAction, saveUpcomingAction, deleteUpcomingAction, unsubscribeLeadAction, deleteLeadAction } from './actions';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -181,7 +180,7 @@ export default async function GrowthPage() {
             <summary style={ui.summary}>
               <span>{r.title} {r.releaseLabel && <span style={{ color: '#888', fontWeight: 400 }}>· {r.releaseLabel}</span>}</span>
               <span style={{ display: 'flex', gap: 8 }}>
-                <span style={pill('off')}><EmojiIcon char="🔔" /> {interestCounts.get(r.id) ?? 0}</span>
+                <span style={pill('off')}>🔔 {interestCounts.get(r.id) ?? 0}</span>
                 <span style={pill(r.active ? 'ok' : 'off')}>{r.active ? 'Shown' : 'Hidden'}</span>
               </span>
             </summary>

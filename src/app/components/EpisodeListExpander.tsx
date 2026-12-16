@@ -3,9 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import DownloadButton from '@/app/components/DownloadButton';
-import { Lock, Gamepad2 } from 'lucide-react';
 import { isInteractiveGame } from '@/lib/mediaTypes';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface ExpanderEpisode {
   id: string;
@@ -82,7 +80,7 @@ export default function EpisodeListExpander({
                 {ep.isLocked ? (
                   <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <div style={{ background: '#000', border: '1px solid #333', width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <span style={{ fontSize: '1.1rem' }}><EmojiIcon char="🔒" /></span>
+                      <span style={{ fontSize: '1.1rem' }}>🔒</span>
                     </div>
                   </div>
                 ) : (
@@ -137,7 +135,7 @@ export default function EpisodeListExpander({
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                   {ep.isLocked ? (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'rgba(242, 100, 34, 0.15)', border: '1px solid rgba(242, 100, 34, 0.3)', color: '#fdba74', padding: '4px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600 }}>
-                      <Lock size={12} aria-hidden="true" /> {(ep.accessLevel || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase())} plan
+                      🔒 {(ep.accessLevel || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase())} plan
                     </span>
                   ) : (
                     <>
@@ -158,7 +156,7 @@ export default function EpisodeListExpander({
                           }}
                           title="Games are played online and can't be downloaded."
                         >
-                          <Gamepad2 size={12} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />Play online
+                          🎮 Play online
                         </span>
                       ) : (
                         isLoggedIn && ep.videoUrl && (
@@ -216,11 +214,11 @@ export default function EpisodeListExpander({
           >
             {isExpanded ? (
               <>
-                <span><EmojiIcon char="🔼" /> Show Less</span>
+                <span>🔼 Show Less</span>
               </>
             ) : (
               <>
-                <span><EmojiIcon char="🔽" /> Show More ({episodes.length - INITIAL_LIMIT} Remaining)</span>
+                <span>🔽 Show More ({episodes.length - INITIAL_LIMIT} Remaining)</span>
               </>
             )}
           </button>

@@ -19,7 +19,6 @@ import {
   matchesExploreContentTypeFilter,
   resolveEffectiveContentType,
 } from '@/lib/content-classification';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 function AnimatedCounter({ target, duration = 1200 }: { target: number; duration?: number }) {
   const [count, setCount] = useState(0);
@@ -679,7 +678,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                     onMouseLeave={e => !isActive && (e.currentTarget.style.background = 'transparent')}
                   >
                     <span>{lvl}</span>
-                    {isActive && <span style={{ color: 'var(--primary)', fontSize: '1.2rem' }}><EmojiIcon char="✓" /></span>}
+                    {isActive && <span style={{ color: 'var(--primary)', fontSize: '1.2rem' }}>✓</span>}
                   </button>
                  );
               })}
@@ -789,7 +788,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
           
           {filteredCourses.length === 0 ? (
              <div style={{ textAlign: 'center', padding: '100px 20px', background: 'rgba(255,255,255,0.02)', borderRadius: '16px', border: '1px dashed rgba(255,255,255,0.1)' }}>
-                <span style={{ fontSize: '4rem', marginBottom: '20px', display: 'block', opacity: 0.5 }}><EmojiIcon char="🧭" /></span>
+                <span style={{ fontSize: '4rem', marginBottom: '20px', display: 'block', opacity: 0.5 }}>🧭</span>
                 <h3 style={{ fontSize: '1.5rem', marginBottom: '10px', fontWeight: 600 }}>No matches found</h3>
                 <p style={{ color: '#aaa', fontSize: '1rem', maxWidth: '400px', margin: '0 auto', fontWeight: 300 }}>Try adjusting your filters to discover more content from our library.</p>
                 <button 
@@ -876,7 +875,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                               ? '1px solid rgba(134,239,172,0.7)'
                               : undefined;
 
-                        const icon = isPlatinum ? '💎' : isGold ? '👑' : isFree ? '🔓' : '';
+                        const icon = isPlatinum ? '💎 ' : isGold ? '👑 ' : isFree ? '🔓 ' : '';
                         const label = course.accessLevel ? course.accessLevel.replace(/_/g, ' ') : '';
 
                         return (
@@ -889,7 +888,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                             borderRadius: '4px',
                             fontSize: '0.75rem'
                           }}>
-                            {icon && <EmojiIcon char={icon} style={{ marginRight: 4 }} />}{label}
+                            {icon}{label}
                           </span>
                         );
                       })()}

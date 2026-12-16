@@ -4,7 +4,6 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import NavBar from '@/app/components/NavBar';
 import { redeemVoucherCode } from '@/app/actions/gift';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 function RedeemContent() {
   const searchParams = useSearchParams();
@@ -54,7 +53,7 @@ function RedeemContent() {
          
          {status !== 'success' ? (
             <div style={{ background: '#0d0d0d', border: '1px solid #222', borderRadius: '24px', padding: '40px', textAlign: 'center', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}>
-               <div style={{ fontSize: '3rem', marginBottom: '15px' }}><EmojiIcon char="🔑" /></div>
+               <div style={{ fontSize: '3rem', marginBottom: '15px' }}>🔑</div>
                <h1 style={{ fontSize: '2rem', fontWeight: 900, marginBottom: '10px' }}>Activate Your Gift</h1>
                <p style={{ color: '#777', fontSize: '0.95rem', marginBottom: '35px', lineHeight: '1.5' }}>
                   Did a loved one gift you a subscription? Type or paste your unique Activation Key below to unlock premium learning.
@@ -87,7 +86,7 @@ function RedeemContent() {
 
                   {status === 'error' && (
                      <div style={{ background: 'rgba(255,0,0,0.1)', border: '1px solid rgba(255,0,0,0.2)', padding: '12px', borderRadius: '8px', color: '#ff4444', fontSize: '0.85rem', marginBottom: '20px', fontWeight: 600 }}>
-                        <EmojiIcon char="🚨" /> {errorMsg}
+                        🚨 {errorMsg}
                      </div>
                   )}
 
@@ -107,7 +106,7 @@ function RedeemContent() {
                       boxShadow: '0 10px 30px rgba(242,100,34,0.3)'
                     }}
                   >
-                     {loading ? 'VALIDATING SECURE KEY...' : 'UNLOCK MY SUBSCRIPTION'}
+                     {loading ? '🔍 VALIDATING SECURE KEY...' : '🔓 UNLOCK MY SUBSCRIPTION'}
                   </button>
                </form>
                
@@ -130,7 +129,7 @@ function RedeemContent() {
                  @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
                `}</style>
 
-               <div style={{ fontSize: '4.5rem', marginBottom: '15px' }}><EmojiIcon char="🎉" /></div>
+               <div style={{ fontSize: '4.5rem', marginBottom: '15px' }}>🎉</div>
                <h2 style={{ fontSize: '2.2rem', fontWeight: 900, color: '#46d369', marginBottom: '10px' }}>Activation Complete!</h2>
                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)', padding: '20px', borderRadius: '16px', margin: '30px 0' }}>
                   <div style={{ color: '#888', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '1.5px' }}>UNLOCKED STATUS</div>
@@ -153,10 +152,10 @@ function RedeemContent() {
 
                <div style={{ display: 'flex', gap: '15px' }}>
                   <a href="/profile" style={{ flex: 1, textDecoration: 'none', background: '#fff', color: '#000', padding: '12px', borderRadius: '8px', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                     <EmojiIcon char="📊" /> VIEW PORTFOLIO
+                     📊 VIEW PORTFOLIO
                   </a>
                   <a href="/" style={{ flex: 1, textDecoration: 'none', background: '#46d369', color: '#000', padding: '12px', borderRadius: '8px', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 5px 15px rgba(70,211,105,0.3)' }}>
-                     <EmojiIcon char="▶" /> START STREAMING
+                     ▶ START STREAMING
                   </a>
                </div>
             </div>

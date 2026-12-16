@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBlogPost, updateBlogPost, deleteBlogPost, toggleBlogPublish } from '@/app/actions/blogs';
 import Link from 'next/link';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function BlogsClient({ blogs }: { blogs: any[] }) {
   const router = useRouter();
@@ -96,7 +95,7 @@ export default function BlogsClient({ blogs }: { blogs: any[] }) {
           fontSize: '0.9rem'
         }}>
           <span>{status.text}</span>
-          <button aria-label="Close" type="button" onClick={() => setStatus(null)} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontWeight: 900 }}><EmojiIcon char="✕" /></button>
+          <button type="button" onClick={() => setStatus(null)} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontWeight: 900 }}>✕</button>
         </div>
       )}
 
@@ -173,13 +172,13 @@ export default function BlogsClient({ blogs }: { blogs: any[] }) {
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '130px' }}>
               <button onClick={() => { setStatus(null); setEditingBlog(b); }} disabled={loading} style={{ padding: '6px', background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}>
-                <EmojiIcon char="✏" /> Edit
+                ✏ Edit
               </button>
               <button onClick={() => handleTogglePublish(b.id, b.published)} disabled={loading} style={{ padding: '6px', background: b.published ? 'rgba(255,193,7,0.1)' : 'rgba(70,211,105,0.1)', color: b.published ? '#ffc107' : '#46d369', border: `1px solid ${b.published ? 'rgba(255,193,7,0.3)' : 'rgba(70,211,105,0.3)'}`, borderRadius: '6px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}>
                 {b.published ? 'Unpublish' : 'Publish'}
               </button>
               <Link href={`/blog/${b.slug}`} target="_blank" style={{ padding: '6px', background: 'rgba(0,123,255,0.1)', color: '#0d6efd', border: '1px solid rgba(0,123,255,0.3)', borderRadius: '6px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold', textAlign: 'center', textDecoration: 'none' }}>
-                <EmojiIcon char="👁" /> View Live
+                👁 View Live
               </Link>
               {pendingDeleteId === b.id ? (
                 <div style={{ display: 'flex', gap: '6px', marginTop: 'auto' }}>
@@ -192,7 +191,7 @@ export default function BlogsClient({ blogs }: { blogs: any[] }) {
                 </div>
               ) : (
                 <button onClick={() => setPendingDeleteId(b.id)} disabled={loading} style={{ padding: '6px', background: 'rgba(255,77,79,0.1)', color: '#ff4d4f', border: '1px solid rgba(255,77,79,0.3)', borderRadius: '6px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold', marginTop: 'auto' }}>
-                  <EmojiIcon char="🗑" /> Delete
+                  🗑 Delete
                 </button>
               )}
             </div>

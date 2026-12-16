@@ -3,7 +3,6 @@ import prisma from '@/lib/prisma';
 import { requireStaff } from '@/lib/auth';
 import { RATING } from '@/lib/ratings';
 import { ui, pill } from '../components/adminUi';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +40,7 @@ export default async function RatingsReportPage() {
     <div style={{ width: '100%', overflowX: 'auto' }}>
     <table style={{ width: '100%', minWidth: '540px', borderCollapse: 'collapse' }}>
       <thead>
-        <tr><th style={th}>Course</th><th style={th}>Type</th><th style={th}><EmojiIcon char="❤" /> Love</th><th style={th}><EmojiIcon char="👍" /> Like</th><th style={th}><EmojiIcon char="👎" /> Not for me</th></tr>
+        <tr><th style={th}>Course</th><th style={th}>Type</th><th style={th}>❤️ Love</th><th style={th}>👍 Like</th><th style={th}>👎 Not for me</th></tr>
       </thead>
       <tbody>
         {rows.map(r => (
@@ -62,27 +61,27 @@ export default async function RatingsReportPage() {
     <div style={ui.page}>
       <h1 style={ui.h1}>Learner Ratings</h1>
       <p style={ui.intro}>
-        How learners rate courses on the course page: <EmojiIcon char="❤" /> Love (adds it to their Favorites), <EmojiIcon char="👍" /> Like or <EmojiIcon char="👎" /> Not for me.
+        How learners rate courses on the course page: ❤️ Love (adds it to their Favorites), 👍 Like or 👎 Not for me.
         Use it to see which content works and which needs attention.
       </p>
 
       <div style={{ display: 'flex', gap: '10px', marginTop: '18px', flexWrap: 'wrap' }}>
-        <span style={pill('ok')}><EmojiIcon char="❤" /> {totals.loves} loves</span>
-        <span style={pill('off')}><EmojiIcon char="👍" /> {totals.likes} likes</span>
-        <span style={pill('warn')}><EmojiIcon char="👎" /> {totals.dislikes} not for me</span>
+        <span style={pill('ok')}>❤️ {totals.loves} loves</span>
+        <span style={pill('off')}>👍 {totals.likes} likes</span>
+        <span style={pill('warn')}>👎 {totals.dislikes} not for me</span>
         <span style={pill('off')}>{rated.length} courses rated</span>
       </div>
 
       <section style={ui.section}>
         <h2 style={ui.h2}>Most loved</h2>
-        <p style={ui.sectionIntro}>Courses with the most <EmojiIcon char="❤" />, then <EmojiIcon char="👍" />.</p>
+        <p style={ui.sectionIntro}>Courses with the most ❤️, then 👍.</p>
         <div style={ui.card}>{table(mostLoved, 'No ratings yet.')}</div>
       </section>
 
       <section style={ui.section}>
         <h2 style={ui.h2}>Most often &quot;not for me&quot;</h2>
-        <p style={ui.sectionIntro}>Courses where the largest share of ratings is <EmojiIcon char="👎" />.</p>
-        <div style={ui.card}>{table(mostDisliked, 'No "not for me" ratings yet.')}</div>
+        <p style={ui.sectionIntro}>Courses where the largest share of ratings is 👎.</p>
+        <div style={ui.card}>{table(mostDisliked, 'No 👎 ratings yet.')}</div>
       </section>
     </div>
   );

@@ -8,11 +8,14 @@ import {
   Palette, Settings, Folder, Handshake, Coins, ShoppingCart, Landmark, Globe, BarChart2, 
   TrendingUp, Target, CreditCard, Ticket, Megaphone, Mail, Search, 
   Users, Download, Key, Bot, Flower, Flame, LogOut, Shield, Sparkles, RotateCcw, RefreshCw, Flag, Heart,
-  ChevronDown, ChevronRight, IndianRupee, BadgePercent, Menu, X, Clapperboard
+  ChevronDown, ChevronRight, IndianRupee, BadgePercent, Menu, X
 } from 'lucide-react';
 import LogoutConfirmationModal from '@/app/components/LogoutConfirmationModal';
 import { performLogout } from '@/lib/logout-client';
 import { FINANCE_MENU_ITEMS, isFinanceRouteActive, type FinanceMenuItem } from './finance-nav';
+
+/** Badge content for the Micro Learning link (emoji, sized like the other badge icons). */
+const MicroLearningBadge = ({ size = 14 }: { size?: number }) => <span style={{ fontSize: size, lineHeight: 1 }} aria-hidden="true">🎬</span>;
 
 function RealisticBadge({ 
   icon: Icon, 
@@ -191,7 +194,7 @@ export default function AdminSidebar({ userRole }: { userRole: string }) {
 
             <Link href="/admin/shorts" className={pathname.includes('/admin/shorts') ? 'active' : ''}>
               <RealisticBadge 
-                icon={Clapperboard} 
+                icon={MicroLearningBadge} 
                 gradient="linear-gradient(135deg, #fb923c 0%, #ea580c 100%)" 
                 glow="rgba(251, 146, 60, 0.4)" 
               />

@@ -21,7 +21,6 @@ import {
   withoutSignature,
 } from '@/lib/mediaTypes';
 import OfflineClearModal, { singleClearMessage } from '@/app/components/OfflineClearModal';
-import { Download, CheckCircle2, Trash2, Loader2, AlertTriangle } from 'lucide-react';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { canonicalizeOfflineMediaKey } from '@/lib/offline-title-heal';
 
@@ -431,7 +430,7 @@ export default function DownloadButton({
                 gap: '6px',
               }}
             >
-              <CheckCircle2 size={12} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 4 }} />Downloaded · {remainingDays ?? 30}d
+              ✓ Downloaded · {remainingDays ?? 30}d
             </span>
             <button
               onClick={handleClearClick}
@@ -453,7 +452,7 @@ export default function DownloadButton({
               onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(229,9,20,0.3)')}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(229,9,20,0.15)')}
             >
-              <Trash2 size={15} aria-hidden="true" /> Remove
+              🗑️ Remove
             </button>
           </div>
         ) : (
@@ -493,9 +492,9 @@ export default function DownloadButton({
               />
             )}
             <span style={{ position: 'relative', zIndex: 1 }}>
-              {status === 'DOWNLOADING' && <><Loader2 size={12} className="spin-icon" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />{progress}%</>}
-              {status === 'IDLE' && <><Download size={12} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />Download</>}
-              {status === 'ERROR' && <span style={{ color: '#ff4d4f' }}><AlertTriangle size={12} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />Try again</span>}
+              {status === 'DOWNLOADING' && `⏳ ${progress}%`}
+              {status === 'IDLE' && '⬇ Download'}
+              {status === 'ERROR' && <span style={{ color: '#ff4d4f' }}>⚠ Try again</span>}
             </span>
           </button>
         )
@@ -518,7 +517,7 @@ export default function DownloadButton({
                 fontSize: '0.9rem',
               }}
             >
-              <CheckCircle2 size={17} aria-hidden="true" /> Downloaded · {remainingDays ?? 30} days left
+              ✓ Downloaded · {remainingDays ?? 30} days left
             </div>
 
             <button
@@ -543,7 +542,7 @@ export default function DownloadButton({
               onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(229, 9, 20, 0.3)')}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(229, 9, 20, 0.15)')}
             >
-              <Trash2 size={15} aria-hidden="true" /> Remove
+              🗑️ Remove
             </button>
           </div>
         ) : (
@@ -584,9 +583,9 @@ export default function DownloadButton({
             )}
             <span style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: '8px' }}>
               {status === 'DOWNLOADING' ? (
-                <><Loader2 size={17} className="spin-icon" aria-hidden="true" /> Downloading {progress}%</>
+                <>⏳ Downloading {progress}%</>
               ) : (
-                <><Download size={17} aria-hidden="true" /> Download</>
+                <>⬇ Download</>
               )}
             </span>
           </button>

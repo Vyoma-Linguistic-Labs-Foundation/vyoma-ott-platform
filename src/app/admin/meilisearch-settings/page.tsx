@@ -1,14 +1,12 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function MeilisearchSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [indexing, setIndexing] = useState(false);
   const [message, setMessage] = useState('');
-  const [messageOk, setMessageOk] = useState(false);
   
   const [settings, setSettings] = useState({
     enabled: false,
@@ -55,15 +53,15 @@ export default function MeilisearchSettingsPage() {
       });
       
       if (res.ok) {
-        setMessageOk(true); setMessage('Settings saved successfully! Initial indexing started in the background.');
+        setMessage('✅ Settings saved successfully! Initial indexing started in the background.');
         // Refresh connection state
         setTimeout(fetchSettings, 1500);
       } else {
         const errData = await res.json().catch(() => ({}));
-        setMessageOk(false); setMessage(errData.error || 'Failed to save settings.');
+        setMessage(`❌ ${errData.error || 'Failed to save settings.'}`);
       }
     } catch (err) {
-      setMessageOk(false); setMessage('An error occurred.');
+      setMessage('❌ An error occurred.');
     }
     setSaving(false);
   };
@@ -78,12 +76,12 @@ export default function MeilisearchSettingsPage() {
 
       const data = await finalRes.json().catch(() => ({}));
       if (finalRes.ok) {
-        setMessageOk(true); setMessage('Content successfully synced and indexed in Meilisearch!');
+        setMessage('⚡ Content successfully synced and indexed in Meilisearch!');
       } else {
-        setMessageOk(false); setMessage(`Indexing failed: ${data.error || 'Check server logs'}`);
+        setMessage(`❌ Indexing failed: ${data.error || 'Check server logs'}`);
       }
     } catch (err) {
-      setMessageOk(false); setMessage('Connection timed out during re-indexing.');
+      setMessage('❌ Connection timed out during re-indexing.');
     }
     setIndexing(false);
   };
@@ -93,7 +91,7 @@ export default function MeilisearchSettingsPage() {
   return (
     <div style={{ color: '#fff', maxWidth: '800px', padding: '10px 0' }}>
       <h1 style={{ fontSize: '2rem', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <span style={{ color: '#f26422' }}><EmojiIcon char="🔍" /></span> Meilisearch Engine Setup
+        <span style={{ color: '#f26422' }}>🔍</span> Meilisearch Engine Setup
       </h1>
       
       <p style={{ color: '#aaa', marginBottom: '30px', lineHeight: '1.6' }}>
@@ -103,14 +101,14 @@ export default function MeilisearchSettingsPage() {
       {message && (
         <div style={{ 
           padding: '15px', 
-          background: messageOk ? 'rgba(46, 213, 115, 0.1)' : 'rgba(255, 71, 87, 0.1)', 
-          border: messageOk ? '1px solid rgba(46, 213, 115, 0.3)' : '1px solid rgba(255, 71, 87, 0.3)', 
+          background: message.includes('✅') || message.includes('⚡') ? 'rgba(46, 213, 115, 0.1)' : 'rgba(255, 71, 87, 0.1)', 
+          border: message.includes('✅') || message.includes('⚡') ? '1px solid rgba(46, 213, 115, 0.3)' : '1px solid rgba(255, 71, 87, 0.3)', 
           borderRadius: '8px', 
           marginBottom: '20px', 
-          color: messageOk ? '#2ed573' : '#ff4757',
+          color: message.includes('✅') || message.includes('⚡') ? '#2ed573' : '#ff4757',
           fontWeight: 600
         }}>
-          <EmojiIcon char={messageOk ? '✅' : '❌'} style={{ marginRight: 6 }} />{message}
+          {message}
         </div>
       )}
 
@@ -230,7 +228,7 @@ export default function MeilisearchSettingsPage() {
               opacity: indexing || !settings.connected ? 0.5 : 1
             }}
           >
-            {indexing ? 'Re-indexing Content...' : 'Re-index All Content'}
+            {indexing ? '🔄 Re-indexing Content...' : '🔄 Re-index All Content'}
           </button>
         </div>
 

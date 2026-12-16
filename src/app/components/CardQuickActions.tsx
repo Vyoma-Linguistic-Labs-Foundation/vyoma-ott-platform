@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { Plus, Check, ThumbsUp } from 'lucide-react';
 import { toggleWatchlist, rateCourse } from '@/app/actions/ott';
 import { RATING } from '@/lib/ratings';
 import { loginUrlForAction, type PendingAction } from '@/lib/pending-action';
@@ -72,7 +71,7 @@ export default function CardQuickActions({ courseId, title }: { courseId: string
         title={saved ? 'Saved to My List' : 'Save to My List'}
         disabled={busy === 'save'}
       >
-        {saved ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : <Plus size={15} strokeWidth={2.5} aria-hidden="true" />}
+        <span aria-hidden="true">{saved ? '✓' : '+'}</span>
       </button>
       <button
         type="button"
@@ -84,7 +83,7 @@ export default function CardQuickActions({ courseId, title }: { courseId: string
         title={liked ? 'Liked' : 'Like'}
         disabled={busy === 'like'}
       >
-        <ThumbsUp size={13} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
+        <span aria-hidden="true">👍</span>
       </button>
     </>
   );

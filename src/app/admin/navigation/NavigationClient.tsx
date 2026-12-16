@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { addItem, deleteItem, updateItem } from '@/app/actions/navigation-settings';
 import { showVyomaConfirm } from '@/lib/app-dialog';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface NavigationClientProps {
   initialHeaderMenus: any[];
@@ -69,13 +68,13 @@ export default function NavigationClient({ initialHeaderMenus, initialFooterMenu
             className={`tab-btn ${activeTab === 'header' ? 'active' : ''}`}
             onClick={() => setActiveTab('header')}
           >
-            <EmojiIcon char="🧭" /> Header Menu
+            🧭 Header Menu
           </button>
           <button 
             className={`tab-btn ${activeTab === 'footer' ? 'active' : ''}`}
             onClick={() => setActiveTab('footer')}
           >
-            <EmojiIcon char="👣" /> Footer Menu
+            👣 Footer Menu
           </button>
         </div>
       </div>
@@ -85,7 +84,7 @@ export default function NavigationClient({ initialHeaderMenus, initialFooterMenu
         {/* CREATOR CONSOLE */}
         <div style={{ background: 'var(--card-bg)', padding: '30px', borderRadius: '12px', border: '1px solid #222', height: 'fit-content' }}>
            <h3 style={{ marginBottom: '20px', fontSize: '1.2rem', fontWeight: 800 }}>
-             <EmojiIcon char="➕" /> Add {activeTab === 'header' ? 'Header' : 'Footer'} Link
+             ➕ Add {activeTab === 'header' ? 'Header' : 'Footer'} Link
            </h3>
            
            <form onSubmit={async (e) => {
@@ -136,7 +135,7 @@ export default function NavigationClient({ initialHeaderMenus, initialFooterMenu
 
         {/* HIERARCHY VIEWER */}
         <div>
-           <h3 style={{ marginBottom: '20px', fontSize: '1.2rem', fontWeight: 800 }}><EmojiIcon char="🌲" /> Current Active Hierarchy</h3>
+           <h3 style={{ marginBottom: '20px', fontSize: '1.2rem', fontWeight: 800 }}>🌲 Current Active Hierarchy</h3>
            
            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
               {currentMenus.length === 0 && <div style={{ color: '#555' }}>No links configured in this section yet. Add one on the left.</div>}
@@ -228,7 +227,7 @@ export default function NavigationClient({ initialHeaderMenus, initialFooterMenu
                                   }
                                 }}>
                                    <input type="hidden" name="id" value={child.id} />
-                                   <button aria-label="Close" type="submit" disabled={loading} style={{ background: 'none', border: 'none', color: '#666', cursor: 'pointer', fontSize: '0.7rem', marginLeft: '10px' }}><EmojiIcon char="✕" /></button>
+                                   <button type="submit" disabled={loading} style={{ background: 'none', border: 'none', color: '#666', cursor: 'pointer', fontSize: '0.7rem', marginLeft: '10px' }}>✕</button>
                                 </form>
                              </div>
                           ))}

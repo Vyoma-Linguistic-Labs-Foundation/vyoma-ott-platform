@@ -23,7 +23,6 @@ import {
   type SubhashitaStatus,
 } from '@/lib/subhashita-schedule';
 import IstTimePicker from '@/app/admin/components/IstTimePicker';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface MemorizerFormRow {
   localKey: string;
@@ -422,7 +421,7 @@ export default function MemorizerAdminPage() {
               textDecoration: 'none',
             }}
           >
-            <EmojiIcon char="🎮" /> Open Live Game →
+            🎮 Open Live Game →
           </Link>
           <Link
             href="/admin/sanskrit-settings"
@@ -448,7 +447,7 @@ export default function MemorizerAdminPage() {
             color: message.type === 'success' ? '#46d369' : '#ff4d4f',
           }}
         >
-          <span><EmojiIcon char={message.type === 'success' ? '✅' : '⚠️'} /></span>
+          <span>{message.type === 'success' ? '✅' : '⚠️'}</span>
           <span>{message.text}</span>
         </div>
       )}
@@ -473,7 +472,7 @@ export default function MemorizerAdminPage() {
             border: activeTab === 'list' ? undefined : '1px solid rgba(255,255,255,0.05)',
           }}
         >
-          <EmojiIcon char="📜" /> Memorizer Shlokas ({items.length})
+          📜 Memorizer Shlokas ({items.length})
         </button>
         <button
           onClick={() => {
@@ -487,7 +486,7 @@ export default function MemorizerAdminPage() {
             border: activeTab === 'add' ? undefined : '1px solid rgba(255,255,255,0.05)',
           }}
         >
-          {editingId ? 'Editing Game' : 'Add Manually / Multi-Game'}
+          {editingId ? '✏️ Editing Game' : '➕ Add Manually / Multi-Game'}
         </button>
         <button
           onClick={() => setActiveTab('bulk')}
@@ -498,7 +497,7 @@ export default function MemorizerAdminPage() {
             border: activeTab === 'bulk' ? undefined : '1px solid rgba(255,255,255,0.05)',
           }}
         >
-          <EmojiIcon char="📥" /> Bulk Upload (CSV / Word / TXT)
+          📥 Bulk Upload (CSV / Word / TXT)
         </button>
       </div>
 
@@ -514,7 +513,7 @@ export default function MemorizerAdminPage() {
             onEditFull={startEdit}
             onUpdateSchedule={handleUpdateSchedule}
             busyId={busyId}
-            calendarHeading="Shloka Memorizer Publishing Calendar"
+            calendarHeading="📅 Shloka Memorizer Publishing Calendar"
             itemLabel="Memorizer Game"
             getChipText={(entry) => entry.title}
             getSecondaryText={(entry) => entry.sanskrit.split('\n')[0]}
@@ -535,9 +534,9 @@ export default function MemorizerAdminPage() {
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {[
                 { key: 'ALL', label: `All (${items.length})` },
-                { key: 'PUBLISHED', label: `Published (${publishedCount})` },
-                { key: 'DRAFT', label: `Drafts (${draftCount})` },
-                { key: 'SCHEDULED', label: `Calendar Scheduled (${scheduledCount})` },
+                { key: 'PUBLISHED', label: `✅ Published (${publishedCount})` },
+                { key: 'DRAFT', label: `📝 Drafts (${draftCount})` },
+                { key: 'SCHEDULED', label: `📅 Calendar Scheduled (${scheduledCount})` },
               ].map((pill) => (
                 <button
                   key={pill.key}
@@ -561,7 +560,7 @@ export default function MemorizerAdminPage() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <label style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 700 }}>
-                <EmojiIcon char="📅" /> Calendar Date Filter:
+                📅 Calendar Date Filter:
               </label>
               <input
                 type="date"
@@ -597,10 +596,10 @@ export default function MemorizerAdminPage() {
           </div>
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '40px', color: '#888' }}><EmojiIcon char="⏱" /> Loading Memorizer Pool...</div>
+            <div style={{ textAlign: 'center', padding: '40px', color: '#888' }}>⏱ Loading Memorizer Pool...</div>
           ) : filteredItems.length === 0 ? (
             <div className="admin-card" style={{ textAlign: 'center', padding: '60px 20px', color: '#888' }}>
-              <span style={{ fontSize: '3rem', display: 'block', marginBottom: '12px' }}><EmojiIcon char="🎮" /></span>
+              <span style={{ fontSize: '3rem', display: 'block', marginBottom: '12px' }}>🎮</span>
               <h3 style={{ color: '#ccc' }}>No matching Memorizer Shlokas found</h3>
               <p style={{ fontSize: '0.9rem', marginTop: '6px' }}>
                 Adjust filters above or use &quot;Add Manually / Multi-Game&quot; or &quot;Bulk Upload&quot;. Built-in starter Shlokas remain active automatically.
@@ -620,7 +619,7 @@ export default function MemorizerAdminPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                         <strong style={{ fontSize: '1.1rem', color: '#fff' }}>{item.title}</strong>
-                        <span className="admin-badge admin-badge-primary"><EmojiIcon char="📖" /> {item.source}</span>
+                        <span className="admin-badge admin-badge-primary">📖 {item.source}</span>
                         <span
                           style={{
                             fontSize: '0.72rem',
@@ -641,12 +640,12 @@ export default function MemorizerAdminPage() {
                           }}
                         >
                           {isDraft
-                            ? 'DRAFT'
+                            ? '📝 DRAFT'
                             : isScheduled
                             ? liveNow
-                              ? 'SCHEDULED (LIVE)'
-                              : 'SCHEDULED'
-                            : 'PUBLISHED'}
+                              ? '✅ SCHEDULED (LIVE)'
+                              : '🕒 SCHEDULED'
+                            : '✅ PUBLISHED'}
                         </span>
                         {item.scheduledDate && (
                           <span
@@ -663,7 +662,7 @@ export default function MemorizerAdminPage() {
                               border: '1px solid rgba(255,255,255,0.12)',
                             }}
                           >
-                            <EmojiIcon char="📅" /> {item.scheduledDate}
+                            📅 {item.scheduledDate}
                             {item.scheduledTime ? ` at ${formatTime12h(item.scheduledTime)} IST` : ''}
                             {item.scheduledDate === todayIst ? ' (Today)' : ''}
                           </span>
@@ -686,7 +685,7 @@ export default function MemorizerAdminPage() {
                             cursor: 'pointer',
                           }}
                         >
-                          <EmojiIcon char="✏" /> Edit
+                          ✏️ Edit
                         </button>
                         <button
                           type="button"
@@ -703,7 +702,7 @@ export default function MemorizerAdminPage() {
                             cursor: 'pointer',
                           }}
                         >
-                          {isDraft ? 'Publish' : 'Move to Draft'}
+                          {isDraft ? '✅ Publish' : '📝 Move to Draft'}
                         </button>
                         <button
                           type="button"
@@ -720,7 +719,7 @@ export default function MemorizerAdminPage() {
                             cursor: 'pointer',
                           }}
                         >
-                          <EmojiIcon char="🗑" /> Delete
+                          🗑️ Delete
                         </button>
                       </div>
                     </div>
@@ -764,8 +763,8 @@ export default function MemorizerAdminPage() {
             <div>
               <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>
                 {editingId
-                  ? 'Edit Shloka Memorizer Game'
-                  : `Add Memorizer Game${formRows.length > 1 ? `s (${formRows.length} queued)` : ''}`}
+                  ? '✏️ Edit Shloka Memorizer Game'
+                  : `➕ Add Memorizer Game${formRows.length > 1 ? `s (${formRows.length} queued)` : ''}`}
               </h3>
               <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#94a3b8' }}>
                 {editingId
@@ -788,7 +787,7 @@ export default function MemorizerAdminPage() {
                   cursor: 'pointer',
                 }}
               >
-                <EmojiIcon char="➕" /> Add Another Game
+                ➕ Add Another Game
               </button>
             )}
           </div>
@@ -816,7 +815,7 @@ export default function MemorizerAdminPage() {
                         cursor: 'pointer',
                       }}
                     >
-                      <EmojiIcon char="✕" /> Remove Game #{idx + 1}
+                      ✕ Remove Game #{idx + 1}
                     </button>
                   )}
                 </div>
@@ -865,14 +864,14 @@ export default function MemorizerAdminPage() {
                         color: '#fff',
                       }}
                     >
-                      <option value="PUBLISHED">Published (Live Now)</option>
-                      <option value="SCHEDULED">Scheduled (Publish on Day &amp; Time)</option>
-                      <option value="DRAFT">Draft (Keep Hidden in Pool)</option>
+                      <option value="PUBLISHED">✅ Published (Live Now)</option>
+                      <option value="SCHEDULED">🕒 Scheduled (Publish on Day &amp; Time)</option>
+                      <option value="DRAFT">📝 Draft (Keep Hidden in Pool)</option>
                     </select>
                   </div>
 
                   <div className="admin-form-group" style={{ flex: '1 1 180px' }}>
-                    <label><EmojiIcon char="📅" /> Scheduled Day (IST)</label>
+                    <label>📅 Scheduled Day (IST)</label>
                     <div style={{ display: 'flex', gap: '6px' }}>
                       <input
                         type="date"
@@ -893,14 +892,14 @@ export default function MemorizerAdminPage() {
                             cursor: 'pointer',
                           }}
                         >
-                          <EmojiIcon char="✕" />
+                          ✕
                         </button>
                       )}
                     </div>
                   </div>
 
                   <div className="admin-form-group" style={{ flex: '0 0 auto' }}>
-                    <label><EmojiIcon char="⏰" /> Publish Time (IST)</label>
+                    <label>⏰ Publish Time (IST)</label>
                     <IstTimePicker
                       ariaLabel="Publish Time (IST)"
                       value={row.scheduledTime}
@@ -979,7 +978,7 @@ export default function MemorizerAdminPage() {
                 className="btn"
                 style={{ background: 'rgba(56,189,248,0.12)', border: '1px solid rgba(56,189,248,0.3)', color: '#38bdf8' }}
               >
-                <EmojiIcon char="➕" /> Add Another Game
+                ➕ Add Another Game
               </button>
             ) : <div />}
 
@@ -999,12 +998,12 @@ export default function MemorizerAdminPage() {
               )}
               <button type="submit" disabled={busyId === 'form'} className="btn btn-primary" style={{ padding: '12px 28px' }}>
                 {busyId === 'form'
-                  ? 'Saving...'
+                  ? '⏱ Saving...'
                   : editingId
-                  ? 'Update Game'
+                  ? '💾 Update Game'
                   : formRows.length > 1
-                  ? `Save All ${formRows.length} Games`
-                  : 'Save Shloka to Game'}
+                  ? `💾 Save All ${formRows.length} Games`
+                  : '💾 Save Shloka to Game'}
               </button>
             </div>
           </div>
@@ -1050,9 +1049,9 @@ export default function MemorizerAdminPage() {
                     color: '#fff',
                   }}
                 >
-                  <option value="PUBLISHED">Published Immediately</option>
-                  <option value="SCHEDULED">Scheduled (Date &amp; Time)</option>
-                  <option value="DRAFT">Import as Drafts</option>
+                  <option value="PUBLISHED">✅ Published Immediately</option>
+                  <option value="SCHEDULED">🕒 Scheduled (Date &amp; Time)</option>
+                  <option value="DRAFT">📝 Import as Drafts</option>
                 </select>
               </div>
 
@@ -1086,13 +1085,13 @@ export default function MemorizerAdminPage() {
             </div>
 
             <button type="submit" disabled={importing} className="btn btn-primary" style={{ width: '100%', padding: '14px' }}>
-              {importing ? 'Importing Shlokas...' : 'Import & Schedule Games'}
+              {importing ? '⏱ Importing Shlokas...' : '📥 Import & Schedule Games'}
             </button>
           </form>
 
           <div className="admin-card">
             <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f26422', marginBottom: '12px' }}>
-              <EmojiIcon char="📋" /> Supported Upload Formats
+              📋 Supported Upload Formats
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '0.84rem', color: '#94a3b8', lineHeight: 1.5 }}>
               <div>

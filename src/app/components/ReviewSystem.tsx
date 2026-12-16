@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from 'react';
-import { Star, Loader2, Check } from 'lucide-react';
 import ui from './watch-ui.module.css';
 
 type Review = { comment: string; rating: number; createdAt: string | Date; user?: { name?: string | null } | null };
@@ -10,7 +9,7 @@ function Stars({ value, size = 14 }: { value: number; size?: number }) {
   return (
     <span className={ui.stars} aria-label={`${value} out of 5`}>
       {[1, 2, 3, 4, 5].map(i => (
-        <Star key={i} size={size} fill={i <= value ? '#fbbf24' : 'none'} color={i <= value ? '#fbbf24' : '#4b5563'} aria-hidden="true" />
+        <span key={i} aria-hidden="true" style={{ color: i <= value ? '#fbbf24' : '#4b5563', fontSize: size }}>{i <= value ? '★' : '☆'}</span>
       ))}
     </span>
   );
@@ -79,7 +78,7 @@ export default function ReviewSystem({ courseId, reviews }: { courseId: string; 
                 className={`${ui.star} ${i <= rating ? ui.starOn : ''}`}
                 onClick={() => setRating(i)}
               >
-                <Star size={22} fill={i <= rating ? 'currentColor' : 'none'} aria-hidden="true" />
+                <span aria-hidden="true" style={{ fontSize: '1.4rem', opacity: i <= rating ? 1 : 0.3 }}>⭐</span>
               </button>
             ))}
           </span>
@@ -97,10 +96,10 @@ export default function ReviewSystem({ courseId, reviews }: { courseId: string; 
         {error && <p className={`${ui.hint} ${ui.statusErr}`} role="alert" style={{ marginTop: 8 }}>{error}</p>}
         <div className={ui.row} style={{ justifyContent: 'space-between', marginTop: 10 }}>
           <span className={`${ui.status} ${sent ? ui.statusOk : ''}`}>
-            {sent ? <><Check size={13} aria-hidden="true" /> Thanks! Your review will appear once approved.</> : 'Reviews are checked before they appear.'}
+            {sent ? '✓ Thanks! Your review will appear once approved.' : 'Reviews are checked before they appear.'}
           </span>
           <button type="button" className={`${ui.btn} ${ui.btnPrimary}`} onClick={submit} disabled={busy}>
-            {busy ? <><Loader2 size={15} className="spin-icon" aria-hidden="true" /> Posting…</> : 'Post review'}
+            {busy ? 'Posting…' : 'Post review'}
           </button>
         </div>
       </div>

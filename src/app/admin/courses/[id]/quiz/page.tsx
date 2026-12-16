@@ -3,7 +3,6 @@ import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import QuizQuestionInjector from '@/app/components/QuizQuestionInjector';
 import { requireStaff } from '@/lib/auth';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default async function QuizEditor(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -106,7 +105,7 @@ export default async function QuizEditor(props: { params: Promise<{ id: string }
            {/* Section 1: Quiz Core Config Options */}
            <div style={{ background: 'var(--card-bg)', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.06)', boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }}>
              <h3 style={{ margin: '0 0 20px 0', fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
-               <EmojiIcon char="⚙" /> Configure Global Parameters
+               ⚙️ Configure Global Parameters
              </h3>
              <form action={updateQuizMeta} style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '15px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '15px' }}>
@@ -124,7 +123,7 @@ export default async function QuizEditor(props: { params: Promise<{ id: string }
                    <textarea name="description" rows={2} defaultValue={quiz.description || ''} style={{ width: '100%', padding: '12px', background: '#000', color: '#fff', border: '1px solid #333', borderRadius: '8px', fontFamily: 'inherit' }} />
                 </div>
                 <button type="submit" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid #444', color: '#fff', padding: '12px', borderRadius: '8px', fontWeight: 700, cursor: 'pointer', transition: '0.2s' }}>
-                   <EmojiIcon char="💾" /> SAVE GLOBAL SETTINGS
+                   💾 SAVE GLOBAL SETTINGS
                 </button>
              </form>
            </div>
@@ -132,7 +131,7 @@ export default async function QuizEditor(props: { params: Promise<{ id: string }
            {/* Section 2: Advanced Visual Injector */}
            <div style={{ background: 'var(--card-bg)', padding: '30px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.06)', boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }}>
              <h3 style={{ margin: '0 0 20px 0', fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
-               <EmojiIcon char="➕" /> Visual Choice Injector
+               ➕ Visual Choice Injector
              </h3>
              <p style={{ fontSize: '0.8rem', color: '#777', marginTop: '-10px', marginBottom: '25px' }}>Use visual matrix inputs and selector indicators matching enterprise quiz applications.</p>
              
@@ -144,7 +143,7 @@ export default async function QuizEditor(props: { params: Promise<{ id: string }
          {/* RIGHT COLUMN: QUESTIONS STACK PREVIEW */}
          <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-               <h3 style={{ margin: 0 }}><EmojiIcon char="📜" /> Assessment Stack ({quiz?.questions.length})</h3>
+               <h3 style={{ margin: 0 }}>📜 Assessment Stack ({quiz?.questions.length})</h3>
                {quiz?.questions.length > 0 && <span style={{ color: 'var(--primary)', fontSize: '0.85rem', fontWeight: 800 }}>Required To Pass: {quiz.minPassScore}%</span>}
             </div>
 
@@ -201,7 +200,7 @@ export default async function QuizEditor(props: { params: Promise<{ id: string }
 
                {quiz?.questions.length === 0 && (
                  <div style={{ padding: '60px 40px', textAlign: 'center', background: 'rgba(255,255,255,0.01)', border: '1px dashed #444', borderRadius: '16px', color: '#666' }}>
-                    <div style={{ fontSize: '2rem', marginBottom: '15px' }}><EmojiIcon char="📋" /></div>
+                    <div style={{ fontSize: '2rem', marginBottom: '15px' }}>📋</div>
                     <strong>Assessment stack is empty.</strong>
                     <p style={{ fontSize: '0.85rem', marginTop: '5px', opacity: 0.8 }}>Use the injector panel to build dynamic questionnaires for authorization certification.</p>
                  </div>

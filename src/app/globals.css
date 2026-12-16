@@ -3631,12 +3631,12 @@ img, video, iframe {
 
 /* Back button (course page): clear hover and keyboard focus */
 .watch-back-btn { transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease; }
-.watch-back-btn svg { transition: transform 0.18s ease; }
+.watch-back-btn span { display: inline-block; transition: transform 0.18s ease; }
 .watch-back-btn:hover { background: rgba(255, 255, 255, 0.14) !important; border-color: rgba(255, 255, 255, 0.32) !important; color: #fff !important; }
-.watch-back-btn:hover svg { transform: translateX(-3px); }
+.watch-back-btn:hover span { transform: translateX(-3px); }
 .watch-back-btn:active { background: rgba(255, 255, 255, 0.2) !important; }
 .watch-back-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .watch-back-btn, .watch-back-btn svg, .action-pill.card-action { transition: none; }
-  .watch-back-btn:hover svg, .action-pill.card-action:hover { transform: none; }
+  .watch-back-btn, .watch-back-btn span, .action-pill.card-action { transition: none; }
+  .watch-back-btn:hover span, .action-pill.card-action:hover { transform: none; }
 }

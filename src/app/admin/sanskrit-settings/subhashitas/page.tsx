@@ -21,7 +21,6 @@ import IstTimePicker from '@/app/admin/components/IstTimePicker';
 import SubhashitaCalendar, { type CalendarSubhashitaItem } from './SubhashitaCalendar';
 import { showVyomaConfirm } from '@/lib/app-dialog';
 import Link from 'next/link';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface SubhashitaWord {
   word: string;
@@ -392,7 +391,7 @@ export default function SubhashitasPage() {
               textDecoration: 'none',
             }}
           >
-            <EmojiIcon char="🎮" /> Memorizer Shloka Pool →
+            🎮 Memorizer Shloka Pool →
           </Link>
           <Link
             href="/admin/sanskrit-settings"
@@ -419,7 +418,7 @@ export default function SubhashitasPage() {
             color: message.type === 'success' ? '#46d369' : '#ff4d4f',
           }}
         >
-          <span><EmojiIcon char={message.type === 'success' ? '✅' : '⚠️'} /></span>
+          <span>{message.type === 'success' ? '✅' : '⚠️'}</span>
           <span>{message.text}</span>
         </div>
       )}
@@ -444,7 +443,7 @@ export default function SubhashitasPage() {
             border: activeTab === 'list' ? undefined : '1px solid rgba(255,255,255,0.05)',
           }}
         >
-          <EmojiIcon char="📜" /> Shloka Library ({subhashitas.length})
+          📜 Shloka Library ({subhashitas.length})
         </button>
         <button
           onClick={() => {
@@ -458,7 +457,7 @@ export default function SubhashitasPage() {
             border: activeTab === 'add' ? undefined : '1px solid rgba(255,255,255,0.05)',
           }}
         >
-          {editingId ? 'Editing Shloka' : 'Add Manually'}
+          {editingId ? '✏️ Editing Shloka' : '➕ Add Manually'}
         </button>
         <button
           onClick={() => setActiveTab('bulk')}
@@ -469,7 +468,7 @@ export default function SubhashitasPage() {
             border: activeTab === 'bulk' ? undefined : '1px solid rgba(255,255,255,0.05)',
           }}
         >
-          <EmojiIcon char="📥" /> Bulk Import (CSV / Word)
+          📥 Bulk Import (CSV / Word)
         </button>
       </div>
 
@@ -503,9 +502,9 @@ export default function SubhashitasPage() {
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {[
                 { key: 'ALL', label: `All (${subhashitas.length})` },
-                { key: 'PUBLISHED', label: `Published (${publishedCount})` },
-                { key: 'DRAFT', label: `Drafts (${draftCount})` },
-                { key: 'SCHEDULED', label: `Calendar Scheduled (${scheduledItems.length})` },
+                { key: 'PUBLISHED', label: `✅ Published (${publishedCount})` },
+                { key: 'DRAFT', label: `📝 Drafts (${draftCount})` },
+                { key: 'SCHEDULED', label: `📅 Calendar Scheduled (${scheduledItems.length})` },
               ].map((pill) => (
                 <button
                   key={pill.key}
@@ -533,7 +532,7 @@ export default function SubhashitasPage() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <label style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 700 }}>
-                <EmojiIcon char="📅" /> Calendar Date Filter:
+                📅 Calendar Date Filter:
               </label>
               <input
                 type="date"
@@ -571,10 +570,10 @@ export default function SubhashitasPage() {
           {/* Library Cards */}
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '40px', color: '#888' }}><EmojiIcon char="⏱" /> Loading Shloka Library...</div>
+            <div style={{ textAlign: 'center', padding: '40px', color: '#888' }}>⏱ Loading Shloka Library...</div>
           ) : filteredShlokas.length === 0 ? (
             <div className="admin-card" style={{ textAlign: 'center', padding: '60px 20px', color: '#888' }}>
-              <span style={{ fontSize: '3rem', display: 'block', marginBottom: '15px' }}><EmojiIcon char="📭" /></span>
+              <span style={{ fontSize: '3rem', display: 'block', marginBottom: '15px' }}>📭</span>
               <h3 style={{ fontSize: '1.2rem', color: '#ccc', fontWeight: 'bold' }}>No matching Shlokas found</h3>
               <p style={{ marginTop: '5px', fontSize: '0.9rem' }}>
                 Adjust filters above or use &quot;Add Manually&quot; / &quot;Bulk Import&quot; to add Shlokas.
@@ -607,7 +606,7 @@ export default function SubhashitasPage() {
                     >
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                         <span className="admin-badge admin-badge-primary">
-                          <EmojiIcon char="📖" /> Source: {shloka.source || 'Unknown'}
+                          📖 Source: {shloka.source || 'Unknown'}
                         </span>
                         <span
                           style={{
@@ -629,12 +628,12 @@ export default function SubhashitasPage() {
                           }}
                         >
                           {isDraft
-                            ? 'DRAFT'
+                            ? '📝 DRAFT'
                             : isScheduled
                             ? liveNow
-                              ? 'SCHEDULED (LIVE)'
-                              : 'SCHEDULED'
-                            : 'PUBLISHED'}
+                              ? '✅ SCHEDULED (LIVE)'
+                              : '🕒 SCHEDULED'
+                            : '✅ PUBLISHED'}
                         </span>
                         {shloka.scheduledDate && (
                           <span
@@ -651,7 +650,7 @@ export default function SubhashitasPage() {
                               border: '1px solid rgba(255,255,255,0.12)',
                             }}
                           >
-                            <EmojiIcon char="📅" /> {shloka.scheduledDate}
+                            📅 {shloka.scheduledDate}
                             {shloka.scheduledTime ? ` at ${formatTime12h(shloka.scheduledTime)} IST` : ''}
                             {shloka.scheduledDate === todayIst ? ' (Today)' : ''}
                           </span>
@@ -674,7 +673,7 @@ export default function SubhashitasPage() {
                             cursor: 'pointer',
                           }}
                         >
-                          <EmojiIcon char="✏" /> Edit
+                          ✏️ Edit
                         </button>
                         <button
                           type="button"
@@ -693,7 +692,7 @@ export default function SubhashitasPage() {
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
-                          {isDraft ? 'Publish' : 'Move to Draft'}
+                          {isDraft ? '✅ Publish' : '📝 Move to Draft'}
                         </button>
                         <button
                           type="button"
@@ -711,7 +710,7 @@ export default function SubhashitasPage() {
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
-                          {isBusy ? '...' : 'Delete'}
+                          {isBusy ? '⏱...' : '🗑️ Delete'}
                         </button>
                       </div>
                     </div>
@@ -799,7 +798,7 @@ export default function SubhashitasPage() {
         <form onSubmit={handleManualSubmit} className="admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800 }}>
-              {editingId ? 'Edit Shloka / Subhashita' : 'Add New Shloka / Subhashita'}
+              {editingId ? '✏️ Edit Shloka / Subhashita' : '➕ Add New Shloka / Subhashita'}
             </h3>
             {editingId && (
               <button
@@ -887,14 +886,14 @@ export default function SubhashitasPage() {
                   color: '#fff',
                 }}
               >
-                <option value="PUBLISHED">Published (Live Now)</option>
-                <option value="SCHEDULED">Scheduled (Publish on Day &amp; Time)</option>
-                <option value="DRAFT">Draft (Keep Hidden in Calendar)</option>
+                <option value="PUBLISHED">✅ Published (Live Now)</option>
+                <option value="SCHEDULED">🕒 Scheduled (Publish on Day &amp; Time)</option>
+                <option value="DRAFT">📝 Draft (Keep Hidden in Calendar)</option>
               </select>
             </div>
 
             <div className="admin-form-group" style={{ flex: '1 1 180px' }}>
-              <label><EmojiIcon char="📅" /> Scheduled Day (IST)</label>
+              <label>📅 Scheduled Day (IST)</label>
               <div style={{ display: 'flex', gap: '6px' }}>
                 <input
                   type="date"
@@ -915,14 +914,14 @@ export default function SubhashitasPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    <EmojiIcon char="✕" />
+                    ✕
                   </button>
                 )}
               </div>
             </div>
 
             <div className="admin-form-group" style={{ flex: '0 0 auto' }}>
-              <label><EmojiIcon char="⏰" /> Publish Time (IST)</label>
+              <label>⏰ Publish Time (IST)</label>
               <IstTimePicker
                 ariaLabel="Publish Time (IST)"
                 value={scheduledTime}
@@ -950,7 +949,7 @@ export default function SubhashitasPage() {
                   fontWeight: 'bold',
                 }}
               >
-                <EmojiIcon char="➕" /> Add Word
+                ➕ Add Word
               </button>
             </div>
 
@@ -983,7 +982,7 @@ export default function SubhashitasPage() {
                       padding: '0 5px',
                     }}
                   >
-                    <EmojiIcon char="🗑" />
+                    🗑️
                   </button>
                 </div>
               ))}
@@ -1010,10 +1009,10 @@ export default function SubhashitasPage() {
               }}
             >
               {actionInProgress
-                ? 'Saving Shloka...'
+                ? '⏱ Saving Shloka...'
                 : editingId
-                ? 'Update Shloka'
-                : 'Save Shloka'}
+                ? '💾 Update Shloka'
+                : '💾 Save Shloka'}
             </button>
           </div>
         </form>
@@ -1068,13 +1067,13 @@ export default function SubhashitasPage() {
                 cursor: importing ? 'default' : 'pointer',
               }}
             >
-              {importing ? 'Importing Shlokas...' : 'Synchronize & Import'}
+              {importing ? '⏱ Importing Shlokas...' : '📥 Synchronize & Import'}
             </button>
           </form>
 
           <div className="admin-card">
             <h3 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '15px', color: 'var(--primary, #f26422)' }}>
-              <EmojiIcon char="📋" /> CSV / Word Import Formatting Instructions
+              📋 CSV / Word Import Formatting Instructions
             </h3>
             <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: '1.6', marginBottom: '15px' }}>
               Supports CSV files, TXT files, or Word (<code>.docx</code>) tables with the following headers:

@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { getSessionIdentity } from '@/lib/auth';
 import AdminSidebar from './components/AdminSidebar';
 import '../globals.css';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,7 +62,7 @@ export default async function AdminLayout({
       <main className="admin-content">
         {/* Admin Context Banner (Optional helper info) */}
         <div className="admin-context-banner">
-          <span><EmojiIcon char="🌐" /> Operational Context: <strong>Production Master</strong></span>
+          <span>🌐 Operational Context: <strong>Production Master</strong></span>
           <span>Active Session: <strong style={{color: 'var(--primary)'}}>{user.email}</strong></span>
         </div>
 

@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface OfflineClearModalProps {
   open: boolean;
@@ -103,9 +102,9 @@ export default function OfflineClearModal({
             e.currentTarget.style.background = '#f26422';
           }}
         >
-          <EmojiIcon char="✕" />
+          ✕
         </button>
-        <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}><EmojiIcon char="🗑" /></div>
+        <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>🗑️</div>
         <h3 style={{ fontSize: '1.25rem', fontWeight: 900, marginBottom: '10px' }}>
           {title}
         </h3>

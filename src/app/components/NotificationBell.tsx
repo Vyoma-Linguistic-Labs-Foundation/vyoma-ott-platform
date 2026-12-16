@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface Notification {
   id: string;
@@ -345,7 +344,7 @@ export default function NotificationBell({ isLoggedIn }: { isLoggedIn?: boolean 
                   e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)';
                 }}
               >
-                <EmojiIcon char="✕" />
+                ✕
               </button>
             </div>
           </div>
@@ -369,7 +368,7 @@ export default function NotificationBell({ isLoggedIn }: { isLoggedIn?: boolean 
                 padding: '50px 20px',
                 gap: '12px',
               }}>
-                <span style={{ fontSize: '2.5rem', opacity: 0.4 }}><EmojiIcon char="🔔" /></span>
+                <span style={{ fontSize: '2.5rem', opacity: 0.4 }}>🔔</span>
                 <span style={{
                   fontSize: '0.88rem',
                   fontWeight: 600,
@@ -430,7 +429,7 @@ export default function NotificationBell({ isLoggedIn }: { isLoggedIn?: boolean 
                     fontSize: '1.2rem',
                     flexShrink: 0,
                   }}>
-                    <EmojiIcon char={TYPE_ICONS[notif.type] || '🔔'} />
+                    {TYPE_ICONS[notif.type] || '🔔'}
                   </div>
 
                   {/* Content */}

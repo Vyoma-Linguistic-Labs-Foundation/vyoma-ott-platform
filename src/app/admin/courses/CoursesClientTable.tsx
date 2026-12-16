@@ -5,7 +5,6 @@ import Link from 'next/link';
 import BroadcastButton from './BroadcastButton';
 import { handleDeleteCourse } from './actions';
 import { showVyomaConfirm, showVyomaAlert } from '@/lib/app-dialog';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface CourseItem {
   id: string;
@@ -176,7 +175,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                 pointerEvents: 'none'
               }}
             >
-              <EmojiIcon char="🔍" />
+              🔍
             </span>
             <input
               type="text"
@@ -218,7 +217,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                 }}
                 title="Clear Search"
               >
-                <EmojiIcon char="✕" />
+                ✕
               </button>
             )}
           </div>
@@ -242,7 +241,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                 cursor: 'pointer'
               }}
             >
-              <option value="ALL">All Genres ({initialCourses.length})</option>
+              <option value="ALL">📁 All Genres ({initialCourses.length})</option>
               {categoriesList.map(cat => (
                 <option key={cat} value={cat}>{cat}</option>
               ))}
@@ -264,7 +263,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                 cursor: 'pointer'
               }}
             >
-              <option value="ALL">All Access Tiers</option>
+              <option value="ALL">🛡️ All Access Tiers</option>
               {accessLevelsList.map(lvl => (
                 <option key={lvl} value={lvl}>{lvl}</option>
               ))}
@@ -286,9 +285,9 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                 cursor: 'pointer'
               }}
             >
-              <option value="ALL">All Visibility ({courses.length})</option>
-              <option value="PUBLIC">Public Only</option>
-              <option value="PRIVATE">Private Only ({courses.filter((c) => c.isPrivate).length})</option>
+              <option value="ALL">👁️ All Visibility ({courses.length})</option>
+              <option value="PUBLIC">🌐 Public Only</option>
+              <option value="PRIVATE">🔒 Private Only ({courses.filter((c) => c.isPrivate).length})</option>
             </select>
 
             {/* Description Status Filter */}
@@ -307,9 +306,9 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                 cursor: 'pointer'
               }}
             >
-              <option value="ALL">All Descriptions</option>
-              <option value="HAS_DESC">Has Description ({courses.filter((c) => c.hasDescription !== false).length})</option>
-              <option value="MISSING_DESC">Missing Description ({courses.filter((c) => c.hasDescription === false).length})</option>
+              <option value="ALL">📝 All Descriptions</option>
+              <option value="HAS_DESC">✅ Has Description ({courses.filter((c) => c.hasDescription !== false).length})</option>
+              <option value="MISSING_DESC">⚠️ Missing Description ({courses.filter((c) => c.hasDescription === false).length})</option>
             </select>
 
             {/* Clear All Filters Button */}
@@ -371,7 +370,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                 <td colSpan={7} style={{ padding: '40px', textAlign: 'center', color: '#777' }}>
                   {searchQuery || selectedCategory !== 'ALL' || selectedAccessLevel !== 'ALL' || selectedVisibility !== 'ALL' || selectedDescriptionStatus !== 'ALL' ? (
                     <div>
-                      <div style={{ fontSize: '1.5rem', marginBottom: '8px' }}><EmojiIcon char="🔍" /></div>
+                      <div style={{ fontSize: '1.5rem', marginBottom: '8px' }}>🔍</div>
                       <div>No courses matching your search criteria.</div>
                       <button
                         onClick={() => {
@@ -417,7 +416,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                           borderRadius: '999px',
                         }}
                       >
-                        <EmojiIcon char="⚠" /> Needs Description
+                        ⚠️ Needs Description
                       </span>
                     ) : course.descriptionPreview ? (
                       <div style={{ fontSize: '0.73rem', fontWeight: 400, color: '#94a3b8', marginTop: '3px', lineHeight: '1.35' }}>
@@ -455,7 +454,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                         whiteSpace: 'nowrap'
                       }}
                     >
-                      <span><EmojiIcon char={course.accessLevel?.startsWith('PLATINUM') ? '💎' : course.accessLevel?.startsWith('GOLD') ? '👑' : course.accessLevel === 'FREE' ? '🔓' : '🏷️'} /></span>
+                      <span>{course.accessLevel?.startsWith('PLATINUM') ? '💎' : course.accessLevel?.startsWith('GOLD') ? '👑' : course.accessLevel === 'FREE' ? '🔓' : '🏷️'}</span>
                       <span>{course.accessLevel ? course.accessLevel.replace(/_/g, ' ') : ''}</span>
                     </span>
                   </td>
@@ -477,7 +476,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                           cursor: togglingId === course.id ? 'wait' : 'pointer',
                         }}
                       >
-                        {togglingId === course.id ? 'Saving...' : course.isPrivate ? 'Private' : 'Public'}
+                        {togglingId === course.id ? 'Saving...' : course.isPrivate ? '🔒 Private' : '🌐 Public'}
                       </button>
                       {course.isPrivate && course.previewPath && (
                         <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -495,7 +494,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                               cursor: 'pointer',
                             }}
                           >
-                            {copiedId === course.id ? 'Copied!' : 'Copy Preview'}
+                            {copiedId === course.id ? '✓ Copied!' : '🔗 Copy Preview'}
                           </button>
                           <a
                             href={course.previewPath}
@@ -523,7 +522,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
                       <BroadcastButton courseId={course.id} courseTitle={course.title} isPrivate={Boolean(course.isPrivate)} announcedAt={course.announcedAt ? new Date(course.announcedAt).toISOString() : null} />
                       <Link href={`/admin/courses/${course.id}`} style={{ background: 'rgba(70,211,105,0.1)', border: '1px solid rgba(70,211,105,0.3)', color: '#46d369', padding: '6px 14px', borderRadius: '6px', cursor: 'pointer', textDecoration: 'none', fontSize: '0.8rem', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                        <EmojiIcon char="✎" /> Edit
+                        ✎ Edit
                       </Link>
                       
                       <form onSubmit={async (e) => {
@@ -540,7 +539,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
                       }} style={{ margin: 0 }}>
                           <input type="hidden" name="courseId" value={course.id} />
                           <button style={{ background: 'rgba(229,9,20,0.1)', border: '1px solid rgba(229,9,20,0.3)', color: '#e50914', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold', whiteSpace: 'nowrap' }} type="submit">
-                            <EmojiIcon char="✕" /> Trash
+                            ✕ Trash
                           </button>
                       </form>
                     </div>

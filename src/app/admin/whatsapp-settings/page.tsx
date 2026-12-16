@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface RecentMessage {
   id: string;
@@ -35,7 +34,6 @@ export default function WhatsAppSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
-  const [messageOk, setMessageOk] = useState(false);
 
   const [enabled, setEnabled] = useState(false);
   const [phoneId, setPhoneId] = useState('');
@@ -53,7 +51,6 @@ export default function WhatsAppSettingsPage() {
   const [testType, setTestType] = useState<'orderConfirmation' | 'renewalReminder'>('orderConfirmation');
   const [testing, setTesting] = useState(false);
   const [testMessage, setTestMessage] = useState('');
-  const [testOk, setTestOk] = useState(false);
 
   const load = useCallback(async () => {
     const res = await fetch('/api/admin/whatsapp');
@@ -95,14 +92,14 @@ export default function WhatsAppSettingsPage() {
         }),
       });
       if (res.ok) {
-        setMessageOk(true); setMessage('Settings saved successfully!');
+        setMessage('✅ Settings saved successfully!');
         setAccessToken('');
         await load();
       } else {
-        setMessageOk(false); setMessage('Failed to save settings.');
+        setMessage('❌ Failed to save settings.');
       }
     } catch {
-      setMessageOk(false); setMessage('An error occurred.');
+      setMessage('❌ An error occurred.');
     }
     setSaving(false);
   };
@@ -117,10 +114,10 @@ export default function WhatsAppSettingsPage() {
         body: JSON.stringify({ to: testTo, type: testType }),
       });
       const data = await res.json();
-      setTestOk(res.ok); setTestMessage(res.ok ? 'Test message sent. Check the phone.' : (data.error || 'Failed to send.'));
+      setTestMessage(res.ok ? '✅ Test message sent. Check the phone.' : `❌ ${data.error || 'Failed to send.'}`);
       await load();
     } catch {
-      setTestOk(false); setTestMessage('An error occurred.');
+      setTestMessage('❌ An error occurred.');
     }
     setTesting(false);
   };
@@ -130,7 +127,7 @@ export default function WhatsAppSettingsPage() {
   return (
     <div style={{ color: '#fff', maxWidth: '800px' }}>
       <h1 style={{ fontSize: '2rem', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <span style={{ color: '#25D366' }}><EmojiIcon char="💬" /></span> WhatsApp Cloud API Settings
+        <span style={{ color: '#25D366' }}>💬</span> WhatsApp Cloud API Settings
       </h1>
 
       <p style={{ color: '#aaa', marginBottom: '30px', lineHeight: '1.6' }}>
@@ -140,8 +137,8 @@ export default function WhatsAppSettingsPage() {
       </p>
 
       {message && (
-        <div style={{ padding: '15px', background: messageOk ? 'rgba(46, 213, 115, 0.1)' : 'rgba(255, 71, 87, 0.1)', border: messageOk ? '1px solid rgba(46, 213, 115, 0.3)' : '1px solid rgba(255, 71, 87, 0.3)', borderRadius: '8px', marginBottom: '20px', color: messageOk ? '#2ed573' : '#ff4757' }}>
-          <EmojiIcon char={messageOk ? '✅' : '❌'} style={{ marginRight: 6 }} />{message}
+        <div style={{ padding: '15px', background: message.includes('✅') ? 'rgba(46, 213, 115, 0.1)' : 'rgba(255, 71, 87, 0.1)', border: message.includes('✅') ? '1px solid rgba(46, 213, 115, 0.3)' : '1px solid rgba(255, 71, 87, 0.3)', borderRadius: '8px', marginBottom: '20px', color: message.includes('✅') ? '#2ed573' : '#ff4757' }}>
+          {message}
         </div>
       )}
 
@@ -173,7 +170,7 @@ export default function WhatsAppSettingsPage() {
             <div>
               <label style={labelStyle}>System User Access Token (Permanent)</label>
               {accessTokenSource === 'env' ? (
-                <p style={{ ...hintStyle, marginTop: 0, color: '#2ed573' }}><EmojiIcon char="✓" /> Set on the server (WHATSAPP_ACCESS_TOKEN). Nothing to enter here.</p>
+                <p style={{ ...hintStyle, marginTop: 0, color: '#2ed573' }}>✓ Set on the server (WHATSAPP_ACCESS_TOKEN). Nothing to enter here.</p>
               ) : (
                 <>
                   <input
@@ -252,7 +249,7 @@ export default function WhatsAppSettingsPage() {
             {testing ? 'Sending...' : 'Send Test'}
           </button>
         </div>
-        {testMessage && <p style={{ margin: '12px 0 0 0', color: testOk ? '#2ed573' : '#ff4757' }}><EmojiIcon char={testOk ? '✅' : '❌'} style={{ marginRight: 6 }} />{testMessage}</p>}
+        {testMessage && <p style={{ margin: '12px 0 0 0', color: testMessage.includes('✅') ? '#2ed573' : '#ff4757' }}>{testMessage}</p>}
       </div>
 
       {/* RECENT MESSAGES */}

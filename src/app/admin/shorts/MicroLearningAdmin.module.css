@@ -101,7 +101,7 @@
 .cardActions { display: flex; gap: 6px; min-width: 0; margin-top: auto; padding-top: 6px; }
 .actionBtn { min-height: 38px; min-width: 0; padding: 0 8px; font-size: 0.8rem; flex: 1; background: rgba(255,255,255,0.05); color: #e5e7eb; border: 1px solid rgba(255,255,255,0.12); }
 .actionBtn:hover:not(:disabled) { border-color: rgba(255,255,255,0.3); }
-.danger { flex: 0 0 38px; padding: 0; color: #fca5a5; }
+.danger { flex: 0 0 auto; padding: 0 10px; color: #fca5a5; }
 .danger:hover:not(:disabled) { border-color: rgba(239,68,68,0.6); background: rgba(239,68,68,0.1); }
 
 @media (prefers-reduced-motion: reduce) { .progress div, .dropzone, .primaryBtn, .secondaryBtn, .actionBtn { transition: none; } }

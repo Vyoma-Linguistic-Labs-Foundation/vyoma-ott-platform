@@ -34,7 +34,6 @@ import {
   AlertTriangle,
   ExternalLink
 } from 'lucide-react';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Shared with public/offline.html so both offline players use the same setting
 const AUTOPLAY_KEY = 'vyoma-offline-autoplay';
@@ -390,10 +389,10 @@ function OfflinePlayerContent() {
               </div>
               <span style={{ lineHeight: 1.4 }}>
                 {isOnline
-                  ? 'Internet Connected — Offline Library ready for zero-network playback anytime.'
+                  ? '🟢 Internet Connected — Offline Library ready for zero-network playback anytime.'
                   : networkStatus === 'checking'
                     ? 'Checking your connection… Your downloaded lessons below play either way.'
-                    : 'Offline Mode Active — Live server is unreachable. Playing downloaded lessons stored on this device.'}
+                    : '📶 Offline Mode Active — Live server is unreachable. Playing downloaded lessons stored on this device.'}
               </span>
             </div>
 
@@ -612,7 +611,7 @@ function OfflinePlayerContent() {
                     {getCleanTitles(activeItem).title}
                   </div>
                   <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginTop: '4px' }}>
-                    <EmojiIcon char="📅" /> Downloaded: <strong style={{ color: '#fff' }}>{formatDownloadDate(activeItem.downloadedAt)}</strong> &bull; <EmojiIcon char="⏱" /> <strong style={{ color: '#22c55e' }}>{getRemainingDays(activeItem.expiresAt)} days left</strong> &bull; Stored locally{videoDurationStr ? ` • Duration: ${videoDurationStr}` : ''}
+                    📅 Downloaded: <strong style={{ color: '#fff' }}>{formatDownloadDate(activeItem.downloadedAt)}</strong> &bull; ⏱️ <strong style={{ color: '#22c55e' }}>{getRemainingDays(activeItem.expiresAt)} days left</strong> &bull; Stored locally{videoDurationStr ? ` • ⏱️ Duration: ${videoDurationStr}` : ''}
                   </div>
                 </div>
 
@@ -727,12 +726,12 @@ function OfflinePlayerContent() {
               borderRadius: '20px',
               border: '2px dashed rgba(255, 255, 255, 0.1)'
             }}>
-              <div style={{ fontSize: '3rem', marginBottom: '12px' }}><EmojiIcon char="📲" /></div>
+              <div style={{ fontSize: '3rem', marginBottom: '12px' }}>📲</div>
               <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#fff', marginBottom: '8px' }}>
                 No Offline Downloads Stored
               </h3>
               <p style={{ color: '#94a3b8', fontSize: '0.9rem', maxWidth: '520px', margin: '0 auto 24px', lineHeight: 1.6 }}>
-                You have not downloaded any courses on this device yet. When connected to the internet, open any course or episode and click the <strong style={{ color: '#4ade80' }}>&ldquo;<EmojiIcon char="⬇" /> Download Offline&rdquo;</strong> button to save it for 30-day offline study.
+                You have not downloaded any courses on this device yet. When connected to the internet, open any course or episode and click the <strong style={{ color: '#4ade80' }}>&ldquo;⬇ Download Offline&rdquo;</strong> button to save it for 30-day offline study.
               </p>
               <Link
                 href="/"
@@ -811,7 +810,7 @@ function OfflinePlayerContent() {
                         borderRadius: '6px',
                         border: isEbookItem ? '1px solid rgba(125, 211, 252, 0.7)' : '1px solid rgba(134, 239, 172, 0.7)'
                       }}>
-                        {isEbookItem ? 'E-BOOK OFFLINE' : 'OFFLINE READY'}
+                        {isEbookItem ? '📖 E-BOOK OFFLINE' : '✓ OFFLINE READY'}
                       </div>
                     </div>
 
@@ -831,7 +830,7 @@ function OfflinePlayerContent() {
                       </div>
 
                       <div style={{ fontSize: '0.74rem', color: '#cbd5e1', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                        <span><EmojiIcon char="📅" /></span> Downloaded: <strong style={{ color: '#fff' }}>{formatDownloadDate(item.downloadedAt)}</strong>
+                        <span>📅</span> Downloaded: <strong style={{ color: '#fff' }}>{formatDownloadDate(item.downloadedAt)}</strong>
                       </div>
 
                       {/* Expiry Bar */}

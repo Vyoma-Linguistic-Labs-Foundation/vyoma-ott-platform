@@ -3,7 +3,6 @@ import { requireAdmin } from '@/lib/auth';
 import { parseCourseCoinOverrides } from '@/lib/gamification-coins';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default async function GamificationPage() {
   let nameReward = '1';
@@ -183,7 +182,7 @@ export default async function GamificationPage() {
             <form action={saveGamificationSettings} style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
               <div style={settingGroup}>
                 <div style={infoPane}>
-                  <h3 style={settingTitle}><EmojiIcon char="✏" /> Display Name Reward</h3>
+                  <h3 style={settingTitle}>✏️ Display Name Reward</h3>
                   <p style={settingDesc}>Coins awarded when a user sets/saves their display name for the first time.</p>
                 </div>
                 <div style={inputContainer}>
@@ -196,7 +195,7 @@ export default async function GamificationPage() {
 
               <div style={settingGroup}>
                 <div style={infoPane}>
-                  <h3 style={settingTitle}><EmojiIcon char="📋" /> Full Profile Completion Reward</h3>
+                  <h3 style={settingTitle}>📋 Full Profile Completion Reward</h3>
                   <p style={settingDesc}>
                     Coins awarded when all profile details (Photo, Location, Gender, Age, and Interests) are completed.
                   </p>
@@ -211,7 +210,7 @@ export default async function GamificationPage() {
 
               <div style={settingGroup}>
                 <div style={infoPane}>
-                  <h3 style={settingTitle}><EmojiIcon char="🎥" /> Video Completion Reward (Default)</h3>
+                  <h3 style={settingTitle}>🎥 Video Completion Reward (Default)</h3>
                   <p style={settingDesc}>
                     Default coins awarded each time a user finishes a video/episode unit (unless overridden per course below).
                   </p>
@@ -226,7 +225,7 @@ export default async function GamificationPage() {
 
               <div style={settingGroup}>
                 <div style={infoPane}>
-                  <h3 style={settingTitle}><EmojiIcon char="🎓" /> Entire Course Mastered Reward (Default)</h3>
+                  <h3 style={settingTitle}>🎓 Entire Course Mastered Reward (Default)</h3>
                   <p style={settingDesc}>
                     Default bonus coins when all units in a course are completed (unless customized per course below).
                   </p>
@@ -241,7 +240,7 @@ export default async function GamificationPage() {
 
               <div style={settingGroup}>
                 <div style={infoPane}>
-                  <h3 style={settingTitle}><EmojiIcon char="📝" /> Quiz Passed Reward</h3>
+                  <h3 style={settingTitle}>📝 Quiz Passed Reward</h3>
                   <p style={settingDesc}>
                     Coins awarded upon achieving the minimum passing score in a course assessment quiz.
                   </p>
@@ -256,7 +255,7 @@ export default async function GamificationPage() {
 
               <div style={settingGroup}>
                 <div style={infoPane}>
-                  <h3 style={settingTitle}><EmojiIcon char="🧩" /> Shloka Memorizer Completion</h3>
+                  <h3 style={settingTitle}>🧩 Shloka Memorizer Completion</h3>
                   <p style={settingDesc}>
                     Coins awarded each time a learner arranges a scrambled Shloka in the Memorizer Game.
                   </p>
@@ -271,7 +270,7 @@ export default async function GamificationPage() {
 
               <div style={settingGroup}>
                 <div style={infoPane}>
-                  <h3 style={settingTitle}><EmojiIcon char="🎙" /> Recitation Coach Mastery</h3>
+                  <h3 style={settingTitle}>🎙️ Recitation Coach Mastery</h3>
                   <p style={settingDesc}>
                     Coins awarded when a learner passes a Speech Recitation attempt with target accuracy.
                   </p>
@@ -286,7 +285,7 @@ export default async function GamificationPage() {
 
               <div style={settingGroup}>
                 <div style={infoPane}>
-                  <h3 style={settingTitle}><EmojiIcon char="🔥" /> Daily Study Session Coin Reward</h3>
+                  <h3 style={settingTitle}>🔥 Daily Study Session Coin Reward</h3>
                   <p style={settingDesc}>
                     Daily coins awarded once per day (IST) when a signed-in user opens study material or courses.
                   </p>
@@ -301,7 +300,7 @@ export default async function GamificationPage() {
 
               <div style={settingGroup}>
                 <div style={infoPane}>
-                  <h3 style={settingTitle}><EmojiIcon char="🏆" /> 7-Day Streak Milestone Bonus</h3>
+                  <h3 style={settingTitle}>🏆 7-Day Streak Milestone Bonus</h3>
                   <p style={settingDesc}>
                     Extra bonus coins awarded whenever a learner hits every 7-day study streak milestone (Day 7, 14, 21...).
                   </p>
@@ -314,7 +313,7 @@ export default async function GamificationPage() {
 
               <div style={{ marginTop: '16px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '22px', textAlign: 'right' }}>
                 <button type="submit" className="btn btn-primary">
-                  <EmojiIcon char="💾" /> SAVE CONFIGURATIONS
+                  💾 SAVE CONFIGURATIONS
                 </button>
               </div>
             </form>
@@ -323,7 +322,7 @@ export default async function GamificationPage() {
           {/* COURSE-SPECIFIC COIN REWARDS PICKER */}
           <div className="admin-card">
             <h3 style={{ margin: '0 0 6px 0', fontSize: '1.25rem', fontWeight: 900 }}>
-              <EmojiIcon char="🎯" /> Course-Specific Coin Rewards
+              🎯 Course-Specific Coin Rewards
             </h3>
             <p style={{ margin: '0 0 20px 0', fontSize: '0.85rem', color: '#888' }}>
               Select any specific course to award custom coins upon completion (or per completed lesson inside that course).
@@ -495,7 +494,7 @@ export default async function GamificationPage() {
             }}
           >
             <h4 style={{ margin: '0 0 10px 0', fontSize: '1rem', color: '#ffaf85', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span><EmojiIcon char="💡" /></span> Gamification Policy
+              <span>💡</span> Gamification Policy
             </h4>
             <p style={{ margin: 0, fontSize: '0.82rem', color: '#94a3b8', lineHeight: '1.6' }}>
               Coin rewards are credited automatically upon verified completion. Course-specific rules take priority over the default global Video/Course multipliers.
@@ -504,7 +503,7 @@ export default async function GamificationPage() {
 
           <div className="admin-card">
             <h4 style={{ margin: '0 0 15px 0', fontSize: '1rem', fontWeight: 800, color: '#fff' }}>
-              <EmojiIcon char="⚙" /> Current Wallet Multipliers
+              ⚙️ Current Wallet Multipliers
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.85rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.03)', paddingBottom: '8px' }}>

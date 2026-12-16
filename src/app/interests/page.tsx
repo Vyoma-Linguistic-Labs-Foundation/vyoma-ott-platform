@@ -8,7 +8,6 @@ import { getUserLikedCourses } from '@/app/actions/ott';
 import { getAIRecommendedCourses } from '@/lib/recommendation-engine';
 import prisma from '@/lib/prisma';
 import { ThumbsUp, Sparkles, Compass, Play, UserCheck, Star } from 'lucide-react';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,13 +44,13 @@ export default async function InterestsPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '20px' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                <span style={{ fontSize: '2rem' }}><EmojiIcon char="✨" /></span>
+                <span style={{ fontSize: '2rem' }}>✨</span>
                 <h1 style={{ fontSize: '2.5rem', fontWeight: 700, margin: 0, color: '#fff', letterSpacing: '-0.5px' }}>
                   Inspired by Your Interests
                 </h1>
               </div>
               <p style={{ color: '#94a3b8', fontSize: '1.05rem', maxWidth: '720px', lineHeight: '1.6', margin: 0, fontWeight: 300 }}>
-                Curated learning streams tailored to topics you enjoy, profile preferences, and content you have given a thumbs-up (<EmojiIcon char="👍" />).
+                Curated learning streams tailored to topics you enjoy, profile preferences, and content you have given a thumbs-up (👍).
               </p>
             </div>
 
@@ -64,7 +63,7 @@ export default async function InterestsPage() {
                 maxWidth: '340px'
               }}>
                 <div style={{ fontSize: '0.75rem', color: '#888', fontWeight: 500, textTransform: 'uppercase', marginBottom: '4px' }}>
-                  <EmojiIcon char="🎯" /> Your Registered Topics:
+                  🎯 Your Registered Topics:
                 </div>
                 <div style={{ fontSize: '0.85rem', color: '#f8fafc', fontWeight: 500 }}>
                   {user.interests}
@@ -79,7 +78,7 @@ export default async function InterestsPage() {
         {/* SECTION 1: PRODUCTS GIVEN A THUMBS UP */}
         <section style={{ marginBottom: '60px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
-            <span style={{ fontSize: '1.4rem' }}><EmojiIcon char="👍" /></span>
+            <span style={{ fontSize: '1.4rem' }}>👍</span>
             <h2 style={{ fontSize: '1.5rem', fontWeight: 600, margin: 0, color: '#fff' }}>
               Products You Liked & Endorsed ({likedCourses.length})
             </h2>
@@ -108,12 +107,12 @@ export default async function InterestsPage() {
               borderRadius: '16px', 
               textAlign: 'center'
             }}>
-              <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}><EmojiIcon char="👍" /></div>
+              <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}>👍</div>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#cbd5e1', marginBottom: '6px' }}>
                 No Liked Products Yet
               </h3>
               <p style={{ color: '#64748b', fontSize: '0.9rem', maxWidth: '520px', margin: '0 auto 16px auto', lineHeight: '1.5' }}>
-                When you watch or browse courses, tap the <strong><EmojiIcon char="👍" /> Thumbs Up</strong> button on any course card or watch player to bookmark what you love and refine your feed.
+                When you watch or browse courses, tap the <strong>👍 Thumbs Up</strong> button on any course card or watch player to bookmark what you love and refine your feed.
               </p>
             </div>
           ) : (
@@ -158,7 +157,7 @@ export default async function InterestsPage() {
                         alignItems: 'center',
                         gap: '4px'
                       }}>
-                        <EmojiIcon char="👍" /> Liked
+                        👍 Liked
                       </span>
                     </div>
 
@@ -186,7 +185,7 @@ export default async function InterestsPage() {
         {/* SECTION 2: RECOMMENDATIONS BASED ON INTERESTS & SENSORY PROFILE */}
         <section>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
-            <span style={{ fontSize: '1.4rem' }}><EmojiIcon char="🎯" /></span>
+            <span style={{ fontSize: '1.4rem' }}>🎯</span>
             <div>
               <h2 style={{ fontSize: '1.5rem', fontWeight: 600, margin: 0, color: '#fff' }}>
                 Curated Recommendations For You
@@ -234,7 +233,7 @@ export default async function InterestsPage() {
                       fontSize: '0.65rem', 
                       fontWeight: 600
                     }}>
-                      <EmojiIcon char="✨" /> Recommended
+                      ✨ Recommended
                     </span>
                   </div>
 

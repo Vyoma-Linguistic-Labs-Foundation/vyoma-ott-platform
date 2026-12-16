@@ -8,7 +8,7 @@ import {
 } from '@/lib/course-redirects';
 import type { Metadata } from 'next';
 import prisma from '@/lib/prisma';
-import { Sparkles, ArrowRight, Gamepad2 } from 'lucide-react';
+import { Sparkles, ArrowRight } from 'lucide-react';
 import { incrementView } from '@/app/actions/analytics';
 import { recordDailyMaterialAccess } from '@/app/actions/gamification';
 import DownloadButton from '@/app/components/DownloadButton';
@@ -66,7 +66,6 @@ import {
   resolveWatchMediaKind,
   supportsMediaTimestamps,
 } from '@/lib/watch-media';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -580,7 +579,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
               fontWeight: 700,
             }}>
               <span>
-                <EmojiIcon char="🔒" /> PRIVATE TESTING PREVIEW — This course is hidden from public learners until switched back to Public in Admin.
+                🔒 PRIVATE TESTING PREVIEW — This course is hidden from public learners until switched back to Public in Admin.
               </span>
               {isCourseAdminRole(user?.role) && (
                 <Link
@@ -629,7 +628,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                          display: 'flex', alignItems: 'center', justifyContent: 'center', 
                          boxShadow: '0 10px 40px rgba(0,0,0,0.5)' 
                        }}>
-                          <span style={{ fontSize: '3rem' }}><EmojiIcon char={gateState.mode === 'LOGIN_REQUIRED' ? '🔑' : '🔒'} /></span>
+                          <span style={{ fontSize: '3rem' }}>{gateState.mode === 'LOGIN_REQUIRED' ? '🔑' : '🔒'}</span>
                        </div>
                        <div style={{ 
                          position: 'absolute', bottom: '-5px', right: '-5px', 
@@ -655,7 +654,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                             borderRadius: '30px', fontWeight: 700, fontSize: '0.9rem', 
                             letterSpacing: '0.8px', boxShadow: '0 10px 30px rgba(242,100,34,0.35)'
                           }}>
-                            <EmojiIcon char="🔑" /> SIGN IN TO CONTINUE
+                            🔑 SIGN IN TO CONTINUE
                           </Link>
                           <Link href={buildWatchAuthHref('/register', watchReturnPath)} style={{ 
                             background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.22)',
@@ -663,7 +662,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                             borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', 
                             letterSpacing: '0.5px', backdropFilter: 'blur(10px)'
                           }}>
-                            <EmojiIcon char="✨" /> CREATE FREE ACCOUNT
+                            ✨ CREATE FREE ACCOUNT
                           </Link>
                           {(course as any).trailerUrl && (
                             <TrailerPlayer trailerUrl={(course as any).trailerUrl} title={course.title} />
@@ -687,7 +686,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                              letterSpacing: '1px', boxShadow: '0 10px 30px rgba(242,100,34,0.3)',
                              transition: 'transform 0.2s'
                            }}>
-                             <EmojiIcon char="🚀" /> UPGRADE PLAN NOW
+                             🚀 UPGRADE PLAN NOW
                            </Link>
                            
                            <Link href={`/checkout/${courseId}`} style={{ 
@@ -697,7 +696,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                              letterSpacing: '1px', backdropFilter: 'blur(10px)', boxShadow: '0 10px 30px rgba(0,0,0,0.4)',
                              transition: 'transform 0.2s'
                            }}>
-                             <EmojiIcon char="🏷" /> BUY SEPARATELY (₹{course.price || 299})
+                             🏷️ BUY SEPARATELY (₹{course.price || 299})
                            </Link>
                             {(course as any).trailerUrl && (
                               <TrailerPlayer trailerUrl={(course as any).trailerUrl} title={course.title} />
@@ -823,7 +822,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                            }}
                            title="Games are played online and can't be downloaded."
                          >
-                           <Gamepad2 size={16} aria-hidden="true" /> Play online
+                           <span style={{ fontSize: '1rem' }}>🎮</span> Play online
                            <span style={{ color: 'rgba(233, 213, 255, 0.7)', fontWeight: 400 }}>· Needs internet</span>
                          </span>
                      ) : (
@@ -1076,12 +1075,12 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                 const isSameCat = rec.category && course.category && rec.category.toLowerCase() === course.category.toLowerCase();
                 const unitCount = rec._count?.episodes ?? rec.episodes?.length ?? 0;
                 
-                let contentTypeBadge = 'Video';
-                if (rec.contentType === 'AUDIOBOOK') contentTypeBadge = 'Audiobook';
-                else if (rec.contentType === 'PODCAST') contentTypeBadge = 'Podcast';
-                else if (rec.contentType === 'GAME') contentTypeBadge = 'Game';
-                else if (rec.contentType === 'EBOOK') contentTypeBadge = 'E-Book';
-                else if (rec.contentType === 'PROGRAM') contentTypeBadge = 'Program';
+                let contentTypeBadge = '📺 Video';
+                if (rec.contentType === 'AUDIOBOOK') contentTypeBadge = '🎧 Audiobook';
+                else if (rec.contentType === 'PODCAST') contentTypeBadge = '🎙️ Podcast';
+                else if (rec.contentType === 'GAME') contentTypeBadge = '🎮 Game';
+                else if (rec.contentType === 'EBOOK') contentTypeBadge = '📖 E-Book';
+                else if (rec.contentType === 'PROGRAM') contentTypeBadge = '📜 Program';
 
                 return (
                   <Link 
@@ -1137,7 +1136,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                           color: rec.accessLevel === 'FREE' ? '#4ade80' : rec.accessLevel?.includes('PLATINUM') ? '#e5e4e2' : '#fbbf24',
                           letterSpacing: '0.5px'
                         }}>
-                          {rec.accessLevel === 'FREE' ? 'FREE' : rec.accessLevel?.includes('PLATINUM') ? 'PLATINUM' : 'GOLD'}
+                          {rec.accessLevel === 'FREE' ? '🟢 FREE' : rec.accessLevel?.includes('PLATINUM') ? '⚪ PLATINUM' : '🟡 GOLD'}
                         </div>
 
                         {/* CONTENT TYPE BADGE */}

@@ -2,9 +2,6 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  Plus, Upload, Link2, Pencil, Eye, EyeOff, Trash2, ExternalLink, Film, ImageIcon, X, Loader2, CheckCircle2, AlertTriangle, Clock,
-} from 'lucide-react';
 import { createShort, updateShort, setShortHidden, deleteShort, listMicroClips, type MicroClipRow } from '../../shorts/actions';
 import {
   checkMicroUpload, MICRO_VIDEO_TYPES, MICRO_IMAGE_TYPES, MICRO_MAX_VIDEO_BYTES, MICRO_MAX_IMAGE_BYTES, MICRO_TITLE_MAX, formatBytes,
@@ -192,15 +189,15 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
     <div className={styles.page}>
       <div className={styles.header}>
         <div>
-          <h1 className={styles.title}><Film size="0.9em" aria-hidden="true" /> Micro Learning</h1>
+          <h1 className={styles.title}>Micro Learning</h1>
           <p className={styles.subtitle}>
-            Short vertical (9:16) clips for the <Link href="/shorts" target="_blank" className={styles.inlineLink}>Micro Learning feed <ExternalLink size={12} aria-hidden="true" /></Link>.
+            Short vertical (9:16) clips for the <Link href="/shorts" target="_blank" className={styles.inlineLink}>Micro Learning feed <span aria-hidden="true">↗</span></Link>.
             {' '}{clips.length} clip{clips.length === 1 ? '' : 's'}, {liveCount} live.
           </p>
         </div>
         {!form && (
           <button type="button" className={styles.primaryBtn} onClick={() => openForm()}>
-            <Plus size={16} aria-hidden="true" /> Add clip
+            + Add clip
           </button>
         )}
       </div>
@@ -208,9 +205,9 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
       <div aria-live="polite">
         {notice && (
           <div className={notice.type === 'success' ? styles.noticeOk : styles.noticeErr} role={notice.type === 'error' ? 'alert' : 'status'}>
-            {notice.type === 'success' ? <CheckCircle2 size={16} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />}
+            
             <span>{notice.text}</span>
-            <button type="button" className={styles.iconBtn} onClick={() => setNotice(null)} aria-label="Dismiss message"><X size={14} aria-hidden="true" /></button>
+            <button type="button" className={styles.iconBtn} onClick={() => setNotice(null)} aria-label="Dismiss message"><span aria-hidden="true">✕</span></button>
           </div>
         )}
       </div>
@@ -219,7 +216,7 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
         <div ref={formRef} className={styles.panel}>
           <div className={styles.panelHead}>
             <h2>{form.id ? 'Edit clip' : 'Add a clip'}</h2>
-            <button type="button" className={styles.iconBtn} onClick={() => setForm(null)} aria-label="Close form" disabled={saving}><X size={18} aria-hidden="true" /></button>
+            <button type="button" className={styles.iconBtn} onClick={() => setForm(null)} aria-label="Close form" disabled={saving}><span aria-hidden="true">✕</span></button>
           </div>
 
           <form onSubmit={save} noValidate className={styles.formGrid}>
@@ -229,8 +226,8 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
                 <div className={styles.labelRow}>
                   <span className={styles.label} id="video-label">Video <span className={styles.req}>*</span></span>
                   <div className={styles.segmented} role="group" aria-label="How to add the video">
-                    <button type="button" aria-pressed={videoMode === 'upload'} onClick={() => setVideoMode('upload')}><Upload size={13} aria-hidden="true" /> Upload</button>
-                    <button type="button" aria-pressed={videoMode === 'link'} onClick={() => setVideoMode('link')}><Link2 size={13} aria-hidden="true" /> Link</button>
+                    <button type="button" aria-pressed={videoMode === 'upload'} onClick={() => setVideoMode('upload')}>Upload</button>
+                    <button type="button" aria-pressed={videoMode === 'link'} onClick={() => setVideoMode('link')}>Link</button>
                   </div>
                 </div>
 
@@ -238,7 +235,7 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
                   <div className={styles.videoPreview}>
                     <video src={form.videoUrl} controls playsInline preload="metadata" poster={form.thumbnailUrl || undefined} aria-labelledby="video-label" />
                     <div className={styles.previewBar}>
-                      {form.durationSeconds ? <span><Clock size={12} aria-hidden="true" /> {formatDuration(form.durationSeconds)}</span> : <span />}
+                      {form.durationSeconds ? <span>{formatDuration(form.durationSeconds)}</span> : <span />}
                       <button type="button" className={styles.linkBtn} onClick={() => { setForm({ ...form, videoUrl: '' }); setOrientationWarning(false); }}>Replace video</button>
                     </div>
                   </div>
@@ -253,7 +250,7 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
                     />
                     {videoUpload ? (
                       <>
-                        <Loader2 size={26} className="spin-icon" aria-hidden="true" />
+                        
                         <span className={styles.dropTitle}>Uploading {videoUpload.fileName}</span>
                         <div className={styles.progress} role="progressbar" aria-valuenow={videoUpload.progress} aria-valuemin={0} aria-valuemax={100} aria-label="Video upload progress">
                           <div style={{ width: `${videoUpload.progress}%` }} />
@@ -262,7 +259,7 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
                       </>
                     ) : (
                       <>
-                        <Film size={28} aria-hidden="true" />
+                        
                         <span className={styles.dropTitle}>Choose a video file</span>
                         <span className={styles.hint}>MP4, WebM or MOV · up to {formatBytes(MICRO_MAX_VIDEO_BYTES)} · vertical 9:16 works best</span>
                       </>
@@ -279,7 +276,7 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
                     onChange={e => setForm({ ...form, videoUrl: e.target.value })}
                   />
                 )}
-                {orientationWarning && <p className={styles.warn}><AlertTriangle size={13} aria-hidden="true" /> This video is landscape. The feed is vertical, so it will show with bars.</p>}
+                {orientationWarning && <p className={styles.warn}>This video is landscape. The feed is vertical, so it will show with bars.</p>}
                 {fieldErrors.videoUrl && <p className={styles.error}>{fieldErrors.videoUrl}</p>}
               </div>
 
@@ -288,9 +285,9 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
                 <span className={styles.label} id="thumb-label">Thumbnail <span className={styles.optional}>optional</span></span>
                 <div className={styles.thumbRow}>
                   <div className={styles.thumbBox}>
-                    {thumbUpload ? <Loader2 size={20} className="spin-icon" aria-hidden="true" />
+                    {thumbUpload ? <span style={{ fontSize: '0.75rem' }}>…</span>
                       : form.thumbnailUrl ? <img src={form.thumbnailUrl} alt="Thumbnail preview" />
-                      : <ImageIcon size={22} aria-hidden="true" />}
+                      : <span style={{ fontSize: '0.7rem' }}>No image</span>}
                   </div>
                   <div className={styles.thumbActions}>
                     <label className={styles.secondaryBtn}>
@@ -301,7 +298,7 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
                         disabled={Boolean(thumbUpload)}
                         onChange={e => { handleFile('thumbnail', e.target.files?.[0]); e.target.value = ''; }}
                       />
-                      <Upload size={14} aria-hidden="true" /> {thumbUpload ? `${thumbUpload.progress}%` : form.thumbnailUrl ? 'Change image' : 'Upload image'}
+                      {thumbUpload ? `${thumbUpload.progress}%` : form.thumbnailUrl ? 'Change image' : 'Upload image'}
                     </label>
                     {form.thumbnailUrl && !thumbUpload && (
                       <button type="button" className={styles.linkBtn} onClick={() => setForm({ ...form, thumbnailUrl: '' })}>Remove</button>
@@ -354,7 +351,7 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
               <div className={styles.formActions}>
                 <button type="button" className={styles.secondaryBtn} onClick={() => setForm(null)} disabled={saving}>Cancel</button>
                 <button type="submit" className={styles.primaryBtn} disabled={saving || uploading}>
-                  {saving ? <><Loader2 size={15} className="spin-icon" aria-hidden="true" /> Saving…</>
+                  {saving ? 'Saving…'
                     : uploading ? 'Wait for upload…'
                     : form.id ? 'Save changes' : form.hidden ? 'Save hidden' : 'Publish clip'}
                 </button>
@@ -366,10 +363,10 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
 
       {clips.length === 0 && !loadError ? (
         <div className={styles.empty}>
-          <Film size={34} aria-hidden="true" />
+          
           <p><strong>No Micro Learning clips yet.</strong></p>
           <p className={styles.hint}>Add the first one and it appears on the Micro Learning page.</p>
-          {!form && <button type="button" className={styles.primaryBtn} onClick={() => openForm()}><Plus size={16} aria-hidden="true" /> Add clip</button>}
+          {!form && <button type="button" className={styles.primaryBtn} onClick={() => openForm()}>+ Add clip</button>}
         </div>
       ) : (
         <ul className={styles.grid}>
@@ -380,7 +377,7 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
                   ? <img src={clip.thumbnailUrl} alt="" loading="lazy" />
                   : clip.videoUrl
                     ? <video src={`${clip.videoUrl}#t=0.5`} preload="metadata" muted playsInline aria-hidden="true" />
-                    : <Film size={26} aria-hidden="true" />}
+                    : <span style={{ fontSize: '0.8rem' }}>No preview</span>}
                 <span className={clip.hidden ? styles.badgeHidden : styles.badgeLive}>{clip.hidden ? 'Hidden' : 'Live'}</span>
                 {clip.durationSeconds ? <span className={styles.badgeTime}>{formatDuration(clip.durationSeconds)}</span> : null}
               </div>
@@ -391,13 +388,13 @@ export default function MicroLearningAdmin({ initialClips, loadError }: { initia
                 </p>
                 <div className={styles.cardActions}>
                   <button type="button" className={styles.actionBtn} onClick={() => openForm(clip)} disabled={busyId === clip.id}>
-                    <Pencil size={14} aria-hidden="true" /> Edit
+                    Edit
                   </button>
                   <button type="button" className={styles.actionBtn} onClick={() => toggleHidden(clip)} disabled={busyId === clip.id}>
-                    {clip.hidden ? <><Eye size={14} aria-hidden="true" /> Show</> : <><EyeOff size={14} aria-hidden="true" /> Hide</>}
+                    {clip.hidden ? <>Show</> : <>Hide</>}
                   </button>
                   <button type="button" className={`${styles.actionBtn} ${styles.danger}`} onClick={() => remove(clip)} disabled={busyId === clip.id} aria-label={`Delete ${clip.title}`}>
-                    <Trash2 size={14} aria-hidden="true" />
+                    Delete
                   </button>
                 </div>
               </div>

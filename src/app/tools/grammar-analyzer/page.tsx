@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { analyzeSanskritGrammar } from '@/app/actions/sanskrit-tools';
 import NavBar from '@/app/components/NavBar';
 import { getSanskritSettings } from '@/app/actions/sanskrit-settings';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface SandhiSplit {
   word: string;
@@ -95,7 +94,7 @@ export default function GrammarAnalyzerPage() {
       <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#fff', fontFamily: 'var(--font-geist-sans), sans-serif' }}>
         <NavBar />
         <div style={{ maxWidth: '600px', margin: '160px auto 40px auto', padding: '40px', background: 'rgba(30, 41, 59, 0.45)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '24px', textAlign: 'center', backdropFilter: 'blur(20px)' }}>
-          <span style={{ fontSize: '3.5rem', display: 'block', marginBottom: '20px' }}><EmojiIcon char="🔒" /></span>
+          <span style={{ fontSize: '3.5rem', display: 'block', marginBottom: '20px' }}>🔒</span>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#f26422', marginBottom: '12px' }}>Grammar Analyzer Offline</h2>
           <p style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '25px' }}>
             This practice tool is currently disabled by the platform administrators. Please check back later or explore other courses in the meantime!
@@ -117,7 +116,7 @@ export default function GrammarAnalyzerPage() {
         {/* Title Header */}
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '15px', marginBottom: '35px' }}>
           <div style={{ width: '50px', height: '50px', flexShrink: 0, borderRadius: '16px', background: 'rgba(242, 100, 34, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', border: '1px solid rgba(242, 100, 34, 0.2)' }}>
-            <EmojiIcon char="🔌" />
+            🔌
           </div>
           <div style={{ minWidth: 0, flex: '1 1 240px' }}>
             <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 800, color: '#fff' }}>AI Sanskrit Grammar & Sandhi Analyzer</h1>
@@ -207,7 +206,7 @@ export default function GrammarAnalyzerPage() {
             background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)',
             color: '#ef4444', fontSize: '0.9rem', fontWeight: 600
           }}>
-            <EmojiIcon char="⚠" /> {error}
+            ⚠️ {error}
           </div>
         )}
 
@@ -246,7 +245,7 @@ export default function GrammarAnalyzerPage() {
                     >
                       <div>
                         <span style={{ fontWeight: 700, fontSize: '1.05rem', color: '#fff', marginRight: '15px' }}>{item.word}</span>
-                        <span style={{ color: '#64748b' }}><EmojiIcon char="➔" /></span>
+                        <span style={{ color: '#64748b' }}>➔</span>
                         <span style={{ fontWeight: 600, fontSize: '1rem', color: '#10b981', marginLeft: '15px' }}>
                           {item.split.join(' + ')}
                         </span>

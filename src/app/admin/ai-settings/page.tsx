@@ -13,7 +13,6 @@ import {
 } from '@/app/actions/ai-settings';
 import Link from 'next/link';
 import { showVyomaConfirm } from '@/lib/app-dialog';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface AiFaqType {
   id: string;
@@ -217,7 +216,7 @@ export default function AiSettingsPage() {
   if (isSuperAdmin === false) {
     return (
       <div style={{ maxWidth: '600px', margin: '80px auto', padding: '40px', background: 'rgba(239, 68, 68, 0.05)', border: '1px solid rgba(239, 68, 68, 0.15)', borderRadius: '20px', textAlign: 'center' }}>
-        <span style={{ fontSize: '3rem' }}><EmojiIcon char="🚫" /></span>
+        <span style={{ fontSize: '3rem' }}>🚫</span>
         <h2 style={{ color: '#ef4444', marginTop: '20px', fontSize: '1.5rem', fontWeight: 800 }}>Access Denied</h2>
         <p style={{ color: '#94a3b8', margin: '15px 0 30px', fontSize: '0.95rem', lineHeight: 1.6 }}>
           This administrative configuration panel is strictly reserved for **SUPER_ADMIN** roles. General admins and managers are unauthorized to view or modify AI configurations.
@@ -235,7 +234,7 @@ export default function AiSettingsPage() {
       {/* Title Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '30px' }}>
         <div style={{ width: '48px', height: '48px', borderRadius: '16px', background: 'rgba(242, 100, 34, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', border: '1px solid rgba(242, 100, 34, 0.2)' }}>
-          <EmojiIcon char="🤖" />
+          🤖
         </div>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 800, color: '#fff' }}>AI Agent Customization Console</h1>
@@ -271,7 +270,7 @@ export default function AiSettingsPage() {
                 border: configMessage.type === 'success' ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.2)',
                 color: configMessage.type === 'success' ? '#10b981' : '#ef4444', fontSize: '0.85rem', fontWeight: 600
               }}>
-                <EmojiIcon char={configMessage.type === 'success' ? '✅' : '⚠️'} /> {configMessage.text}
+                {configMessage.type === 'success' ? '✅ ' : '⚠️ '} {configMessage.text}
               </div>
             )}
 
@@ -329,7 +328,7 @@ export default function AiSettingsPage() {
                     transition: 'all 0.2s', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px'
                   }}
                 >
-                  <span style={{ fontSize: '1.2rem' }}><EmojiIcon char="🤖" /></span>
+                  <span style={{ fontSize: '1.2rem' }}>🤖</span>
                   <span>Built-in Gemini</span>
                 </button>
                 
@@ -343,7 +342,7 @@ export default function AiSettingsPage() {
                     transition: 'all 0.2s', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px'
                   }}
                 >
-                  <span style={{ fontSize: '1.2rem' }}><EmojiIcon char="🔌" /></span>
+                  <span style={{ fontSize: '1.2rem' }}>🔌</span>
                   <span>Custom Agent API</span>
                 </button>
 
@@ -357,7 +356,7 @@ export default function AiSettingsPage() {
                     transition: 'all 0.2s', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px'
                   }}
                 >
-                  <span style={{ fontSize: '1.2rem' }}><EmojiIcon char="📦" /></span>
+                  <span style={{ fontSize: '1.2rem' }}>📦</span>
                   <span>Custom Embed Script</span>
                 </button>
               </div>
@@ -391,7 +390,7 @@ export default function AiSettingsPage() {
                       onClick={() => setShowKey(!showKey)}
                       style={{ position: 'absolute', right: '12px', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '1.1rem' }}
                     >
-                      <EmojiIcon char={showKey ? '👁️' : '👁️‍🗨️'} />
+                      {showKey ? '👁️' : '👁️‍🗨️'}
                     </button>
                   </div>
                 </div>
@@ -538,7 +537,7 @@ export default function AiSettingsPage() {
                 border: contactConfigMessage.type === 'success' ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.2)',
                 color: contactConfigMessage.type === 'success' ? '#10b981' : '#ef4444', fontSize: '0.85rem', fontWeight: 600
               }}>
-                <EmojiIcon char={contactConfigMessage.type === 'success' ? '✅' : '⚠️'} /> {contactConfigMessage.text}
+                {contactConfigMessage.type === 'success' ? '✅ ' : '⚠️ '} {contactConfigMessage.text}
               </div>
             )}
 
@@ -587,7 +586,7 @@ export default function AiSettingsPage() {
               <div style={{ padding: '16px', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', borderRadius: '16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '1.1rem' }}><EmojiIcon char="📞" /></span>
+                    <span style={{ fontSize: '1.1rem' }}>📞</span>
                     <label style={{ color: '#fff', fontWeight: 700, fontSize: '0.88rem' }}>Phone Call (tel:)</label>
                   </div>
                   <div style={{ position: 'relative' }}>
@@ -630,7 +629,7 @@ export default function AiSettingsPage() {
               <div style={{ padding: '16px', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', borderRadius: '16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '1.1rem' }}><EmojiIcon char="💬" /></span>
+                    <span style={{ fontSize: '1.1rem' }}>💬</span>
                     <label style={{ color: '#fff', fontWeight: 700, fontSize: '0.88rem' }}>WhatsApp Message (wa.me)</label>
                   </div>
                   <div style={{ position: 'relative' }}>
@@ -687,7 +686,7 @@ export default function AiSettingsPage() {
               <div style={{ padding: '16px', background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.03)', borderRadius: '16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '1.1rem' }}><EmojiIcon char="✉" /></span>
+                    <span style={{ fontSize: '1.1rem' }}>✉️</span>
                     <label style={{ color: '#fff', fontWeight: 700, fontSize: '0.88rem' }}>Email Support (mailto:)</label>
                   </div>
                   <div style={{ position: 'relative' }}>
@@ -771,7 +770,7 @@ export default function AiSettingsPage() {
                 border: faqMessage.type === 'success' ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.2)',
                 color: faqMessage.type === 'success' ? '#10b981' : '#ef4444', fontSize: '0.85rem', fontWeight: 600
               }}>
-                <EmojiIcon char={faqMessage.type === 'success' ? '✅' : '⚠️'} /> {faqMessage.text}
+                {faqMessage.type === 'success' ? '✅ ' : '⚠️ '} {faqMessage.text}
               </div>
             )}
 
@@ -781,7 +780,7 @@ export default function AiSettingsPage() {
               borderRadius: '16px', padding: '20px', marginBottom: '30px'
             }}>
               <h4 style={{ margin: '0 0 15px 0', fontSize: '0.95rem', fontWeight: 700, color: editingFaqId ? '#ff8c00' : '#fff' }}>
-                {editingFaqId ? 'Edit Knowledge FAQ' : 'Add Knowledge FAQ'}
+                {editingFaqId ? '✏️ Edit Knowledge FAQ' : '➕ Add Knowledge FAQ'}
               </h4>
               
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '15px', marginBottom: '15px' }}>
@@ -855,7 +854,7 @@ export default function AiSettingsPage() {
 
             {/* List of Existing FAQs */}
             <div>
-              <h4 style={{ margin: '0 0 15px 0', fontSize: '0.95rem', fontWeight: 700 }}><EmojiIcon char="📚" /> Custom Knowledge Base ({faqs.length} entries)</h4>
+              <h4 style={{ margin: '0 0 15px 0', fontSize: '0.95rem', fontWeight: 700 }}>📚 Custom Knowledge Base ({faqs.length} entries)</h4>
               
               {faqs.length === 0 ? (
                 <div style={{ padding: '30px', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '16px', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>

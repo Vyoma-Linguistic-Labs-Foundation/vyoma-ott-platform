@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { parseTimestamp, seekToTimestamp } from '@/lib/timestamps';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface InteractiveTimestampTextProps {
   text: string;
@@ -91,7 +90,7 @@ export default function InteractiveTimestampText({ text, style, className }: Int
                   e.currentTarget.style.boxShadow = '0 2px 6px rgba(242, 100, 34, 0.15)';
                 }}
               >
-                <span style={{ fontSize: '0.7em', opacity: 0.8 }}><EmojiIcon char="▶" /></span>
+                <span style={{ fontSize: '0.7em', opacity: 0.8 }}>▶</span>
                 <span>{timeStr}</span>
               </button>
             );

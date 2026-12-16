@@ -8,7 +8,6 @@ import TriggerLifecycleButton from './TriggerLifecycleButton';
 import MailmodoSettings from './MailmodoSettings';
 import { getMailmodoConfig } from '@/lib/mailmodo';
 import { requireStaff } from '@/lib/auth';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 async function getSetting(key: string) {
   try {
@@ -119,7 +118,7 @@ export default async function EmailSettingsPage() {
       {/* HEADER */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '20px', marginBottom: '24px' }}>
         <div>
-          <h1 style={ui.h1}><EmojiIcon char="✉" /> Email</h1>
+          <h1 style={ui.h1}>✉️ Email</h1>
           <p style={ui.intro}>
             <strong style={{ color: '#ddd' }}>Account emails</strong> (welcome, password reset, receipts, renewal reminders) always go through Gmail.{' '}
             <strong style={{ color: '#ddd' }}>Promotional emails</strong> (win-back, upgrade and the blasts sent from Campaigns) go through Mailmodo when it is on,

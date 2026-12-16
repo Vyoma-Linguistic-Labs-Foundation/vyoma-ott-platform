@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Languages, BookOpen, Volume2, Info, Check } from 'lucide-react';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface SanskritScriptSwitcherProps {
   sampleText?: string;
@@ -206,11 +205,11 @@ export default function SanskritScriptSwitcher({
                       {def.type}
                     </span>
                   </div>
-                  <button aria-label="Close" 
+                  <button 
                     onClick={() => setShowDictionary(false)}
                     style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.2rem', cursor: 'pointer' }}
                   >
-                    <EmojiIcon char="✕" />
+                    ✕
                   </button>
                 </div>
 

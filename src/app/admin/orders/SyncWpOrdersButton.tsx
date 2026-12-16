@@ -108,7 +108,7 @@ export default function SyncWpOrdersButton({
             whiteSpace: 'nowrap',
           }}
         >
-          {syncing ? 'Syncing Orders...' : 'Sync All 26,849 WP Orders'}
+          {syncing ? '⏳ Syncing Orders...' : '📥 Sync All 26,849 WP Orders'}
         </button>
       </div>
     );
@@ -134,7 +134,7 @@ export default function SyncWpOrdersButton({
           cursor: syncing ? 'wait' : 'pointer',
         }}
       >
-        {syncing ? 'Syncing WP Orders...' : 'Sync WP Orders'}
+        {syncing ? '⏳ Syncing WP Orders...' : '🔄 Sync WP Orders'}
       </button>
       {statusText && <span style={{ fontSize: '0.74rem', color: '#46d369' }}>{statusText}</span>}
       {errorText && <span style={{ fontSize: '0.74rem', color: '#f87171' }}>{errorText}</span>}

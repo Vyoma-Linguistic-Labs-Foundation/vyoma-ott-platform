@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NotebookPen, Bookmark, Download, Clock, Trash2, Check, CloudOff, Loader2, AlertTriangle, Plus } from 'lucide-react';
+import { FileText, Bookmark, Download } from 'lucide-react';
 import { useGlobalPlayer } from './GlobalPlayerProvider';
 import { formatTimestamp, parseTimestamp, seekToTimestamp, TIMESTAMP_REGEX } from '@/lib/timestamps';
 import { shouldShowVideoBookmarks, supportsMediaTimestamps, WatchMediaKind } from '@/lib/watch-media';
@@ -27,7 +27,7 @@ const AUTOSAVE_MS = 1200;
  * - Notes: typed text, kept in this browser straight away and, when signed in, saved to the
  *   account automatically a moment after you stop typing (no Save button to forget).
  *   "Add time" inserts the current play time, e.g. [02:15]; times in the note become jump links.
- * - Moments (video/audio): named points in the lesson you can jump back to (kept in this browser).
+ * - Bookmarks (video/audio): named points in the lesson you can jump back to (kept in this browser).
  */
 export default function WatchNotesManager({ courseId, courseTitle, initialNote, mediaKind = 'VIDEO', isLoggedIn }: WatchNotesManagerProps) {
   const viewer = useViewerKind();
@@ -146,7 +146,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
     try { localStorage.setItem(momentsKey, JSON.stringify(list)); } catch { /* storage blocked */ }
   }
   function addMoment() {
-    const text = momentName.trim() || `Moment at ${formatTimestamp(now)}`;
+    const text = momentName.trim() || `Bookmark at ${formatTimestamp(now)}`;
     persistMoments([...moments, { id: String(Date.now()), time: now, text }].sort((a, b) => a.time - b.time));
     setMomentName('');
   }
@@ -154,7 +154,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
   function download() {
     const name = (courseTitle || courseId).replace(/&amp;/g, '&').trim();
     let md = `# ${name}: my notes\n_Downloaded ${new Date().toLocaleDateString()} from Vyoma_\n\n## Notes\n${note.trim() || '_No notes yet._'}\n`;
-    if (showMoments && moments.length) md += `\n## Moments\n${moments.map(m => `- [${formatTimestamp(m.time)}] ${m.text}`).join('\n')}\n`;
+    if (showMoments && moments.length) md += `\n## Bookmarks\n${moments.map(m => `- [${formatTimestamp(m.time)}] ${m.text}`).join('\n')}\n`;
     const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: `${name.replace(/[^\w-]+/g, '-').slice(0, 60) || 'notes'}-notes.md` });
     document.body.appendChild(a); a.click(); a.remove();
@@ -166,13 +166,13 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
     : '/login';
 
   const status = (() => {
-    if (!signedIn) return <span className={`${ui.status} ${ui.statusWarn}`}><CloudOff size={13} aria-hidden="true" /> On this device only</span>;
+    if (!signedIn) return <span className={`${ui.status} ${ui.statusWarn}`}>On this device only</span>;
     switch (saveState) {
-      case 'saving': return <span className={ui.status}><Loader2 size={13} className="spin-icon" aria-hidden="true" /> Saving…</span>;
-      case 'saved': return <span className={`${ui.status} ${ui.statusOk}`}><Check size={13} aria-hidden="true" /> Saved{savedAt ? ` ${savedAt}` : ''}</span>;
+      case 'saving': return <span className={ui.status}>Saving…</span>;
+      case 'saved': return <span className={`${ui.status} ${ui.statusOk}`}>✓ Saved{savedAt ? ` ${savedAt}` : ''}</span>;
       case 'error': return (
         <span className={`${ui.status} ${ui.statusErr}`}>
-          <AlertTriangle size={13} aria-hidden="true" /> Couldn&apos;t save.{' '}
+          ⚠ Couldn&apos;t save.{' '}
           <button type="button" className={ui.link} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => saveToAccount(note)}>Try again</button>
         </span>
       );
@@ -189,17 +189,17 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
   return (
     <section className={ui.panel} aria-labelledby="notes-title">
       <div className={ui.panelHead}>
-        <h2 id="notes-title" className={ui.panelTitle}><NotebookPen size={18} aria-hidden="true" /> My notes</h2>
+        <h2 id="notes-title" className={ui.panelTitle}><FileText size={18} aria-hidden="true" /> My notes</h2>
         <button type="button" className={ui.iconBtn} onClick={download} title="Download notes" aria-label="Download notes">
           <Download size={17} aria-hidden="true" />
         </button>
       </div>
 
       {showMoments && (
-        <div className={ui.tabs} role="tablist" aria-label="Notes and moments" style={{ marginBottom: 12 }}>
+        <div className={ui.tabs} role="tablist" aria-label="Notes and bookmarks" style={{ marginBottom: 12 }}>
           <button type="button" role="tab" className={ui.tab} aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>Notes</button>
           <button type="button" role="tab" className={ui.tab} aria-selected={tab === 'moments'} onClick={() => setTab('moments')}>
-            Moments{moments.length ? ` (${moments.length})` : ''}
+            Bookmarks{moments.length ? ` (${moments.length})` : ''}
           </button>
         </div>
       )}
@@ -219,7 +219,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
             {status}
             {timeTools && (
               <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={addTime} title="Insert the current play time">
-                <Clock size={14} aria-hidden="true" /> Add time {formatTimestamp(now)}
+                ⏱️ Add time {formatTimestamp(now)}
               </button>
             )}
           </div>
@@ -244,11 +244,11 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
               value={momentName}
               onChange={e => setMomentName(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') addMoment(); }}
-              placeholder="Name this moment"
-              aria-label="Moment name"
+              placeholder="Name this bookmark"
+              aria-label="Bookmark name"
             />
             <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.btnPrimary}`} onClick={addMoment}>
-              <Plus size={14} aria-hidden="true" /> {formatTimestamp(now)}
+              + {formatTimestamp(now)}
             </button>
           </div>
           {moments.length === 0 ? (
@@ -262,14 +262,14 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
                 <li key={m.id} className={ui.listItem}>
                   <button type="button" className={ui.chip} onClick={() => jump(m.time)} title={`Jump to ${formatTimestamp(m.time)}`}>{formatTimestamp(m.time)}</button>
                   <span className={ui.listText}>{m.text}</span>
-                  <button type="button" className={ui.iconBtn} onClick={() => persistMoments(moments.filter(x => x.id !== m.id))} aria-label={`Delete moment ${m.text}`}>
-                    <Trash2 size={15} aria-hidden="true" />
+                  <button type="button" className={ui.iconBtn} onClick={() => persistMoments(moments.filter(x => x.id !== m.id))} aria-label={`Delete bookmark ${m.text}`}>
+                    <span aria-hidden="true">🗑️</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <p className={ui.hint} style={{ marginTop: 10 }}>Moments are kept in this browser.</p>
+          <p className={ui.hint} style={{ marginTop: 10 }}>Bookmarks are kept in this browser.</p>
         </div>
       )}
     </section>

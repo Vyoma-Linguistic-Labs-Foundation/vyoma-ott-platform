@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { YearCalendarSummary } from '@/lib/order-filters';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface ActiveFilterValues {
   view: string;
@@ -259,7 +258,7 @@ export default function MasterSalesFilterBar({
             cursor: 'pointer',
           }}
         >
-          {showCalendar ? 'Hide Calendar View' : 'Open Month Calendar View'}
+          {showCalendar ? '📅 Hide Calendar View' : '📅 Open Month Calendar View'}
         </button>
       </div>
 
@@ -363,7 +362,7 @@ export default function MasterSalesFilterBar({
                 cursor: 'pointer',
               }}
             >
-              <EmojiIcon char="✓" /> Select Full Year {calendarYear}
+              ✓ Select Full Year {calendarYear}
             </button>
           </div>
 

@@ -2,7 +2,6 @@ import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import ReferralTierManager from './ReferralTierManager';
 import { toggleRewardStatusAction } from './actions';
-import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default async function ReferralPanelPage() {
   // 1. Auto-seed default tiers if empty
@@ -49,7 +48,7 @@ export default async function ReferralPanelPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 900, color: '#fff', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span><EmojiIcon char="🤝" /></span> Referral Milestones & Deliveries
+            <span>🤝</span> Referral Milestones & Deliveries
           </h1>
           <p style={{ color: '#666', margin: '5px 0 0 0', fontSize: '0.9rem' }}>
             Manage dynamic rewards tiers and audit delivery fulfillment for user referral achievements.
@@ -67,14 +66,14 @@ export default async function ReferralPanelPage() {
 
         {/* RIGHT COLUMN: REWARD DELIVERIES AUDIT */}
         <div style={{ background: '#0a0a0c', border: '1px solid #1c1c24', padding: '30px', borderRadius: '20px', minHeight: '500px' }}>
-          <h3 style={{ margin: '0 0 5px 0', fontSize: '1.3rem', fontWeight: 800, color: '#fff' }}><EmojiIcon char="📦" /> Milestone Deliveries Fulfillment</h3>
+          <h3 style={{ margin: '0 0 5px 0', fontSize: '1.3rem', fontWeight: 800, color: '#fff' }}>📦 Milestone Deliveries Fulfillment</h3>
           <p style={{ margin: '0 0 25px 0', fontSize: '0.85rem', color: '#666' }}>
             Fulfill and ship pending user milestones. Click on the status badges to toggle fulfillment state.
           </p>
 
           {rewards.length === 0 ? (
             <div style={{ padding: '60px 0', textAlign: 'center', color: '#555' }}>
-              <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '15px' }}><EmojiIcon char="📭" /></span>
+              <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '15px' }}>📭</span>
               No users have achieved any referral milestones yet. Share campaign codes to start tracking!
             </div>
           ) : (
@@ -99,7 +98,7 @@ export default async function ReferralPanelPage() {
                           <div style={{ fontSize: '0.75rem', color: '#666' }}>{u?.email || 'N/A'}</div>
                         </td>
                         <td style={{ padding: '15px 8px', fontWeight: 'bold', color: '#ff8a50' }}>
-                          <EmojiIcon char="🏆" /> {r.referralCount} Ref
+                          🏆 {r.referralCount} Ref
                         </td>
                         <td style={{ padding: '15px 8px', color: '#ccc' }}>
                           {r.rewardName}
@@ -120,7 +119,7 @@ export default async function ReferralPanelPage() {
                               cursor: 'pointer',
                               display: 'inline-block'
                             }}>
-                              {r.status === "PENDING" ? 'PENDING' : 'DELIVERED'}
+                              {r.status === "PENDING" ? '⏳ PENDING' : '🟢 DELIVERED'}
                             </button>
                           </form>
                         </td>

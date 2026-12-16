@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, X } from 'lucide-react';
 import { PENDING_PARAM, parsePendingAction, withoutPendingParam } from '@/lib/pending-action';
 import { addToWatchlist, applyPendingRating } from '@/app/actions/ott';
 
@@ -56,7 +55,7 @@ export default function PendingActionRunner() {
         boxShadow: '0 10px 30px rgba(0,0,0,0.45)', fontSize: '0.92rem', maxWidth: 'calc(100vw - 32px)',
       }}
     >
-      <CheckCircle2 size={18} color="#22c55e" aria-hidden="true" />
+      <span aria-hidden="true" style={{ color: '#22c55e', fontWeight: 700 }}>✓</span>
       <span>{toast}</span>
       <button
         type="button"
@@ -64,7 +63,7 @@ export default function PendingActionRunner() {
         aria-label="Dismiss"
         style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', display: 'flex', padding: 4 }}
       >
-        <X size={16} aria-hidden="true" />
+        <span aria-hidden="true">✕</span>
       </button>
     </div>
   );

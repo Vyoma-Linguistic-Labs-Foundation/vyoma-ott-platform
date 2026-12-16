@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { Users } from 'lucide-react';
 
 interface ActiveUser {
   name: string;
@@ -60,7 +59,7 @@ export default function CohortIndicator({ episodeId }: { episodeId: string }) {
             {u.avatarUrl ? '' : u.name.slice(0, 1).toUpperCase()}
           </span>
         ))}
-        {users.length === 0 && <Users size={18} color="#86efac" />}
+        {users.length === 0 && <span style={{ fontSize: 18 }}>👥</span>}
       </div>
       <span>
         <strong style={{ color: '#86efac' }}>{others}</strong> {others === 1 ? 'other person is' : 'others are'} watching this now
