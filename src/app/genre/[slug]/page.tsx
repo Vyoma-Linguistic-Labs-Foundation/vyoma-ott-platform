@@ -80,22 +80,23 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
   const categoryName = config ? config.canonicalTitle : formatFallbackTitle(decoded);
 
   const slugSingular = slug.replace(/s$/, '').toUpperCase();
-  const contentTypesToSearch = new Set<string>([slugUpper, slugSingular]);
-  for (const ct of config?.contentTypes || []) {
-    contentTypesToSearch.add(ct.toUpperCase());
-  }
-  if (slugUpper.includes('AUDIOBOOK') || slugUpper.includes('PODCAST')) {
-    contentTypesToSearch.add('PODCAST');
-    contentTypesToSearch.add('AUDIOBOOK');
-  }
-  if (slugUpper.includes('LEARNING-PROGRAM') || slugUpper.includes('PROGRAM')) {
-    contentTypesToSearch.add('PROGRAM');
-  }
-  if (slugUpper.includes('E-BOOK') || slugUpper.includes('EBOOK')) {
-    contentTypesToSearch.add('EBOOK');
-  }
-  if (slugUpper.includes('GAME')) {
-    contentTypesToSearch.add('GAME');
+  const contentTypesToSearch = new Set<string>(
+    config ? (config.contentTypes || []).map((ct) => ct.toUpperCase()) : [slugUpper, slugSingular]
+  );
+  if (!config) {
+    if (slugUpper.includes('AUDIOBOOK') || slugUpper.includes('PODCAST')) {
+      contentTypesToSearch.add('PODCAST');
+      contentTypesToSearch.add('AUDIOBOOK');
+    }
+    if (slugUpper.includes('LEARNING-PROGRAM') || slugUpper.includes('PROGRAM')) {
+      contentTypesToSearch.add('PROGRAM');
+    }
+    if (slugUpper.includes('E-BOOK') || slugUpper.includes('EBOOK')) {
+      contentTypesToSearch.add('EBOOK');
+    }
+    if (slugUpper.includes('GAME')) {
+      contentTypesToSearch.add('GAME');
+    }
   }
 
   const categoriesToSearch = [
@@ -107,31 +108,31 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
   const uniqueCategoriesToSearch = [...new Set(categoriesToSearch.filter(Boolean))];
   const titleKeywords = config?.titleKeywords || [];
 
+  const orClauses = [
+    ...(contentTypesToSearch.size > 0
+      ? [{ contentType: { in: Array.from(contentTypesToSearch) } }]
+      : []),
+    ...uniqueCategoriesToSearch.map((cat) => ({
+      category: {
+        contains: cat,
+        mode: 'insensitive' as const,
+      },
+    })),
+    ...titleKeywords.map((kw) => ({
+      title: {
+        contains: kw,
+        mode: 'insensitive' as const,
+      },
+    })),
+  ];
+
   const rawMatchedCourses = isProductionBuild()
     ? []
     : await prisma.course
         .findMany({
           where: {
             isPrivate: false,
-            OR: [
-              {
-                contentType: {
-                  in: Array.from(contentTypesToSearch),
-                },
-              },
-              ...uniqueCategoriesToSearch.map((cat) => ({
-                category: {
-                  contains: cat,
-                  mode: 'insensitive' as const,
-                },
-              })),
-              ...titleKeywords.map((kw) => ({
-                title: {
-                  contains: kw,
-                  mode: 'insensitive' as const,
-                },
-              })),
-            ],
+            OR: orClauses,
           },
           orderBy: { createdAt: 'desc' },
           select: {

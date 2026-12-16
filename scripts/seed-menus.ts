@@ -63,7 +63,7 @@ async function run() {
     { label: 'Audiobooks', url: '/genre/Audiobook' },
     { label: 'Podcasts', url: '/genre/Podcast' },
     { label: 'Videos', url: '/genre/video' },
-    { label: 'Game-based Learning', url: '/genre/Game' },
+    { label: 'Game-based Learning', url: '/genre/game-based-learning' },
     { label: 'Learning Programs', url: '/genre/learning-program' },
     { label: 'E-books', url: '/genre/E-books' },
     { label: 'Games', url: '/genre/Games' }

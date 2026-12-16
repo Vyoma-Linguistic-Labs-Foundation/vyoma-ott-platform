@@ -41,7 +41,7 @@ async function main() {
         { label: 'Videos', url: '/video', order: 1 },
         { label: 'Podcasts', url: '/podcast', order: 2 },
         { label: 'Audiobooks', url: '/audiobook', order: 3 },
-        { label: 'Game-based Learning', url: '/game', order: 4 },
+        { label: 'Game-based Learning', url: '/genre/game-based-learning', order: 4 },
         { label: 'Learning Programs', url: '/program', order: 5 }
       ]
     },

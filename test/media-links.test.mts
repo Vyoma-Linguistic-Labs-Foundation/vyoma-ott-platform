@@ -19,6 +19,9 @@ test('real genres are unchanged', () => {
   }
   assert.equal(resolveCategoryLanding('world-of-chants').config?.slug, 'world-of-chants');
   assert.equal(resolveCategoryLanding('literature').config?.slug, 'literature');
+  assert.equal(resolveCategoryLanding('game-based-learning').config?.slug, 'game-based-learning');
+  assert.equal(resolveCategoryLanding('gblgame-based-learning').config?.slug, 'game-based-learning');
+  assert.equal(resolveCategoryLanding('game-based-learning').config?.contentTypes, undefined);
   assert.notEqual(resolveCategoryLanding('video').config?.slug, 'world-of-chants'); // the old wrong alias
   assert.notEqual(resolveCategoryLanding('ebook').config?.slug, 'literature');
 });
