@@ -58,7 +58,7 @@ export default function EpisodeListExpander({
       
       {/* Episodes rendering grid */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-        {visibleEpisodes.map((ep) => {
+        {visibleEpisodes.map((ep, idx) => {
           const epThumb = ep.thumbnailUrl || courseThumbnail || '/assets/Ayodhyakanda.jpg';
           const epContentType = ep.contentType || contentType;
           const isInteractiveEp = isInteractiveGame(ep.videoUrl, epContentType, category);
@@ -111,7 +111,8 @@ export default function EpisodeListExpander({
                 )}
                 
                 <div style={{ position: 'absolute', bottom: '8px', left: '8px', background: 'rgba(0,0,0,0.8)', padding: '4px 8px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.5px', border: '1px solid rgba(255,255,255,0.1)' }}>
-                  {isInteractiveEp ? 'ACTIVITY' : 'EPISODE'} {ep.order}
+                  {/* Position in the course (1, 2, 3…), same as under the title. `order` is only a sort key and can start at e.g. 206 after an import. */}
+                  {isInteractiveEp ? 'ACTIVITY' : 'EPISODE'} {idx + 1}
                 </div>
               </div>
 
