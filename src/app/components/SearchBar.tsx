@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { SEARCH_LANGUAGES } from '@/lib/multilingual-search';
 import Link from 'next/link';
 import { realDescription } from '@/lib/course-text';
@@ -202,16 +203,18 @@ export default function SearchBar() {
         <span style={{ fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Search...</span>
       </button>
 
-      {/* FULL SCREEN MODAL */}
-      {isOpen && (
+      {/* FULL SCREEN MODAL (portaled to body so navbar backdrop-filter/z-index doesn't clip top 40px) */}
+      {isOpen && typeof document !== 'undefined' && createPortal(
         <div
           className="search-modal-overlay"
           style={{
             position: 'fixed',
             top: 0,
             left: 0,
+            right: 0,
+            bottom: 0,
             width: '100vw',
-            height: '100vh',
+            height: '100dvh',
             background: 'rgba(6, 8, 12, 0.96)',
             backdropFilter: 'blur(20px)',
             zIndex: 99999,
@@ -638,7 +641,8 @@ export default function SearchBar() {
             )}
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* GLOBAL CSS FOR HIGHLIGHTS */}
