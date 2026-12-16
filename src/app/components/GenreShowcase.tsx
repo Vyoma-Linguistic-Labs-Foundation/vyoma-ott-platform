@@ -96,11 +96,11 @@ export default async function GenreShowcase({ contentType, title, description }:
       />
       <NavBar />
 
-      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '160px 24px 80px 24px' }}>
+      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: 'clamp(96px, 12vw, 160px) 20px 80px 20px' }}>
         {/* HEADER BLOCK */}
         <div style={{ marginBottom: '32px' }}>
           <BackToHomeButton label="← BACK TO HOME" />
-          <h1 style={{ fontSize: '2.5rem', fontWeight: 900, margin: '0 0 12px 0', color: '#fff', letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: 'clamp(1.85rem, 5vw, 2.5rem)', fontWeight: 900, margin: '0 0 12px 0', color: '#fff', letterSpacing: '-0.5px' }}>
             {title}
           </h1>
           <p style={{ color: '#cbd5e1', fontSize: '1.05rem', maxWidth: '760px', lineHeight: '1.65', margin: 0 }}>
@@ -108,8 +108,6 @@ export default async function GenreShowcase({ contentType, title, description }:
           </p>
           <div style={{ height: '3px', background: 'linear-gradient(90deg, #f26422 0%, rgba(242,100,34,0) 100%)', width: '120px', marginTop: '20px', borderRadius: '2px' }} />
         </div>
-
-        <CategoryCta categoryName={cleanHeading} />
 
         {/* GRID LISTING */}
         <div>
@@ -213,6 +211,8 @@ export default async function GenreShowcase({ contentType, title, description }:
             </div>
           )}
         </div>
+
+        <CategoryCta categoryName={cleanHeading} />
 
         {/* CONTEXTUAL FAQ SECTION */}
         {hubConfig?.faqs?.length ? (

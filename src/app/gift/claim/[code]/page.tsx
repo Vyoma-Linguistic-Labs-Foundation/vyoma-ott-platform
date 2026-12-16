@@ -31,7 +31,7 @@ export default async function ClaimPage({
     return (
       <main style={{ minHeight: '100vh', background: '#020710', color: '#fff', fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', 'Inter', system-ui, sans-serif" }}>
         <NavBar />
-        <div style={{ maxWidth: '600px', margin: '0 auto', padding: '160px 20px 80px', textAlign: 'center' }}>
+        <div style={{ maxWidth: '600px', margin: '0 auto', padding: 'clamp(96px, 12vw, 160px) 20px 80px', textAlign: 'center' }}>
           <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '50px 30px' }}>
             <div style={{ fontSize: '3.5rem', marginBottom: '20px' }}>🔍</div>
             <h1 style={{ fontSize: '2rem', fontWeight: 900, marginBottom: '15px' }}>Gift Voucher Not Found</h1>

@@ -43,7 +43,7 @@ export default function CookieConsent() {
   if (!isVisible) return null;
 
   return (
-    <div style={{
+    <div className="cookie-consent-banner" style={{
       position: 'fixed',
       bottom: '20px',
       left: '50%',
@@ -63,12 +63,35 @@ export default function CookieConsent() {
       animation: 'slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
       color: '#fff'
     }}>
-      <div style={{ fontSize: '0.9rem', lineHeight: '1.6', color: '#ccc' }}>
+      <style>{`
+        @media (max-width: 768px) {
+          .cookie-consent-banner {
+            bottom: 12px !important;
+            left: 12px !important;
+            right: 74px !important;
+            transform: none !important;
+            width: auto !important;
+            max-width: none !important;
+            padding: 12px 14px !important;
+            gap: 10px !important;
+            border-radius: 14px !important;
+          }
+          .cookie-consent-text {
+            font-size: 0.76rem !important;
+            line-height: 1.42 !important;
+          }
+          .cookie-consent-actions button {
+            padding: 7px 14px !important;
+            font-size: 0.78rem !important;
+          }
+        }
+      `}</style>
+      <div className="cookie-consent-text" style={{ fontSize: '0.9rem', lineHeight: '1.6', color: '#ccc' }}>
         This website uses cookies and other tracking tools to provide you with the best experience. 
         By using our site, you acknowledge that you understand this and are willing to comply with 
         the terms in our privacy policy and cookies policy.
       </div>
-      <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+      <div className="cookie-consent-actions" style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
         <button 
           onClick={() => handleConsent('reject')}
           style={{

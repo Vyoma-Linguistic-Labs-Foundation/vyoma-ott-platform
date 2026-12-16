@@ -18,7 +18,7 @@ export default async function FavoritesPage() {
     <div style={{ minHeight: '100vh', background: '#030b17', color: '#fff', fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', 'Inter', system-ui, sans-serif" }}>
       <NavBar />
 
-      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '160px 24px 80px 24px' }}>
+      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: 'clamp(96px, 12vw, 160px) 20px 80px 20px' }}>
         {/* Navigation Breadcrumb */}
         <div style={{ marginBottom: '32px' }}>
           <BackToHomeButton label="← BACK TO HOME" />

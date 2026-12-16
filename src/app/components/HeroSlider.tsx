@@ -199,7 +199,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
             </div>
 
             {/* --- MOBILE SLIDER (Netflix Poster Style) --- */}
-            <div className="mobile-only" style={{ height: '80vh', minHeight: '560px', width: '100%', position: 'relative', overflow: 'hidden' }}>
+            <div className="mobile-only" style={{ height: '100%', minHeight: '100%', width: '100%', position: 'relative', overflow: 'hidden' }}>
               {/* Blurred atmospheric background */}
               <div style={{
                 position: 'absolute',
@@ -214,10 +214,10 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
               {/* Uncropped sharp foreground image centered in top half */}
               <div style={{
                 position: 'absolute',
-                top: '140px',
+                top: '82px',
                 left: '5%',
                 right: '5%',
-                height: '35%',
+                height: '38%',
                 backgroundImage: `url('${bgImg}')`,
                 backgroundSize: 'contain',
                 backgroundPosition: 'center',
@@ -229,15 +229,15 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
               {/* Bottom gradient fade up to text */}
               <div style={{
                 position: 'absolute',
-                top: '40%', left: 0, right: 0, bottom: 0,
-                background: 'linear-gradient(to top, #030b17 0%, #030b17 25%, rgba(3,11,23,0.8) 55%, transparent 100%)',
+                top: '36%', left: 0, right: 0, bottom: 0,
+                background: 'linear-gradient(to top, #030b17 0%, #030b17 28%, rgba(3,11,23,0.82) 58%, transparent 100%)',
                 zIndex: 1
               }} />
 
               <div style={{
                 position: 'absolute',
-                // leaves a clear strip at the bottom for the slide dots (they covered long titles)
-                bottom: 'calc(10% + 24px)',
+                // Keep Play / Info comfortably above .hero-dots (bottom: 14px) on every phone height
+                bottom: '54px',
                 left: 0,
                 right: 0,
                 zIndex: 2,
@@ -251,7 +251,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 transition: 'all 1.0s cubic-bezier(0.25, 1, 0.5, 1)',
                 transitionDelay: '0.15s'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '8px', color: '#c4c4c4', fontSize: '0.75rem', fontWeight: 400 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '6px', color: '#c4c4c4', fontSize: '0.75rem', fontWeight: 400 }}>
                   <MatchBadge courseId={item.id} style={{ fontWeight: 700 }} />
                   <span>2026</span>
                   <span>{item.contentType || 'Spiritual'}</span>
@@ -259,14 +259,18 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 </div>
 
                 <h2 style={{ 
-                  fontSize: 'clamp(1.35rem, 4.5vw, 1.75rem)', 
+                  fontSize: 'clamp(1.2rem, 4.5vw, 1.6rem)', 
                   fontWeight: 600,
-                  lineHeight: '1.2',
+                  lineHeight: '1.22',
                   marginTop: 0,
-                  marginBottom: '16px',
+                  marginBottom: '12px',
                   color: '#ffffff',
                   textShadow: '0 2px 10px rgba(0,0,0,0.8)',
-                  letterSpacing: '-0.3px'
+                  letterSpacing: '-0.3px',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden'
                 }}>
                   {item.title ? item.title.replace(/&amp;/g, '&') : ''}
                 </h2>

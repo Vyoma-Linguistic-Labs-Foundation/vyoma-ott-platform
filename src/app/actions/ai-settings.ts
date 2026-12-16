@@ -120,6 +120,7 @@ export async function updateAiSettings(
   });
 
   revalidatePath('/');
+  revalidatePath('/faq');
   revalidatePath('/admin/ai-settings');
   return { success: true };
 }
@@ -159,6 +160,7 @@ export async function createAiFaq(question: string, answer: string) {
   });
 
   revalidatePath('/');
+  revalidatePath('/faq');
   revalidatePath('/admin/ai-settings');
   return faq;
 }
@@ -185,6 +187,7 @@ export async function updateAiFaq(id: string, question: string, answer: string) 
   });
 
   revalidatePath('/');
+  revalidatePath('/faq');
   revalidatePath('/admin/ai-settings');
   return faq;
 }
@@ -203,6 +206,7 @@ export async function deleteAiFaq(id: string) {
   });
 
   revalidatePath('/');
+  revalidatePath('/faq');
   revalidatePath('/admin/ai-settings');
   return { success: true };
 }
@@ -222,13 +226,13 @@ export async function getContactSettings() {
 
   return {
     widgetEnabled: widgetEnabled ? widgetEnabled.value === 'true' : true,
-    phoneEnabled: phoneEnabled ? phoneEnabled.value === 'true' : false,
-    phoneNumber: phoneNumber ? phoneNumber.value : '+918023141354',
-    whatsappEnabled: whatsappEnabled ? whatsappEnabled.value === 'true' : false,
-    whatsappNumber: whatsappNumber ? whatsappNumber.value : '',
+    phoneEnabled: phoneEnabled ? phoneEnabled.value === 'true' : true,
+    phoneNumber: phoneNumber?.value || '+918023141354',
+    whatsappEnabled: whatsappEnabled ? whatsappEnabled.value === 'true' : true,
+    whatsappNumber: whatsappNumber?.value || '+918023141354',
     whatsappMessage: whatsappMessage ? whatsappMessage.value : 'Namaste! I have a question about Vyoma Sanskrit OTT.',
     emailEnabled: emailEnabled ? emailEnabled.value === 'true' : true,
-    emailAddress: emailAddress ? emailAddress.value : 'support@vyomalabs.in',
+    emailAddress: emailAddress?.value || 'support@vyomalabs.in',
   };
 }
 
@@ -270,6 +274,7 @@ export async function updateContactSettings(settings: {
   }
 
   revalidatePath('/');
+  revalidatePath('/faq');
   revalidatePath('/admin/ai-settings');
   return { success: true };
 }

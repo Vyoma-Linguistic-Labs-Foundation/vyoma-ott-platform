@@ -241,19 +241,17 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
   }, [initialCourses, selectedCategory, selectedAccess, selectedContentType, selectedLanguage, selectedSort, searchQuery]);
 
   return (
-    <div style={{ padding: '160px 5% 80px', display: 'flex', gap: '40px', flexDirection: 'column', minHeight: '100vh', background: 'var(--background)' }}>
+    <div style={{ padding: 'clamp(96px, 12vw, 160px) 5% 80px', display: 'flex', gap: '40px', flexDirection: 'column', minHeight: '100vh', background: 'var(--background)' }}>
       
       {/* PAGE HEADER */}
       <div style={{ marginBottom: '10px' }}>
-        <h1 style={{ fontSize: '2.8rem', fontWeight: 950, textShadow: '0 4px 20px rgba(242,100,34,0.3)', letterSpacing: '-1px', display: 'flex', alignItems: 'center', gap: '15px', color: '#fff' }}>
+        <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.8rem)', fontWeight: 950, textShadow: '0 4px 20px rgba(242,100,34,0.3)', letterSpacing: '-1px', display: 'flex', alignItems: 'center', gap: '15px', color: '#fff' }}>
           <span><Compass size={40} color="var(--primary)" /></span> Explore Hub
         </h1>
         <p style={{ color: '#aaa', fontSize: '1.15rem', marginTop: '10px', maxWidth: '720px', lineHeight: '1.6' }}>
           Stream Digital Sanskrit videos, bhajans, Ramayana &amp; Mahabharata series, e-books, and audiobooks — or learn step-by-step with Sanskrit From Home structured courses.
         </p>
       </div>
-
-      <CategoryCta categoryName="Sanskrit" />
 
       {/* EXPLORE MATRIX COUNTER BANNER - RUNNING NUMBERS & AUTOMATIC SYNC */}
       <div style={{
@@ -908,6 +906,8 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
         </section>
  
       </div>
+
+      <CategoryCta categoryName="Sanskrit" />
       
       {/* Interactive hover scale CSS for posters and matrix cards */}
       <style dangerouslySetInnerHTML={{__html: `

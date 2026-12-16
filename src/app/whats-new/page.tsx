@@ -44,7 +44,7 @@ export default async function WhatsNewPage() {
   return (
     <div style={{ minHeight: '100vh', background: '#030b17', color: '#fff' }}>
       <NavBar />
-      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '160px 24px 80px' }}>
+      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: 'clamp(96px, 12vw, 160px) 20px 80px' }}>
         <BackToHomeButton />
         <h1 style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.5rem)', fontWeight: 700, margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <Sparkles size={30} color="#fbbf24" aria-hidden="true" /> What&apos;s New
