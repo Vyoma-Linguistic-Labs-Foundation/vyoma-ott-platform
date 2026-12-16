@@ -71,7 +71,7 @@ export function resolveBuiltInBotReply(
   ]);
   const meaningfulTokens = rawTokens.filter((w) => !stopWords.has(w));
   const supportEmail = extraData?.supportEmail || 'support@vyomalabs.in';
-  const supportPhone = extraData?.supportPhone || '+91 94800 50000';
+  const supportPhone = extraData?.supportPhone || '+918023141354';
 
   let intro = '';
   if (customDirective) {

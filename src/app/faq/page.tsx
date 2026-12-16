@@ -27,11 +27,11 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function FAQPage() {
-  // Contact buttons use Admin → Contact settings; WhatsApp is shown only when a number is configured
+  // Contact buttons use Admin → Contact settings, falling back to the canonical Vyoma support contact
   const settings = await getSystemSettingsMap();
   const phone = (settings.get('CONTACT_PHONE_NUMBER') || SUPPORT_PHONE).replace(/[^+\d]/g, '');
   const email = settings.get('CONTACT_EMAIL_ADDRESS') || SUPPORT_EMAIL;
-  const whatsappDigits = settings.get('CONTACT_WHATSAPP_ENABLED') === 'true' ? (settings.get('CONTACT_WHATSAPP_NUMBER') || '').replace(/\D/g, '') : '';
+  const whatsappDigits = settings.get('CONTACT_WHATSAPP_ENABLED') !== 'false' ? (settings.get('CONTACT_WHATSAPP_NUMBER') || SUPPORT_PHONE).replace(/\D/g, '') : '';
   const faqSchema = buildFaqSchema(FAQ_ITEMS);
   const breadcrumbSchema = buildBreadcrumbSchema([
     { name: 'Home', path: '/' },

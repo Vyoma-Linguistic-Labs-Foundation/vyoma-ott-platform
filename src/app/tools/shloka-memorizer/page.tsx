@@ -307,7 +307,7 @@ export default function ShlokaMemorizerPage() {
     <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#fff', fontFamily: 'var(--font-geist-sans), sans-serif' }}>
       <NavBar />
 
-      <div style={{ maxWidth: '900px', margin: '0 auto', padding: '160px 20px 40px 20px' }}>
+      <div style={{ maxWidth: '900px', margin: '0 auto', padding: 'clamp(96px, 12vw, 160px) 20px 40px 20px' }}>
         
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '20px', marginBottom: '35px' }}>

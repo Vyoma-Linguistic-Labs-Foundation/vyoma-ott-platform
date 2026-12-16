@@ -84,8 +84,8 @@ export default async function RootLayout({
     widgetEnabled: true,
     phoneEnabled: true,
     phoneNumber: SUPPORT_PHONE,
-    whatsappEnabled: false, // only shown once a WhatsApp number is configured in Admin
-    whatsappNumber: "",
+    whatsappEnabled: true,
+    whatsappNumber: SUPPORT_PHONE,
     whatsappMessage: "Namaste! I have a question about Vyoma Sanskrit OTT.",
     emailEnabled: true,
     emailAddress: SUPPORT_EMAIL
@@ -131,7 +131,7 @@ export default async function RootLayout({
       contactSettings.whatsappEnabled = settingsMap.get('CONTACT_WHATSAPP_ENABLED') === 'true';
     }
     if (settingsMap.has('CONTACT_WHATSAPP_NUMBER')) {
-      contactSettings.whatsappNumber = settingsMap.get('CONTACT_WHATSAPP_NUMBER') || "";
+      contactSettings.whatsappNumber = settingsMap.get('CONTACT_WHATSAPP_NUMBER') || SUPPORT_PHONE;
     }
     if (settingsMap.has('CONTACT_WHATSAPP_MESSAGE')) {
       contactSettings.whatsappMessage = settingsMap.get('CONTACT_WHATSAPP_MESSAGE') || "Namaste! I have a question about Vyoma Sanskrit OTT.";

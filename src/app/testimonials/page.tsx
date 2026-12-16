@@ -42,7 +42,7 @@ export default async function TestimonialsPage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
       <NavBar />
-      <div style={{ padding: '160px 5% 50px', maxWidth: '1200px', margin: '0 auto' }}>
+      <div style={{ padding: 'clamp(96px, 12vw, 160px) 5% 50px', maxWidth: '1200px', margin: '0 auto' }}>
         
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '40px', flexWrap: 'wrap', gap: '20px' }}>
           <div>

@@ -403,7 +403,18 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
           cursor: pointer;
           font-weight: 700;
           font-size: 0.95rem;
+          white-space: nowrap;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
           transition: all 0.3s ease;
+        }
+        @media (max-width: 600px) {
+          .toggle-btn {
+            padding: 10px 16px;
+            font-size: 0.86rem;
+          }
         }
         .toggle-btn.active {
           background: linear-gradient(135deg, #f26422 0%, #ff8c53 100%);
@@ -567,7 +578,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
         </Link>
       </nav>
 
-      <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '160px 24px 70px 24px', zIndex: 1, position: 'relative' }}>
+      <main style={{ maxWidth: '1200px', margin: '0 auto', padding: 'clamp(96px, 12vw, 160px) 20px 100px 20px', zIndex: 1, position: 'relative' }}>
         
         {/* Title Section */}
         <div style={{ textAlign: 'center', marginBottom: '50px', animation: 'fadeIn 0.8s ease' }}>
@@ -671,7 +682,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                onClick={() => setBillingPeriod('YEARLY')} 
                className={`toggle-btn ${billingPeriod === 'YEARLY' ? 'active' : ''}`}
              >
-               Yearly <span style={{ fontSize: '0.75rem', opacity: 0.9, background: 'rgba(0,0,0,0.15)', padding: '2px 8px', borderRadius: '10px', marginLeft: '5px', fontWeight: 600 }}>Save 15%</span>
+               <span>Yearly</span> <span style={{ fontSize: '0.72rem', opacity: 0.9, background: 'rgba(0,0,0,0.15)', padding: '2px 8px', borderRadius: '10px', fontWeight: 600, whiteSpace: 'nowrap' }}>Save 15%</span>
              </button>
           </div>
         </div>

@@ -2212,11 +2212,10 @@ footer h3 {
     height: 28px !important;
   }
 
-  /* Hero on phones: same height as the phone slide inside it (80vh, min 560px). It was 70vh,
-     which cut off the bottom of the slide, so the slide dots sat on top of the buttons. */
+  /* Hero Mobile WOW Factor - Netflix Style Image Top Fit */
   .hero-slider-wrapper {
-    height: 80vh !important;
-    min-height: 560px !important;
+    height: clamp(500px, 76dvh, 620px) !important;
+    min-height: 500px !important;
   }
   .hero {
     height: 100% !important;
@@ -2351,6 +2350,7 @@ footer h3 {
   right: 0;
   width: 300px;
   height: 100vh;
+  height: 100dvh;
   background: rgba(10, 16, 26, 0.98);
   backdrop-filter: blur(25px);
   z-index: 1005;
@@ -2361,12 +2361,16 @@ footer h3 {
   flex-direction: column;
   gap: 25px;
   transform: translateX(100%);
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.4s ease;
   overflow-y: auto;
 }
 
 .mobile-menu-drawer.open {
   transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .mobile-menu-drawer-backdrop {
@@ -2375,6 +2379,7 @@ footer h3 {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(4px);
   z-index: 1004;

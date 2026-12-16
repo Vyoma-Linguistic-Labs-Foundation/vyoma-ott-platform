@@ -76,7 +76,7 @@ export default async function TrendingPage() {
       />
       <NavBar />
 
-      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '160px 24px 80px 24px' }}>
+      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: 'clamp(96px, 12vw, 160px) 20px 80px 20px' }}>
         {/* HEADER BLOCK */}
         <div style={{ marginBottom: '40px' }}>
           <BackToHomeButton label="← BACK TO HOME" />

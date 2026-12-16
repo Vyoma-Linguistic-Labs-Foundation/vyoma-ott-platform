@@ -189,7 +189,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
       />
       <NavBar />
 
-      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '160px 24px 80px 24px' }}>
+      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: 'clamp(96px, 12vw, 160px) 20px 80px 20px' }}>
         <BackToHomeButton />
 
         <div style={{ marginBottom: '28px' }}>
@@ -217,8 +217,6 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
             {categoryName}
           </h1>
         </div>
-
-        <CategoryCta categoryName={categoryName} />
 
         <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#fff', margin: '0 0 20px 0' }}>
           Browse {categoryName} Titles ({courses.length})
@@ -323,6 +321,8 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
             ))}
           </div>
         )}
+
+        <CategoryCta categoryName={categoryName} />
 
         <CategoryFaqSection
           title={`${categoryName} — Frequently Asked Questions`}

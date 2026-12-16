@@ -20,51 +20,50 @@ export async function GET(request: Request) {
       });
     }
 
-    const items: any[] = await prisma.navigationMenu.findMany({
-      where: { parentId: null, isFooter },
-      include: { children: { orderBy: { order: 'asc' } } },
-      orderBy: { order: 'asc' }
-    });
-
-    if (!isFooter) {
-      try {
-        const sansSettings = await getSanskritSettings();
-        if (sansSettings.hubEnabled) {
-          const children = [];
-          if (sansSettings.grammarEnabled) {
-            children.push({
-              id: 'sans-tool-grammar',
-              label: 'Grammar Analyzer',
-              url: '/tools/grammar-analyzer',
-              order: 1,
-              parentId: 'sans-hub-menu'
-            });
-          }
-          if (sansSettings.memorizerEnabled) {
-            children.push({
-              id: 'sans-tool-memorizer',
-              label: 'Shloka Memorizer',
-              url: '/tools/shloka-memorizer',
-              order: 2,
-              parentId: 'sans-hub-menu'
-            });
-          }
-
-          if (children.length > 0) {
-            items.push({
-              id: 'sans-hub-menu',
-              label: 'Practice Hub',
-              url: '#',
-              order: 99,
-              parentId: null,
-              children: children,
-              isFooter: false,
-              createdAt: new Date()
-            } as any);
-          }
-        }
-      } catch (err) {
+    const [items, sansSettings] = await Promise.all([
+      prisma.navigationMenu.findMany({
+        where: { parentId: null, isFooter },
+        include: { children: { orderBy: { order: 'asc' } } },
+        orderBy: { order: 'asc' }
+      }) as Promise<any[]>,
+      !isFooter ? getSanskritSettings().catch((err) => {
         console.error("Failed to inject Sanskrit Hub into navigation menu:", err);
+        return null;
+      }) : Promise.resolve(null),
+    ]);
+
+    if (!isFooter && sansSettings?.hubEnabled) {
+      const children = [];
+      if (sansSettings.grammarEnabled) {
+        children.push({
+          id: 'sans-tool-grammar',
+          label: 'Grammar Analyzer',
+          url: '/tools/grammar-analyzer',
+          order: 1,
+          parentId: 'sans-hub-menu'
+        });
+      }
+      if (sansSettings.memorizerEnabled) {
+        children.push({
+          id: 'sans-tool-memorizer',
+          label: 'Shloka Memorizer',
+          url: '/tools/shloka-memorizer',
+          order: 2,
+          parentId: 'sans-hub-menu'
+        });
+      }
+
+      if (children.length > 0) {
+        items.push({
+          id: 'sans-hub-menu',
+          label: 'Practice Hub',
+          url: '#',
+          order: 99,
+          parentId: null,
+          children: children,
+          isFooter: false,
+          createdAt: new Date()
+        } as any);
       }
     }
 

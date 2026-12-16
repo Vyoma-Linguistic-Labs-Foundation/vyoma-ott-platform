@@ -320,50 +320,54 @@ export default function SearchBar() {
 
             {/* TOPIC CATEGORY, MULTILINGUAL SELECTOR & OPTIONS BAR */}
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '22px', width: '100%' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#bbb' }}>
-                <span>Category:</span>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#fff' }}>
+                <span style={{ fontWeight: 700 }}>Category:</span>
                 <select
                   aria-label="Filter by topic category"
                   value={topicCategory}
                   onChange={(e) => setTopicCategory(e.target.value)}
                   style={{
-                    background: '#111622',
-                    color: '#fff',
-                    border: '1px solid rgba(255,255,255,0.16)',
+                    background: 'rgba(255,255,255,0.07)',
+                    color: '#cbd5e1',
+                    border: '1px solid rgba(255,255,255,0.18)',
                     borderRadius: '10px',
                     padding: '8px 12px',
                     fontSize: '0.85rem',
+                    fontWeight: 300,
+                    fontFamily: 'inherit',
                     cursor: 'pointer',
                     maxWidth: '240px',
                   }}
                 >
-                  <option value="All">All Categories</option>
+                  <option value="All" style={{ background: '#111622', color: '#cbd5e1', fontWeight: 400 }}>All Categories</option>
                   {topicCategories.map((tc) => (
-                    <option key={tc} value={tc}>
+                    <option key={tc} value={tc} style={{ background: '#111622', color: '#cbd5e1', fontWeight: 400 }}>
                       {tc}
                     </option>
                   ))}
                 </select>
               </label>
 
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#bbb' }}>
-                <span>Language:</span>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#fff' }}>
+                <span style={{ fontWeight: 700 }}>Language:</span>
                 <select
                   aria-label="Filter by language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                   style={{
-                    background: '#111622',
-                    color: '#fff',
-                    border: '1px solid rgba(255,255,255,0.16)',
+                    background: 'rgba(255,255,255,0.07)',
+                    color: '#cbd5e1',
+                    border: '1px solid rgba(255,255,255,0.18)',
                     borderRadius: '10px',
                     padding: '8px 12px',
                     fontSize: '0.85rem',
+                    fontWeight: 300,
+                    fontFamily: 'inherit',
                     cursor: 'pointer',
                   }}
                 >
                   {SEARCH_LANGUAGES.map((lang) => (
-                    <option key={lang.code} value={lang.code}>
+                    <option key={lang.code} value={lang.code} style={{ background: '#111622', color: '#cbd5e1', fontWeight: 400 }}>
                       {lang.nativeLabel}
                     </option>
                   ))}
