@@ -51,6 +51,9 @@ import {
 import { buildCourseWatchFaqs, resolveCategoryLanding } from '@/lib/seo-categories';
 import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
+import BackButton from '@/app/components/BackButton';
+import { contentTypeDisplay } from '@/lib/content-label';
+import WatchTabs from '@/app/components/WatchTabs';
 import { isSpeechCoachActiveForWatchPage } from '@/lib/sanskrit-config';
 import {
   canViewCourse,
@@ -538,9 +541,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
 
       <div style={{ position: 'relative', zIndex: 10 }}>
         <header style={{ padding: '25px 4%', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '20px', width: '100%' }}>
-          <Link href="/" className="back-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '10px 24px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '30px', textDecoration: 'none', color: '#fff', fontWeight: 500, fontSize: '0.9rem', letterSpacing: '1px', transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)', backdropFilter: 'blur(12px)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
-            <span style={{ fontSize: '1.2rem' }}>←</span> <span style={{ opacity: 0.9 }}>Back</span>
-          </Link>
+          <BackButton />
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
              <span style={{ background: 'linear-gradient(135deg, rgba(242,100,34,0.2), rgba(242,100,34,0.05))', color: '#f26422', padding: '6px 12px', borderRadius: '8px', fontSize: '0.75rem', fontWeight: 600, letterSpacing: '1.5px', border: '1px solid rgba(242,100,34,0.3)', boxShadow: '0 0 15px rgba(242,100,34,0.2)', whiteSpace: 'nowrap', flexShrink: 0 }}>
                {getWatchHeaderBadge(watchMediaKind)}
@@ -698,7 +699,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                boxShadow: '0 20px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)' 
              }}>
                 {/* CINEMATIC DOT-SEPARATED METADATA (JioCinema / Hotstar style) */}
-                <div style={{ 
+                <div className="watch-meta" style={{ 
                   display: 'flex', 
                   flexWrap: 'wrap',
                   alignItems: 'center', 
@@ -710,30 +711,22 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   letterSpacing: '0.5px' 
                 }}>
                    <MatchBadge courseId={course.id} />
-                   {watchMediaKind === 'VIDEO' && (
-                     <>
-                       <span style={{ color: '#444', fontSize: '0.7rem' }}>●</span>
-                       <span>HD</span>
-                     </>
-                   )}
-                   <span style={{ color: '#444', fontSize: '0.7rem' }}>●</span>
-                   <span style={{ 
-                     background: 'var(--primary)', 
-                     color: '#fff', 
-                     padding: '2px 8px', 
-                     borderRadius: '4px', 
-                     fontSize: '0.75rem', 
+                   {course.createdAt && <span>{new Date(course.createdAt).getFullYear()}</span>}
+                   <span>{contentTypeDisplay(course.contentType)}</span>
+                   {course.episodes.length > 1 && <span>{course.episodes.length} {watchMediaKind === 'EBOOK' ? 'parts' : isGameContent ? 'activities' : 'episodes'}</span>}
+                   {watchMediaKind === 'VIDEO' && <span><span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '0 5px', borderRadius: '3px', fontSize: '0.75rem', color: '#e5e7eb' }}>HD</span></span>}
+                   <span><span style={{
+                     background: 'var(--primary)',
+                     color: '#fff',
+                     padding: '2px 8px',
+                     borderRadius: '4px',
+                     fontSize: '0.75rem',
                      fontWeight: 600,
-                     letterSpacing: '0.5px' 
+                     letterSpacing: '0.5px'
                    }}>
                      {course.accessLevel?.replace('_', ' ')}
-                   </span>
-                   {course.category && (
-                     <>
-                       <span style={{ color: '#444', fontSize: '0.7rem' }}>●</span>
-                       <span style={{ color: '#888' }}>{course.category ? course.category.replace(/&amp;/g, '&') : ''}</span>
-                     </>
-                   )}
+                   </span></span>
+                   {course.category && <span style={{ color: '#9ca3af' }}>{course.category.replace(/&amp;/g, '&')}</span>}
                 </div>
 
                 {/* MAIN COURSE TITLE - GRADIENT WOW EFFECT */}
@@ -751,37 +744,111 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   {course.title ? course.title.replace(/&amp;/g, '&') : ''}
                 </h1>
 
-                {/* ACTIVE EPISODE SUBTITLE (If viewing specific sequence) */}
-                {activeEpisode && activeEpisode.title !== course.title && (
-                  <h3 className="active-episode-title" style={{ 
-                    fontSize: 'clamp(1.2rem, 1.6vw, 1.5rem)', 
-                    fontWeight: 600, 
-                    color: 'var(--primary)', 
-                    margin: '0 0 20px 0', 
-                    letterSpacing: '-0.5px',
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    gap: '12px'
-                  }}>
-                    <span style={{ 
-                      fontSize: '0.85rem', 
-                      background: 'rgba(242,100,34,0.15)', 
-                      padding: '4px 10px', 
-                      borderRadius: '6px', 
-                      border: '1px solid rgba(242,100,34,0.3)',
-                      color: '#fff',
-                      textShadow: 'none',
-                      boxShadow: '0 4px 10px rgba(242,100,34,0.2)'
-                    }}>{isGameContent ? 'ACTIVITY' : 'EPISODE'}</span>
-                    {activeEpisode.title ? activeEpisode.title.replace(/&amp;/g, '&') : ''}
-                  </h3>
+                {/* Current episode under the title: "Episode 2 · Title" */}
+                {activeEpisode && activeEpisode.title !== course.title && !/^(episode|part|chapter)\s*\d+$/i.test((activeEpisode.title || '').trim()) && (
+                  <p className="active-episode-title" style={{ margin: '0 0 18px', fontSize: 'clamp(1rem, 1.4vw, 1.2rem)', fontWeight: 600, color: '#e5e7eb', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '8px' }}>
+                    <span style={{ color: 'var(--primary)', fontSize: '0.85em' }}>
+                      {isGameContent ? 'Activity' : watchMediaKind === 'EBOOK' ? 'Part' : 'Episode'} {Math.max(1, course.episodes.findIndex(e => e.id === activeEpisode.id) + 1)}
+                    </span>
+                    <span aria-hidden="true" style={{ color: '#6b7280' }}>·</span>
+                    <span>{activeEpisode.title ? activeEpisode.title.replace(/&amp;/g, '&') : ''}</span>
+                  </p>
                 )}
 
+                <CourseEngagement courseId={course.id} title={course.title}>
+                  <>
+                     
+                     {/* DYNAMIC BOOKMARK TOGGLE */}
+                     <WatchlistButton courseId={course.id} initialStatus={isBookmarked} />
+
+                     {/* DYNAMIC SENTIMENT TRACKING */}
+                     <CourseRating courseId={course.id} initialRating={myRating} initialLikesCount={likesCount} />
+
+                     {/* COMPILING DOWNSTREAM TRIGGERS - ONLY SHOWN WHEN LOGGED IN (OR LIVE GAME BADGE) */}
+                     {isGameContent ? (
+                       <span
+                           style={{
+                             display: 'inline-flex',
+                             alignItems: 'center',
+                             gap: '8px',
+                             padding: '7px 14px',
+                             borderRadius: '24px',
+                             background: 'rgba(147, 51, 234, 0.14)',
+                             border: '1px solid rgba(147, 51, 234, 0.4)',
+                             color: '#e9d5ff',
+                             fontSize: '0.82rem',
+                             fontWeight: 500,
+                           }}
+                           title="Games are played online and can't be downloaded."
+                         >
+                           <Gamepad2 size={16} aria-hidden="true" /> Play online
+                           <span style={{ color: 'rgba(233, 213, 255, 0.7)', fontWeight: 400 }}>· Needs internet</span>
+                         </span>
+                     ) : (
+                       !isLocked && user && (
+                           <DownloadButton 
+                              videoUrl={playerUrl} 
+                              courseTitle={course.title}
+                              episodeTitle={activeEpisode?.title}
+                              courseId={course.id}
+                              episodeId={activeEpisode?.id}
+                              thumbnailUrl={activePosterUrl}
+                              contentType={course.contentType}
+                              category={course.category}
+                              isLoggedIn={true}
+                            />
+                       )
+                     )}
+                  </>
+                </CourseEngagement>
+
+
+                <WatchTabs
+                  defaultTab={course.episodes.length > 1 ? 'episodes' : 'about'}
+                  tabs={[
+                    {
+                      id: 'episodes',
+                      label: `${isGameContent ? 'Activities' : watchMediaKind === 'EBOOK' ? 'Parts' : 'Episodes'} (${course.episodes.length})`,
+                      content: course.episodes.length > 1 && (() => {
+                  const processedEpisodes = course.episodes.map((ep) => {
+                    const locked = !checkAccess(ep.accessLevel) || isCourseLocked;
+                    return {
+                      ...ep,
+                      // Never leak direct CDN video or audio URLs to unauthorized visitors
+                      videoUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.videoUrl)),
+                      audioUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.audioUrl)),
+                      isActive: activeEpisode?.id === ep.id,
+                      isLocked: locked,
+                      durationStr: ep.duration ? `${Math.floor(ep.duration / 60)}m ${ep.duration % 60}s` : ''
+                    };
+                  });
+
+                  return (
+                    <EpisodeListExpander 
+                         episodes={processedEpisodes} 
+                         courseId={courseId} 
+                         courseTitle={course.title}
+                         courseThumbnail={course.thumbnailUrl} 
+                         contentType={course.contentType}
+                         category={course.category}
+                         room={room}
+                         previewToken={activePreviewParam}
+                         isLoggedIn={!!user}
+                       />
+                  );
+                })(),
+                    },
+                    {
+                      id: 'about',
+                      label: 'About',
+                      content: (Boolean(!isGameContent && activeEpisode?.description && activeEpisode.description.trim() !== 'Lesson episode module.')
+                        || (showEpisodeTimestamps && extractedChapters.length > 0)
+                        || Boolean(realDescription(course.description))) ? (
+                        <div>
                 {/* EPISODE SYNOPSIS & TIMESTAMPS (TIMESTAMPS ONLY FOR VIDEO/AUDIO MODULES) */}
                 {!isGameContent && activeEpisode?.description && activeEpisode.description.trim() !== 'Lesson episode module.' && (
                   <div style={{
-                    marginTop: '20px',
+                    marginTop: 0,
                     marginBottom: '20px',
                     padding: '16px 20px',
                     background: 'rgba(255, 255, 255, 0.02)',
@@ -790,7 +857,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <div style={{ fontSize: '0.78rem', color: '#f26422', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                        {showEpisodeTimestamps ? '📋 Episode Details & Timestamps' : '📖 Module Details'}
+                        {showEpisodeTimestamps ? 'About this episode' : 'About this part'}
                       </div>
                       {showEpisodeTimestamps && user?.role === 'ADMIN' && activeEpisode?.id && (
                         <Link 
@@ -798,7 +865,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                           target="_blank"
                           style={{ fontSize: '0.75rem', color: '#aaa', textDecoration: 'none', background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.1)' }}
                         >
-                          ✏️ Edit Timestamps
+                          Edit times
                         </Link>
                       )}
                     </div>
@@ -844,94 +911,16 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   </div>
                 )}
                 
-                <CourseEngagement courseId={course.id} initialNote={noteContent}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
-                     
-                     {/* DYNAMIC BOOKMARK TOGGLE */}
-                     <WatchlistButton courseId={course.id} initialStatus={isBookmarked} />
-
-                     {/* DYNAMIC SENTIMENT TRACKING */}
-                     <CourseRating courseId={course.id} initialRating={myRating} initialLikesCount={likesCount} />
-
-                     {/* COMPILING DOWNSTREAM TRIGGERS - ONLY SHOWN WHEN LOGGED IN (OR LIVE GAME BADGE) */}
-                     {isGameContent ? (
-                       <div style={{ marginLeft: 'auto' }}>
-                         <span
-                           style={{
-                             display: 'inline-flex',
-                             alignItems: 'center',
-                             gap: '8px',
-                             padding: '7px 14px',
-                             borderRadius: '24px',
-                             background: 'rgba(147, 51, 234, 0.14)',
-                             border: '1px solid rgba(147, 51, 234, 0.4)',
-                             color: '#e9d5ff',
-                             fontSize: '0.82rem',
-                             fontWeight: 500,
-                           }}
-                           title="Games are played online and can't be downloaded."
-                         >
-                           <Gamepad2 size={16} aria-hidden="true" /> Play online
-                           <span style={{ color: 'rgba(233, 213, 255, 0.7)', fontWeight: 400 }}>· Needs internet</span>
-                         </span>
-                       </div>
-                     ) : (
-                       !isLocked && user && (
-                         <div style={{ marginLeft: 'auto' }}>
-                           <DownloadButton 
-                              videoUrl={playerUrl} 
-                              courseTitle={course.title}
-                              episodeTitle={activeEpisode?.title}
-                              courseId={course.id}
-                              episodeId={activeEpisode?.id}
-                              thumbnailUrl={activePosterUrl}
-                              contentType={course.contentType}
-                              category={course.category}
-                              isLoggedIn={true}
-                            />
-                         </div>
-                       )
-                     )}
-                  </div>
-                </CourseEngagement>
-
-                {/* HOTSTAR STYLE EPISODES DISPLAY - ONLY RENDERS FOR MULTI-EPISODE SERIES AS PER USER REQUEST */}
-                {course.episodes.length > 1 && (() => {
-                  const processedEpisodes = course.episodes.map((ep) => {
-                    const locked = !checkAccess(ep.accessLevel) || isCourseLocked;
-                    return {
-                      ...ep,
-                      // Never leak direct CDN video or audio URLs to unauthorized visitors
-                      videoUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.videoUrl)),
-                      audioUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.audioUrl)),
-                      isActive: activeEpisode?.id === ep.id,
-                      isLocked: locked,
-                      durationStr: ep.duration ? `${Math.floor(ep.duration / 60)}m ${ep.duration % 60}s` : ''
-                    };
-                  });
-
-                  return (
-                    <div style={{ marginTop: '40px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '30px', marginBottom: '40px' }}>
-                       <h3 style={{ fontSize: '1.6rem', fontWeight: 600, marginBottom: '25px', color: '#fff', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <span>{isGameContent ? '🎮' : '📺'}</span> {isGameContent ? 'Game Activities' : 'Episodes'} ({course.episodes.length})
-                       </h3>
-                       
-                       <EpisodeListExpander 
-                         episodes={processedEpisodes} 
-                         courseId={courseId} 
-                         courseTitle={course.title}
-                         courseThumbnail={course.thumbnailUrl} 
-                         contentType={course.contentType}
-                         category={course.category}
-                         room={room}
-                         previewToken={activePreviewParam}
-                         isLoggedIn={!!user}
-                       />
-                    </div>
-                  );
-                })()}
-                
-                 <ReviewSystem courseId={course.id} reviews={course.reviews || []} />
+                        </div>
+                      ) : null,
+                    },
+                    {
+                      id: 'reviews',
+                      label: `Reviews${course.reviews?.length ? ` (${course.reviews.length})` : ''}`,
+                      content: <ReviewSystem courseId={course.id} reviews={(course.reviews || []) as any} />,
+                    },
+                  ]}
+                />
              </div>
            </div>
 

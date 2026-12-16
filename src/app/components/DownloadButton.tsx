@@ -21,6 +21,7 @@ import {
   withoutSignature,
 } from '@/lib/mediaTypes';
 import OfflineClearModal, { singleClearMessage } from '@/app/components/OfflineClearModal';
+import { Download, CheckCircle2, Trash2, Loader2, AlertTriangle } from 'lucide-react';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { canonicalizeOfflineMediaKey } from '@/lib/offline-title-heal';
 
@@ -430,7 +431,7 @@ export default function DownloadButton({
                 gap: '6px',
               }}
             >
-              ✓ Offline ({remainingDays ?? 30}d left)
+              <CheckCircle2 size={12} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 4 }} />Downloaded · {remainingDays ?? 30}d
             </span>
             <button
               onClick={handleClearClick}
@@ -452,7 +453,7 @@ export default function DownloadButton({
               onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(229,9,20,0.3)')}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(229,9,20,0.15)')}
             >
-              🗑️ Clear
+              <Trash2 size={15} aria-hidden="true" /> Remove
             </button>
           </div>
         ) : (
@@ -492,9 +493,9 @@ export default function DownloadButton({
               />
             )}
             <span style={{ position: 'relative', zIndex: 1 }}>
-              {status === 'DOWNLOADING' && `⏳ Downloading ${progress}%`}
-              {status === 'IDLE' && (isEbookDoc ? '⬇ Offline E-Book' : '⬇ Offline Download')}
-              {status === 'ERROR' && <span style={{ color: '#ff4d4f' }}>⚠ Failed</span>}
+              {status === 'DOWNLOADING' && <><Loader2 size={12} className="spin-icon" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />{progress}%</>}
+              {status === 'IDLE' && <><Download size={12} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />Download</>}
+              {status === 'ERROR' && <span style={{ color: '#ff4d4f' }}><AlertTriangle size={12} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />Try again</span>}
             </span>
           </button>
         )
@@ -504,33 +505,35 @@ export default function DownloadButton({
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
             <div
               style={{
-                background: 'rgba(70,211,105,0.15)',
-                border: '1px solid #46d369',
-                color: '#46d369',
-                padding: '12px 20px',
-                borderRadius: '8px',
-                fontWeight: 800,
+                background: 'rgba(34,197,94,0.12)',
+                border: '1px solid rgba(34,197,94,0.5)',
+                color: '#86efac',
+                minHeight: '44px',
+                padding: '0 16px',
+                borderRadius: '999px',
+                fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                fontSize: '0.85rem',
-                boxShadow: '0 0 15px rgba(70,211,105,0.2)',
+                fontSize: '0.9rem',
               }}
             >
-              ✓ Available Offline ({remainingDays ?? 30} days left)
+              <CheckCircle2 size={17} aria-hidden="true" /> Downloaded · {remainingDays ?? 30} days left
             </div>
 
             <button
               onClick={handleClearClick}
-              title="Clear offline download"
+              title="Remove download"
+              aria-label="Remove download"
               style={{
-                background: 'rgba(229, 9, 20, 0.15)',
-                border: '1px solid rgba(229, 9, 20, 0.4)',
-                color: '#e50914',
-                padding: '12px 16px',
-                borderRadius: '8px',
-                fontWeight: 'bold',
-                fontSize: '0.85rem',
+                background: 'rgba(239, 68, 68, 0.1)',
+                border: '1px solid rgba(239, 68, 68, 0.4)',
+                color: '#fca5a5',
+                minHeight: '44px',
+                padding: '0 14px',
+                borderRadius: '999px',
+                fontWeight: 600,
+                fontSize: '0.9rem',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -540,7 +543,7 @@ export default function DownloadButton({
               onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(229, 9, 20, 0.3)')}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(229, 9, 20, 0.15)')}
             >
-              🗑️ Clear
+              <Trash2 size={15} aria-hidden="true" /> Remove
             </button>
           </div>
         ) : (
@@ -550,12 +553,13 @@ export default function DownloadButton({
             style={{
               position: 'relative',
               overflow: 'hidden',
-              background: 'rgba(255,255,255,0.12)',
-              border: status === 'DOWNLOADING' ? '1px solid var(--primary, #f26422)' : '1px solid rgba(255,255,255,0.25)',
-              color: '#fff',
-              padding: '12px 24px',
-              borderRadius: '8px',
-              fontWeight: 700,
+              background: 'rgba(255,255,255,0.06)',
+              border: status === 'DOWNLOADING' ? '1px solid var(--primary, #f26422)' : '1px solid rgba(255,255,255,0.12)',
+              color: '#f3f4f6',
+              minHeight: '44px',
+              padding: '0 18px',
+              borderRadius: '999px',
+              fontWeight: 600,
               cursor: status === 'DOWNLOADING' ? 'wait' : 'pointer',
               transition: 'all 0.2s',
               fontSize: '0.85rem',
@@ -580,9 +584,9 @@ export default function DownloadButton({
             )}
             <span style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: '8px' }}>
               {status === 'DOWNLOADING' ? (
-                <>⏳ Downloading Offline... {progress}%</>
+                <><Loader2 size={17} className="spin-icon" aria-hidden="true" /> Downloading {progress}%</>
               ) : (
-                <>{isEbookDoc ? '⬇ Download E-Book Offline (30 Days)' : '⬇ Download Offline (30 Days)'}</>
+                <><Download size={17} aria-hidden="true" /> Download</>
               )}
             </span>
           </button>

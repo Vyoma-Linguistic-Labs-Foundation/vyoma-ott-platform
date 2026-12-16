@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     // Mask user full names to protect viewer privacy (Bug #63 fix)
     const users = activeProgress.map(ap => {
       const rawName = (ap.user.name || '').trim();
-      let displayName = 'Fellow Scholar';
+      let displayName = 'Learner';
       if (rawName) {
         const parts = rawName.split(' ');
         displayName = parts[0] + (parts.length > 1 && parts[1] ? ` ${parts[1][0]}.` : '');

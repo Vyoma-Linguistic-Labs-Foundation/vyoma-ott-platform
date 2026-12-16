@@ -51,25 +51,20 @@ export default function CourseRating({ courseId, initialRating, initialLikesCoun
   }
 
   const base: React.CSSProperties = {
-    height: '40px',
+    height: '44px',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
     gap: '6px',
     cursor: isPending ? 'wait' : 'pointer',
-    transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-    backdropFilter: 'blur(10px)',
-    boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
+    transition: 'background 0.15s, border-color 0.15s',
     fontFamily: 'inherit',
     color: '#fff',
-    background: 'rgba(255, 255, 255, 0.08)',
-    border: '1px solid rgba(255, 255, 255, 0.15)',
+    background: 'rgba(255, 255, 255, 0.06)',
+    border: '1px solid rgba(255, 255, 255, 0.12)',
   };
   const on = (color: string, bg: string): React.CSSProperties => ({ background: bg, border: `1px solid ${color}`, color });
-  const hover = {
-    onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => { if (!isPending) e.currentTarget.style.transform = 'scale(1.05)'; },
-    onMouseLeave: (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.transform = 'scale(1)'; },
-  };
+  const hover = {};
 
   const liked = rating === RATING.LIKE;
   const loved = rating === RATING.LOVE;
@@ -82,11 +77,12 @@ export default function CourseRating({ courseId, initialRating, initialLikesCoun
         disabled={isPending}
         aria-pressed={liked}
         title="I like this"
+        aria-label={`Like (${likesCount} ${likesCount === 1 ? 'like' : 'likes'})`}
         style={{ ...base, padding: '0 16px', borderRadius: '20px', ...(liked ? on('#46d369', 'rgba(70, 211, 105, 0.2)') : {}) }}
         {...hover}
       >
-        <ThumbsUp size={17} fill={liked ? 'currentColor' : 'none'} />
-        <span style={{ fontSize: '0.85rem', fontWeight: 800, color: liked || loved ? '#46d369' : '#ccc' }}>{likesCount}</span>
+        <ThumbsUp size={17} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
+        <span style={{ fontSize: '0.85rem', fontWeight: 600, color: liked || loved ? '#46d369' : '#d1d5db' }}>{likesCount}</span>
       </button>
 
       <button
@@ -97,8 +93,8 @@ export default function CourseRating({ courseId, initialRating, initialLikesCoun
         style={{ ...base, padding: '0 16px', borderRadius: '20px', ...(loved ? on('#ff4d6d', 'rgba(255, 77, 109, 0.18)') : {}) }}
         {...hover}
       >
-        <Heart size={17} fill={loved ? 'currentColor' : 'none'} />
-        <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>{loved ? 'Favorited' : 'Favorite'}</span>
+        <Heart size={17} fill={loved ? 'currentColor' : 'none'} aria-hidden="true" />
+        <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>{loved ? 'Favorited' : 'Favorite'}</span>
       </button>
 
       <button
@@ -106,10 +102,11 @@ export default function CourseRating({ courseId, initialRating, initialLikesCoun
         disabled={isPending}
         aria-pressed={disliked}
         title="Not for me"
-        style={{ ...base, width: '40px', borderRadius: '50%', ...(disliked ? on('#ff4d4f', 'rgba(255, 77, 79, 0.2)') : {}) }}
+        aria-label="Not for me"
+        style={{ ...base, width: '44px', borderRadius: '50%', ...(disliked ? on('#ff4d4f', 'rgba(255, 77, 79, 0.2)') : {}) }}
         {...hover}
       >
-        <ThumbsDown size={17} fill={disliked ? 'currentColor' : 'none'} />
+        <ThumbsDown size={17} fill={disliked ? 'currentColor' : 'none'} aria-hidden="true" />
       </button>
     </div>
   );

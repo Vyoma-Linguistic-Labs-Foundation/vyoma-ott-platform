@@ -3609,3 +3609,15 @@ img, video, iframe {
 @media (prefers-reduced-motion: reduce) {
   .spin-icon { animation: none; }
 }
+
+/* Course page meta line ("2025 · Video series · 3 episodes · HD · FREE · Ramayana"): dot between items only */
+.watch-meta > * + *::before {
+  content: '·';
+  color: #6b7280;
+  margin-right: 10px;
+  display: inline-block;
+}
+
+@media (max-width: 640px) {
+  #course-details { padding: 18px 16px !important; }
+}

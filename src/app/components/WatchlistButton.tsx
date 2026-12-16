@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Bookmark, BookmarkCheck } from 'lucide-react';
 import { toggleWatchlist } from '@/app/actions/ott';
 import { loginUrlForAction } from '@/lib/pending-action';
+import ui from './watch-ui.module.css';
 
 interface WatchlistButtonProps {
   courseId: string;
@@ -50,35 +51,12 @@ export default function WatchlistButton({ courseId, initialStatus }: WatchlistBu
 
   return (
     <button
+      type="button"
       onClick={handleToggle}
       disabled={isPending}
       aria-pressed={isInWatchlist}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '10px',
-        padding: '12px 25px',
-        background: isInWatchlist ? 'rgba(70, 211, 105, 0.15)' : 'rgba(255, 255, 255, 0.08)',
-        border: `1px solid ${isInWatchlist ? 'rgba(70, 211, 105, 0.5)' : 'rgba(255, 255, 255, 0.15)'}`,
-        borderRadius: '30px',
-        color: isInWatchlist ? '#46d369' : '#fff',
-        fontWeight: 800,
-        fontSize: '0.95rem',
-        cursor: 'pointer',
-        transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-        backdropFilter: 'blur(10px)',
-        boxShadow: '0 4px 15px rgba(0,0,0,0.2)'
-      }}
-      onMouseEnter={(e) => {
-        if (!isPending) {
-          e.currentTarget.style.transform = 'translateY(-2px)';
-          e.currentTarget.style.background = isInWatchlist ? 'rgba(70, 211, 105, 0.25)' : 'rgba(255, 255, 255, 0.15)';
-        }
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = 'translateY(0)';
-        e.currentTarget.style.background = isInWatchlist ? 'rgba(70, 211, 105, 0.15)' : 'rgba(255, 255, 255, 0.08)';
-      }}
+      className={ui.btn}
+      style={isInWatchlist ? { color: '#86efac', borderColor: 'rgba(34,197,94,0.5)', background: 'rgba(34,197,94,0.12)' } : undefined}
     >
       {isInWatchlist ? <BookmarkCheck size={18} aria-hidden="true" /> : <Bookmark size={18} aria-hidden="true" />}
       {isInWatchlist ? 'Saved' : 'Save'}
