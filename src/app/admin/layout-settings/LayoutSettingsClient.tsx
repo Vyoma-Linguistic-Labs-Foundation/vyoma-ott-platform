@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Settings, Map as MapIcon, PlaySquare, FileText, Star, Languages, Flame, Mic } from 'lucide-react';
 import { updateChannel, addChannel, toggleChannel, addSection, deleteSection, updateSection, toggleKnowledgeRoadmap, toggleShortsFeature, toggleBlogFeature, toggleHotstarChannelsFeature, toggleScriptSwitcherFeature, toggleGamificationStreaksFeature, toggleAiPronunciationFeature } from '@/app/actions/layout-settings';
 import { showVyomaConfirm } from '@/lib/app-dialog';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface LayoutSettingsClientProps {
   sections: any[];
@@ -396,7 +397,7 @@ export default function LayoutSettingsClient({
       </div>
 
       <div style={{ background: 'var(--card-bg)', padding: '25px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', marginBottom: '30px' }}>
-        <h3 style={{ fontWeight: 'bold', marginBottom: '15px' }}>➕ Append New Row Injection</h3>
+        <h3 style={{ fontWeight: 'bold', marginBottom: '15px' }}><EmojiIcon char="➕" /> Append New Row Injection</h3>
         <form onSubmit={async (e) => {
           e.preventDefault();
           setLoading(true);

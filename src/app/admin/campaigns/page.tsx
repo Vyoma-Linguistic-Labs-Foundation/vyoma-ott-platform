@@ -8,6 +8,7 @@ import { invalidateSettingsCache } from '@/lib/settings';
 import { redirect } from 'next/navigation';
 import { getMailmodoConfig } from '@/lib/mailmodo';
 import { ui, pill, message } from '../components/adminUi';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 async function getSetting(key: string) {
   try {
@@ -85,14 +86,14 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   return (
     <div style={{ ...ui.page, paddingBottom: '50px' }}>
       <div style={{ marginBottom: '24px' }}>
-        <h1 style={ui.h1}>📣 Campaigns</h1>
+        <h1 style={ui.h1}><EmojiIcon char="📣" /> Campaigns</h1>
         <p style={ui.intro}>
           Send one message to all users at once, as an email or a browser notification. Only users who allow offers receive them.
           The automatic emails (welcome, win-back, renewal, upgrade) are edited under Email.
         </p>
         <div style={{ display: 'flex', gap: '10px', marginTop: '14px', flexWrap: 'wrap' }}>
-          <a href="#email" style={{ ...ui.secondaryBtn, textDecoration: 'none', padding: '8px 16px' }}>✉️ Email</a>
-          <a href="#push" style={{ ...ui.secondaryBtn, textDecoration: 'none', padding: '8px 16px' }}>🔔 Browser notification</a>
+          <a href="#email" style={{ ...ui.secondaryBtn, textDecoration: 'none', padding: '8px 16px' }}><EmojiIcon char="✉" /> Email</a>
+          <a href="#push" style={{ ...ui.secondaryBtn, textDecoration: 'none', padding: '8px 16px' }}><EmojiIcon char="🔔" /> Browser notification</a>
         </div>
       </div>
 
@@ -105,7 +106,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       <div id="push" style={{ ...ui.card, marginTop: '30px', scrollMarginTop: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
           <div>
-            <h2 style={ui.h2}>🔔 Browser notification to all users</h2>
+            <h2 style={ui.h2}><EmojiIcon char="🔔" /> Browser notification to all users</h2>
             <p style={{ ...ui.sectionIntro, marginBottom: 0 }}>
               Appears on the computer or phone of everyone who turned on notifications and allows offers. Sent through OneSignal.
               For scheduled or targeted notifications, use the OneSignal dashboard.

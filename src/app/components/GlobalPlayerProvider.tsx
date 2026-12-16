@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface GlobalPlayerContextType {
   activeEpisodeId: string | null;
@@ -232,12 +233,12 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
                 <img src={poster} alt="Vyoma interactive document cover" style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', opacity: 0.2, top: 0, left: 0 }} />
               ) : null}
               <div style={{ zIndex: 1, textAlign: 'center', padding: '15px' }}>
-                <div style={{ fontSize: '1.8rem', marginBottom: '8px' }}>📄</div>
+                <div style={{ fontSize: '1.8rem', marginBottom: '8px' }}><EmojiIcon char="📄" /></div>
                 <div style={{ fontSize: '0.8rem', color: '#fff', fontWeight: 600 }}>Interactive Document</div>
                 <span style={{ display: 'inline-block', background: 'rgba(242,100,34,0.2)', border: '1px solid rgba(242,100,34,0.4)', color: '#f26422', fontSize: '0.65rem', padding: '2px 8px', borderRadius: '10px', marginTop: '6px', fontWeight: 700 }}>HTML / PDF Mode</span>
               </div>
-              <button onClick={stopEpisode} style={{ position: 'absolute', top: '10px', right: '10px', background: 'rgba(0,0,0,0.5)', border: 'none', color: '#fff', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 2 }}>
-                ✕
+              <button aria-label="Close" onClick={stopEpisode} style={{ position: 'absolute', top: '10px', right: '10px', background: 'rgba(0,0,0,0.5)', border: 'none', color: '#fff', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 2 }}>
+                <EmojiIcon char="✕" />
               </button>
             </div>
           ) : (
@@ -287,7 +288,7 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
                    onMouseLeave={e => e.currentTarget.style.opacity = '0'}
               >
                  <button onClick={() => setPlaying(!isPlaying)} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '1.5rem', cursor: 'pointer', marginRight: '10px' }} aria-label={isPlaying ? 'Pause' : 'Play'}>
-                   {isPlaying ? '⏸' : '▶'}
+                   <EmojiIcon char={isPlaying ? '⏸' : '▶'} />
                  </button>
                  <button
                    onClick={() => {
@@ -302,10 +303,10 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
                    aria-label={isMuted || volume === 0 ? 'Unmute mini player' : 'Mute mini player'}
                    title={isMuted || volume === 0 ? 'Unmute' : 'Mute'}
                  >
-                   {isMuted || volume === 0 ? '🔇' : '🔊'}
+                   <EmojiIcon char={isMuted || volume === 0 ? '🔇' : '🔊'} />
                  </button>
                  <button onClick={stopEpisode} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '1.2rem', cursor: 'pointer', marginLeft: 'auto' }} aria-label="Close mini player">
-                   ✕
+                   <EmojiIcon char="✕" />
                  </button>
               </div>
             </div>

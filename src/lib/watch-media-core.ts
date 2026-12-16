@@ -88,35 +88,3 @@ export function supportsMediaTimestamps(kind: WatchMediaKind): boolean {
 export function getWatchHeaderBadge(kind: WatchMediaKind): string {
   return kind === 'EBOOK' ? 'NOW READING' : 'NOW PLAYING';
 }
-
-export function getAssessmentGateCopy(kind: WatchMediaKind): {
-  lockDescription: string;
-  lockActionLabel: string;
-} {
-  switch (kind) {
-    case 'EBOOK':
-      return {
-        lockDescription:
-          'Complete reading this e-book to unlock mandatory competency validation module.',
-        lockActionLabel: 'COMPLETE READING TO UNLOCK',
-      };
-    case 'GAME':
-      return {
-        lockDescription:
-          'Complete this interactive game activity to unlock mandatory competency validation module.',
-        lockActionLabel: 'COMPLETE ACTIVITY TO UNLOCK',
-      };
-    case 'AUDIO':
-      return {
-        lockDescription:
-          'Finish listening to this full audio lesson to unlock mandatory competency validation module.',
-        lockActionLabel: 'LISTEN FULLY TO UNLOCK',
-      };
-    default:
-      return {
-        lockDescription:
-          'Finish watching entire video completely to unlock mandatory competency validation module.',
-        lockActionLabel: 'WATCH VIDEO FULLY TO UNLOCK',
-      };
-  }
-}

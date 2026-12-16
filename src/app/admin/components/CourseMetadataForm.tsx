@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { isPlaceholderDescription } from '@/lib/course-text';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function CourseMetadataForm({ 
   course, 
@@ -42,11 +43,11 @@ export default function CourseMetadataForm({
       try {
         await updateCourseAction(fd);
         router.refresh();
-        setStatusMsg({ type: 'success', text: '🎉 Core definitions & course metadata saved successfully!' });
+        setStatusMsg({ type: 'success', text: 'Core definitions & course metadata saved successfully!' });
         setJustSaved(true);
         setTimeout(() => setJustSaved(false), 4000);
       } catch (err: any) {
-        setStatusMsg({ type: 'error', text: err?.message || '❌ Failed to save core definitions. Please try again.' });
+        setStatusMsg({ type: 'error', text: err?.message || 'Failed to save core definitions. Please try again.' });
       }
     });
   };
@@ -57,7 +58,7 @@ export default function CourseMetadataForm({
         <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>Global Course Definitions</h3>
         {justSaved && (
           <span style={{ color: '#46d369', fontSize: '0.85rem', fontWeight: 800, background: 'rgba(70, 211, 105, 0.1)', padding: '4px 12px', borderRadius: '20px', border: '1px solid rgba(70, 211, 105, 0.3)' }}>
-            ✅ Saved
+            <EmojiIcon char="✅" /> Saved
           </span>
         )}
       </div>
@@ -83,7 +84,7 @@ export default function CourseMetadataForm({
                 onClick={() => setStatusMsg(null)} 
                 style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '1.1rem', fontWeight: 900, padding: '0 5px' }}
               >
-                ✕
+                <EmojiIcon char="✕" />
               </button>
             </div>
          )}
@@ -124,7 +125,7 @@ export default function CourseMetadataForm({
                  {!['FREE', 'GOLD_MONTHLY', 'GOLD_YEARLY', 'PLATINUM_MONTHLY', 'PLATINUM_YEARLY', 'PAID'].includes(course.accessLevel) && (
                    <option value={course.accessLevel}>{course.accessLevel}</option>
                  )}
-                 <option value="ADD_NEW_CUSTOM" style={{ color: '#f26422', fontWeight: 'bold' }}>➕ + Add Custom Level...</option>
+                 <option value="ADD_NEW_CUSTOM" style={{ color: '#f26422', fontWeight: 'bold' }}>+ Add Custom Level...</option>
                </select>
              )}
            </div>
@@ -150,7 +151,7 @@ export default function CourseMetadataForm({
                  {!['VIDEO', 'AUDIOBOOK', 'PODCAST', 'GAME', 'EBOOK', 'PROGRAM'].includes(course.contentType || '') && course.contentType && (
                    <option value={course.contentType}>{course.contentType}</option>
                  )}
-                 <option value="ADD_NEW_CUSTOM" style={{ color: '#f26422', fontWeight: 'bold' }}>➕ + Add Custom Type...</option>
+                 <option value="ADD_NEW_CUSTOM" style={{ color: '#f26422', fontWeight: 'bold' }}>+ Add Custom Type...</option>
                </select>
              )}
            </div>
@@ -176,7 +177,7 @@ export default function CourseMetadataForm({
                  {course.category && !categories.some(c => c.name === course.category) && (
                    <option value={course.category}>{course.category}</option>
                  )}
-                 <option value="ADD_NEW_CUSTOM" style={{ color: '#f26422', fontWeight: 'bold' }}>➕ + Add Custom Genre...</option>
+                 <option value="ADD_NEW_CUSTOM" style={{ color: '#f26422', fontWeight: 'bold' }}>+ Add Custom Genre...</option>
                </select>
              )}
            </div>
@@ -196,7 +197,7 @@ export default function CourseMetadataForm({
          </div>
 
          <div>
-           <label style={{ display: 'block', fontSize: '0.7rem', color: '#f26422', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '5px' }}>🎬 DEMO URL</label>
+           <label style={{ display: 'block', fontSize: '0.7rem', color: '#f26422', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '5px' }}><EmojiIcon char="🎬" /> DEMO URL</label>
            <input type="text" name="trailerUrl" defaultValue={course.trailerUrl || ''} placeholder="e.g. Direct MP4 Link, HTML Demo Page URL, or YouTube Link" style={{ width: '100%', padding: '10px', background: '#000', border: '1px solid #333', borderRadius: '6px', color: '#fff' }} />
            <p style={{ fontSize: '0.7rem', color: '#666', marginTop: '4px' }}>Activates interactive "View Demo" cinema preview mode on frontend (supports HTML, MP4, Web, YouTube).</p>
          </div>
@@ -204,17 +205,17 @@ export default function CourseMetadataForm({
          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px' }}>
            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: 'rgba(70, 211, 105, 0.05)', borderRadius: '8px', border: '1px solid rgba(70, 211, 105, 0.15)', minWidth: 0 }}>
               <input type="checkbox" name="showRibbon" id="showRibbon" defaultChecked={course.showRibbon !== false} style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#46d369' }} />
-              <label htmlFor="showRibbon" style={{ fontWeight: 800, color: '#46d369', cursor: 'pointer', fontSize: '0.9rem' }}>🏷️ Enable "NEWLY ADDED" Ribbon</label>
+              <label htmlFor="showRibbon" style={{ fontWeight: 800, color: '#46d369', cursor: 'pointer', fontSize: '0.9rem' }}><EmojiIcon char="🏷" /> Enable "NEWLY ADDED" Ribbon</label>
            </div>
            
            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: 'rgba(242, 100, 34, 0.05)', borderRadius: '8px', border: '1px solid rgba(242, 100, 34, 0.15)' }}>
               <input type="checkbox" name="hasFreeTrial" id="hasFreeTrial" defaultChecked={course.hasFreeTrial === true} style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#f26422' }} />
-              <label htmlFor="hasFreeTrial" style={{ fontWeight: 800, color: '#f26422', cursor: 'pointer', fontSize: '0.9rem' }}>🎁 Enable Free Trial Access</label>
+              <label htmlFor="hasFreeTrial" style={{ fontWeight: 800, color: '#f26422', cursor: 'pointer', fontSize: '0.9rem' }}><EmojiIcon char="🎁" /> Enable Free Trial Access</label>
            </div>
 
            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: 'rgba(251, 146, 60, 0.07)', borderRadius: '8px', border: '1px solid rgba(251, 146, 60, 0.25)', minWidth: 0 }}>
               <input type="checkbox" name="featuredInSlider" id="featuredInSlider" defaultChecked={course.featuredInSlider === true} style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#fb923c' }} />
-              <label htmlFor="featuredInSlider" style={{ fontWeight: 800, color: '#fb923c', cursor: 'pointer', fontSize: '0.9rem' }}>📌 Pin to Homepage Front Slider</label>
+              <label htmlFor="featuredInSlider" style={{ fontWeight: 800, color: '#fb923c', cursor: 'pointer', fontSize: '0.9rem' }}><EmojiIcon char="📌" /> Pin to Homepage Front Slider</label>
            </div>
          </div>
 
@@ -239,7 +240,7 @@ export default function CourseMetadataForm({
              />
              <label htmlFor="isPrivate" style={{ cursor: 'pointer', fontSize: '0.9rem' }}>
                <span style={{ fontWeight: 800, color: isPrivateMode ? '#fbbf24' : '#46d369', display: 'block' }}>
-                 {isPrivateMode ? '🔒 Private Mode Active (Hidden from Public Frontend)' : '🌐 Public Mode (Visible on Frontend)'}
+                 {isPrivateMode ? 'Private Mode Active (Hidden from Public Frontend)' : 'Public Mode (Visible on Frontend)'}
                </span>
                <span style={{ color: '#94a3b8', fontSize: '0.78rem', display: 'block', marginTop: '3px' }}>
                  Enable Private Mode so only admins or testers with the Preview Link below can view this course until switched back to Public.
@@ -258,7 +259,7 @@ export default function CourseMetadataForm({
                gap: '8px',
              }}>
                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                 🔗 Private Testing Preview Link {Boolean(course.isPrivate) ? '' : '(Save changes below to activate Private Mode)'}
+                 <EmojiIcon char="🔗" /> Private Testing Preview Link {Boolean(course.isPrivate) ? '' : '(Save changes below to activate Private Mode)'}
                </div>
                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                  <code style={{
@@ -296,7 +297,7 @@ export default function CourseMetadataForm({
                      cursor: 'pointer',
                    }}
                  >
-                   {copiedPreview ? '✓ Copied!' : '📋 Copy Link'}
+                   {copiedPreview ? 'Copied!' : 'Copy Link'}
                  </button>
                  <a
                    href={previewPath}
@@ -321,7 +322,7 @@ export default function CourseMetadataForm({
          </div>
 
          <div style={{ padding: '20px', background: 'rgba(255,255,255,0.02)', border: '1px dashed #333', borderRadius: '8px', marginTop: '15px', marginBottom: '15px' }}>
-             <h4 style={{ fontSize: '0.95rem', fontWeight: 800, marginBottom: '15px', color: 'var(--primary, #f26422)' }}>🔍 SEO & Marketing Metadata</h4>
+             <h4 style={{ fontSize: '0.95rem', fontWeight: 800, marginBottom: '15px', color: 'var(--primary, #f26422)' }}><EmojiIcon char="🔍" /> SEO & Marketing Metadata</h4>
              
              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px', marginBottom: '15px' }}>
                 <div>
@@ -348,7 +349,7 @@ export default function CourseMetadataForm({
           <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '15px', marginTop: '10px' }}>
             {justSaved && (
               <span style={{ color: '#46d369', fontWeight: 800, fontSize: '0.85rem' }}>
-                ✅ Saved Successfully!
+                <EmojiIcon char="✅" /> Saved Successfully!
               </span>
             )}
             <button 
@@ -367,7 +368,7 @@ export default function CourseMetadataForm({
                 transition: 'all 0.3s ease'
               }}
             >
-              {isPending ? '⏳ SAVING CORE DEFINITIONS...' : justSaved ? '✅ CORE DEFINITIONS SAVED!' : 'COMMIT CORE DEFINITIONS'}
+              {isPending ? 'SAVING CORE DEFINITIONS...' : justSaved ? 'CORE DEFINITIONS SAVED!' : 'COMMIT CORE DEFINITIONS'}
             </button>
           </div>
        </form>

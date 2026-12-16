@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 async function getSafeCategories(): Promise<any[]> {
   try {
@@ -60,7 +61,7 @@ export default async function CategoriesAdminPage() {
         {/* Left side: Add new */}
         <div>
           <div style={{ background: 'var(--card-bg)', padding: '20px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.05)' }}>
-            <h3 style={{ fontWeight: 'bold', marginBottom: '15px' }}>➕ Spawn Category</h3>
+            <h3 style={{ fontWeight: 'bold', marginBottom: '15px' }}><EmojiIcon char="➕" /> Spawn Category</h3>
             <form action={createCategory}>
                <div style={{ marginBottom: '15px' }}>
                  <label style={{ display: 'block', fontSize: '0.75rem', color: '#666', marginBottom: '5px' }}>Name</label>

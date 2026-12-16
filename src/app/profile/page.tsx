@@ -611,7 +611,7 @@ export default async function ProfilePage() {
           {/* 2. ADVANCED ACADEMY ANALYTICS MATRIX */}
           <div id="matrix" style={{ marginBottom: '40px' }}>
             <h2 style={{ fontSize: 'clamp(1.25rem, 1.8vw, 1.5rem)', fontWeight: 700, color: '#fff', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-               <BarChart3 size="0.85em" color="var(--primary)" aria-hidden="true" /> Academic Engagement Matrix
+               <BarChart3 size="0.85em" color="var(--primary)" aria-hidden="true" /> Your Activity
             </h2>
 
             {/* Metric Strip: each tile jumps to the section it summarises */}
@@ -641,7 +641,7 @@ export default async function ProfilePage() {
             <div id="learning-tracks" style={{ scrollMarginTop: '180px', background: '#0d0d0d', border: '1px solid #1a1a1a', borderRadius: '24px', padding: '30px' }}>
                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
                   <div>
-                     <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}><PlayCircle size={20} color="var(--primary)" aria-hidden="true" /> Active Curriculum & Learning Tracks</h3>
+                     <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}><PlayCircle size={20} color="var(--primary)" aria-hidden="true" /> Continue Learning</h3>
                      <p style={{ color: '#666', fontSize: '0.85rem', margin: '5px 0 0 0' }}>Pick up right where you left off to continue earning Vyoma Coins.</p>
                   </div>
                </div>
@@ -649,8 +649,8 @@ export default async function ProfilePage() {
                {activeSyllabi.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '60px 20px', border: '2px dashed #222', borderRadius: '16px' }}>
                      <Clapperboard size={44} color="#555" aria-hidden="true" style={{ display: 'block', margin: '0 auto 15px' }} />
-                     <h4 style={{ margin: '0 0 10px 0', color: '#888' }}>Your curriculum queue is empty!</h4>
-                     <p style={{ color: '#555', fontSize: '0.9rem', marginBottom: '20px' }}>Start streaming any Vyoma course to begin tracking your academic progress here.</p>
+                     <h4 style={{ margin: '0 0 10px 0', color: '#888' }}>Nothing in progress yet</h4>
+                     <p style={{ color: '#555', fontSize: '0.9rem', marginBottom: '20px' }}>Start any course, e-book or game and it will show up here.</p>
                      <Link href="/" style={{ background: 'var(--primary)', color: '#fff', padding: '10px 25px', borderRadius: '30px', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem' }}>EXPLORE CATALOG</Link>
                   </div>
                ) : (
@@ -699,7 +699,7 @@ export default async function ProfilePage() {
                                     }}
                                  >
                                     {item.percent === 100
-                                      ? <><RotateCcw size={14} aria-hidden="true" /> REVIEW COURSE CURRICULUM</>
+                                      ? <><RotateCcw size={14} aria-hidden="true" /> REVIEW COURSE</>
                                       : <><Play size={14} aria-hidden="true" /> CONTINUE WATCHING NOW</>}
                                  </Link>
                               </div>

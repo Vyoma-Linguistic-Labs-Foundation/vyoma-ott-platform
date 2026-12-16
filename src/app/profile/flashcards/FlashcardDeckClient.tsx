@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { reviewFlashcard } from '@/app/actions/learning-ott';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface Flashcard {
   id: string;
@@ -94,12 +95,12 @@ export default function FlashcardDeckClient({
       {/* 🎯 MAIN ACTIVE RECALL ZONE */}
       <div style={{ background: '#0e121f', border: '1px solid #1a2238', borderRadius: '24px', padding: '40px', marginBottom: '50px', boxShadow: '0 20px 50px rgba(0,0,0,0.6)' }}>
         <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span>🎯</span> Active Recall Queue
+          <span><EmojiIcon char="🎯" /></span> Active Recall Queue
         </h2>
 
         {dueCards.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '50px 20px' }}>
-            <div style={{ fontSize: '3.5rem', marginBottom: '20px' }}>🎉</div>
+            <div style={{ fontSize: '3.5rem', marginBottom: '20px' }}><EmojiIcon char="🎉" /></div>
             <h3 style={{ fontSize: '1.3rem', fontWeight: 900, color: '#fff', marginBottom: '10px' }}>All caught up!</h3>
             <p style={{ color: '#888', fontSize: '0.9rem', maxWidth: '400px', margin: '0 auto', lineHeight: '1.5' }}>
               Your memory retrieval queue is completely clear. Words in your deck will reappear as they become due for review.
@@ -150,7 +151,7 @@ export default function FlashcardDeckClient({
                   <span style={{ fontSize: '0.7rem', color: '#888', letterSpacing: '2px', fontWeight: 'bold', textTransform: 'uppercase' }}>TERM</span>
                   <h3 style={{ fontSize: '2.2rem', fontWeight: 900, color: '#fff', margin: '20px 0 10px 0' }}>{currentCard.word}</h3>
                   <p style={{ fontSize: '0.8rem', color: 'var(--primary, #f26422)', fontWeight: 'bold', marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <span>🔄</span> Click card to flip
+                    <span><EmojiIcon char="🔄" /></span> Click card to flip
                   </p>
                 </div>
 
@@ -190,7 +191,7 @@ export default function FlashcardDeckClient({
                     onMouseDown={e => e.currentTarget.style.transform = 'scale(0.98)'}
                     onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}
                   >
-                    ✕ I Forgot
+                    <EmojiIcon char="✕" /> I Forgot
                   </button>
                   <button 
                     onClick={() => handleReview(true)} 
@@ -207,7 +208,7 @@ export default function FlashcardDeckClient({
                     onMouseDown={e => e.currentTarget.style.transform = 'scale(0.98)'}
                     onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}
                   >
-                    ✓ I Remembered
+                    <EmojiIcon char="✓" /> I Remembered
                   </button>
                 </>
               ) : (
@@ -227,7 +228,7 @@ export default function FlashcardDeckClient({
                   onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
                 >
-                  👁️ REVEAL ANSWER
+                  <EmojiIcon char="👁" /> REVEAL ANSWER
                 </button>
               )}
             </div>
@@ -240,7 +241,7 @@ export default function FlashcardDeckClient({
       <div style={{ background: '#0a0a0d', border: '1px solid #14141a', borderRadius: '24px', padding: '30px', boxShadow: '0 10px 30px rgba(0,0,0,0.5)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px', flexWrap: 'wrap', gap: '15px' }}>
           <div>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#fff', margin: 0 }}>📚 Vocabulary Repository</h2>
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#fff', margin: 0 }}><EmojiIcon char="📚" /> Vocabulary Repository</h2>
             <p style={{ color: '#666', fontSize: '0.75rem', margin: '5px 0 0 0' }}>Search and track all concepts in your study profile.</p>
           </div>
           <input 
@@ -294,11 +295,11 @@ export default function FlashcardDeckClient({
                           color: card.box === 5 ? '#46d369' : '#f26422',
                           border: `1px solid ${card.box === 5 ? 'rgba(70,211,105,0.2)' : 'rgba(242,100,34,0.2)'}`
                         }}>
-                          Box {card.box} {card.box === 5 ? '🏆 Mastered' : ''}
+                          Box {card.box} {card.box === 5 ? 'Mastered' : ''}
                         </span>
                       </td>
                       <td style={{ padding: '15px', textAlign: 'right', fontWeight: 600, color: isCardDue ? '#ff8c53' : '#666' }}>
-                        {isCardDue ? '🔴 DUE NOW' : new Date(card.nextReviewAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                        {isCardDue ? 'DUE NOW' : new Date(card.nextReviewAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                       </td>
                     </tr>
                   )

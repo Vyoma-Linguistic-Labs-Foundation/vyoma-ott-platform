@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBundle } from '@/app/actions/bundles';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function BundleForm({ courses }: { courses: any[] }) {
   const router = useRouter();
@@ -112,7 +113,7 @@ export default function BundleForm({ courses }: { courses: any[] }) {
                     marginTop: '2px',
                     flexShrink: 0
                   }}>
-                    {isSelected && <span style={{ color: '#000', fontSize: '12px', fontWeight: 'bold' }}>✓</span>}
+                    {isSelected && <span style={{ color: '#000', fontSize: '12px', fontWeight: 'bold' }}><EmojiIcon char="✓" /></span>}
                   </div>
                   <div>
                     <div style={{ fontWeight: 'bold', fontSize: '0.9rem', marginBottom: '4px' }}>{course.title}</div>

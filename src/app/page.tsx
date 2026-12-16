@@ -24,6 +24,7 @@ import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
 import { dedupeAliasCourses } from '@/lib/course-redirects';
 import { PlayCircle, Search as SearchIcon, Sparkles, Flame, CreditCard, LayoutTemplate, Smile, Headphones, Gift, BookOpen, Star, Mic, Video, Gamepad2 } from 'lucide-react';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export const metadata: Metadata = {
   ...buildPageMetadata({
@@ -85,7 +86,7 @@ async function getSafeHomepageChannels(): Promise<any[]> {
     if (!Array.isArray(raw) || raw.length === 0) {
       const defaults = [
         { id: 'chan_1', name: 'Originals', url: '/genre/Vyoma-Originals', icon: '🔥', order: 10 },
-        { id: 'chan_2', name: 'Kids Academy', url: '/genre/Kids', icon: '🧸', order: 20 },
+        { id: 'chan_2', name: 'Sanskrit for Kids', url: '/genre/Kids', icon: '🧸', order: 20 },
         { id: 'chan_3', name: 'Sanskrit Audio', url: '/audiobook', icon: '🎧', order: 30 },
         { id: 'chan_4', name: 'E-Book Shelf', url: '/ebook', icon: '📖', order: 40 },
         { id: 'chan_5', name: 'Fun & Games', url: '/game', icon: '🎮', order: 50 }
@@ -121,7 +122,7 @@ async function seedSafeSections() {
        { id: 'row3', title: 'Audiobooks & Podcasts', category: 'Devotional', order: 30, active: 1 },
        { id: 'row4', title: 'Popular Videos', category: 'Bhakti Bhava Lahari', order: 40, active: 1 },
        { id: 'row5', title: 'Interactive Games', category: 'Games & Activities', order: 50, active: 1 },
-       { id: 'row6', title: 'Sanskrit Kids Academy', category: 'Kids', order: 60, active: 1 }
+       { id: 'row6', title: 'Sanskrit for Kids', category: 'Kids', order: 60, active: 1 }
      ];
      for(const section of seeds) {
        await prisma.homepageSection.upsert({
@@ -321,7 +322,7 @@ export default async function HomePage() {
                   ) : chan.icon === '✨' ? (
                     <Sparkles size={36} color="var(--primary)" />
                   ) : (
-                    chan.icon
+                    <EmojiIcon char={chan.icon} size={36} color="var(--primary)" />
                   )}
                 </span>
                 <span className="channel-title">{chan.name}</span>

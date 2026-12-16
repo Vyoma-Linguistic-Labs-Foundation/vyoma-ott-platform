@@ -6,6 +6,7 @@ import { getSessionIdentity } from '@/lib/auth';
 import { UserPlanControls, UserAuthorityForm } from './UserControlsClient';
 import { formatWatchDuration } from '@/lib/timestamps';
 import { getPlanCycleSummary } from '@/lib/access';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 /* ---------- small presentational helpers (server-rendered, theme colours only) ---------- */
 
@@ -209,11 +210,11 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           <h1 style={{ fontSize: '1.9rem', fontWeight: 'bold', margin: '2px 0 8px', wordBreak: 'break-word' }}>{displayName}</h1>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <Pill bg={planColour(user.plan)}>{user.plan}{user.planInterval && user.plan !== 'FREE' ? ` · ${user.planInterval}` : ''}</Pill>
-            <Pill bg={roleColour(user.role)}>🛡️ {user.role}</Pill>
+            <Pill bg={roleColour(user.role)}><EmojiIcon char="🛡" /> {user.role}</Pill>
             {isAbroad && (
-              <Pill bg="rgba(70, 211, 105, 0.1)" color="#46d369" border="1px solid rgba(70, 211, 105, 0.2)">🌍 Abroad ({user.country})</Pill>
+              <Pill bg="rgba(70, 211, 105, 0.1)" color="#46d369" border="1px solid rgba(70, 211, 105, 0.2)"><EmojiIcon char="🌍" /> Abroad ({user.country})</Pill>
             )}
-            {user.twoFactorEnabled && <Pill bg="rgba(255,255,255,0.06)" color="#ccc">🔒 2FA on</Pill>}
+            {user.twoFactorEnabled && <Pill bg="rgba(255,255,255,0.06)" color="#ccc"><EmojiIcon char="🔒" /> 2FA on</Pill>}
           </div>
           <div style={{ color: '#888', marginTop: '10px', fontSize: '0.85rem', display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
             <span>Registered <b style={{ color: '#ccc' }}>{fmtDate(user.createdAt)}</b></span>
@@ -224,11 +225,11 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '220px' }}>
           <a href={`mailto:${user.email}`} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', padding: '8px 14px', borderRadius: '8px', textDecoration: 'none', fontSize: '0.85rem', wordBreak: 'break-all' }}>
-            ✉️ {user.email}
+            <EmojiIcon char="✉" /> {user.email}
           </a>
           {user.phone ? (
             <a href={`https://wa.me/${waNumber.length === 10 ? `91${waNumber}` : waNumber}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(37, 211, 102, 0.08)', border: '1px solid rgba(37, 211, 102, 0.25)', color: '#25D366', padding: '8px 14px', borderRadius: '8px', textDecoration: 'none', fontSize: '0.85rem' }}>
-              💬 {user.phone}
+              <EmojiIcon char="💬" /> {user.phone}
             </a>
           ) : (
             <span style={{ color: '#666', fontSize: '0.8rem', padding: '4px 2px' }}>No phone number on profile</span>
@@ -274,7 +275,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           {/* Orders */}
           <div style={card}>
             <div style={cardHeader}>
-              <span>🛒 Order History</span>
+              <span><EmojiIcon char="🛒" /> Order History</span>
               <span style={{ color: '#888', fontSize: '0.8rem', fontWeight: 600 }}>{normalizedPurchases.length} order(s)</span>
             </div>
             {normalizedPurchases.length === 0 ? (
@@ -320,7 +321,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
                         <td style={{ padding: '14px 20px' }}>{statusPill(p.status)}</td>
                         <td style={{ padding: '14px 20px', textAlign: 'center' }}>
                           <Link href={`/admin/invoices/${p.id}`} target="_blank" style={{ display: 'inline-block', background: 'rgba(70, 211, 105, 0.1)', border: '1px solid rgba(70, 211, 105, 0.2)', color: '#46d369', fontSize: '0.75rem', padding: '6px 12px', borderRadius: '6px', fontWeight: 'bold', textDecoration: 'none', whiteSpace: 'nowrap' }}>
-                            📄 Invoice
+                            <EmojiIcon char="📄" /> Invoice
                           </Link>
                         </td>
                       </tr>
@@ -334,7 +335,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           {/* Profile, contact & billing */}
           <div style={card}>
             <div style={cardHeader}>
-              <span>👤 Profile & Billing Details</span>
+              <span><EmojiIcon char="👤" /> Profile & Billing Details</span>
             </div>
             <div style={{ padding: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '18px 24px', fontSize: '0.9rem' }}>
               <Field label="Email">{user.email}</Field>
@@ -371,7 +372,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           {/* Subscription */}
           <div style={card}>
             <div style={{ ...cardHeader, background: 'rgba(242, 100, 34, 0.05)' }}>
-              <span>💎 Subscription</span>
+              <span><EmojiIcon char="💎" /> Subscription</span>
             </div>
             <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '15px' }}>
               <div>
@@ -406,7 +407,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
 
               {user.plan !== 'FREE' && (
                 <Link href={`/admin/invoices/virtual/${user.id}`} style={{ display: 'inline-block', alignSelf: 'flex-start', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', fontSize: '0.8rem', fontWeight: 'bold', padding: '7px 15px', borderRadius: '6px', textDecoration: 'none' }}>
-                  📄 Subscription invoice →
+                  <EmojiIcon char="📄" /> Subscription invoice →
                 </Link>
               )}
 
@@ -419,7 +420,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           {/* 🔐 Role & access (RBAC) */}
           <div style={{ ...card, border: '1px solid rgba(242, 100, 34, 0.2)' }}>
             <div style={{ ...cardHeader, background: 'rgba(242, 100, 34, 0.05)' }}>
-              <span>🔐 Role & Access</span>
+              <span><EmojiIcon char="🔐" /> Role & Access</span>
               <Pill bg={roleColour(user.role)}>{user.role}</Pill>
             </div>
             <div style={{ padding: '20px' }}>
@@ -432,7 +433,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
                 />
               </div>
               <p style={{ fontSize: '0.7rem', color: '#666', marginTop: '10px', lineHeight: '1.4' }}>
-                ⚠️ Role changes take effect on the user&apos;s next page load: their admin menu and access change immediately.
+                <EmojiIcon char="⚠" /> Role changes take effect on the user&apos;s next page load: their admin menu and access change immediately.
               </p>
             </div>
           </div>
@@ -440,7 +441,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           {/* Sign-up source (first-touch attribution) */}
           <div style={card}>
             <div style={cardHeader}>
-              <span>📈 Sign-up Source</span>
+              <span><EmojiIcon char="📈" /> Sign-up Source</span>
               {user.signupSource && (
                 <a href={`/admin/users?role=USER&source=${encodeURIComponent(user.signupSource)}`} style={{ color: 'var(--primary)', fontSize: '0.75rem', textDecoration: 'none', fontWeight: 700 }}>
                   Same source →
@@ -476,7 +477,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           {/* 💥 DANGER ZONE: Account Revocation & Erasure */}
           <div style={{ ...card, border: '1px solid rgba(255, 77, 79, 0.3)', boxShadow: '0 4px 20px rgba(255,77,79,0.05)' }}>
             <div style={{ padding: '15px 20px', background: 'rgba(255, 77, 79, 0.08)', borderBottom: '1px solid rgba(255, 77, 79, 0.1)', fontWeight: 900, color: '#ff4d4f', fontSize: '0.85rem', letterSpacing: '1px', textTransform: 'uppercase' }}>
-              ☢️ Danger Zone
+              <EmojiIcon char="☢" /> Danger Zone
             </div>
             <div style={{ padding: '20px' }}>
               <p style={{ fontSize: '0.75rem', color: '#aaa', marginBottom: '15px', lineHeight: '1.4' }}>

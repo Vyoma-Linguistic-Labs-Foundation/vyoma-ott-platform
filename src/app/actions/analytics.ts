@@ -118,6 +118,7 @@ export async function getFeaturedSlider() {
           category: true,
           contentType: true,
           createdAt: true,
+          _count: { select: { episodes: true } },
         }
       }),
       prisma.systemSetting.findUnique({
@@ -130,8 +131,7 @@ export async function getFeaturedSlider() {
       featuredRaw,
       parseSliderOrder(orderSetting?.value)
     )
-      .slice(0, MAX_FRONT_SLIDER_ITEMS)
-      .map(({ createdAt: _createdAt, ...rest }) => rest);
+      .slice(0, MAX_FRONT_SLIDER_ITEMS); // createdAt + episode count feed the banner's year / episodes line
     
     // Import placeholder text ("Imported premium module.") is not a description
     const clean = <T extends { description: string | null }>(rows: T[]) =>
@@ -156,7 +156,9 @@ export async function getFeaturedSlider() {
         imageAlt: true,
         accessLevel: true,
         category: true,
-        contentType: true
+        contentType: true,
+        createdAt: true,
+        _count: { select: { episodes: true } }
       }
     }));
     cachedFeaturedSlider = { data: fallback, expiresAt: now + HOME_CATALOG_CACHE_TTL_MS };

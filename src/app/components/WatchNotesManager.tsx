@@ -1,24 +1,14 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { FileText, Bookmark, Download, Cloud } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NotebookPen, Bookmark, Download, Clock, Trash2, Check, CloudOff, Loader2, AlertTriangle, Plus } from 'lucide-react';
 import { useGlobalPlayer } from './GlobalPlayerProvider';
-import { formatTimestamp, seekToTimestamp } from '@/lib/timestamps';
-import {
-  shouldShowVideoBookmarks,
-  supportsMediaTimestamps,
-  WatchMediaKind,
-} from '@/lib/watch-media';
-import { showVyomaConfirm } from '@/lib/app-dialog';
+import { formatTimestamp, parseTimestamp, seekToTimestamp, TIMESTAMP_REGEX } from '@/lib/timestamps';
+import { shouldShowVideoBookmarks, supportsMediaTimestamps, WatchMediaKind } from '@/lib/watch-media';
 import { useViewerKind } from './useAuthStatus';
-import InteractiveTimestampText from './InteractiveTimestampText';
+import ui from './watch-ui.module.css';
 
-interface Bookmark {
-  id: string;
-  time: number;
-  text: string;
-}
+interface Moment { id: string; time: number; text: string }
 
 interface WatchNotesManagerProps {
   courseId: string;
@@ -28,519 +18,260 @@ interface WatchNotesManagerProps {
   isLoggedIn?: boolean;
 }
 
-export default function WatchNotesManager({
-  courseId,
-  courseTitle,
-  initialNote,
-  mediaKind = 'VIDEO',
-  isLoggedIn,
-}: WatchNotesManagerProps) {
-  const router = useRouter();
+type SaveState = 'idle' | 'saving' | 'saved' | 'local' | 'error';
+
+const AUTOSAVE_MS = 1200;
+
+/**
+ * Notes for a course, beside the player.
+ * - Notes: typed text, kept in this browser straight away and, when signed in, saved to the
+ *   account automatically a moment after you stop typing (no Save button to forget).
+ *   "Add time" inserts the current play time, e.g. [02:15]; times in the note become jump links.
+ * - Moments (video/audio): named points in the lesson you can jump back to (kept in this browser).
+ */
+export default function WatchNotesManager({ courseId, courseTitle, initialNote, mediaKind = 'VIDEO', isLoggedIn }: WatchNotesManagerProps) {
   const viewer = useViewerKind();
   const signedIn = typeof isLoggedIn === 'boolean' ? isLoggedIn : viewer !== 'guest' && viewer !== null;
   const { currentTime } = useGlobalPlayer();
-  const showVideoBookmarks = shouldShowVideoBookmarks(mediaKind);
-  const showTimestampTools = supportsMediaTimestamps(mediaKind);
-  const [activeTab, setActiveTab] = useState<'notes' | 'bookmarks'>('notes');
-  const effectiveTab = showVideoBookmarks ? activeTab : 'notes';
-  const [note, setNote] = useState(initialNote || '');
-  const [saving, setSaving] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<{ text: string; tone: 'info' | 'success' | 'warn' | 'error' } | null>(null);
-  
-  // Real-time video time synchronization
-  const [videoTime, setVideoTime] = useState<number>(0);
-  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
-  const [newBookmarkText, setNewBookmarkText] = useState('');
+  const showMoments = shouldShowVideoBookmarks(mediaKind);
+  const timeTools = supportsMediaTimestamps(mediaKind);
 
-  // 1. Load notes backup and bookmarks from LocalStorage
+  const [tab, setTab] = useState<'notes' | 'moments'>('notes');
+  const [note, setNote] = useState(initialNote || '');
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [savedAt, setSavedAt] = useState<string>('');
+  const [videoTime, setVideoTime] = useState(0);
+  const [moments, setMoments] = useState<Moment[]>([]);
+  const [momentName, setMomentName] = useState('');
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSaved = useRef(initialNote || '');
+
+  const noteKey = `note_backup_${courseId}`;
+  const momentsKey = `bookmarks_${courseId}`;
+  const now = Math.floor(currentTime || videoTime || 0);
+
+  // Restore a newer draft from this browser, and saved moments
   useEffect(() => {
     try {
-      const localDraft = localStorage.getItem(`note_backup_${courseId}`);
-      if (localDraft && localDraft !== initialNote && localDraft.trim().length > 0) {
-        setNote(localDraft);
-        setSyncStatus({ text: '🔄 Recovered local draft', tone: 'info' });
-      } else {
-        setNote(initialNote || '');
-      }
+      const draft = localStorage.getItem(noteKey);
+      if (draft && draft.trim() && draft !== initialNote) setNote(draft);
+      const raw = localStorage.getItem(momentsKey);
+      setMoments(raw ? JSON.parse(raw) : []);
+    } catch { /* storage blocked */ }
+  }, [noteKey, momentsKey, initialNote]);
 
-      const savedBookmarks = localStorage.getItem(`bookmarks_${courseId}`);
-      if (savedBookmarks) {
-        setBookmarks(JSON.parse(savedBookmarks));
-      } else {
-        setBookmarks([]);
-      }
-    } catch (e) {}
-  }, [courseId, initialNote]);
-
-  // 2. Synchronize current playback time from AdaptivePlayer
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleTimeUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent;
-      if (typeof customEvent.detail?.time === 'number') {
-        setVideoTime(customEvent.detail.time);
-      }
+    const onTime = (e: Event) => {
+      const t = (e as CustomEvent).detail?.time;
+      if (typeof t === 'number') setVideoTime(t);
     };
-    window.addEventListener('video-time-update', handleTimeUpdate);
-    return () => window.removeEventListener('video-time-update', handleTimeUpdate);
+    window.addEventListener('video-time-update', onTime);
+    return () => window.removeEventListener('video-time-update', onTime);
   }, []);
 
-  // Save text note to DB (when signed in) & LocalStorage (always)
-  async function saveNote() {
-    try {
-      localStorage.setItem(`note_backup_${courseId}`, note);
-    } catch (e) {}
-
-    if (!signedIn) {
-      setSyncStatus({ text: 'Saved locally • Sign in to cloud sync', tone: 'warn' });
-      const goLogin = await showVyomaConfirm({
-        title: 'Sign In to Cloud Sync',
-        message: 'Your study notes are autosaved in this browser. Sign in to sync them to your account across devices.',
-        confirmLabel: 'Sign In',
-        cancelLabel: 'Keep Local',
-      });
-      if (goLogin && typeof window !== 'undefined') {
-        const redirectPath = `${window.location.pathname}${window.location.search}`;
-        window.location.href = `/login?callbackUrl=${encodeURIComponent(redirectPath)}`;
-      }
-      return;
-    }
-
-    setSaving(true);
-    setSyncStatus(null);
+  const saveToAccount = useCallback(async (content: string) => {
+    if (!signedIn) { setSaveState('local'); return; }
+    if (content === lastSaved.current) { setSaveState('saved'); return; }
+    setSaveState('saving');
     try {
       const res = await fetch('/api/notes', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ courseId, content: note })
+        body: JSON.stringify({ courseId, content }),
       });
-
-      if (res.status === 401) {
-        setSyncStatus({ text: 'Session expired • Sign in to sync', tone: 'warn' });
-        const goLogin = await showVyomaConfirm({
-          title: 'Session Expired',
-          message: 'Your notes are saved safely on this device. Please sign in again to sync them to the cloud.',
-          confirmLabel: 'Sign In',
-          cancelLabel: 'Later',
-        });
-        if (goLogin && typeof window !== 'undefined') {
-          const redirectPath = `${window.location.pathname}${window.location.search}`;
-          window.location.href = `/login?callbackUrl=${encodeURIComponent(redirectPath)}`;
-        }
-        return;
-      }
-
       const data = await res.json().catch(() => null);
-      if (!res.ok || data?.success === false) {
-        setSyncStatus({ text: 'Sync unavailable • Saved locally', tone: 'error' });
-        return;
-      }
-
-      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      setSyncStatus({ text: `✓ Synced ${timeStr}`, tone: 'success' });
-      router.refresh();
+      if (res.status === 401) { setSaveState('local'); return; }
+      if (!res.ok || data?.success === false) { setSaveState('error'); return; }
+      lastSaved.current = content;
+      setSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      setSaveState('saved');
     } catch {
-      setSyncStatus({ text: 'Network error • Saved locally', tone: 'error' });
-    } finally {
-      setSaving(false);
+      setSaveState('error');
     }
+  }, [courseId, signedIn]);
+
+  function onChange(value: string) {
+    setNote(value);
+    try { localStorage.setItem(noteKey, value); } catch { /* storage blocked */ }
+    if (timer.current) clearTimeout(timer.current);
+    if (!signedIn) { setSaveState('local'); return; }
+    setSaveState('idle');
+    timer.current = setTimeout(() => saveToAccount(value), AUTOSAVE_MS);
   }
 
-  function handleNoteChange(val: string) {
-    setNote(val);
-    try {
-      localStorage.setItem(`note_backup_${courseId}`, val);
-    } catch (e) {}
+  // Save straight away when leaving the page or the box
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  function flush() {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; saveToAccount(note); }
   }
 
-  // Manage Bookmarks
-  const addBookmark = () => {
-    const text = newBookmarkText.trim() || `Bookmark at ${formatTime(videoTime)}`;
-    const newBookmark: Bookmark = {
-      id: Date.now().toString(),
-      time: Math.floor(videoTime),
-      text
-    };
-    const updated = [...bookmarks, newBookmark].sort((a, b) => a.time - b.time);
-    setBookmarks(updated);
-    localStorage.setItem(`bookmarks_${courseId}`, JSON.stringify(updated));
-    setNewBookmarkText('');
-  };
+  function addTime() {
+    const stamp = `[${formatTimestamp(now)}] `;
+    const el = textRef.current;
+    const start = el?.selectionStart ?? note.length;
+    const end = el?.selectionEnd ?? note.length;
+    const prefix = start > 0 && note[start - 1] !== '\n' ? '\n' : '';
+    const next = note.slice(0, start) + prefix + stamp + note.slice(end);
+    onChange(next);
+    requestAnimationFrame(() => {
+      if (!el) return;
+      const pos = start + prefix.length + stamp.length;
+      el.focus();
+      el.setSelectionRange(pos, pos);
+    });
+  }
 
-  const deleteBookmark = (id: string) => {
-    const updated = bookmarks.filter(b => b.id !== id);
-    setBookmarks(updated);
-    localStorage.setItem(`bookmarks_${courseId}`, JSON.stringify(updated));
-  };
+  function jump(seconds: number) {
+    seekToTimestamp(seconds);
+    window.dispatchEvent(new CustomEvent('video-seek-request', { detail: { time: seconds } }));
+  }
 
-  const seekToBookmark = (time: number) => {
-    seekToTimestamp(time);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('video-seek-request', { detail: { time } }));
+  // Times written in the note, as jump links
+  const noteTimes = useMemo(() => {
+    if (!timeTools) return [] as { label: string; seconds: number }[];
+    const seen = new Set<string>();
+    const out: { label: string; seconds: number }[] = [];
+    for (const m of note.matchAll(new RegExp(TIMESTAMP_REGEX.source, 'g'))) {
+      const label = m[1];
+      const seconds = parseTimestamp(label);
+      if (seconds !== null && !seen.has(label)) { seen.add(label); out.push({ label, seconds }); }
     }
-  };
+    return out.slice(0, 12);
+  }, [note, timeTools]);
 
-  // Exporter to download styled Markdown Study Cheat Sheet (works anytime, even as a starter template)
-  const exportStudyGuide = () => {
-    const cleanTitle = (courseTitle || courseId).replace(/&amp;/g, '&').trim();
-    const header = `# Vyoma Sanskrit Study Guide & Notes\nCourse: ${cleanTitle}\nExported: ${new Date().toLocaleDateString()}\n\n`;
-    const notesSection = `## 📝 General Study Notes\n${note.trim() || "*No notes recorded yet — add your study notes on the course watch page anytime.*"}\n\n`;
-    
-    let bookmarksSection = '';
-    if (showVideoBookmarks) {
-      bookmarksSection = `## 🔖 Timestamped Lesson Bookmarks\n`;
-      if (bookmarks.length === 0) {
-        bookmarksSection += `*No bookmarks saved for this course.*`;
-      } else {
-        bookmarks.forEach(b => {
-          bookmarksSection += `- **[${formatTime(b.time)}]**: ${b.text}\n`;
-        });
-      }
-    }
+  function persistMoments(list: Moment[]) {
+    setMoments(list);
+    try { localStorage.setItem(momentsKey, JSON.stringify(list)); } catch { /* storage blocked */ }
+  }
+  function addMoment() {
+    const text = momentName.trim() || `Moment at ${formatTimestamp(now)}`;
+    persistMoments([...moments, { id: String(Date.now()), time: now, text }].sort((a, b) => a.time - b.time));
+    setMomentName('');
+  }
 
-    const fullMarkdown = `${header}${notesSection}${bookmarksSection}`;
-    
-    const blob = new Blob([fullMarkdown], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Sanskrit_Study_Guide_${courseId}.md`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  function download() {
+    const name = (courseTitle || courseId).replace(/&amp;/g, '&').trim();
+    let md = `# ${name}: my notes\n_Downloaded ${new Date().toLocaleDateString()} from Vyoma_\n\n## Notes\n${note.trim() || '_No notes yet._'}\n`;
+    if (showMoments && moments.length) md += `\n## Moments\n${moments.map(m => `- [${formatTimestamp(m.time)}] ${m.text}`).join('\n')}\n`;
+    const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `${name.replace(/[^\w-]+/g, '-').slice(0, 60) || 'notes'}-notes.md` });
+    document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
-    setSyncStatus({ text: hasStudyEntries ? '📄 Study guide exported' : '📄 Starter guide exported', tone: 'success' });
-  };
+  }
 
-  // Helper to format seconds
-  const formatTime = (timeInSeconds: number) => {
-    const m = Math.floor(timeInSeconds / 60);
-    const s = Math.floor(timeInSeconds % 60);
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
+  const signInHref = typeof window !== 'undefined'
+    ? `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`
+    : '/login';
 
-  const hasStudyEntries = Boolean(note.trim()) || (showVideoBookmarks && bookmarks.length > 0);
-  const notePlaceholder =
-    mediaKind === 'EBOOK'
-      ? 'Jot down reading notes, page references, shloka verses, or key takeaways from this e-book here...'
-      : mediaKind === 'GAME'
-        ? 'Jot down activity notes, Sanskrit words, or key takeaways from this interactive game here...'
-        : mediaKind === 'AUDIO'
-          ? 'Jot down notes, shloka highlights, or key takeaways from this audio lesson here... You can use timestamps like [02:15]!'
-          : 'Jot down notes, grammar formulas, or shloka highlights from this class module here... You can use timestamps like [02:15] to create clickable bookmarks!';
+  const status = (() => {
+    if (!signedIn) return <span className={`${ui.status} ${ui.statusWarn}`}><CloudOff size={13} aria-hidden="true" /> On this device only</span>;
+    switch (saveState) {
+      case 'saving': return <span className={ui.status}><Loader2 size={13} className="spin-icon" aria-hidden="true" /> Saving…</span>;
+      case 'saved': return <span className={`${ui.status} ${ui.statusOk}`}><Check size={13} aria-hidden="true" /> Saved{savedAt ? ` ${savedAt}` : ''}</span>;
+      case 'error': return (
+        <span className={`${ui.status} ${ui.statusErr}`}>
+          <AlertTriangle size={13} aria-hidden="true" /> Couldn&apos;t save.{' '}
+          <button type="button" className={ui.link} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => saveToAccount(note)}>Try again</button>
+        </span>
+      );
+      default: return <span className={ui.status}>Saves automatically</span>;
+    }
+  })();
+
+  const placeholder = mediaKind === 'EBOOK'
+    ? 'Write a note… a verse or page to come back to'
+    : mediaKind === 'GAME'
+      ? 'Write a note… new words from this game'
+      : 'Write a note… use "Add time" to mark where you are';
 
   return (
-    <div style={{
-      background: 'rgba(11, 18, 30, 0.65)',
-      backdropFilter: 'blur(30px)',
-      border: '1px solid rgba(255, 255, 255, 0.08)',
-      borderRadius: '20px',
-      padding: '25px',
-      boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)',
-      width: '100%',
-      marginBottom: '30px'
-    }}>
-      {/* Tab Switcher Headers */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '12px', marginBottom: '20px', gap: '8px 12px' }}>
-        <button
-          type="button"
-          onClick={() => setActiveTab('notes')}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: effectiveTab === 'notes' ? '#f26422' : '#8f98a9',
-            fontSize: '0.9rem',
-            fontWeight: 800,
-            cursor: 'pointer',
-            padding: '4px 6px',
-            whiteSpace: 'nowrap',
-            borderBottom: effectiveTab === 'notes' ? '2px solid #f26422' : '2px solid transparent',
-            transition: 'all 0.2s'
-          }}
-        >
-          <FileText size={15} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Study Notes
-        </button>
-        {showVideoBookmarks && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('bookmarks')}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: effectiveTab === 'bookmarks' ? '#f26422' : '#8f98a9',
-              fontSize: '0.9rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              padding: '4px 6px',
-              whiteSpace: 'nowrap',
-              borderBottom: effectiveTab === 'bookmarks' ? '2px solid #f26422' : '2px solid transparent',
-              transition: 'all 0.2s'
-            }}
-          >
-            <Bookmark size={15} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Video Bookmarks ({bookmarks.length})
-          </button>
-        )}
-
-        <button 
-          type="button"
-          onClick={exportStudyGuide}
-          style={{
-            marginLeft: 'auto',
-            background: hasStudyEntries ? 'rgba(242, 100, 34, 0.16)' : 'rgba(255, 255, 255, 0.08)',
-            border: hasStudyEntries ? '1px solid rgba(242, 100, 34, 0.45)' : '1px solid rgba(255,255,255,0.16)',
-            color: '#fff',
-            padding: '5px 12px',
-            borderRadius: '12px',
-            fontSize: '0.75rem',
-            fontWeight: 800,
-            whiteSpace: 'nowrap',
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-          }}
-          title={hasStudyEntries ? 'Export your study guide to Markdown (.md)' : 'Download a starter Study Guide (.md)'}
-        >
-          <Download size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Export guide
+    <section className={ui.panel} aria-labelledby="notes-title">
+      <div className={ui.panelHead}>
+        <h2 id="notes-title" className={ui.panelTitle}><NotebookPen size={18} aria-hidden="true" /> My notes</h2>
+        <button type="button" className={ui.iconBtn} onClick={download} title="Download notes" aria-label="Download notes">
+          <Download size={17} aria-hidden="true" />
         </button>
       </div>
 
-      {/* TAB CONTENT: NOTES */}
-      {effectiveTab === 'notes' && (
-        <div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px 12px', marginBottom: '12px' }}>
-            <span style={{ fontSize: '0.75rem', color: '#8f98a9', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>
-              Notebook desk
-            </span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px' }}>
-              {showTimestampTools && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const currentSec = Math.floor(currentTime || videoTime || 0);
-                    const stamp = `[${formatTimestamp(currentSec)}] `;
-                    const updated = note ? `${note}\n${stamp}` : stamp;
-                    handleNoteChange(updated);
-                  }}
-                  style={{
-                    background: 'rgba(242, 100, 34, 0.15)',
-                    border: '1px solid rgba(242, 100, 34, 0.4)',
-                    color: '#f26422',
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    fontSize: '0.72rem',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.2s'
-                  }}
-                  title={
-                    mediaKind === 'AUDIO'
-                      ? 'Insert current audio timestamp into note'
-                      : 'Insert current video timestamp into note'
-                  }
-                >
-                  ⏱️ + Stamp ({formatTimestamp(currentTime || videoTime || 0)})
-                </button>
-              )}
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  whiteSpace: 'nowrap',
-                  color:
-                    syncStatus?.tone === 'success'
-                      ? '#4ade80'
-                      : syncStatus?.tone === 'warn'
-                        ? '#fbbf24'
-                        : syncStatus?.tone === 'error'
-                          ? '#f87171'
-                          : '#94a3b8',
-                }}
-              >
-                {saving ? 'Syncing...' : syncStatus ? syncStatus.text : 'Autosaved locally'}
-              </span>
-            </div>
-          </div>
-
-          <textarea
-            value={note}
-            onChange={(e) => handleNoteChange(e.target.value)}
-            placeholder={notePlaceholder}
-            style={{
-              width: '100%',
-              minHeight: '200px',
-              background: 'rgba(0, 0, 0, 0.25)',
-              border: '1px solid rgba(255, 255, 255, 0.05)',
-              borderRadius: '12px',
-              color: '#fff',
-              padding: '15px',
-              fontFamily: 'inherit',
-              fontSize: '0.9rem',
-              lineHeight: '1.6',
-              outline: 'none',
-              resize: 'vertical'
-            }}
-          />
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '15px' }}>
-            <button
-              type="button"
-              onClick={saveNote}
-              disabled={saving}
-              style={{
-                background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
-                color: '#fff',
-                border: 'none',
-                padding: '8px 20px',
-                borderRadius: '8px',
-                fontSize: '0.8rem',
-                fontWeight: 900,
-                cursor: saving ? 'wait' : 'pointer',
-                whiteSpace: 'nowrap',
-                boxShadow: '0 4px 15px rgba(242,100,34,0.3)'
-              }}
-            >
-              <Cloud size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: '6px' }} />
-              {saving ? 'Syncing…' : signedIn ? 'Cloud Sync' : 'Sign in to Cloud Sync'}
-            </button>
-          </div>
-
-          {showTimestampTools && note && /(?:\d{1,2}:\d{2})/.test(note) && (
-            <div style={{
-              marginTop: '15px',
-              padding: '12px',
-              background: 'rgba(255, 255, 255, 0.02)',
-              borderRadius: '8px',
-              border: '1px solid rgba(255, 255, 255, 0.05)'
-            }}>
-              <div style={{ fontSize: '0.75rem', color: '#aaa', fontWeight: 800, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span>🎯 Interactive Timestamp Review:</span>
-              </div>
-              <InteractiveTimestampText text={note} style={{ fontSize: '0.85rem', color: '#ccc' }} />
-            </div>
-          )}
+      {showMoments && (
+        <div className={ui.tabs} role="tablist" aria-label="Notes and moments" style={{ marginBottom: 12 }}>
+          <button type="button" role="tab" className={ui.tab} aria-selected={tab === 'notes'} onClick={() => setTab('notes')}>Notes</button>
+          <button type="button" role="tab" className={ui.tab} aria-selected={tab === 'moments'} onClick={() => setTab('moments')}>
+            Moments{moments.length ? ` (${moments.length})` : ''}
+          </button>
         </div>
       )}
 
-      {/* TAB CONTENT: BOOKMARKS */}
-      {showVideoBookmarks && effectiveTab === 'bookmarks' && (
-        <div>
-          {/* Add Bookmark form */}
-          <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-            <div style={{ 
-              background: 'rgba(0,0,0,0.3)', 
-              border: '1px solid rgba(255,255,255,0.06)',
-              borderRadius: '8px',
-              padding: '8px 12px',
-              fontSize: '0.85rem',
-              color: '#ffd700',
-              fontWeight: 'bold',
-              fontFamily: 'monospace',
-              display: 'flex',
-              alignItems: 'center'
-            }}>
-              {formatTime(videoTime)}
-            </div>
-            
-            <input
-              type="text"
-              value={newBookmarkText}
-              onChange={(e) => setNewBookmarkText(e.target.value)}
-              placeholder="Tag this moment (e.g. Word Meanings start)..."
-              style={{
-                flex: 1,
-                background: 'rgba(0,0,0,0.25)',
-                border: '1px solid rgba(255,255,255,0.05)',
-                borderRadius: '8px',
-                color: '#fff',
-                padding: '8px 14px',
-                fontSize: '0.85rem',
-                outline: 'none'
-              }}
-            />
-            
-            <button
-              onClick={addBookmark}
-              style={{
-                background: '#ffd700',
-                color: '#000',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '0 16px',
-                fontWeight: 950,
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-                boxShadow: '0 4px 10px rgba(255,215,0,0.2)'
-              }}
-            >
-              + Tag
-            </button>
-          </div>
-
-          {/* Bookmarks list */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '240px', overflowY: 'auto', paddingRight: '5px' }}>
-            {bookmarks.length === 0 ? (
-              <div style={{ textAlign: 'center', color: '#555', padding: '20px' }}>
-                <span style={{ display: 'block', marginBottom: '8px', opacity: 0.5 }}><Bookmark size={32} /></span>
-                <p style={{ margin: 0, fontSize: '0.8rem' }}>No bookmarks saved. Type above and click "+ Tag" to save timestamp bookmarks.</p>
-              </div>
-            ) : (
-              bookmarks.map(b => (
-                <div 
-                  key={b.id} 
-                  style={{ 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    alignItems: 'center', 
-                    background: 'rgba(255,255,255,0.02)',
-                    border: '1px solid rgba(255,255,255,0.04)',
-                    borderRadius: '10px',
-                    padding: '8px 12px',
-                    fontSize: '0.85rem',
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  <button
-                    onClick={() => seekToBookmark(b.time)}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#fff',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      flex: 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px'
-                    }}
-                  >
-                    <span style={{ color: '#ffd700', fontFamily: 'monospace', fontWeight: 800 }}>[{formatTime(b.time)}]</span>
-                    <span style={{ opacity: 0.9 }}>{b.text}</span>
-                  </button>
-
-                  <button
-                    onClick={() => deleteBookmark(b.id)}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#ff4444',
-                      cursor: 'pointer',
-                      fontSize: '0.9rem',
-                      padding: '4px'
-                    }}
-                    title="Delete bookmark"
-                  >
-                    🗑️
-                  </button>
-                </div>
-              ))
+      {(!showMoments || tab === 'notes') ? (
+        <div role={showMoments ? 'tabpanel' : undefined}>
+          <textarea
+            ref={textRef}
+            className={ui.textarea}
+            value={note}
+            onChange={e => onChange(e.target.value)}
+            onBlur={flush}
+            placeholder={placeholder}
+            aria-label="Your notes for this course"
+          />
+          <div className={ui.row} style={{ justifyContent: 'space-between', marginTop: 8 }}>
+            {status}
+            {timeTools && (
+              <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={addTime} title="Insert the current play time">
+                <Clock size={14} aria-hidden="true" /> Add time {formatTimestamp(now)}
+              </button>
             )}
           </div>
+          {noteTimes.length > 0 && (
+            <div className={ui.row} style={{ marginTop: 10, gap: 6 }} aria-label="Jump to a time from your notes">
+              {noteTimes.map(t => (
+                <button key={t.label} type="button" className={ui.chip} onClick={() => jump(t.seconds)} title={`Jump to ${t.label}`}>{t.label}</button>
+              ))}
+            </div>
+          )}
+          {!signedIn && (
+            <p className={ui.hint} style={{ marginTop: 10 }}>
+              Notes stay in this browser. <a className={ui.link} href={signInHref}>Sign in</a> to keep them on every device.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div role="tabpanel">
+          <div className={ui.row} style={{ flexWrap: 'nowrap', marginBottom: 10 }}>
+            <input
+              className={ui.input}
+              value={momentName}
+              onChange={e => setMomentName(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') addMoment(); }}
+              placeholder="Name this moment"
+              aria-label="Moment name"
+            />
+            <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.btnPrimary}`} onClick={addMoment}>
+              <Plus size={14} aria-hidden="true" /> {formatTimestamp(now)}
+            </button>
+          </div>
+          {moments.length === 0 ? (
+            <div className={ui.empty}>
+              <Bookmark size={20} aria-hidden="true" style={{ marginBottom: 6 }} /><br />
+              Mark important points in the lesson and jump back to them later.
+            </div>
+          ) : (
+            <ul className={ui.list}>
+              {moments.map(m => (
+                <li key={m.id} className={ui.listItem}>
+                  <button type="button" className={ui.chip} onClick={() => jump(m.time)} title={`Jump to ${formatTimestamp(m.time)}`}>{formatTimestamp(m.time)}</button>
+                  <span className={ui.listText}>{m.text}</span>
+                  <button type="button" className={ui.iconBtn} onClick={() => persistMoments(moments.filter(x => x.id !== m.id))} aria-label={`Delete moment ${m.text}`}>
+                    <Trash2 size={15} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className={ui.hint} style={{ marginTop: 10 }}>Moments are kept in this browser.</p>
         </div>
       )}
-    </div>
+    </section>
   );
 }

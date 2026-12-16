@@ -1,142 +1,128 @@
 "use client";
 
 import { useRef, useState } from 'react';
-import { showVyomaAlert } from '@/lib/app-dialog';
+import { Star, Loader2, Check } from 'lucide-react';
+import ui from './watch-ui.module.css';
 
-export default function ReviewSystem({ courseId, reviews }: { courseId: string, reviews: any[] }) {
+type Review = { comment: string; rating: number; createdAt: string | Date; user?: { name?: string | null } | null };
+
+function Stars({ value, size = 14 }: { value: number; size?: number }) {
+  return (
+    <span className={ui.stars} aria-label={`${value} out of 5`}>
+      {[1, 2, 3, 4, 5].map(i => (
+        <Star key={i} size={size} fill={i <= value ? '#fbbf24' : 'none'} color={i <= value ? '#fbbf24' : '#4b5563'} aria-hidden="true" />
+      ))}
+    </span>
+  );
+}
+
+/** Reviews for a course: write one (sent for approval) and read approved ones. */
+export default function ReviewSystem({ courseId, reviews }: { courseId: string; reviews: Review[] }) {
   const [comment, setComment] = useState('');
   const [rating, setRating] = useState(5);
-  const [localReviews, setLocalReviews] = useState(reviews);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [highlightEmpty, setHighlightEmpty] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [list, setList] = useState<Review[]>(reviews);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
 
-  async function submitReview() {
-    if (!comment.trim()) {
-      setHighlightEmpty(true);
-      textareaRef.current?.focus();
-      showVyomaAlert({
-        title: 'Description Required',
-        message: 'Please fill in the description area before posting your review.',
-        variant: 'warning',
-        compact: true,
-      });
-      return;
-    }
-
-    setIsSubmitting(true);
+  async function submit() {
+    setError(null);
+    if (!comment.trim()) { setError('Write a few words about the course first.'); boxRef.current?.focus(); return; }
+    setBusy(true);
     try {
       const res = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ courseId, comment: comment.trim(), rating })
+        body: JSON.stringify({ courseId, comment: comment.trim(), rating }),
       });
       if (res.status === 401) {
-        showVyomaAlert({
-          title: 'Sign In Required',
-          message: 'Please log in to post a review.',
-          variant: 'warning',
-          compact: true,
-        });
+        window.location.assign(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search + '#reviews')}`);
         return;
       }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.success) {
-        showVyomaAlert({
-          title: 'Unable to Post Review',
-          message: data?.error || 'Could not submit your review right now. Please try again.',
-          variant: 'error',
-          compact: true,
-        });
-        return;
-      }
-
-      setLocalReviews([{ comment: comment.trim(), rating, createdAt: new Date(), user: { name: 'You' } }, ...localReviews]);
+      if (!res.ok || !data?.success) { setError(data?.error || 'Could not post your review. Please try again.'); return; }
+      setList([{ comment: comment.trim(), rating, createdAt: new Date(), user: { name: 'You' } }, ...list]);
       setComment('');
-      showVyomaAlert({
-        title: 'Review Submitted',
-        message: 'Thank you for sharing your feedback!',
-        variant: 'success',
-        compact: true,
-      });
+      setSent(true);
     } catch {
-      showVyomaAlert({
-        title: 'Network Error',
-        message: 'Unable to post your review right now. Please check your connection.',
-        variant: 'error',
-        compact: true,
-      });
+      setError('Could not post your review. Check your connection and try again.');
     } finally {
-      setIsSubmitting(false);
+      setBusy(false);
     }
   }
 
+  const average = list.length ? list.reduce((s, r) => s + (r.rating || 0), 0) / list.length : 0;
+
   return (
-    <div style={{ marginTop: '50px', borderTop: '1px solid #222', paddingTop: '30px', paddingBottom: '100px' }}>
-       <h3 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '20px' }}>👥 Community Feedback ({localReviews.length})</h3>
+    <section id="reviews" aria-labelledby="reviews-title" style={{ scrollMarginTop: 90 }}>
+      <div className={ui.row} style={{ justifyContent: 'space-between', marginBottom: 14 }}>
+        <h2 id="reviews-title" className={ui.panelTitle} style={{ fontSize: 'var(--fs-section)' }}>Reviews{list.length ? ` (${list.length})` : ''}</h2>
+        {list.length > 0 && (
+          <span className={ui.row} style={{ gap: 6, color: '#d1d5db', fontSize: '0.9rem' }}>
+            <Stars value={Math.round(average)} /> {average.toFixed(1)}
+          </span>
+        )}
+      </div>
 
-       {/* Add Review Input */}
-       <div style={{ background: '#111', padding: '20px', borderRadius: '12px', border: '1px solid #333', marginBottom: '30px' }}>
-          <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
-             {[1,2,3,4,5].map(i => (
-                <button type="button" key={i} onClick={() => setRating(i)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', opacity: rating >= i ? 1 : 0.3 }}>⭐</button>
-             ))}
-          </div>
-          <textarea 
-            ref={textareaRef}
-            value={comment} 
-            onChange={e => {
-              setComment(e.target.value);
-              if (highlightEmpty && e.target.value.trim()) setHighlightEmpty(false);
-            }} 
-            placeholder="Add a respectful comment or review..." 
-            style={{
-              width: '100%',
-              minHeight: '80px',
-              background: '#000',
-              border: highlightEmpty ? '1px solid #f59e0b' : '1px solid #444',
-              color: '#fff',
-              padding: '12px',
-              borderRadius: '6px',
-              fontFamily: 'inherit',
-              resize: 'none',
-              outline: 'none',
-            }}
-          ></textarea>
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={submitReview}
-            style={{
-              marginTop: '10px',
-              background: 'var(--primary)',
-              color: '#fff',
-              border: 'none',
-              padding: '10px 20px',
-              borderRadius: '6px',
-              fontWeight: 700,
-              cursor: isSubmitting ? 'wait' : 'pointer',
-              opacity: isSubmitting ? 0.7 : 1,
-            }}
-          >
-             {isSubmitting ? 'Posting...' : 'Post Review'}
+      <div className={ui.panel} style={{ marginBottom: 18 }}>
+        <div className={ui.row} style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+          <span style={{ fontWeight: 600, color: '#e5e7eb', fontSize: '0.92rem' }}>Your rating</span>
+          <span className={ui.stars} role="radiogroup" aria-label="Your rating">
+            {[1, 2, 3, 4, 5].map(i => (
+              <button
+                key={i}
+                type="button"
+                role="radio"
+                aria-checked={rating === i}
+                aria-label={`${i} star${i > 1 ? 's' : ''}`}
+                className={`${ui.star} ${i <= rating ? ui.starOn : ''}`}
+                onClick={() => setRating(i)}
+              >
+                <Star size={22} fill={i <= rating ? 'currentColor' : 'none'} aria-hidden="true" />
+              </button>
+            ))}
+          </span>
+        </div>
+        <textarea
+          ref={boxRef}
+          className={ui.textarea}
+          style={{ minHeight: 90 }}
+          value={comment}
+          onChange={e => { setComment(e.target.value); setError(null); setSent(false); }}
+          placeholder="What did you like? What could be better?"
+          aria-label="Your review"
+          aria-invalid={Boolean(error)}
+        />
+        {error && <p className={`${ui.hint} ${ui.statusErr}`} role="alert" style={{ marginTop: 8 }}>{error}</p>}
+        <div className={ui.row} style={{ justifyContent: 'space-between', marginTop: 10 }}>
+          <span className={`${ui.status} ${sent ? ui.statusOk : ''}`}>
+            {sent ? <><Check size={13} aria-hidden="true" /> Thanks! Your review will appear once approved.</> : 'Reviews are checked before they appear.'}
+          </span>
+          <button type="button" className={`${ui.btn} ${ui.btnPrimary}`} onClick={submit} disabled={busy}>
+            {busy ? <><Loader2 size={15} className="spin-icon" aria-hidden="true" /> Posting…</> : 'Post review'}
           </button>
-       </div>
+        </div>
+      </div>
 
-       {/* Review List */}
-       <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-          {localReviews.map((r, idx) => (
-             <div key={idx} style={{ borderBottom: '1px solid #222', paddingBottom: '15px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-                   <span style={{ fontWeight: 'bold', color: '#fff' }}>{r.user?.name || 'Verified Learner'}</span>
-                   <span style={{ color: '#f26422', fontSize: '0.8rem' }}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
-                </div>
-                <p style={{ color: '#aaa', margin: 0, fontSize: '0.95rem', lineHeight: '1.5' }}>{r.comment}</p>
-                <div style={{ fontSize: '0.7rem', color: '#555', marginTop: '5px' }}>{new Date(r.createdAt).toLocaleDateString()}</div>
-             </div>
+      {list.length === 0 ? (
+        <p className={ui.empty}>No reviews yet. Be the first to review this course.</p>
+      ) : (
+        <div>
+          {list.map((r, i) => (
+            <article key={i} className={ui.review}>
+              <div className={ui.reviewHead}>
+                <strong style={{ color: '#f3f4f6', fontSize: '0.92rem' }}>{r.user?.name || 'Learner'}</strong>
+                <Stars value={r.rating} />
+              </div>
+              <p style={{ margin: 0, color: '#d1d5db', fontSize: 'var(--fs-body)', lineHeight: 1.6 }}>{r.comment}</p>
+              <time style={{ display: 'block', marginTop: 6, fontSize: '0.75rem', color: '#6b7280' }} dateTime={new Date(r.createdAt).toISOString()}>
+                {new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+              </time>
+            </article>
           ))}
-          {localReviews.length === 0 && <div style={{ color: '#555', textAlign: 'center', padding: '20px' }}>Be the first to share knowledge feedback.</div>}
-       </div>
-    </div>
+        </div>
+      )}
+    </section>
   );
 }

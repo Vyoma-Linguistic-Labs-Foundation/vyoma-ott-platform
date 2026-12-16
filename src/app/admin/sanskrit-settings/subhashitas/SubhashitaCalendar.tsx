@@ -35,7 +35,7 @@ export default function SubhashitaCalendar(props: SubhashitaCalendarProps) {
   return (
     <ScheduleCalendar
       {...props}
-      calendarHeading="📅 Subhashita Publishing Calendar"
+      calendarHeading="Subhashita Publishing Calendar"
       itemLabel="Shloka"
       getChipText={(entry) => entry.sanskrit.split('\n')[0]}
     />

@@ -524,7 +524,7 @@ export default function AiPronunciationAssistant({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '16px' }}>
             <div>
               <div style={{ fontSize: '0.8rem', color: '#4ade80', fontWeight: 800, letterSpacing: '1px' }}>
-                SCIENTIFIC SANSKRIT ACOUSTIC EVALUATION
+                PRONUNCIATION PRACTICE
               </div>
               <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#fff', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 {result.score}%

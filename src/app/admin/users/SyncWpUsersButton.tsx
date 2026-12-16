@@ -126,7 +126,7 @@ export default function SyncWpUsersButton({
             whiteSpace: 'nowrap',
           }}
         >
-          {syncing ? 'Syncing WordPress Users...' : '👥 Sync 7,672 WordPress Users & Plans'}
+          {syncing ? 'Syncing WordPress Users...' : 'Sync 7,672 WordPress Users & Plans'}
         </button>
       </div>
     );
@@ -152,7 +152,7 @@ export default function SyncWpUsersButton({
           cursor: syncing ? 'wait' : 'pointer',
         }}
       >
-        {syncing ? 'Syncing WP Users...' : '🔄 Sync WP Users'}
+        {syncing ? 'Syncing WP Users...' : 'Sync WP Users'}
       </button>
       {(errorText || statusText) && (
         <span style={{ fontSize: '0.78rem', fontWeight: 600, color: errorText ? '#f87171' : '#46d369' }}>

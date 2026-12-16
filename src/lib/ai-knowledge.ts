@@ -278,7 +278,7 @@ export function resolveBuiltInBotReply(
       `### 🎓 How to Use Vyoma Sanskrit OTT (Quick Start)\n\n` +
       `1. **Browse Library**: Open [Explore Hub](/explore) or pick a channel (**Videos**, **E-Books**, **Audiobooks**, **Podcasts**, **Games**).\n` +
       `2. **Study & Watch**: Open any title to stream HD lessons, read interactive e-books, toggle audio mode, or adjust speed.\n` +
-      `3. **Practice Tools**: Use **Study Notes**, **Flashcards**, and **Practice** tools (**Grammar Analyzer** & **Shloka Memorizer**).\n` +
+      `3. **Practice Tools**: Use **My Notes**, **Flashcards**, and **Practice** tools (**Grammar Analyzer** & **Shloka Memorizer**).\n` +
       `4. **Earn Certificates**: Complete assessments to unlock verifiable certificates.\n\n` +
       `👉 Read the complete [OTT 2.0 User Guide & FAQ](/faq).`
     );

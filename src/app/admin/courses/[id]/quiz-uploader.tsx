@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { bulkUploadQuizCSV } from '../actions';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface Episode {
   id: string;
@@ -74,7 +75,7 @@ export default function QuizUploader({
         alignItems: 'center',
         gap: '8px'
       }}>
-        <span>📝</span> Bulk Upload Video Quiz Markers (.csv)
+        <span><EmojiIcon char="📝" /></span> Bulk Upload Video Quiz Markers (.csv)
       </h3>
 
       <p style={{ fontSize: '0.8rem', color: '#888', marginBottom: '20px', lineHeight: '1.4' }}>
@@ -168,7 +169,7 @@ export default function QuizUploader({
                 e.currentTarget.style.color = '#aaa';
               }}
             >
-              📥 DOWNLOAD TEMPLATE (.CSV)
+              <EmojiIcon char="📥" /> DOWNLOAD TEMPLATE (.CSV)
             </a>
 
             <button 
@@ -187,7 +188,7 @@ export default function QuizUploader({
                 boxShadow: '0 4px 15px rgba(242,100,34,0.15)'
               }}
             >
-              {status.type === 'loading' ? 'PROCESSING...' : '🚀 BULK CREATE QUIZ'}
+              {status.type === 'loading' ? 'PROCESSING...' : 'BULK CREATE QUIZ'}
             </button>
           </div>
 
@@ -204,7 +205,7 @@ export default function QuizUploader({
               background: status.type === 'success' ? 'rgba(70,211,105,0.05)' : status.type === 'error' ? 'rgba(255,77,79,0.05)' : 'rgba(0,0,0,0.2)',
               borderColor: status.type === 'success' ? 'rgba(70,211,105,0.2)' : status.type === 'error' ? 'rgba(255,77,79,0.2)' : '#222'
             }}>
-              {status.type === 'success' ? '✓ ' : status.type === 'error' ? '✕ ' : '⏳ '}
+              <EmojiIcon char={status.type === 'success' ? '✓' : status.type === 'error' ? '✕' : '⏳'} />
               {status.message}
             </div>
           )}

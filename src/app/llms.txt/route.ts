@@ -69,7 +69,7 @@ export async function GET() {
     `- [Bhajans & Devotional Chants](${baseUrl}/genre/bhajans): Stream Sanskrit bhajans, kirtans, and stotras`,
     `- [Srimad Valmiki Ramayana](${baseUrl}/genre/ramayana): Watch Ramayana Kandas, discourses, and e-books`,
     `- [Mahabharata & Itihasa](${baseUrl}/genre/mahabharata): Explore Mahabharata wisdom and Bhagavad Gita teachings`,
-    `- [Sanskrit Kids Academy](${baseUrl}/genre/kids): Children\'s Sanskrit stories, rhymes, shlokas, and games`,
+    `- [Sanskrit for Kids](${baseUrl}/genre/kids): Children\'s Sanskrit stories, rhymes, shlokas, and games`,
     `- [Culture & Heritage](${baseUrl}/genre/culture): Indian Culture, Samskriti, Dharma, and Indian Knowledge Systems`,
     '',
     '## Learning Media Channels',

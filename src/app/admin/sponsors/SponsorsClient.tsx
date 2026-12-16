@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { saveSponsor, deleteSponsor, setHideDummySponsors } from '@/app/actions/sponsors';
 import { showVyomaAlert, showVyomaConfirm } from '@/lib/app-dialog';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface Sponsor {
   id: string;
@@ -114,7 +115,7 @@ export default function SponsorsClient({
     <div>
       <div className="admin-header" style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '20px' }}>
         <div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 900, color: '#fff', margin: 0 }}>🤝 Sponsors & Partners</h1>
+          <h1 style={{ fontSize: '2rem', fontWeight: 900, color: '#fff', margin: 0 }}><EmojiIcon char="🤝" /> Sponsors & Partners</h1>
           <p style={{ color: '#888', marginTop: '4px', margin: '4px 0 0 0' }}>
             Manage sponsor logos, names, and descriptions displayed on the scrolling marquee inside the footer.
           </p>
@@ -130,7 +131,7 @@ export default function SponsorsClient({
             style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#ffd700' }}
           />
           <label htmlFor="hideDummyToggle" style={{ color: '#fff', fontSize: '0.85rem', fontWeight: 700, cursor: 'pointer' }}>
-             🚫 Remove Dummy Slider Data from website footer
+             <EmojiIcon char="🚫" /> Remove Dummy Slider Data from website footer
           </label>
         </div>
       </div>
@@ -140,7 +141,7 @@ export default function SponsorsClient({
         {/* FORM PANEL */}
         <div style={{ background: '#0a0f18', padding: '25px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
           <h3 style={{ marginBottom: '20px', fontWeight: 800, color: '#ffd700' }}>
-            {editingId ? "✏️ Edit Sponsor" : "➕ Add New Sponsor"}
+            {editingId ? "Edit Sponsor" : "Add New Sponsor"}
           </h3>
           
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>

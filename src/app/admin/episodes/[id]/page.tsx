@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireStaff } from '@/lib/auth';
+import EmojiIcon from '@/app/components/EmojiIcon';
 import { MODULE_CONTENT_TYPE_OPTIONS, normalizeEpisodeContentType } from '@/lib/course-module-import';
 
 export default async function EpisodeEditorPage(props: any) {
@@ -95,7 +96,7 @@ export default async function EpisodeEditorPage(props: any) {
            <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                 <label style={{ fontSize: '0.75rem', color: '#aaa', fontWeight: 'bold', textTransform: 'uppercase' }}>Episode Synopsis & YouTube-style Chapters</label>
-                <span style={{ fontSize: '0.7rem', color: '#f26422', fontWeight: 'bold' }}>💡 YouTube timestamps supported</span>
+                <span style={{ fontSize: '0.7rem', color: '#f26422', fontWeight: 'bold' }}><EmojiIcon char="💡" /> YouTube timestamps supported</span>
               </div>
               <textarea 
                 name="description" 
@@ -159,7 +160,7 @@ export default async function EpisodeEditorPage(props: any) {
                  <label style={{ display: 'block', fontSize: '0.75rem', color: '#aaa', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: '6px' }}>
                    Subtitle File URL (.vtt / .srt)
                    {(episode as any).subtitleUrl ? (
-                     <span style={{ marginLeft: '10px', background: 'rgba(70,211,105,0.2)', border: '1px solid rgba(70,211,105,0.4)', color: '#46d369', padding: '2px 8px', borderRadius: '20px', fontSize: '0.65rem', fontWeight: 900 }}>✓ ACTIVE</span>
+                     <span style={{ marginLeft: '10px', background: 'rgba(70,211,105,0.2)', border: '1px solid rgba(70,211,105,0.4)', color: '#46d369', padding: '2px 8px', borderRadius: '20px', fontSize: '0.65rem', fontWeight: 900 }}><EmojiIcon char="✓" /> ACTIVE</span>
                    ) : (
                      <span style={{ marginLeft: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#888', padding: '2px 8px', borderRadius: '20px', fontSize: '0.65rem', fontWeight: 900 }}>NOT UPLOADED</span>
                    )}
@@ -171,7 +172,7 @@ export default async function EpisodeEditorPage(props: any) {
 
            <div style={{ marginTop: '20px', display: 'flex', gap: '15px' }}>
              <button type="submit" style={{ flex: 1, padding: '16px', background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 900, cursor: 'pointer', fontSize: '1rem', boxShadow: '0 10px 20px rgba(242,100,34,0.2)' }}>
-                💾 SAVE EPISODE CHANGES
+                <EmojiIcon char="💾" /> SAVE EPISODE CHANGES
              </button>
              <Link href={`/admin/courses/${episode.courseId}`} style={{ padding: '16px 25px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', borderRadius: '8px', textDecoration: 'none', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 Cancel

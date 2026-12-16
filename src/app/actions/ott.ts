@@ -258,3 +258,57 @@ export async function getContinueWatching() {
     return [];
   }
 }
+
+/**
+ * Save without toggling (used after sign-in and by the banner): adding twice is harmless.
+ */
+export async function addToWatchlist(courseId: string) {
+  const user = await getSessionIdentity();
+  if (!user) return { success: false as const, message: "Authentication required" };
+  try {
+    await prisma.watchlistItem.upsert({
+      where: { userId_courseId: { userId: user.id, courseId } },
+      create: { userId: user.id, courseId },
+      update: {},
+    });
+    revalidatePath('/watchlist');
+    revalidatePath(`/watch/${courseId}`);
+    return { success: true as const, isAdded: true };
+  } catch (e) {
+    console.error("addToWatchlist error:", e);
+    return { success: false as const, message: "Could not save" };
+  }
+}
+
+/** Rating chosen before sign-in: applied only if the user has not rated the course yet (never toggles it off). */
+export async function applyPendingRating(courseId: string, clicked: number) {
+  const user = await getSessionIdentity();
+  if (!user) return { success: false as const, message: "Authentication required" };
+  if (!isRating(clicked)) return { success: false as const, message: "Invalid rating" };
+  try {
+    const where = { userId_courseId: { userId: user.id, courseId } };
+    const existing = await prisma.courseLike.findUnique({ where });
+    if (!existing) await prisma.courseLike.create({ data: { userId: user.id, courseId, rating: clicked } });
+    revalidatePath('/favorites');
+    revalidatePath(`/watch/${courseId}`);
+    return { success: true as const, rating: existing ? existing.rating : clicked };
+  } catch (e) {
+    console.error("applyPendingRating error:", e);
+    return { success: false as const, message: "Could not save rating" };
+  }
+}
+
+/** What the signed-in user has saved and liked, for Save/Like buttons on cached pages (cards, banner). */
+export async function getMyLibraryState(): Promise<{ signedIn: boolean; saved: string[]; liked: string[] }> {
+  const user = await getSessionIdentity();
+  if (!user) return { signedIn: false, saved: [], liked: [] };
+  try {
+    const [saved, liked] = await Promise.all([
+      prisma.watchlistItem.findMany({ where: { userId: user.id }, select: { courseId: true } }),
+      prisma.courseLike.findMany({ where: { userId: user.id, rating: { in: [RATING.LIKE, RATING.LOVE] } }, select: { courseId: true } }),
+    ]);
+    return { signedIn: true, saved: saved.map(r => r.courseId), liked: liked.map(r => r.courseId) };
+  } catch {
+    return { signedIn: true, saved: [], liked: [] };
+  }
+}

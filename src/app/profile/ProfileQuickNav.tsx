@@ -17,7 +17,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'streaks', label: 'Streaks & Rewards', Icon: Flame },
   { id: 'offline', label: 'Offline Library', Icon: Download },
   { id: 'referrals', label: 'Referral Center', Icon: Gift },
-  { id: 'matrix', label: 'Academic Matrix', Icon: BarChart3 },
+  { id: 'matrix', label: 'Your Activity', Icon: BarChart3 },
   { id: 'dossier', label: 'Bio & Settings', Icon: Settings },
   { id: 'email-preferences', label: 'Email Prefs', Icon: Mail },
   { id: 'wallet', label: 'Vyoma Wallet', Icon: Wallet },

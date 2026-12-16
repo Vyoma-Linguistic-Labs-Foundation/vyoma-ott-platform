@@ -10,6 +10,7 @@ import { getCoursePreviewPath } from '@/lib/course-preview-token';
 import { invalidateCourseCatalogCaches } from '@/app/actions/analytics';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 import { validateProductDescription } from '@/lib/course-text';
+import EmojiIcon from '@/app/components/EmojiIcon';
 import {
   MODULE_CONTENT_TYPE_OPTIONS,
   buildModulesFromCourse,
@@ -275,7 +276,7 @@ export default async function CourseEditorPage(props: any) {
           <QuizUploader episodes={course.episodes} courseId={course.id} />
 
           <div style={{ marginTop: '20px', background: 'var(--card-bg)', padding: '25px', borderRadius: '12px', border: '1px solid rgba(242, 100, 34, 0.2)' }}>
-             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '10px' }}>🎓 Validation & Quizzing</h3>
+             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '10px' }}><EmojiIcon char="🎓" /> Validation & Quizzing</h3>
              <p style={{ fontSize: '0.8rem', color: '#777', marginBottom: '20px' }}>Attach modular quizzes yielding automated certification detachment and rewards upon course completion.</p>
              <Link href={`/admin/courses/${course.id}/quiz`} style={{ display: 'block', width: '100%', padding: '15px', background: 'var(--primary, #f26422)', color: '#fff', textAlign: 'center', borderRadius: '8px', fontWeight: 900, textDecoration: 'none', boxShadow: '0 4px 15px rgba(242, 100, 34, 0.2)' }}>
                 MANAGE COURSE QUIZ & CERTIFICATE
@@ -287,7 +288,7 @@ export default async function CourseEditorPage(props: any) {
         <div style={{ minWidth: 0 }}>
           <div style={{ background: 'var(--card-bg, #111)', padding: '25px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', marginBottom: '25px' }}>
              <h3 style={{ marginBottom: '15px', fontSize: '1.1rem', fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid #222', paddingBottom: '10px' }}>
-                <span>📺 Curriculum Modules / Episodes</span>
+                <span><EmojiIcon char="📺" /> Curriculum Modules / Episodes</span>
                 <span style={{ fontSize: '0.75rem', background: '#000', padding: '4px 10px', borderRadius: '20px', border: '1px solid #333', fontWeight: 'normal', color: '#aaa' }}>{course.episodes.length} Units Configured</span>
              </h3>
 
@@ -307,14 +308,14 @@ export default async function CourseEditorPage(props: any) {
                                  {ep.contentType ? ep.contentType : `INHERIT (${course.contentType || 'VIDEO'})`}
                                </span>
                                <span style={{ fontSize: '0.65rem', background: '#111', border: '1px solid #333', padding: '2px 6px', borderRadius: '4px', color: '#aaa', fontWeight: 'bold' }}>
-                                 🛡️ {ep.accessLevel || 'FREE'}
+                                 <EmojiIcon char="🛡" /> {ep.accessLevel || 'FREE'}
                                </span>
                              </div>
                              <div style={{ fontSize: '0.7rem', color: '#666', fontFamily: 'monospace', marginTop: '4px', overflowWrap: 'anywhere' }}>{ep.contentType || course.contentType || 'VIDEO'}: {ep.videoUrl ? (ep.videoUrl.length > 45 ? ep.videoUrl.substring(0,45)+'...' : ep.videoUrl) : 'None'}</div>
                           </div>
                        </div>
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexShrink: 0 }}>
-                           <Link href={`/admin/episodes/${ep.id}`} style={{ background: 'rgba(70,211,105,0.1)', border: '1px solid rgba(70,211,105,0.3)', color: '#46d369', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold', textDecoration: 'none' }}>✎ EDIT</Link>
+                           <Link href={`/admin/episodes/${ep.id}`} style={{ background: 'rgba(70,211,105,0.1)', border: '1px solid rgba(70,211,105,0.3)', color: '#46d369', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold', textDecoration: 'none' }}><EmojiIcon char="✎" /> EDIT</Link>
                            <ConfirmDeleteForm
                               action={deleteEpisode}
                               title="Delete Episode"
@@ -322,7 +323,7 @@ export default async function CourseEditorPage(props: any) {
                               confirmLabel="Delete"
                            >
                               <input type="hidden" name="epId" value={ep.id} />
-                              <button type="submit" style={{ background: 'rgba(229,9,20,0.1)', border: '1px solid rgba(229,9,20,0.3)', color: '#e50914', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' }}>✕ PURGE</button>
+                              <button type="submit" style={{ background: 'rgba(229,9,20,0.1)', border: '1px solid rgba(229,9,20,0.3)', color: '#e50914', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' }}><EmojiIcon char="✕" /> PURGE</button>
                            </ConfirmDeleteForm>
                         </div>
                     </div>
@@ -332,7 +333,7 @@ export default async function CourseEditorPage(props: any) {
 
              {/* Add New Episode Form with granular access config */}
              <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '20px', background: '#0a0a0a', padding: '20px', borderRadius: '8px', border: '1px solid #222' }}>
-               <h4 style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#f26422', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>➕ Append Sequence Module</h4>
+               <h4 style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#f26422', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}><EmojiIcon char="➕" /> Append Sequence Module</h4>
                <form action={addEpisode} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                     <div style={{ minWidth: 0 }}>
@@ -376,7 +377,7 @@ export default async function CourseEditorPage(props: any) {
                   </div>
 
                   <button type="submit" style={{ marginTop: '5px', width: '100%', padding: '12px', background: 'rgba(242, 100, 34, 0.1)', color: '#f26422', border: '1px solid rgba(242, 100, 34, 0.3)', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 900, cursor: 'pointer', letterSpacing: '0.5px' }}>
-                     🚀 INJECT MODULE INTO SEQUENCE
+                     <EmojiIcon char="🚀" /> INJECT MODULE INTO SEQUENCE
                   </button>
                </form>
              </div>
@@ -384,7 +385,7 @@ export default async function CourseEditorPage(props: any) {
              {/* Import Existing Course as Curriculum Modules / Episodes */}
              <div style={{ marginTop: '16px', background: '#0a0a0a', padding: '20px', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.22)' }}>
                <h4 style={{ fontSize: '0.95rem', fontWeight: 'bold', color: '#38bdf8', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                 🔗 Select Course to Add as Curriculum Module(s) / Episode(s)
+                 <EmojiIcon char="🔗" /> Select Course to Add as Curriculum Module(s) / Episode(s)
                </h4>
                <p style={{ fontSize: '0.75rem', color: '#888', marginTop: 0, marginBottom: '14px' }}>
                  Pick any existing course, e-book, audio, or game from the catalog to append its unit(s) into this course&apos;s curriculum sequence.
@@ -438,7 +439,7 @@ export default async function CourseEditorPage(props: any) {
                  </div>
 
                  <button type="submit" style={{ marginTop: '4px', width: '100%', padding: '12px', background: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.35)', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 900, cursor: 'pointer', letterSpacing: '0.5px' }}>
-                   📥 ADD SELECTED COURSE AS MODULE(S)
+                   <EmojiIcon char="📥" /> ADD SELECTED COURSE AS MODULE(S)
                  </button>
                </form>
              </div>

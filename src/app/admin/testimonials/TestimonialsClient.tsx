@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clampTestimonialRating, type AdminTestimonialDTO, type TestimonialStatus } from '@/lib/testimonials';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface TestimonialsClientProps {
   testimonials: AdminTestimonialDTO[];
@@ -135,12 +136,12 @@ export default function TestimonialsClient({ testimonials, initialError = null }
           }}
         >
           <span>{notice.text}</span>
-          <button
+          <button aria-label="Close"
             type="button"
             onClick={() => setNotice(null)}
             style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontWeight: 900 }}
           >
-            ✕
+            <EmojiIcon char="✕" />
           </button>
         </div>
       )}
@@ -272,7 +273,7 @@ export default function TestimonialsClient({ testimonials, initialError = null }
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
                   <strong style={{ fontSize: '1.1rem' }}>{t.name}</strong>
                   {t.role && <span style={{ color: '#888', fontSize: '0.9rem' }}>- {t.role}</span>}
-                  <span style={{ color: '#ffd700' }}>{'★'.repeat(stars)}</span>
+                  <span style={{ color: '#ffd700', display: 'inline-flex', gap: 1 }} aria-label={`${stars} out of 5 stars`} role="img">{Array.from({ length: stars }, (_, i) => <EmojiIcon key={i} char="★" />)}</span>
                   <span
                     style={{
                       marginLeft: 'auto',
@@ -322,7 +323,7 @@ export default function TestimonialsClient({ testimonials, initialError = null }
                       fontWeight: 'bold',
                     }}
                   >
-                    {isItemBusy ? 'Updating...' : '✓ Approve'}
+                    {isItemBusy ? 'Updating...' : 'Approve'}
                   </button>
                 )}
                 {t.status !== 'PENDING' && (
@@ -399,7 +400,7 @@ export default function TestimonialsClient({ testimonials, initialError = null }
                       marginTop: 'auto',
                     }}
                   >
-                    🗑 Delete
+                    <EmojiIcon char="🗑" /> Delete
                   </button>
                 )}
               </div>

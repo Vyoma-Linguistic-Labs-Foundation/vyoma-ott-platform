@@ -484,7 +484,7 @@ export const CATEGORY_LANDINGS: Record<string, CategoryLandingConfig> = {
   },
   kids: {
     slug: 'kids',
-    canonicalTitle: 'Sanskrit Kids Academy',
+    canonicalTitle: 'Sanskrit for Kids',
     metaTitle: 'Sanskrit for Kids | Children Stories, Rhymes & Games',
     metaDescription:
       'Fun Sanskrit courses, animated stories, shlokas, rhymes, and interactive games for children on Digital Sanskrit and Sanskrit From Home.',
@@ -499,7 +499,7 @@ export const CATEGORY_LANDINGS: Record<string, CategoryLandingConfig> = {
     titleKeywords: ['kid', 'children', 'bal', 'panchatantra', 'rhyme', 'junior'],
     faqs: [
       {
-        question: 'What age group is Sanskrit Kids Academy designed for?',
+        question: 'What age group is Sanskrit for Kids designed for?',
         answer:
           'Our children’s stories, action rhymes, and simple shloka modules are crafted for ages 5–14, with parent-friendly audio and visual pacing.',
       },

@@ -18,7 +18,7 @@ export default function VideoGenrePage() {
   return (
     <GenreShowcase
       contentType="VIDEO"
-      title={`🎥 ${cfg.heading}`}
+      title={`${cfg.heading}`}
       description={cfg.subtitle}
     />
   );

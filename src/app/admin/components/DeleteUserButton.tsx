@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminDeleteUser } from '@/app/actions/users';
 import { showVyomaAlert } from '@/lib/app-dialog';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface DeleteUserButtonProps {
   userId: string;
@@ -54,7 +55,7 @@ export default function DeleteUserButton({ userId, userEmail }: DeleteUserButton
           marginBottom: '10px',
           lineHeight: '1.4'
         }}>
-          <strong>⚠️ CRITICAL IRREVERSIBLE ACTION</strong>
+          <strong><EmojiIcon char="⚠" /> CRITICAL IRREVERSIBLE ACTION</strong>
           <p style={{ marginTop: '4px', opacity: 0.8 }}>Erasing <strong>{userEmail}</strong> permanently destroys their purchases, certificates, progress, and authentication credentials. This cannot be undone.</p>
         </div>
       )}
@@ -80,7 +81,7 @@ export default function DeleteUserButton({ userId, userEmail }: DeleteUserButton
             letterSpacing: '0.5px'
           }}
         >
-          {loading ? '🔥 WIPING RECORD...' : (stage === 'confirm' ? '💥 CLICK TO PERMANENTLY ERASE' : '🛑 TERMINATE PROFILE')}
+          {loading ? 'WIPING RECORD...' : (stage === 'confirm' ? 'CLICK TO PERMANENTLY ERASE' : 'TERMINATE PROFILE')}
         </button>
 
         {stage === 'confirm' && !loading && (

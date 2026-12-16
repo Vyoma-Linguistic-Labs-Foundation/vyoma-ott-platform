@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { generateAiBlog } from '@/app/actions/marketing';
 import { Loader } from 'lucide-react';
 import Link from 'next/link';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function AiMarketingClient({ courses }: { courses: any[] }) {
   const [selectedCourse, setSelectedCourse] = useState(courses[0]?.id || '');
@@ -25,7 +26,7 @@ export default function AiMarketingClient({ courses }: { courses: any[] }) {
   return (
     <div style={{ padding: '30px', color: 'white', maxWidth: '1000px', margin: '0 auto', fontFamily: "'Futura', 'Futura PT', 'Jost', 'Outfit', system-ui, sans-serif" }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '10px' }}>
-        <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}>🤖 AI Auto-Blogger</h1>
+        <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0 }}><EmojiIcon char="🤖" /> AI Auto-Blogger</h1>
         <span style={{ background: 'rgba(242,100,34,0.15)', color: '#f26422', border: '1px solid rgba(242,100,34,0.3)', padding: '4px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 800 }}>
           SEO Content Engine
         </span>
@@ -53,26 +54,26 @@ export default function AiMarketingClient({ courses }: { courses: any[] }) {
           disabled={loading || !selectedCourse}
           style={{ width: '100%', padding: '16px', background: 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 900, cursor: loading ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontSize: '0.95rem', boxShadow: '0 10px 25px rgba(242,100,34,0.3)' }}
         >
-          {loading ? <Loader className="spin" size={20} /> : <span>✨</span>}
-          {loading ? 'Generating 1,500+ Word SEO Blog Post...' : '🚀 Generate & Publish SEO Blog Post'}
+          {loading ? <Loader className="spin" size={20} /> : <span><EmojiIcon char="✨" /></span>}
+          {loading ? 'Generating 1,500+ Word SEO Blog Post...' : 'Generate & Publish SEO Blog Post'}
         </button>
 
         {result && (
           <div style={{ marginTop: '24px', padding: '20px', background: result.error ? 'rgba(244, 63, 94, 0.1)' : 'rgba(74, 222, 128, 0.1)', border: `1px solid ${result.error ? 'rgba(244, 63, 94, 0.3)' : 'rgba(74, 222, 128, 0.3)'}`, color: result.error ? '#f43f5e' : '#4ade80', borderRadius: '12px' }}>
             {result.error ? (
               <div>
-                <strong>⚠ Generation Failed:</strong> {result.error}
+                <strong><EmojiIcon char="⚠" /> Generation Failed:</strong> {result.error}
               </div>
             ) : (
               <div>
-                <h4 style={{ margin: '0 0 8px 0', fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>🎉 Blog Post Successfully Published!</h4>
+                <h4 style={{ margin: '0 0 8px 0', fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}><EmojiIcon char="🎉" /> Blog Post Successfully Published!</h4>
                 <p style={{ margin: '0 0 15px 0', color: '#ccc', fontSize: '0.9rem' }}>Title: <strong>{result.title}</strong></p>
                 <Link 
                   href={`/blog/${result.slug}`} 
                   target="_blank" 
                   style={{ background: '#4ade80', color: '#000', padding: '8px 18px', borderRadius: '20px', textDecoration: 'none', fontWeight: 900, fontSize: '0.85rem', display: 'inline-block' }}
                 >
-                  📖 View Published Blog Post →
+                  <EmojiIcon char="📖" /> View Published Blog Post →
                 </Link>
               </div>
             )}

@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import DownloadButton from '@/app/components/DownloadButton';
+import { Lock, Gamepad2 } from 'lucide-react';
 import { isInteractiveGame } from '@/lib/mediaTypes';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 interface ExpanderEpisode {
   id: string;
@@ -64,8 +66,8 @@ export default function EpisodeListExpander({
           const isInteractiveEp = isInteractiveGame(ep.videoUrl, epContentType, category);
           const cleanDesc = ep.description ? ep.description.replace(/&amp;/g, '&').trim() : '';
           const displayDesc = isInteractiveEp
-            ? (cleanDesc && cleanDesc !== 'Lesson episode module.' ? cleanDesc : 'Interactive game-based learning activity.')
-            : (cleanDesc && cleanDesc !== 'Lesson episode module.' ? cleanDesc : 'Detailed conceptual module anchored inside the broader curriculum syllabus.');
+            ? (cleanDesc && cleanDesc !== 'Lesson episode module.' ? cleanDesc : 'Interactive game.')
+            : (cleanDesc && cleanDesc !== 'Lesson episode module.' ? cleanDesc : '');
 
           return (
             <Link 
@@ -80,7 +82,7 @@ export default function EpisodeListExpander({
                 {ep.isLocked ? (
                   <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <div style={{ background: '#000', border: '1px solid #333', width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <span style={{ fontSize: '1.1rem' }}>🔒</span>
+                      <span style={{ fontSize: '1.1rem' }}><EmojiIcon char="🔒" /></span>
                     </div>
                   </div>
                 ) : (
@@ -126,20 +128,19 @@ export default function EpisodeListExpander({
                   )}
                 </div>
                 
-                <p style={{ fontSize: '0.9rem', margin: '0 0 15px 0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: '1.6', fontWeight: 300, color: '#aaa' }}>
-                  {displayDesc}
-                </p>
+                {displayDesc ? (
+                  <p style={{ fontSize: '0.9rem', margin: '0 0 15px 0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: '1.6', fontWeight: 300, color: '#aaa' }}>
+                    {displayDesc}
+                  </p>
+                ) : null}
 
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                   {ep.isLocked ? (
-                    <span style={{ background: 'rgba(242, 100, 34, 0.15)', border: '1px solid rgba(242, 100, 34, 0.3)', color: 'var(--primary)', padding: '4px 10px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.5px' }}>
-                      🔒 {ep.accessLevel?.replace('_', ' ')} PRESCRIBED
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'rgba(242, 100, 34, 0.15)', border: '1px solid rgba(242, 100, 34, 0.3)', color: '#fdba74', padding: '4px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600 }}>
+                      <Lock size={12} aria-hidden="true" /> {(ep.accessLevel || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase())} plan
                     </span>
                   ) : (
                     <>
-                      <span style={{ background: 'rgba(70, 211, 105, 0.12)', border: '1px solid rgba(70,211,105,0.2)', color: '#46d369', padding: '4px 10px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.5px' }}>
-                        ● ACCESS GRANTED
-                      </span>
                       {isInteractiveEp ? (
                         <span 
                           style={{ 
@@ -155,9 +156,9 @@ export default function EpisodeListExpander({
                             alignItems: 'center',
                             gap: '5px'
                           }}
-                          title="Live interactive game (online play) - cannot be downloaded (in-app download)"
+                          title="Games are played online and can't be downloaded."
                         >
-                          🎮 INTERACTIVE
+                          <Gamepad2 size={12} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />Play online
                         </span>
                       ) : (
                         isLoggedIn && ep.videoUrl && (
@@ -215,11 +216,11 @@ export default function EpisodeListExpander({
           >
             {isExpanded ? (
               <>
-                <span>🔼 Show Less</span>
+                <span><EmojiIcon char="🔼" /> Show Less</span>
               </>
             ) : (
               <>
-                <span>🔽 Show More ({episodes.length - INITIAL_LIMIT} Remaining)</span>
+                <span><EmojiIcon char="🔽" /> Show More ({episodes.length - INITIAL_LIMIT} Remaining)</span>
               </>
             )}
           </button>

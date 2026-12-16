@@ -18,7 +18,7 @@ export default function AudiobookGenrePage() {
   return (
     <GenreShowcase
       contentType="AUDIOBOOK"
-      title={`🎧 ${cfg.heading}`}
+      title={`${cfg.heading}`}
       description={cfg.subtitle}
     />
   );

@@ -21,7 +21,7 @@ async function getSafeChannels(): Promise<any[]> {
       // Seed defaults
       const defaults = [
         { id: 'chan_1', name: 'Originals', url: '/genre/Vyoma-Originals', icon: '🔥', order: 10 },
-        { id: 'chan_2', name: 'Kids Academy', url: '/genre/Kids', icon: '🧸', order: 20 },
+        { id: 'chan_2', name: 'Sanskrit for Kids', url: '/genre/Kids', icon: '🧸', order: 20 },
         { id: 'chan_3', name: 'Sanskrit Audio', url: '/audiobook', icon: '🎧', order: 30 },
         { id: 'chan_4', name: 'E-Book Shelf', url: '/ebook', icon: '📖', order: 40 },
         { id: 'chan_5', name: 'Fun & Games', url: '/game', icon: '🎮', order: 50 }

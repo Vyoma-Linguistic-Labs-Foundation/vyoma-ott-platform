@@ -413,7 +413,7 @@ export async function sendGiftVoucherEmail(
   `, `Gift from ${safeBuyerName}: ${durationStr} of Vyoma Premium Access`);
 
   await transporter.sendMail({
-    from: `"Vyoma Academy" <${(transporter.options as any).auth?.user}>`,
+    from: `"Vyoma" <${(transporter.options as any).auth?.user}>`,
     to,
     subject: `🎁 Gift of Wisdom: Your Vyoma Sanskrit Activation Key!`,
     html

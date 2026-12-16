@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 type QuestionData = {
   id: string;
@@ -49,7 +50,7 @@ export default function QuizEngine({ quizId, courseId, title, questions, minPass
   if (result) {
     return (
       <div style={{ background: 'var(--card-bg)', padding: '40px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center', animation: 'fadeIn 0.5s ease' }}>
-         <h2 style={{ fontSize: '3rem', marginBottom: '10px' }}>{result.passed ? '🎉 PASSED!' : '❌ INCOMPLETE'}</h2>
+         <h2 style={{ fontSize: '3rem', marginBottom: '10px' }}>{result.passed ? 'PASSED!' : 'INCOMPLETE'}</h2>
          <div style={{ fontSize: '1.5rem', fontWeight: 900, color: result.passed ? '#4caf50' : '#ff4444', marginBottom: '30px' }}>
             Final Valuation Score: {result.score}%
          </div>
@@ -57,13 +58,13 @@ export default function QuizEngine({ quizId, courseId, title, questions, minPass
          {result.passed ? (
            <div>
               <div style={{ background: 'rgba(242, 100, 34, 0.1)', padding: '20px', borderRadius: '12px', border: '1px solid var(--primary)', marginBottom: '20px' }}>
-                 <h3 style={{ color: 'var(--primary)', margin: 0 }}>💰 +{result.coinsAwarded || 0} Coins Generated!</h3>
+                 <h3 style={{ color: 'var(--primary)', margin: 0 }}><EmojiIcon char="💰" /> +{result.coinsAwarded || 0} Coins Generated!</h3>
                  <p style={{ fontSize: '0.9rem', marginTop: '5px', color: '#aaa' }}>Wallet expanded successfully.</p>
               </div>
 
               {!result.certCode && result.certificatePending && (
                 <p style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', padding: '16px', color: '#ccc', fontSize: '0.95rem', lineHeight: 1.5, margin: '20px 0 0 0' }}>
-                  🎓 Your certificate will be issued when you finish all the lessons in this course.
+                  <EmojiIcon char="🎓" /> Your certificate will be issued when you finish all the lessons in this course.
                 </p>
               )}
 

@@ -18,7 +18,7 @@ export default function GameGenrePage() {
   return (
     <GenreShowcase
       contentType="GAME"
-      title={`🎮 ${cfg.heading}`}
+      title={`${cfg.heading}`}
       description={cfg.subtitle}
     />
   );

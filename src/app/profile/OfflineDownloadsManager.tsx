@@ -157,7 +157,7 @@ export default function OfflineDownloadsManager() {
           <Smartphone size={40} color="#555" aria-hidden="true" style={{ display: 'block', margin: '0 auto 10px' }} />
           <h4 style={{ margin: '0 0 8px 0', color: '#ddd', fontSize: '1.1rem', fontWeight: 800 }}>No offline downloads stored</h4>
           <p style={{ color: '#777', fontSize: '0.85rem', maxWidth: '480px', margin: '0 auto 20px', lineHeight: '1.5' }}>
-            Click the <strong style={{ color: '#46d369' }}>"⬇ Download Offline"</strong> button on any course or episode watch page to save content for 30-day offline viewing.
+            Click the <strong style={{ color: '#46d369' }}>"Download Offline"</strong> button on any course or episode watch page to save content for 30-day offline viewing.
           </p>
           <Link 
             href="/explore" 

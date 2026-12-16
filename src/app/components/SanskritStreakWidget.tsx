@@ -68,7 +68,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
       {/* HEADER TOP BAR PILL */}
       <div 
         onClick={() => setShowModal(true)}
-        title="View Daily Sanskrit Learning Streak & Scholar Rewards"
+        title="View your daily streak and rewards"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -167,7 +167,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ marginBottom: '6px', display: 'flex', justifyContent: 'center' }}><LevelBadge xp={stats.xpPoints} size={40} /></div>
               <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#fff' }}>
-                Daily Sanskrit Scholar Dashboard
+                Your Daily Streak
               </h2>
               <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#94a3b8' }}>
                 Rank: <strong style={{ color: '#fbbf24' }}>{stats.scholarRank}</strong>
@@ -251,7 +251,7 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
               marginBottom: '18px'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, marginBottom: '8px' }}>
-                <span style={{ color: '#fff' }}>Total Scholar XP</span>
+                <span style={{ color: '#fff' }}>Total XP</span>
                 <span style={{ color: '#38bdf8' }}>{stats.xpPoints} / 500 XP</span>
               </div>
               <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden' }}>

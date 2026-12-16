@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
   const category = episode?.course?.category;
   if (isNonDownloadableMedia(url, contentType, category)) {
     return NextResponse.json(
-      { error: 'Interactive games and embedded web modules are played live in the browser and cannot be downloaded offline.' },
+      { error: "Games are played online and can't be downloaded." },
       { status: 400 }
     );
   }

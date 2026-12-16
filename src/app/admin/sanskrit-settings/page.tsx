@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { getSanskritSettings, updateSanskritSettings } from '@/app/actions/sanskrit-settings';
 import Link from 'next/link';
 import { XCircle, Flower2 } from 'lucide-react';
+import EmojiIcon from '@/app/components/EmojiIcon';
 
 export default function SanskritSettingsPage() {
   const [hubEnabled, setHubEnabled] = useState(true);
@@ -117,7 +118,7 @@ export default function SanskritSettingsPage() {
             border: message.type === 'success' ? '1px solid rgba(16, 185, 129, 0.2)' : '1px solid rgba(239, 68, 68, 0.2)',
             color: message.type === 'success' ? '#10b981' : '#ef4444', fontSize: '0.85rem', fontWeight: 600
           }}>
-            {message.type === 'success' ? '✅ ' : '⚠️ '} {message.text}
+            <EmojiIcon char={message.type === 'success' ? '✅' : '⚠️'} /> {message.text}
           </div>
         )}
 
@@ -169,7 +170,7 @@ export default function SanskritSettingsPage() {
                     transition: 'all 0.2s'
                   }}
                 >
-                  🪔 Manage & Upload Shlokas Library →
+                  <EmojiIcon char="🪔" /> Manage & Upload Shlokas Library →
                 </Link>
               </div>
             </div>
@@ -222,7 +223,7 @@ export default function SanskritSettingsPage() {
                     transition: 'all 0.2s',
                   }}
                 >
-                  🎮 Manage & Upload Memorizer Shlokas →
+                  <EmojiIcon char="🎮" /> Manage & Upload Memorizer Shlokas →
                 </Link>
               </div>
             </div>
@@ -301,7 +302,7 @@ export default function SanskritSettingsPage() {
                 onClick={() => setShowKey(!showKey)}
                 style={{ position: 'absolute', right: '12px', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '1.1rem' }}
               >
-                {showKey ? '👁️' : '👁️‍🗨️'}
+                <EmojiIcon char={showKey ? '👁️' : '👁️‍🗨️'} />
               </button>
             </div>
           </div>
