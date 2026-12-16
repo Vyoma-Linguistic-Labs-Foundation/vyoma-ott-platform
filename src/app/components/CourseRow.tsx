@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import Link from 'next/link';
 import HoverVideoPlayer from './HoverVideoPlayer';
 import MatchBadge from './MatchBadge';
+import CardQuickActions from './CardQuickActions';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { canonicalCourseSlug } from '@/lib/course-redirects';
 
@@ -119,7 +120,7 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
   return (
     <div id={resolvedSectionId} className="row" style={{ position: 'relative', overflow: 'visible', scrollMarginTop: '110px' }}>
       <div className="course-row-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px', paddingRight: '20px' }}>
-        <h2 className="row-title" style={{ fontSize: 'clamp(1.15rem, 1.4vw, 1.35rem)', fontWeight: 600, color: '#fff', zIndex: 1, margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <h2 className="row-title" style={{ fontWeight: 600, color: '#fff', zIndex: 1, margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
           {icon && <span style={{ color: 'var(--primary)' }}>{icon}</span>}
           {title ? title.replace(/&amp;/g, '&') : ''}
         </h2>
@@ -248,8 +249,7 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
 
                 <div className="poster-overlay">
                   <div className="poster-actions">
-                    <div className="action-pill circle-btn">+</div>
-                    <div className="action-pill circle-btn">👍</div>
+                    <CardQuickActions courseId={course.id} title={course.title || 'this course'} />
                   </div>
                   <div className="poster-title" style={{ fontSize: '0.88rem', fontWeight: 400, letterSpacing: '0.01em', lineHeight: '1.35', color: '#f1f5f9', fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>{course.title ? course.title.replace(/&amp;/g, '&') : ''}</div>
                   {course.subTitle && <div style={{ fontSize: '0.7rem', opacity: 0.8, marginBottom: '5px', color: 'var(--primary)' }}>{course.subTitle ? course.subTitle.replace(/&amp;/g, '&') : ''}</div>}

@@ -280,18 +280,6 @@ export async function addToWatchlist(courseId: string) {
   }
 }
 
-/** Course IDs in the signed-in user's My List (empty when signed out). */
-export async function getMyWatchlistIds(): Promise<{ signedIn: boolean; ids: string[] }> {
-  const user = await getSessionIdentity();
-  if (!user) return { signedIn: false, ids: [] };
-  try {
-    const rows = await prisma.watchlistItem.findMany({ where: { userId: user.id }, select: { courseId: true } });
-    return { signedIn: true, ids: rows.map(r => r.courseId) };
-  } catch {
-    return { signedIn: true, ids: [] };
-  }
-}
-
 /** Rating chosen before sign-in: applied only if the user has not rated the course yet (never toggles it off). */
 export async function applyPendingRating(courseId: string, clicked: number) {
   const user = await getSessionIdentity();
@@ -307,5 +295,20 @@ export async function applyPendingRating(courseId: string, clicked: number) {
   } catch (e) {
     console.error("applyPendingRating error:", e);
     return { success: false as const, message: "Could not save rating" };
+  }
+}
+
+/** What the signed-in user has saved and liked, for Save/Like buttons on cached pages (cards, banner). */
+export async function getMyLibraryState(): Promise<{ signedIn: boolean; saved: string[]; liked: string[] }> {
+  const user = await getSessionIdentity();
+  if (!user) return { signedIn: false, saved: [], liked: [] };
+  try {
+    const [saved, liked] = await Promise.all([
+      prisma.watchlistItem.findMany({ where: { userId: user.id }, select: { courseId: true } }),
+      prisma.courseLike.findMany({ where: { userId: user.id, rating: { in: [RATING.LIKE, RATING.LOVE] } }, select: { courseId: true } }),
+    ]);
+    return { signedIn: true, saved: saved.map(r => r.courseId), liked: liked.map(r => r.courseId) };
+  } catch {
+    return { signedIn: true, saved: [], liked: [] };
   }
 }

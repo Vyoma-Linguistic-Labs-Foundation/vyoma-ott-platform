@@ -57,7 +57,7 @@ export default function ReviewSystem({ courseId, reviews }: { courseId: string; 
   return (
     <section id="reviews" aria-labelledby="reviews-title" style={{ scrollMarginTop: 90 }}>
       <div className={ui.row} style={{ justifyContent: 'space-between', marginBottom: 14 }}>
-        <h2 id="reviews-title" className={ui.panelTitle} style={{ fontSize: '1.15rem' }}>Reviews{list.length ? ` (${list.length})` : ''}</h2>
+        <h2 id="reviews-title" className={ui.panelTitle} style={{ fontSize: 'var(--fs-section)' }}>Reviews{list.length ? ` (${list.length})` : ''}</h2>
         {list.length > 0 && (
           <span className={ui.row} style={{ gap: 6, color: '#d1d5db', fontSize: '0.9rem' }}>
             <Stars value={Math.round(average)} /> {average.toFixed(1)}
@@ -115,7 +115,7 @@ export default function ReviewSystem({ courseId, reviews }: { courseId: string; 
                 <strong style={{ color: '#f3f4f6', fontSize: '0.92rem' }}>{r.user?.name || 'Learner'}</strong>
                 <Stars value={r.rating} />
               </div>
-              <p style={{ margin: 0, color: '#d1d5db', fontSize: '0.93rem', lineHeight: 1.55 }}>{r.comment}</p>
+              <p style={{ margin: 0, color: '#d1d5db', fontSize: 'var(--fs-body)', lineHeight: 1.6 }}>{r.comment}</p>
               <time style={{ display: 'block', marginTop: 6, fontSize: '0.75rem', color: '#6b7280' }} dateTime={new Date(r.createdAt).toISOString()}>
                 {new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
               </time>

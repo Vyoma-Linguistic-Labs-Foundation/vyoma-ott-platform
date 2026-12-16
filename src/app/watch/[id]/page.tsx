@@ -731,7 +731,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
 
                 {/* MAIN COURSE TITLE - GRADIENT WOW EFFECT */}
                 <h1 className="watch-title" style={{
-                  fontSize: 'clamp(1.8rem, 2.6vw, 2.5rem)',
+                  fontSize: 'var(--fs-heading)',
                   fontWeight: 700,
                   letterSpacing: '-0.8px',
                   lineHeight: 1.2,
@@ -746,7 +746,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
 
                 {/* Current episode under the title: "Episode 2 · Title" */}
                 {activeEpisode && activeEpisode.title !== course.title && !/^(episode|part|chapter)\s*\d+$/i.test((activeEpisode.title || '').trim()) && (
-                  <p className="active-episode-title" style={{ margin: '0 0 18px', fontSize: 'clamp(1rem, 1.4vw, 1.2rem)', fontWeight: 600, color: '#e5e7eb', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '8px' }}>
+                  <p className="active-episode-title" style={{ margin: '0 0 18px', fontSize: 'var(--fs-subheading)', fontWeight: 600, color: '#e5e7eb', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '8px' }}>
                     <span style={{ color: 'var(--primary)', fontSize: '0.85em' }}>
                       {isGameContent ? 'Activity' : watchMediaKind === 'EBOOK' ? 'Part' : 'Episode'} {Math.max(1, course.episodes.findIndex(e => e.id === activeEpisode.id) + 1)}
                     </span>
@@ -972,7 +972,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   <span>Curated For You</span>
                 </div>
                 <h2 style={{ 
-                  fontSize: 'clamp(1.4rem, 2vw, 1.85rem)', 
+                  fontSize: 'var(--fs-section)', 
                   fontWeight: 700, 
                   color: '#fff', 
                   margin: 0,

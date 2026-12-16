@@ -2,41 +2,28 @@
 
 import { useEffect, useState } from 'react';
 import { Bookmark, BookmarkCheck } from 'lucide-react';
-import { getMyWatchlistIds, toggleWatchlist } from '@/app/actions/ott';
+import { toggleWatchlist } from '@/app/actions/ott';
+import { loadMyLibrary, onLibraryChanged, setInLibrary } from './my-library-client';
 import { loginUrlForAction } from '@/lib/pending-action';
 
-/**
- * Save / Saved on banners (the home page is cached for everyone, so the visitor's saved list is
- * loaded in the browser, once per page). Signed out: sign in, return, and the save completes.
- */
-let myList: Promise<{ signedIn: boolean; ids: Set<string> }> | null = null;
-function loadMyList() {
-  if (!myList) {
-    myList = getMyWatchlistIds()
-      .then(r => ({ signedIn: r.signedIn, ids: new Set(r.ids) }))
-      .catch(() => ({ signedIn: false, ids: new Set<string>() }));
-  }
-  return myList;
-}
-
+/** Save / Saved on banners. Shares the visitor's saved list with the card buttons (my-library-client). */
 export default function BannerSaveButton({ courseId, compact = false }: { courseId: string; compact?: boolean }) {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    const sync = () => loadMyList().then(l => { if (alive) setSaved(l.ids.has(courseId)); });
+    const sync = () => loadMyLibrary().then(l => { if (alive) setSaved(l.saved.has(courseId)); });
     sync();
-    const onChange = () => { myList = null; sync(); };
-    window.addEventListener('vyoma:mylist-changed', onChange);
-    return () => { alive = false; window.removeEventListener('vyoma:mylist-changed', onChange); };
+    const off = onLibraryChanged(sync);
+    return () => { alive = false; off(); };
   }, [courseId]);
 
   async function onClick(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
     if (busy) return;
-    const list = await loadMyList();
+    const list = await loadMyLibrary();
     if (!list.signedIn) {
       window.location.assign(loginUrlForAction(window.location.pathname + window.location.search, { type: 'save', courseId }));
       return;
@@ -47,7 +34,7 @@ export default function BannerSaveButton({ courseId, compact = false }: { course
     if (res && res.success) {
       const isAdded = Boolean(res.isAdded);
       setSaved(isAdded);
-      if (isAdded) list.ids.add(courseId); else list.ids.delete(courseId);
+      await setInLibrary('saved', courseId, isAdded);
     } else if (res && res.message === 'Authentication required') {
       window.location.assign(loginUrlForAction(window.location.pathname + window.location.search, { type: 'save', courseId }));
       return;

@@ -18,6 +18,7 @@ export default function BackButton({ fallback = '/' }: { fallback?: string }) {
       href={fallback}
       onClick={onClick}
       aria-label="Back"
+      className="watch-back-btn"
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 40, padding: '0 16px 0 12px',
         borderRadius: 999, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)',

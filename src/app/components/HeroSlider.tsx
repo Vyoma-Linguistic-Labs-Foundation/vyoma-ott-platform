@@ -138,7 +138,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                       className="hero-title"
                       style={{
                         textShadow: '0 3px 16px rgba(0,0,0,0.8)',
-                        fontSize: 'clamp(1.4rem, 2.2vw, 2.05rem)',
+                        fontSize: 'var(--fs-heading)',
                         fontWeight: 600,
                         lineHeight: '1.25',
                         marginBottom: '14px',
@@ -154,7 +154,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                       className="hero-title"
                       style={{
                         textShadow: '0 3px 16px rgba(0,0,0,0.8)',
-                        fontSize: 'clamp(1.4rem, 2.2vw, 2.05rem)',
+                        fontSize: 'var(--fs-heading)',
                         fontWeight: 600,
                         lineHeight: '1.25',
                         marginTop: 0,
@@ -281,7 +281,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 </div>
 
                 <h2 style={{ 
-                  fontSize: 'clamp(1.2rem, 4.5vw, 1.6rem)', 
+                  fontSize: 'var(--fs-section)', 
                   fontWeight: 600,
                   lineHeight: '1.22',
                   marginTop: 0,

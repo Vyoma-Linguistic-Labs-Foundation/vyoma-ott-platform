@@ -43,6 +43,11 @@
   font-weight: 400 !important;
   letter-spacing: 0.02em;
 }
+/* Sanskrit text never smaller than 18px (bigger titles keep their size) */
+.sanskrit, .devanagari, [lang="sa"] {
+  font-size: max(1em, var(--fs-sanskrit));
+  line-height: 1.8;
+}
 
 :root {
   --background: #030b17; /* Premium JioHotstar Ultra Midnight Blue */
@@ -55,6 +60,17 @@
   --border-premium: 1px solid rgba(255,255,255,0.08);
   --font-sanskrit: 'Shobhika', 'Shobhika-Full', 'Noto Serif Devanagari', 'Sanskrit Text', serif;
   --font-futura: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Outfit', 'Futura', sans-serif;
+
+  /* Type sizes (brand hierarchy; fonts unchanged). Fluid between phone and desktop. */
+  --fs-display: clamp(2rem, 1.5rem + 2vw, 3rem);           /* 32 → 48px  banner / hero      */
+  --fs-heading: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);   /* 28 → 40px  Heading (h1), Bold */
+  --fs-section: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);  /* 20 → 26px  section / row titles (h2), Bold */
+  --fs-subheading: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem); /* 17 → 19px Subheading (h3/h4), SemiBold */
+  --fs-body: 1rem;        /* 16px  Body, Regular */
+  --fs-lead: 1.0625rem;   /* 17px  intro paragraphs */
+  --fs-small: 0.875rem;   /* 14px  meta lines, hints */
+  --fs-caption: 0.75rem;  /* 12px  badges, labels (minimum) */
+  --fs-sanskrit: 1.125rem; /* 18px  Devanagari reads small at the same size as Latin */
 }
 
 html, body {
@@ -89,7 +105,7 @@ html, body {
 
 h1, .h1 {
   font-family: 'Jost', 'Futura', 'Futura PT', 'Outfit', sans-serif;
-  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
+  font-size: var(--fs-heading);
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.18;
@@ -97,7 +113,7 @@ h1, .h1 {
 
 h2, .h2 {
   font-family: 'Jost', 'Futura', 'Futura PT', 'Outfit', sans-serif;
-  font-size: clamp(1.35rem, 1.8vw, 1.75rem);
+  font-size: var(--fs-section);
   font-weight: 700;
   letter-spacing: -0.018em;
   line-height: 1.25;
@@ -105,7 +121,7 @@ h2, .h2 {
 
 h3, .h3 {
   font-family: 'Jost', 'Futura', 'Futura PT', 'Outfit', sans-serif;
-  font-size: clamp(1.1rem, 1.3vw, 1.3rem);
+  font-size: var(--fs-subheading);
   font-weight: 600;
   letter-spacing: -0.012em;
   line-height: 1.3;
@@ -113,7 +129,7 @@ h3, .h3 {
 
 h4, .h4 {
   font-family: 'Jost', 'Futura', 'Futura PT', 'Outfit', sans-serif;
-  font-size: clamp(0.95rem, 1.1vw, 1.1rem);
+  font-size: var(--fs-subheading);
   font-weight: 600;
   letter-spacing: -0.005em;
   line-height: 1.35;
@@ -131,50 +147,50 @@ h5, h6 {
 /* Light/Regular weights where required: descriptions, paragraphs, synopses, metadata */
 p, .hero-desc, .watch-description, .course-desc, .description, .synopsis, .lesson-desc, .body-light {
   font-family: 'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Outfit', 'Futura', 'Shobhika', sans-serif;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   font-weight: 400 !important;
   letter-spacing: 0.01em;
-  line-height: 1.65;
+  line-height: 1.6;
 }
 
 /* Standardized Typography Scale Utility Classes */
 .text-display {
-  font-size: clamp(2rem, 3.4vw, 3rem) !important;
+  font-size: var(--fs-display) !important;
   font-weight: 700 !important;
   line-height: 1.15 !important;
   letter-spacing: -0.03em !important;
 }
 
 .text-h1 {
-  font-size: clamp(1.75rem, 2.5vw, 2.35rem) !important;
+  font-size: var(--fs-heading) !important;
   font-weight: 700 !important;
   line-height: 1.2 !important;
   letter-spacing: -0.025em !important;
 }
 
 .text-h2 {
-  font-size: clamp(1.35rem, 1.8vw, 1.75rem) !important;
+  font-size: var(--fs-section) !important;
   font-weight: 700 !important;
   line-height: 1.25 !important;
   letter-spacing: -0.018em !important;
 }
 
 .text-h3 {
-  font-size: clamp(1.1rem, 1.3vw, 1.3rem) !important;
+  font-size: var(--fs-subheading) !important;
   font-weight: 600 !important;
   line-height: 1.3 !important;
   letter-spacing: -0.012em !important;
 }
 
 .text-lead {
-  font-size: 1.05rem !important;
+  font-size: var(--fs-lead) !important;
   font-weight: 300 !important;
   line-height: 1.65 !important;
   letter-spacing: 0.01em !important;
 }
 
 .text-body {
-  font-size: 0.9375rem !important;
+  font-size: var(--fs-body) !important;
   font-weight: 300 !important;
   line-height: 1.6 !important;
 }
@@ -186,7 +202,7 @@ p, .hero-desc, .watch-description, .course-desc, .description, .synopsis, .lesso
 }
 
 .text-badge {
-  font-size: 0.65rem !important;
+  font-size: var(--fs-caption) !important;
   font-weight: 600 !important;
   letter-spacing: 0.05em !important;
   text-transform: uppercase !important;
@@ -778,7 +794,7 @@ footer h3 {
 }
 
 .hero-title {
-  font-size: clamp(1.5rem, 2.3vw, 2.2rem);
+  font-size: var(--fs-heading);
   font-weight: 600;
   line-height: 1.25;
   color: #ffffff !important;
@@ -859,7 +875,7 @@ footer h3 {
 }
 
 .hero-desc {
-  font-size: 0.98rem;
+  font-size: var(--fs-body);
   line-height: 1.65;
   margin-bottom: 28px;
   color: rgba(255, 255, 255, 0.88) !important;
@@ -976,7 +992,7 @@ footer h3 {
 }
 
 .row-title {
-  font-size: clamp(1.15rem, 1.4vw, 1.35rem);
+  font-size: var(--fs-section);
   font-weight: 600;
   letter-spacing: -0.2px;
   margin-bottom: 12px;
@@ -2146,9 +2162,6 @@ footer h3 {
     padding: 0 7px !important;
     height: 24px !important;
   }
-  .hero-title {
-    font-size: clamp(1.75rem, 2.8vw, 2.2rem);
-  }
   .row-container {
     padding: 30px 4% 60px 4%;
   }
@@ -2242,7 +2255,6 @@ footer h3 {
     text-align: center;
   }
   .hero-title {
-    font-size: 2.4rem;
     letter-spacing: -0.5px;
   }
   .hero-desc {
@@ -2273,9 +2285,6 @@ footer h3 {
     margin-top: 0px;
     padding: 20px 4% 40px 4%;
   }
-  .row-title {
-    font-size: 1.3rem;
-  }
   .poster {
     min-width: 220px;
     height: 124px;
@@ -2290,16 +2299,10 @@ footer h3 {
     gap: 30px;
   }
   
-  /* Make sure large titles in Watch wrap nicely */
-  h1 {
-    font-size: 2.2rem !important;
-  }
+  /* Large titles in Watch wrap nicely (size comes from --fs-heading) */
 }
 
 @media (max-width: 480px) {
-  .hero-title {
-    font-size: 2rem;
-  }
   .poster {
     min-width: 180px;
     height: 101px;
@@ -2452,7 +2455,7 @@ footer h3 {
 }
 
 .watch-title {
-  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
+  font-size: var(--fs-heading);
   font-weight: 700;
   margin: 0 0 8px 0;
   letter-spacing: -0.8px;
@@ -2532,7 +2535,6 @@ footer h3 {
 
 @media (max-width: 768px) {
   .watch-title {
-    font-size: 1.8rem !important;
     letter-spacing: -0.5px;
     line-height: 1.2 !important;
   }
@@ -2574,7 +2576,6 @@ footer h3 {
     min-width: 100% !important; /* Force title to break on very small screens instead of overflowing */
   }
   .watch-title {
-    font-size: 1.6rem !important;
   }
 }
 
@@ -2710,9 +2711,7 @@ nextjs-portal,
 
 @media (max-width: 768px) {
   /* Fluid scaling overrides */
-  h1 { font-size: clamp(2rem, 6vw, 3rem) !important; line-height: 1.2 !important; }
-  h2 { font-size: clamp(1.5rem, 5vw, 2.2rem) !important; line-height: 1.3 !important; }
-  p { font-size: 1rem !important; }
+  /* Heading and body sizes come from the --fs-* tokens (phones were bigger than desktop) */
 
   /* Universal section padding reductions */
   section {
@@ -2887,8 +2886,6 @@ nextjs-portal,
     margin: 0 !important;
     box-sizing: border-box !important;
   }
-  h1 { font-size: 1.8rem !important; }
-  h2 { font-size: 1.5rem !important; }
 }
 
 /* Smart TV / 10ft UI (> 1920px) */
@@ -2901,17 +2898,12 @@ nextjs-portal,
     grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
     gap: 40px;
   }
-  body {
-    font-size: 1.5rem;
-  }
   .tv-focus:focus, .tv-focus:hover {
     outline: 6px solid var(--primary) !important;
     transform: scale(1.05);
     z-index: 10;
     transition: all 0.2s ease-in-out;
   }
-  h1 { font-size: 4rem !important; }
-  h2 { font-size: 3rem !important; }
 }
 
 
@@ -3620,4 +3612,31 @@ img, video, iframe {
 
 @media (max-width: 640px) {
   #course-details { padding: 18px 16px !important; }
+}
+
+/* Card Save (+) / Like buttons: real buttons that act in place (CardQuickActions) */
+.action-pill.card-action {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.action-pill.card-action:hover { background: rgba(255, 255, 255, 0.2); border-color: #fff; transform: scale(1.08); }
+.action-pill.card-action.is-on { background: #fff; color: #0b1120; border-color: #fff; }
+.action-pill.card-action:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.action-pill.card-action:disabled { opacity: 0.7; cursor: progress; }
+.poster:focus-within .poster-actions { opacity: 1; transform: translateY(0); }
+
+/* Back button (course page): clear hover and keyboard focus */
+.watch-back-btn { transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease; }
+.watch-back-btn svg { transition: transform 0.18s ease; }
+.watch-back-btn:hover { background: rgba(255, 255, 255, 0.14) !important; border-color: rgba(255, 255, 255, 0.32) !important; color: #fff !important; }
+.watch-back-btn:hover svg { transform: translateX(-3px); }
+.watch-back-btn:active { background: rgba(255, 255, 255, 0.2) !important; }
+.watch-back-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .watch-back-btn, .watch-back-btn svg, .action-pill.card-action { transition: none; }
+  .watch-back-btn:hover svg, .action-pill.card-action:hover { transform: none; }
 }
