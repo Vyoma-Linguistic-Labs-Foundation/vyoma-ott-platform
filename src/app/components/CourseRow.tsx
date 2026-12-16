@@ -21,7 +21,7 @@ function resolveViewAllHref(title: string, customHref?: string): string {
   const t = (title || '').toLowerCase().trim();
 
   // 1. Continue Watching
-  if (t.includes('continue watching') || t.includes('watch history')) {
+  if (t.includes('continue learning') || t.includes('continue watching') || t.includes('watch history')) {
     return '/progress';
   }
 

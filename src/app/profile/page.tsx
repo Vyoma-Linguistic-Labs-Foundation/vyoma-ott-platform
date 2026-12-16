@@ -692,7 +692,7 @@ export default async function ProfilePage() {
                                        transition: 'transform 0.2s'
                                     }}
                                  >
-                                    {item.percent === 100 ? '🔄 REVIEW COURSE' : '▶ CONTINUE WATCHING NOW'}
+                                    {item.percent === 100 ? '🔄 REVIEW COURSE' : '▶ CONTINUE LEARNING'}
                                  </Link>
                               </div>
                            </div>
