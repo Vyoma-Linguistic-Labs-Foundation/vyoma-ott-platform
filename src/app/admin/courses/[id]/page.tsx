@@ -15,6 +15,7 @@ import {
   buildModulesFromCourse,
   normalizeEpisodeContentType,
 } from '@/lib/course-module-import';
+import { syncCourseInFrontSliderOrder } from '@/app/admin/front-slider/sync';
 
 export default async function CourseEditorPage(props: any) {
   const params = await props.params;
@@ -99,6 +100,7 @@ export default async function CourseEditorPage(props: any) {
     const imageAlt = (formData.get('imageAlt') as string)?.trim() || seoDefaults.imageAlt;
     const roadmapOrder = parseInt(formData.get('roadmapOrder') as string || '0', 10);
     const hasFreeTrial = formData.get('hasFreeTrial') === 'on';
+    const featuredInSlider = formData.get('featuredInSlider') === 'on';
     const isPrivate = formData.get('isPrivate') === 'on';
 
     await prisma.course.update({
@@ -113,6 +115,7 @@ export default async function CourseEditorPage(props: any) {
         accessLevel, 
         price,
         isPrivate,
+        featuredInSlider,
         showRibbon,
         hasFreeTrial,
         seoKeywords,
@@ -122,12 +125,14 @@ export default async function CourseEditorPage(props: any) {
         roadmapOrder
       } as any
     });
+    await syncCourseInFrontSliderOrder(targetId, featuredInSlider);
     await invalidateCourseCatalogCaches();
     revalidatePath('/');
     revalidatePath('/explore');
     revalidatePath('/trending');
     revalidatePath('/whats-new');
     revalidatePath(`/watch/${targetId}`);
+    revalidatePath('/admin/front-slider');
     revalidatePath(`/admin/courses/${courseId}`);
     revalidatePath(`/admin/courses`);
   }

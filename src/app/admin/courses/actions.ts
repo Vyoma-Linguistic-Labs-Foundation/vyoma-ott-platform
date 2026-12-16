@@ -8,10 +8,11 @@ import { notifyNewContent, type NotifyResult } from '@/lib/new-content-notify';
 import { invalidateCourseCatalogCaches } from '@/app/actions/analytics';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
 import { validateBulkCourseRows, validateProductDescription } from '@/lib/course-text';
+import { syncCourseInFrontSliderOrder } from '@/app/admin/front-slider/sync';
 
 async function revalidateCatalogPaths(courseId?: string) {
   await invalidateCourseCatalogCaches();
-  const paths = ['/', '/explore', '/trending', '/whats-new', '/video', '/ebook', '/audiobook', '/podcast', '/game', '/program', '/admin/courses'];
+  const paths = ['/', '/explore', '/trending', '/whats-new', '/video', '/ebook', '/audiobook', '/podcast', '/game', '/program', '/admin/courses', '/admin/front-slider'];
   if (courseId) paths.push(`/watch/${courseId}`, `/admin/courses/${courseId}`);
   for (const p of paths) {
     try {
@@ -94,6 +95,7 @@ export async function createCourse(formData: FormData) {
     notified = await notifyNewContent(course.id).catch((e: any) => ({ success: false as const, error: e?.message || 'Notify failed' }));
   }
 
+  await syncCourseInFrontSliderOrder(course.id, featuredInSlider);
   await revalidateCatalogPaths(course.id);
   return { success: true, courseId: course.id, isPrivate, notified };
 }

@@ -211,6 +211,11 @@ export default function CourseMetadataForm({
               <input type="checkbox" name="hasFreeTrial" id="hasFreeTrial" defaultChecked={course.hasFreeTrial === true} style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#f26422' }} />
               <label htmlFor="hasFreeTrial" style={{ fontWeight: 800, color: '#f26422', cursor: 'pointer', fontSize: '0.9rem' }}>🎁 Enable Free Trial Access</label>
            </div>
+
+           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '15px', background: 'rgba(251, 146, 60, 0.07)', borderRadius: '8px', border: '1px solid rgba(251, 146, 60, 0.25)', minWidth: 0 }}>
+              <input type="checkbox" name="featuredInSlider" id="featuredInSlider" defaultChecked={course.featuredInSlider === true} style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#fb923c' }} />
+              <label htmlFor="featuredInSlider" style={{ fontWeight: 800, color: '#fb923c', cursor: 'pointer', fontSize: '0.9rem' }}>📌 Pin to Homepage Front Slider</label>
+           </div>
          </div>
 
          {/* VISIBILITY MODE & PRIVATE PREVIEW LINK */}
