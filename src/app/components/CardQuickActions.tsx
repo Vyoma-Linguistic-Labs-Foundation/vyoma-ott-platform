@@ -13,6 +13,7 @@ import { loadMyLibrary, onLibraryChanged, setInLibrary } from './my-library-clie
 export default function CardQuickActions({ courseId, title }: { courseId: string; title: string }) {
   const [saved, setSaved] = useState(false);
   const [liked, setLiked] = useState(false);
+  const [likeBlocked, setLikeBlocked] = useState(false); // course needs a plan this learner doesn't have
   const [busy, setBusy] = useState<'save' | 'like' | null>(null);
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export default function CardQuickActions({ courseId, title }: { courseId: string
     const res = await rateCourse(courseId, RATING.LIKE).catch(() => null);
     if (res && res.success && 'rating' in res) await setInLibrary('liked', courseId, res.rating === RATING.LIKE || res.rating === RATING.LOVE);
     else if (res && res.message === 'Authentication required') return signIn({ type: 'rate', courseId, rating: RATING.LIKE });
-    else setLiked(l => !l);
+    else { setLiked(l => !l); if (res && res.message === 'Plan required') setLikeBlocked(true); }
     setBusy(null);
   }
 
@@ -79,8 +80,8 @@ export default function CardQuickActions({ courseId, title }: { courseId: string
         onClick={onLike}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }}
         aria-pressed={liked}
-        aria-label={liked ? `Unlike ${title}` : `Like ${title}`}
-        title={liked ? 'Liked' : 'Like'}
+        aria-label={likeBlocked ? `Rating ${title} needs its plan` : liked ? `Unlike ${title}` : `Like ${title}`}
+        title={likeBlocked ? 'Get the plan for this title to rate it' : liked ? 'Liked' : 'Like'}
         disabled={busy === 'like'}
       >
         <span aria-hidden="true">👍</span>

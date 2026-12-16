@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { getCurrentUser, getSessionIdentity } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { RATING, isRating, nextRating, countsAsLike, type Rating } from '@/lib/ratings';
+import { hasAccess } from '@/lib/access';
 
 const COURSE_CARD_SELECT = {
   id: true,
@@ -104,6 +105,13 @@ export async function rateCourse(courseId: string, clicked: number) {
   if (!isRating(clicked)) return { success: false, message: "Invalid rating" };
 
   try {
+    // Only learners who can open the course may rate it (UAT38)
+    const course = await prisma.course.findUnique({ where: { id: courseId }, select: { id: true, accessLevel: true } });
+    if (!course) return { success: false, message: "Course not found" };
+    if (!hasAccess(user as any, course.accessLevel, course.id)) {
+      return { success: false, message: "Plan required" };
+    }
+
     const where = { userId_courseId: { userId: user.id, courseId } };
     const existing = await prisma.courseLike.findUnique({ where });
     const rating = nextRating(existing && isRating(existing.rating) ? existing.rating : null, clicked);
@@ -137,7 +145,7 @@ export async function toggleCourseLike(courseId: string, isLike: boolean) {
 export async function getCourseLikesCount(courseId: string): Promise<number> {
   try {
     return await prisma.courseLike.count({
-      where: { courseId, rating: { in: [RATING.LIKE, RATING.LOVE] } }
+      where: { courseId, rating: RATING.LIKE }
     });
   } catch (e) {
     console.error("Failed to query course likes count:", e);

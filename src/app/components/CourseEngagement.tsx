@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import ui from './watch-ui.module.css';
+import BrandIcon, { type BrandName } from './BrandIcon';
 
 /**
  * The row of actions under a course (Save, rating, Download are passed in as children) plus Share.
@@ -50,11 +51,11 @@ export default function CourseEngagement({ courseId, title, children }: { course
   }
   const enc = (s: string) => encodeURIComponent(s);
   const apps = [
-    { name: 'WhatsApp', color: '#25D366', icon: '💬', href: () => `https://wa.me/?text=${enc(`${text} ${shareUrl()}`)}` },
-    { name: 'Telegram', color: '#229ED9', icon: '✈️', href: () => `https://t.me/share/url?url=${enc(shareUrl())}&text=${enc(text)}` },
-    { name: 'Facebook', color: '#1877F2', icon: '📘', href: () => `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl())}` },
-    { name: 'X', color: '#000', icon: '𝕏', href: () => `https://x.com/intent/post?text=${enc(text)}&url=${enc(shareUrl())}` },
-    { name: 'LinkedIn', color: '#0A66C2', icon: '💼', href: () => `https://www.linkedin.com/sharing/share-offsite/?url=${enc(shareUrl())}` },
+    { name: 'WhatsApp', color: '#25D366', brand: 'whatsapp' as BrandName, href: () => `https://wa.me/?text=${enc(`${text} ${shareUrl()}`)}` },
+    { name: 'Telegram', color: '#229ED9', brand: 'telegram' as BrandName, href: () => `https://t.me/share/url?url=${enc(shareUrl())}&text=${enc(text)}` },
+    { name: 'Facebook', color: '#1877F2', brand: 'facebook' as BrandName, href: () => `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl())}` },
+    { name: 'X', color: '#000', brand: 'x' as BrandName, href: () => `https://x.com/intent/post?text=${enc(text)}&url=${enc(shareUrl())}` },
+    { name: 'LinkedIn', color: '#0A66C2', brand: 'linkedin' as BrandName, href: () => `https://www.linkedin.com/sharing/share-offsite/?url=${enc(shareUrl())}` },
   ];
 
   return (
@@ -77,7 +78,7 @@ export default function CourseEngagement({ courseId, title, children }: { course
             )}
             {apps.map(a => (
               <a key={a.name} role="menuitem" className={ui.menuItem} href={a.href()} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
-                <span className={ui.menuIcon} style={{ background: a.color }} aria-hidden="true">{a.icon}</span>
+                <span className={ui.menuIcon} style={{ background: a.color, border: a.name === 'X' ? '1px solid rgba(255,255,255,0.25)' : undefined }} aria-hidden="true"><BrandIcon name={a.brand} size={15} /></span>
                 {a.name}
               </a>
             ))}

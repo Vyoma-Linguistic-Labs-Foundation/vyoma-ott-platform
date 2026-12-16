@@ -2,6 +2,7 @@
 
 import { getPasswordStrength, validatePassword } from '@/lib/passwordValidation';
 import { validatePhone } from '@/lib/phoneValidation';
+import { COUNTRY_DIAL_CODES, composePhoneNumber } from '@/lib/country-codes';
 import { useState, useTransition, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -45,6 +46,9 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [countryIso, setCountryIso] = useState('IN');
+  const dialCode = COUNTRY_DIAL_CODES.find(c => c.iso === countryIso)?.dial || '+91';
+  const fullPhone = composePhoneNumber(dialCode, phone);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -108,7 +112,7 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
       setError('Please enter your mobile number.');
       return;
     }
-    const phoneCheck = validatePhone(phone);
+    const phoneCheck = validatePhone(fullPhone);
     if (!phoneCheck.isValid) {
       setError(phoneCheck.error || 'Please enter a valid mobile number.');
       return;
@@ -282,27 +286,55 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
 
             {/* Mobile number (required) */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <input
-                type="tel"
-                name="phone"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Mobile Number (WhatsApp)"
-                autoComplete="tel"
-                inputMode="tel"
-                required
-                style={{
-                  padding: '16px 20px',
-                  backgroundColor: '#333',
-                  border: 'none',
-                  borderRadius: '4px',
-                  color: 'white',
-                  fontSize: '1rem',
-                  outline: 'none'
-                }}
-              />
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <select
+                  aria-label="Country code"
+                  value={countryIso}
+                  onChange={(e) => setCountryIso(e.target.value)}
+                  autoComplete="tel-country-code"
+                  style={{
+                    flex: '0 0 auto',
+                    maxWidth: '42%',
+                    padding: '16px 10px',
+                    backgroundColor: '#333',
+                    border: 'none',
+                    borderRadius: '4px',
+                    color: 'white',
+                    fontSize: '1rem',
+                    outline: 'none',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  {COUNTRY_DIAL_CODES.map(c => (
+                    <option key={c.iso} value={c.iso}>{c.dial} {c.name}</option>
+                  ))}
+                </select>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Mobile number"
+                  aria-label="Mobile number (WhatsApp)"
+                  autoComplete="tel-national"
+                  inputMode="tel"
+                  required
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    padding: '16px 20px',
+                    backgroundColor: '#333',
+                    border: 'none',
+                    borderRadius: '4px',
+                    color: 'white',
+                    fontSize: '1rem',
+                    outline: 'none'
+                  }}
+                />
+              </div>
+              {/* What the server receives: country code + number */}
+              <input type="hidden" name="phone" value={fullPhone} />
               <span style={{ color: '#8c8c8c', fontSize: '0.8rem', lineHeight: 1.4 }}>
-                For order confirmations and plan reminders on WhatsApp. Include the country code if outside India (e.g. +44…).
+                For order confirmations and plan reminders on WhatsApp. Pick your country code, then enter your number.
               </span>
             </div>
             

@@ -53,6 +53,7 @@ import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
 import BackButton from '@/app/components/BackButton';
 import { contentTypeDisplay, categoryWithoutType } from '@/lib/content-label';
+import { tierBadge, tierKind } from '@/lib/tier-badge';
 import WatchTabs from '@/app/components/WatchTabs';
 import { isSpeechCoachActiveForWatchPage } from '@/lib/sanskrit-config';
 import {
@@ -802,7 +803,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                      <WatchlistButton courseId={course.id} initialStatus={isBookmarked} />
 
                      {/* DYNAMIC SENTIMENT TRACKING */}
-                     <CourseRating courseId={course.id} initialRating={myRating} initialLikesCount={likesCount} />
+                     <CourseRating courseId={course.id} initialRating={myRating} initialLikesCount={likesCount} canRate={!user || previewBypass || hasAccess(user, course.accessLevel, course.id)} requiredPlanLabel={tierKind(course.accessLevel) === 'PAID' ? 'purchase' : tierKind(course.accessLevel).charAt(0) + tierKind(course.accessLevel).slice(1).toLowerCase()} />
 
                      {/* COMPILING DOWNSTREAM TRIGGERS - ONLY SHOWN WHEN LOGGED IN (OR LIVE GAME BADGE) */}
                      {isGameContent ? (
@@ -1121,22 +1122,27 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                         }} />
 
                         {/* ACCESS BADGE */}
-                        <div style={{ 
-                          position: 'absolute', 
-                          top: '10px', 
-                          right: '10px', 
-                          background: 'rgba(2, 6, 14, 0.85)', 
-                          backdropFilter: 'blur(8px)', 
-                          border: '1px solid rgba(255,255,255,0.15)', 
-                          padding: '3px 8px', 
-                          borderRadius: '6px', 
-                          fontSize: '0.62rem', 
-                          fontWeight: 600, 
-                          color: rec.accessLevel === 'FREE' ? '#4ade80' : rec.accessLevel?.includes('PLATINUM') ? '#e5e4e2' : '#fbbf24',
-                          letterSpacing: '0.5px'
-                        }}>
-                          {rec.accessLevel === 'FREE' ? '🟢 FREE' : rec.accessLevel?.includes('PLATINUM') ? '⚪ PLATINUM' : '🟡 GOLD'}
-                        </div>
+                        {(() => {
+                          const tier = tierBadge(rec.accessLevel || 'FREE');
+                          return (
+                            <div style={{
+                              position: 'absolute',
+                              top: '10px',
+                              right: '10px',
+                              background: tier.background,
+                              border: tier.border,
+                              color: tier.color,
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              fontSize: '0.62rem',
+                              fontWeight: 700,
+                              letterSpacing: '0.5px',
+                              boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+                            }}>
+                              <span aria-hidden="true">{tier.icon}</span> {tier.label}
+                            </div>
+                          );
+                        })()}
 
                         {/* CONTENT TYPE BADGE */}
                         <div style={{ 

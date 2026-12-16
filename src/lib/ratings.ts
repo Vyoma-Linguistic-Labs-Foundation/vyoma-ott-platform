@@ -13,7 +13,12 @@ export function nextRating(current: Rating | null, clicked: Rating): Rating | nu
   return current === clicked ? null : clicked;
 }
 
-/** Likes shown on a course count both "like" and "love". */
+/** "Like" and "love" both mean the learner liked it (Liked lists, the Shorts heart). */
 export function countsAsLike(r: Rating | null | undefined): boolean {
   return r === RATING.LIKE || r === RATING.LOVE;
+}
+
+/** The 👍 number shown on a course counts thumbs-up only; adding to Favorites does not change it. */
+export function countsTowardLikeTotal(r: Rating | null | undefined): boolean {
+  return r === RATING.LIKE;
 }
