@@ -349,7 +349,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
             Your Plan &amp; Pricing
           </h2>
           <p style={{ color: '#aaa', fontSize: '1rem', marginTop: '8px', margin: '8px 0 0' }}>
-            Both Monthly &amp; Yearly options displayed together on each plan. Zero page redirects.
+            Both Monthly &amp; Yearly options displayed together on each plan.
           </p>
         </div>
 
