@@ -34,7 +34,7 @@ export async function analyzeSanskritGrammar(text: string) {
     }
 
     if (!apiKey) {
-      return getSimulatedGrammarAnalysis(text);
+      throw new Error("Grammar analysis is temporarily unavailable. Please try again later.");
     }
 
     const prompt = `Analyze the following Sanskrit text: "${text}".
@@ -99,37 +99,10 @@ Make sure the JSON is valid and only return the JSON, no markdown formatting.`;
       throw new Error("Empty response received from Gemini.");
     }
 
-    return JSON.parse(replyText);
+    const cleanedReply = replyText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    return JSON.parse(cleanedReply);
   } catch (error: any) {
     console.error("Grammar Analyzer Error:", error);
     throw new Error(error.message || "Failed to analyze grammar.");
   }
-}
-
-function getSimulatedGrammarAnalysis(text: string) {
-  const clean = text.trim();
-  if (clean.includes("नमामि") || clean.includes("संस्कृत")) {
-    return {
-      translation: "I salute Sanskrit daily.",
-      sandhiSplit: [
-        { word: "संस्कृतंनित्यम्", split: ["संस्कृतम्", "नित्यम्"], rule: "Anusvara Sandhi" }
-      ],
-      wordsBreakdown: [
-        { word: "नमामि", root: "नम् (nam)", pos: "Verb", analysis: "Lat Lakara (Present Tense), Uttama Purusha (1st Person), Eka Vachana (Singular)" },
-        { word: "संस्कृतम्", root: "संस्कृत (samskrta)", pos: "Noun", analysis: "Dvitiya Vibhakti (2nd Case / Accusative), Napumsakalinga (Neuter), Eka Vachana" },
-        { word: "नित्यम्", root: "नित्य (nitya)", pos: "Indeclinable", analysis: "Adverbial usage, meaning 'always' or 'daily'" }
-      ]
-    };
-  }
-
-  return {
-    translation: `Translation of "${text}" (Simulated Standby Mode)`,
-    sandhiSplit: [],
-    wordsBreakdown: clean.split(/\s+/).map(word => ({
-      word,
-      root: word,
-      pos: "Noun / Verb",
-      analysis: "Prathama Vibhakti, Eka Vachana (Configure GEMINI_API_KEY in Settings for full case breakdowns)"
-    }))
-  };
 }
