@@ -1502,7 +1502,9 @@ export default function CinematicPlayer({
               position: 'relative',
               width: '100%',
               height: '100%',
-              objectFit: 'cover',
+              // Always show the whole picture: when the Study Group panel opens the stage gets
+              // narrower, and 'cover' cropped the sides of the video instead of shrinking it.
+              objectFit: 'contain',
               zIndex: isAudio ? 0 : 1,
               boxShadow: '0 0 50px rgba(0,0,0,0.8)',
               cursor: 'pointer',
