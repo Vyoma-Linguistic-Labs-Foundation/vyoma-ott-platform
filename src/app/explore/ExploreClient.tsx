@@ -269,11 +269,11 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
     <div style={{ padding: 'clamp(96px, 12vw, 160px) 5% 80px', display: 'flex', gap: '40px', flexDirection: 'column', minHeight: '100vh', background: 'var(--background)' }}>
       
       {/* PAGE HEADER */}
-      <div style={{ marginBottom: '10px' }}>
-        <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.8rem)', fontWeight: 950, textShadow: '0 4px 20px rgba(242,100,34,0.3)', letterSpacing: '-1px', display: 'flex', alignItems: 'center', gap: '15px', color: '#fff' }}>
-          <span><Compass size={40} color="var(--primary)" /></span> Explore Hub
+      <div style={{ marginBottom: '6px' }}>
+        <h1 style={{ fontSize: 'clamp(1.65rem, 4vw, 2.25rem)', fontWeight: 950, textShadow: '0 4px 20px rgba(242,100,34,0.3)', letterSpacing: '-0.8px', display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', margin: 0 }}>
+          <span style={{ display: 'inline-flex' }}><Compass size={32} color="var(--primary)" /></span> Explore Hub
         </h1>
-        <p style={{ color: '#aaa', fontSize: '1.15rem', marginTop: '10px', maxWidth: '720px', lineHeight: '1.6' }}>
+        <p style={{ color: '#aaa', fontSize: '1rem', marginTop: '6px', marginBottom: 0, maxWidth: '680px', lineHeight: '1.5' }}>
           Stream Digital Sanskrit videos, bhajans, Ramayana &amp; Mahabharata series, e-books, and audiobooks — or learn step-by-step with Sanskrit From Home structured courses.
         </p>
       </div>
