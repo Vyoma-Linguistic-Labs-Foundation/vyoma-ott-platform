@@ -14,7 +14,7 @@ import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 export const revalidate = 60;
 
 export const metadata: Metadata = buildPageMetadata({
-  title: 'Explore Hub — Stream Digital Sanskrit & Learn Sanskrit From Home',
+  title: 'Explore Catalogue — Stream Digital Sanskrit & Learn Sanskrit From Home',
   description:
     'Search and filter 100+ Digital Sanskrit videos, bhajans, Ramayana & Mahabharata series, e-books, audiobooks, and Sanskrit From Home structured courses.',
   path: '/explore',

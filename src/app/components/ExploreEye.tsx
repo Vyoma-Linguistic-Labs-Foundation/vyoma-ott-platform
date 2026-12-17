@@ -51,7 +51,7 @@ export default function ExploreEye() {
 
   return (
     <>
-      <Link href="/explore" title="Explore Hub" className="explore-eye-link desktop-only" ref={eyeRef}>
+      <Link href="/explore" title="Explore Catalogue" className="explore-eye-link desktop-only" ref={eyeRef}>
         <div className="eye-container">
           <svg viewBox="0 0 100 100" className="live-eye-svg">
             
