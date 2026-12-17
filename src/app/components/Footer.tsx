@@ -159,19 +159,19 @@ export default function Footer({ userPlanData: _userPlanData }: FooterProps) {
                 <Globe size={14} color="#0071be" /> Explore Catalogue
               </Link>
               <Link href="/whats-new" style={footerLinkStyle}>
-                <Sparkles size={14} color="#fbbf24" /> What&apos;s New &amp; Coming Soon
+                <Sparkles size={14} color="#0071be" /> What&apos;s New &amp; Coming Soon
               </Link>
               <Link href="/ebook" style={footerLinkStyle}>
-                <BookOpen size={14} color="#38bdf8" /> Must Read E-Books
+                <BookOpen size={14} color="#0071be" /> Must Read E-Books
               </Link>
               <Link href="/podcast" style={footerLinkStyle}>
-                <Mic size={14} color="#a855f7" /> Audiobooks &amp; Podcasts
+                <Mic size={14} color="#0071be" /> Audiobooks &amp; Podcasts
               </Link>
               <Link href="/game" style={footerLinkStyle}>
-                <Gamepad2 size={14} color="#22c55e" /> Interactive Games
+                <Gamepad2 size={14} color="#0071be" /> Interactive Games
               </Link>
               <Link href="/shorts" style={footerLinkStyle}>
-                <PlaySquare size={14} color="#ff4d4d" /> Micro Learning
+                <PlaySquare size={14} color="#0071be" /> Micro Learning
               </Link>
             </div>
           </div>
@@ -195,16 +195,16 @@ export default function Footer({ userPlanData: _userPlanData }: FooterProps) {
                 <ShieldCheck size={14} color="#0071be" /> Find My Plan &amp; Pricing
               </Link>
               <Link href="/find-my-plan?voucher=1#redeem-voucher" style={footerLinkStyle}>
-                <Key size={14} color="#ffd700" /> Redeem Gift Voucher
+                <Key size={14} color="#0071be" /> Redeem Gift Voucher
               </Link>
               <Link href="/gift" style={footerLinkStyle}>
-                <Gift size={14} color="#f43f5e" /> Gift Subscriptions
+                <Gift size={14} color="#0071be" /> Gift Subscriptions
               </Link>
               <Link href="/certificate/verify" style={footerLinkStyle}>
-                <Award size={14} color="#fbbf24" /> Verify Certificates
+                <Award size={14} color="#0071be" /> Verify Certificates
               </Link>
               <Link href="/register" style={footerLinkStyle}>
-                <Star size={14} color="#22c55e" /> Create Free Account
+                <Star size={14} color="#0071be" /> Create Free Account
               </Link>
             </div>
           </div>
@@ -237,7 +237,7 @@ export default function Footer({ userPlanData: _userPlanData }: FooterProps) {
                 Refund &amp; Cancellation Policy
               </Link>
               <Link href="/faq" style={footerLinkStyle}>
-                <HelpCircle size={14} color="#38bdf8" /> Help &amp; Support FAQ
+                <HelpCircle size={14} color="#0071be" /> Help &amp; Support FAQ
               </Link>
             </div>
           </div>
