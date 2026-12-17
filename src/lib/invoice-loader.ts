@@ -215,7 +215,7 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
             name: asString(meta.customerName) || (asString(meta.email) ? asString(meta.email)!.split('@')[0] : 'WordPress Subscriber'),
             email: asString(meta.email) || 'N/A',
             address: asString(meta.billingAddress),
-            city: null,
+            city: asString(meta.city),
             state: asString(meta.placeOfSupply),
             stateCode: asString(meta.stateCode),
             gstin: asString(meta.customerGstin),

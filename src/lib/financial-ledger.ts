@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import {
   computeGstBreakup,
   findGstState,
+  formatCustomerLocationLabel,
   getIndianFinancialYear,
   normalizeGstin,
   isValidIndianGstin,
@@ -83,6 +84,7 @@ export interface UnifiedOrderRow {
   };
   hsnCode: string;
   billingState: string;
+  locationDisplay?: string;
   placeOfSupply: string;
   placeOfSupplyState: string;
   stateCode: string;
@@ -195,6 +197,15 @@ function buildOrderRow(params: {
       ? `${billingMatched.name} (${billingMatched.code})`
       : (user.state || '').trim() || pos.placeOfSupplyLabel;
   const placeOfSupplyState = pos.placeOfSupplyLabel;
+  const locationDisplay = formatCustomerLocationLabel({
+    isExport: pos.isExport,
+    country: resolvedCountry,
+    stateName: pos.stateName,
+    userState: user.state,
+    userCity: user.city,
+    billingAddress: params.billingAddress || user.address,
+    placeOfSupply: params.placeOfSupply,
+  });
   const taxableValueInr = pos.isExport
     ? fx.inrAmount
     : billedCurrency === 'INR'
@@ -285,6 +296,7 @@ function buildOrderRow(params: {
     user,
     hsnCode: (params.hsnCode || '998439').trim(),
     billingState,
+    locationDisplay,
     placeOfSupply: pos.placeOfSupplyLabel,
     placeOfSupplyState,
     stateCode: pos.stateCode,
@@ -689,6 +701,7 @@ export async function getMasterSalesAuditReport(
             email: meta.email || 'N/A',
             state: meta.placeOfSupply || null,
             stateCode: meta.stateCode || null,
+            city: typeof meta.city === 'string' ? meta.city : null,
             address: meta.billingAddress || null,
             country,
           },

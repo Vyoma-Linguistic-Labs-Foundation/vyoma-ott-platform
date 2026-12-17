@@ -457,8 +457,8 @@ async function OrdersLedgerContent({ sp }: { sp: OrdersSearchParams }) {
                   <div style={{ color: '#38bdf8', fontSize: '0.69rem', fontFamily: 'monospace', marginTop: '2px' }}>
                     ID: {order.customerId}
                   </div>
-                  <div style={{ color: '#6b7280', fontSize: '0.69rem', marginTop: '2px', fontFamily: 'monospace' }}>
-                    {order.invoiceType} • State: {order.stateCode} {order.customerGstin ? `• ${order.customerGstin}` : ''}
+                  <div style={{ color: '#9ca3af', fontSize: '0.69rem', marginTop: '2px', fontFamily: 'monospace' }}>
+                    {order.invoiceType} • {order.locationDisplay || order.placeOfSupplyState} ({order.stateCode}){order.customerGstin ? ` • ${order.customerGstin}` : ''}
                   </div>
                 </td>
                 <td style={{ padding: '14px' }}>

@@ -3,6 +3,7 @@ import PrintInvoiceButton from '@/components/PrintInvoiceButton';
 import {
   amountToWords,
   computeGstBreakup,
+  formatCustomerLocationLabel,
   getIndianFinancialYear,
   isValidIndianGstin,
   normalizeGstin,
@@ -98,11 +99,21 @@ export default function TaxInvoiceDocument({
         ? `CANCELLED/${fallbackFy}`
         : `REF/${fallbackFy}/${record.id.slice(-5).toUpperCase()}`);
 
+  const locationDisplay = formatCustomerLocationLabel({
+    isExport: pos.isExport,
+    country: record.user.country,
+    stateName: pos.stateName,
+    userState: record.user.state,
+    userCity: record.user.city,
+    billingAddress: record.billingAddress || record.user.address,
+    placeOfSupply: record.placeOfSupply,
+  });
+
   const sacCode = (record.sacCode || '998439').trim();
   const billingLines = [
     record.billingAddress || record.user.address || 'Address not provided',
-    [record.user.city, pos.stateName].filter(Boolean).join(', '),
-    record.user.zipCode ? `PIN: ${record.user.zipCode}` : '',
+    locationDisplay,
+    record.user.zipCode ? `${pos.isExport ? 'ZIP' : 'PIN'}: ${record.user.zipCode}` : '',
   ].filter(Boolean);
 
   const invoiceClassification = pos.isExport
@@ -278,7 +289,7 @@ export default function TaxInvoiceDocument({
             <div style={{ lineHeight: '1.6' }}>
               <div><strong>Invoice Number:</strong> <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#111' }}>{invoiceNo}</span></div>
               <div><strong>Invoice Date:</strong> {dateStr}</div>
-              <div><strong>Place of Supply:</strong> {pos.placeOfSupplyLabel}</div>
+              <div><strong>Place of Supply:</strong> {locationDisplay} ({pos.stateCode})</div>
             </div>
           </div>
         </div>
@@ -304,7 +315,7 @@ export default function TaxInvoiceDocument({
               <div style={{ color: '#4b5563', whiteSpace: 'pre-wrap' }}>
                 {billingLines.join('\n')}
               </div>
-              <div><strong>State Code:</strong> {pos.stateCode} ({pos.stateName})</div>
+              <div><strong>State Code:</strong> {pos.stateCode} ({locationDisplay})</div>
               <div>
                 <strong>Customer GSTIN:</strong>{' '}
                 {customerGstin ? (
@@ -323,7 +334,7 @@ export default function TaxInvoiceDocument({
             </h4>
             <div style={{ fontSize: '13px', lineHeight: '1.6', color: '#374151' }}>
               <div><strong>Supply Category:</strong> {isB2B ? 'B2B Registered' : pos.isExport ? 'Export of Services' : 'B2C Unregistered'}</div>
-              <div><strong>Place of Supply:</strong> {pos.placeOfSupplyLabel}</div>
+              <div><strong>Place of Supply:</strong> {locationDisplay} ({pos.stateCode})</div>
               <div><strong>Payment Gateway:</strong> Razorpay Online</div>
               <div><strong>Payment ID:</strong> <span style={{ fontFamily: 'monospace' }}>{record.razorpayPaymentId || 'pay_CAPTURED'}</span></div>
               <div><strong>Order / Mandate ID:</strong> <span style={{ fontFamily: 'monospace' }}>{record.razorpayOrderId || 'order_CAPTURED'}</span></div>

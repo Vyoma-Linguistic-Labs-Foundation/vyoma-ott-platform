@@ -71,15 +71,18 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
 
       const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
       const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
+      const { enrichUserLocationFromHeaders } = await import('@/lib/geo-enrichment');
       const { resolveTaxCountryLabel } = await import('@/lib/forex');
+      const enrichedUser = await enrichUserLocationFromHeaders(tx, user!, paid.currency);
       const invoiceNumber = await allocateNextInvoiceNumber(tx);
+      const enrichedCountry = normalizeCountryCode(enrichedUser.country);
       const effectiveCountry =
-        profileCountry !== 'IN'
-          ? profileCountry
+        enrichedCountry !== 'IN'
+          ? enrichedCountry
           : paid.currency === 'USD'
             ? (geo.isAbroad ? geo.country : 'INTL')
-            : profileCountry;
-      const billing = buildInvoiceBillingSnapshot({ ...user!, country: effectiveCountry });
+            : enrichedCountry;
+      const billing = buildInvoiceBillingSnapshot({ ...enrichedUser, country: effectiveCountry });
       const listPrice =
         paid.currency === 'USD'
           ? (course!.priceUSD ?? paid.amount)

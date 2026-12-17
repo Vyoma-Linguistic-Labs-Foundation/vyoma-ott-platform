@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveGeoFromHeaders } from '../src/lib/geo-region.ts';
+import { resolveDetailedGeoFromHeaders, resolveGeoFromHeaders } from '../src/lib/geo-region.ts';
 
 function fakeHeaders(map: Record<string, string>) {
   return {
@@ -40,4 +40,43 @@ test('resolveGeoFromHeaders detects India and abroad country headers safely with
     currency: 'INR',
     isAbroad: false,
   });
+});
+
+test('resolveDetailedGeoFromHeaders extracts CloudFront, Cloudflare, and Vercel state/region and city headers cleanly', () => {
+  assert.deepEqual(
+    resolveDetailedGeoFromHeaders(
+      fakeHeaders({
+        'cloudfront-viewer-country': 'IN',
+        'cloudfront-viewer-country-region': 'KA',
+        'cloudfront-viewer-country-region-name': 'Karnataka',
+        'cloudfront-viewer-city': 'Udupi',
+      })
+    ),
+    {
+      country: 'IN',
+      currency: 'INR',
+      isAbroad: false,
+      regionCode: 'KA',
+      regionName: 'Karnataka',
+      city: 'Udupi',
+    }
+  );
+
+  assert.deepEqual(
+    resolveDetailedGeoFromHeaders(
+      fakeHeaders({
+        'x-vercel-ip-country': 'US',
+        'x-vercel-ip-country-region': 'MI',
+        'x-vercel-ip-city': 'Ann%20Arbor',
+      })
+    ),
+    {
+      country: 'US',
+      currency: 'USD',
+      isAbroad: true,
+      regionCode: 'MI',
+      regionName: null,
+      city: 'Ann Arbor',
+    }
+  );
 });
