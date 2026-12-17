@@ -635,7 +635,7 @@ export default function GiftClientPage({
               }}>
                 {isFormValid && step === 'checkout' ? '✓' : '1'}
               </span>
-              <span>1. Personalize E-Card</span>
+              <span>1. Gift Details</span>
             </button>
 
             <span style={{ color: '#475569', fontSize: '1rem' }}>→</span>
@@ -648,7 +648,7 @@ export default function GiftClientPage({
                 } else {
                   showVyomaAlert({
                     title: 'Recipient Info Missing',
-                    message: 'Please enter Recipient Full Name and Email Address in Step 1 first.',
+                    message: 'Please enter the recipient name and email in Step 1 first.',
                     variant: 'warning',
                   });
                 }
@@ -676,7 +676,7 @@ export default function GiftClientPage({
               }}>
                 2
               </span>
-              <span>2. Choose Plan & Gift</span>
+              <span>2. Plan & Payment</span>
             </button>
           </div>
         )}
@@ -692,7 +692,7 @@ export default function GiftClientPage({
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                     <h3 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <span style={{ background: pageTheme.primary, color: '#000', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', fontSize: '0.8rem', fontWeight: 900 }}>1</span>
-                      Personalize Sacred E-Card
+                      Gift Details
                     </h3>
                     <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 700 }}>Step 1 of 2</span>
                   </div>
@@ -713,7 +713,7 @@ export default function GiftClientPage({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span style={{ fontSize: '1.1rem' }}>{pageTheme.icon}</span>
                           <span style={{ fontSize: '0.84rem', fontWeight: 800, color: pageTheme.primary, transition: 'color 0.3s ease' }}>
-                            Your Details (Gift Sender)
+                            Your Details (Sender)
                           </span>
                           <span style={{ 
                             background: 'rgba(70,211,105,0.15)', 
@@ -724,7 +724,7 @@ export default function GiftClientPage({
                             fontSize: '0.68rem', 
                             fontWeight: 800 
                           }}>
-                            ✓ Logged In
+                            ✓ Signed in
                           </span>
                         </div>
                         {currentUser?.email && (
@@ -736,14 +736,14 @@ export default function GiftClientPage({
 
                       <div>
                         <label style={{ ...labelStyle, fontSize: '0.76rem', color: '#f1f5f9', marginBottom: '6px' }}>
-                          Your Name on Gift Card & Email (Signature) *
+                          Sender Name *
                         </label>
                         <input
                           required
                           type="text"
                           value={senderName}
                           onChange={e => setSenderName(e.target.value)}
-                          placeholder="e.g. Grandma & Grandpa, Ravi Sharma, Your Loving Brother..."
+                          placeholder="e.g. Ravi Sharma"
                           style={{
                             ...inputStyle,
                             background: 'rgba(5, 10, 20, 0.85)',
@@ -751,7 +751,7 @@ export default function GiftClientPage({
                           }}
                         />
                         <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '5px' }}>
-                          💡 This signature will be featured on the recipient's digital E-Card, claim unboxing page, and activation notification email.
+                          Shown on the e-card and in the gift email.
                         </div>
                       </div>
                     </div>
@@ -768,16 +768,16 @@ export default function GiftClientPage({
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
                         <label style={{ ...labelStyle, color: pageTheme.primary, fontSize: '0.82rem', marginBottom: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span>🎯</span> Recipient Delivery Details
+                          <span>🎯</span> Recipient Details
                         </label>
                         <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                          Instant digital delivery to recipient
+                          Delivered instantly by email
                         </span>
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
                         <div>
-                          <label style={{ ...labelStyle, color: '#f1f5f9' }}>Recipient Full Name *</label>
+                          <label style={{ ...labelStyle, color: '#f1f5f9' }}>Recipient Name *</label>
                           <input 
                             required 
                             type="text" 
@@ -792,7 +792,7 @@ export default function GiftClientPage({
                           />
                         </div>
                         <div>
-                          <label style={{ ...labelStyle, color: '#f1f5f9' }}>Recipient Email Address *</label>
+                          <label style={{ ...labelStyle, color: '#f1f5f9' }}>Recipient Email *</label>
                           <input 
                             required 
                             type="email" 
@@ -808,7 +808,7 @@ export default function GiftClientPage({
                         </div>
                       </div>
                       <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '10px' }}>
-                        ✨ The recipient will receive their interactive E-Card with 1-click unboxing ceremony at this email address.
+                        The gift e-card will be emailed to this address.
                       </div>
                     </div>
 
@@ -832,7 +832,7 @@ export default function GiftClientPage({
                         transition: 'all 0.3s'
                       }}
                     >
-                      {isFormValid ? 'CONTINUE TO PACKAGE SELECTION →' : 'FILL RECIPIENT DETAILS TO CONTINUE →'}
+                      {isFormValid ? 'CONTINUE TO PLAN & PAYMENT →' : 'ENTER RECIPIENT DETAILS TO CONTINUE'}
                     </button>
                   </form>
                 </div>
@@ -1097,7 +1097,7 @@ export default function GiftClientPage({
             <div className="gift-sticky-col" style={{ position: 'sticky', top: '135px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                 <div style={{ color: '#8f98a9', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800 }}>
-                  Live E-Card Preview
+                  E-Card Preview
                 </div>
                 <div style={{ fontSize: '0.75rem', color: activeThemeObj.primary, fontWeight: 800 }}>
                   {activeThemeObj.name}
@@ -1153,7 +1153,7 @@ export default function GiftClientPage({
               </div>
 
               <div style={{ textAlign: 'center', marginTop: '12px', color: '#64748b', fontSize: '0.75rem' }}>
-                ✨ Consecrated digital delivery with 1-click unboxing ceremony
+                Delivered instantly by email; the recipient activates it in one click.
               </div>
               {/* CARD DESIGN CONTROLS: directly under the preview they change */}
               {step === 'compose' && (
