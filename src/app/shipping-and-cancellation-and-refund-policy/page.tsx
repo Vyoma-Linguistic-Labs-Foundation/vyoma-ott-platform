@@ -234,7 +234,7 @@ export default function ShippingAndRefundPolicyPage() {
                   <span>30-Day Full Refund Guarantee for Annual Subscriptions</span>
                 </h3>
                 <p style={{ margin: 0, color: '#e2e8f0', lineHeight: 1.7 }}>
-                  Any registered paid User may request a refund of their entire subscription fees within <strong>30 (Thirty) days</strong> from the date of the first subscription if not satisfied with the Service. Email <a href="mailto:support@vyomalabs.in" style={{ color: '#4ade80', fontWeight: 700 }}>support@vyomalabs.in</a> and our team will initiate the reversal.
+                  Any registered paid User may request a refund of their entire <strong>Annual</strong> subscription fees within <strong>30 (Thirty) days</strong> from the date of the first subscription if not satisfied with the Service. <strong>Monthly</strong> subscriptions may be cancelled at any time before the next billing cycle to prevent future charges, and are non-refundable once the monthly period has started (except as required by law). Email <a href="mailto:support@vyomalabs.in" style={{ color: '#4ade80', fontWeight: 700 }}>support@vyomalabs.in</a> and our team will initiate the reversal.
                 </p>
               </div>
 

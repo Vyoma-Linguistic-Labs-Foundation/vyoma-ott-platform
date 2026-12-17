@@ -317,7 +317,7 @@ export default function TermsAndConditionsPage() {
                 </div>
               </div>
               <p style={{ marginBottom: '14px' }}>
-                The term of subscription is <strong>1 (one) year</strong>. At the end of the term, you have the option of renewing your subscription. If you choose not to renew, you will cease to have access to exclusive paid subscriber content.
+                Subscriptions are available in <strong>Monthly</strong> and <strong>Annual (1-year)</strong> billing cycles, as selected at checkout. At the end of each billing cycle, your subscription renews automatically unless cancelled beforehand; if cancelled or not renewed, you will cease to have access to exclusive paid subscriber content at the end of the current paid period.
               </p>
               <p style={{ marginBottom: '14px' }}>
                 There is <strong>no auto-debit / auto-subscription lock-in</strong>. You maintain complete control over renewals. Vyoma Labs may revise subscription fees for new billing cycles with prior email notification.
@@ -342,7 +342,7 @@ export default function TermsAndConditionsPage() {
                   <span style={{ color: '#4ade80' }}>6.</span> 30-Day Full Refund Policy
                 </h2>
                 <p style={{ fontSize: '1.05rem', color: '#f0fdf4', lineHeight: 1.7, marginBottom: '14px' }}>
-                  Any registered paid User may request a refund of their entire subscription fees within <strong>30 (Thirty) days</strong> from the date of their first subscription if the User is not satisfied with the Service.
+                  Any registered paid User may request a refund of their entire <strong>Annual</strong> subscription fees within <strong>30 (Thirty) days</strong> from the date of their first subscription if the User is not satisfied with the Service. <strong>Monthly</strong> subscriptions may be cancelled at any time before the next billing cycle to prevent future charges, and are non-refundable once the monthly period has started (except as required by law).
                 </p>
                 <p style={{ color: '#cbd5e1', marginBottom: '14px' }}>
                   While we sincerely hope that no such situation arises, a request for full refund may be made by sending an email with your order details to <a href="mailto:support@vyomalabs.in" style={{ color: '#4ade80', fontWeight: 700, textDecoration: 'underline' }}>support@vyomalabs.in</a>.
