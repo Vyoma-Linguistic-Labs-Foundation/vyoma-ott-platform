@@ -421,7 +421,17 @@ export function FindMyPlanView({
                   <AlertTriangle size={16} /> Expiring Soon!
                 </span>
                 <button
-                  onClick={() => handleCheckout(currentPlan as any, 'MONTHLY')}
+                  onClick={() => {
+                    const matchingPlans = activePlans.filter(
+                      (p: any) => p.name?.toUpperCase() === currentPlan.toUpperCase()
+                    );
+                    const userInterval = (user?.planInterval || 'YEARLY').toUpperCase();
+                    const preferred =
+                      matchingPlans.find((p: any) => p.interval?.toUpperCase() === userInterval) ||
+                      matchingPlans[0];
+                    const targetInterval = preferred?.interval?.toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'YEARLY';
+                    handleCheckout(currentPlan as any, targetInterval);
+                  }}
                   disabled={isInitializing}
                   className="btn btn-primary"
                   style={{ padding: '8px 18px', fontSize: '0.85rem', fontWeight: 800, borderRadius: '12px', border: 'none', cursor: 'pointer' }}
