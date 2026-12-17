@@ -3,6 +3,7 @@
 import { getPasswordStrength, validatePassword } from '@/lib/passwordValidation';
 import { validatePhone } from '@/lib/phoneValidation';
 import { COUNTRY_DIAL_CODES, composePhoneNumber } from '@/lib/country-codes';
+import { checkEmailBasics } from '@/lib/email-check';
 import { useState, useTransition, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -101,9 +102,9 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
     }
 
     // 2. Email / Gmail ID Validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
-      setError('Please enter a valid Email address (e.g. username@gmail.com).');
+    const emailCheck = checkEmailBasics(trimmedEmail);
+    if (!emailCheck.ok) {
+      setError(emailCheck.error || 'Please enter a valid email address.');
       return;
     }
 

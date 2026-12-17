@@ -2,6 +2,7 @@
 
 import { validatePassword } from '@/lib/passwordValidation';
 import { validatePhone } from '@/lib/phoneValidation';
+import { checkEmailDeliverable } from '@/lib/email-domain';
 import { ATTRIBUTION_COOKIE, decodeAttribution, attributionToUserData } from '@/lib/attribution';
 
 import { prisma } from '@/lib/prisma';
@@ -61,6 +62,10 @@ export async function registerUser(formData: FormData) {
   const rawPhone = (formData.get('phone') as string || '').trim();
   
   if (!rawEmail) return { error: 'Email address is required.' };
+
+  // Typos (gmial.com), throwaway inboxes and domains that can't receive mail
+  const emailCheck = await checkEmailDeliverable(rawEmail);
+  if (!emailCheck.ok) return { error: emailCheck.error || 'Please enter a valid email address.' };
 
   // Mobile number is mandatory: it is used for WhatsApp order confirmations and renewal reminders
   if (!rawPhone) return { error: 'Mobile number is required.' };

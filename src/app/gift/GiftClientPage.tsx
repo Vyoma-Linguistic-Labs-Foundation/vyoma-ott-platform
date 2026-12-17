@@ -5,6 +5,8 @@ import NavBar from '@/app/components/NavBar';
 import { purchaseGiftVoucher } from '@/app/actions/gift';
 import { createRazorpayOrder } from '@/app/actions/razorpay';
 import { showVyomaAlert } from '@/lib/app-dialog';
+import { checkEmailBasics } from '@/lib/email-check';
+import { verifyEmailAddress } from '@/app/actions/email-check';
 import { trackBeginCheckout, trackPurchase, trackCheckoutExit, type AnalyticsItem } from '@/lib/analytics';
 import { filterPublicGiftPlans, getGiftPlanMonths } from '@/lib/public-plans';
 import { detectClientGeo } from '@/lib/geo-client';
@@ -135,6 +137,8 @@ export default function GiftClientPage({
   const [customOccasionInput, setCustomOccasionInput] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [checkingEmail, setCheckingEmail] = useState(false);
   const [msg, setMsg] = useState('Wishing you peace, enlightenment, and joyful Sanskrit learning on this auspicious path.');
   
   // Multi-Gifting States
@@ -642,8 +646,13 @@ export default function GiftClientPage({
 
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 if (isFormValid) {
+                  // Same recipient email check as the Continue button
+                  const basic = checkEmailBasics(email);
+                  const res = basic.ok ? await verifyEmailAddress(email).catch(() => ({ ok: true } as { ok: boolean; error?: string })) : basic;
+                  if (!res.ok) { setEmailError(res.error || 'Please enter a valid email address.'); return; }
+                  setEmailError(null);
                   setStep('checkout');
                 } else {
                   showVyomaAlert({
@@ -697,22 +706,31 @@ export default function GiftClientPage({
                     <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 700 }}>Step 1 of 2</span>
                   </div>
                   
-                  <form onSubmit={(e) => { e.preventDefault(); setStep('checkout'); }}>
+                  <form onSubmit={async (e) => {
+                    e.preventDefault();
+                    // Check the recipient address before payment: typos, throwaway inboxes, domains that can't receive mail
+                    const basic = checkEmailBasics(email);
+                    if (!basic.ok) { setEmailError(basic.error || 'Please enter a valid email address.'); return; }
+                    setCheckingEmail(true);
+                    const res = await verifyEmailAddress(email).catch(() => ({ ok: true } as { ok: boolean; error?: string }));
+                    setCheckingEmail(false);
+                    if (!res.ok) { setEmailError(res.error || 'Please enter a valid email address.'); return; }
+                    setEmailError(null);
+                    setStep('checkout');
+                  }}>
                     
                     {/* SENDER IDENTITY (VERIFIED BUYER) */}
                     <div style={{
-                      background: `linear-gradient(135deg, ${pageTheme.primary}14 0%, ${pageTheme.secondary}05 100%)`,
-                      border: `1.5px solid ${pageTheme.primary}45`,
+                      background: 'rgba(255,255,255,0.02)',
+                      border: '1px solid rgba(255,255,255,0.12)',
                       borderRadius: '16px',
                       padding: '16px 20px',
-                      marginBottom: '22px',
-                      boxShadow: `0 6px 22px ${pageTheme.glow}`,
-                      transition: 'all 0.35s ease'
+                      marginBottom: '22px'
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span style={{ fontSize: '1.1rem' }}>{pageTheme.icon}</span>
-                          <span style={{ fontSize: '0.84rem', fontWeight: 800, color: pageTheme.primary, transition: 'color 0.3s ease' }}>
+                          <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#e2e8f0' }}>
                             Your Details (Sender)
                           </span>
                           <span style={{ 
@@ -747,7 +765,7 @@ export default function GiftClientPage({
                           style={{
                             ...inputStyle,
                             background: 'rgba(5, 10, 20, 0.85)',
-                            borderColor: senderName.trim() ? pageTheme.primary : '#ef4444'
+                            borderColor: senderName.trim() ? '#334155' : '#ef4444'
                           }}
                         />
                         <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '5px' }}>
@@ -758,16 +776,14 @@ export default function GiftClientPage({
 
                     {/* 5. HIGHLIGHTED RECIPIENT DELIVERY DETAILS */}
                     <div style={{
-                      background: 'linear-gradient(145deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0.01) 100%)',
-                      border: `1.5px solid ${name && email ? pageTheme.primary : 'rgba(255,255,255,0.12)'}`,
-                      borderRadius: '18px',
-                      padding: '18px 20px',
-                      marginBottom: '24px',
-                      boxShadow: name && email ? `0 6px 25px ${pageTheme.glow}` : 'none',
-                      transition: 'all 0.3s ease'
+                      background: 'rgba(255,255,255,0.02)',
+                      border: '1px solid rgba(255,255,255,0.12)',
+                      borderRadius: '16px',
+                      padding: '16px 20px',
+                      marginBottom: '24px'
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                        <label style={{ ...labelStyle, color: pageTheme.primary, fontSize: '0.82rem', marginBottom: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <label style={{ ...labelStyle, color: '#e2e8f0', fontSize: '0.82rem', marginBottom: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span>🎯</span> Recipient Details
                         </label>
                         <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
@@ -787,7 +803,7 @@ export default function GiftClientPage({
                             style={{ 
                               ...inputStyle, 
                               background: 'rgba(5, 10, 20, 0.85)', 
-                              borderColor: name ? pageTheme.primary : '#334155' 
+                              borderColor: '#334155' 
                             }} 
                           />
                         </div>
@@ -797,14 +813,21 @@ export default function GiftClientPage({
                             required 
                             type="email" 
                             value={email} 
-                            onChange={e => setEmail(e.target.value)} 
+                            onChange={e => { setEmail(e.target.value); if (emailError) setEmailError(null); }} 
                             placeholder="recipient@example.com" 
+                            aria-invalid={Boolean(emailError)}
+                            aria-describedby={emailError ? 'gift-email-error' : undefined}
                             style={{ 
                               ...inputStyle, 
                               background: 'rgba(5, 10, 20, 0.85)', 
-                              borderColor: email ? pageTheme.primary : '#334155' 
+                              borderColor: emailError ? '#ef4444' : '#334155' 
                             }} 
                           />
+                          {emailError && (
+                            <div id="gift-email-error" role="alert" style={{ color: '#f87171', fontSize: '0.74rem', marginTop: '6px' }}>
+                              {emailError}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '10px' }}>
@@ -832,7 +855,7 @@ export default function GiftClientPage({
                         transition: 'all 0.3s'
                       }}
                     >
-                      {isFormValid ? 'CONTINUE TO PLAN & PAYMENT →' : 'ENTER RECIPIENT DETAILS TO CONTINUE'}
+                      {checkingEmail ? 'CHECKING EMAIL…' : isFormValid ? 'CONTINUE TO PLAN & PAYMENT →' : 'ENTER RECIPIENT DETAILS TO CONTINUE'}
                     </button>
                   </form>
                 </div>
