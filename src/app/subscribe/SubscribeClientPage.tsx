@@ -781,7 +781,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
               </div>
               <div className="feature-item">
                 <span className="feature-icon">✓</span>
-                <span>Comprehensive Sanskrit E-book catalog</span>
+                <span>Comprehensive Sanskrit E-book catalogue</span>
               </div>
               <div className="feature-item">
                 <span className="feature-icon">✓</span>
@@ -916,7 +916,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
             <div style={{ flex: 1, marginBottom: '35px', zIndex: 2 }}>
               <div className="feature-item">
                 <span className="feature-icon">✓</span>
-                <strong>All-access catalog (Every Video, Audio, Book)</strong>
+                <strong>All-access catalogue (Every Video, Audio, Book)</strong>
               </div>
               <div className="feature-item">
                 <span className="feature-icon">✓</span>
@@ -1147,7 +1147,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                   <td className="matrix-feature-name">E-Books &amp; Chanting Manuals</td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>Select free e-books</span></div></td>
                   <td><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span>50+ digital e-books</span></div></td>
-                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Unlimited catalog access</span></div></td>
+                  <td className="matrix-col-platinum"><div className="matrix-cell"><span className="matrix-icon-yes">✓</span><span style={{ fontWeight: 600 }}>Unlimited catalogue access</span></div></td>
                 </tr>
                 <tr>
                   <td className="matrix-feature-name">Audiobooks &amp; Podcasts</td>

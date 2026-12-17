@@ -53,7 +53,7 @@ import CategoryFaqSection from '@/app/components/CategoryFaqSection';
 import SeoImage from '@/app/components/SeoImage';
 import BackButton from '@/app/components/BackButton';
 import { contentTypeDisplay, categoryWithoutType } from '@/lib/content-label';
-import { tierBadge, tierKind } from '@/lib/tier-badge';
+import { tierKind } from '@/lib/tier-badge';
 import WatchTabs from '@/app/components/WatchTabs';
 import { isSpeechCoachActiveForWatchPage } from '@/lib/sanskrit-config';
 import {
@@ -67,6 +67,7 @@ import {
   resolveWatchMediaKind,
   supportsMediaTimestamps,
 } from '@/lib/watch-media';
+import TierBadge from '@/app/components/TierBadge';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -1124,27 +1125,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                         }} />
 
                         {/* ACCESS BADGE */}
-                        {(() => {
-                          const tier = tierBadge(rec.accessLevel || 'FREE');
-                          return (
-                            <div style={{
-                              position: 'absolute',
-                              top: '10px',
-                              right: '10px',
-                              background: tier.background,
-                              border: tier.border,
-                              color: tier.color,
-                              padding: '3px 8px',
-                              borderRadius: '6px',
-                              fontSize: '0.62rem',
-                              fontWeight: 700,
-                              letterSpacing: '0.5px',
-                              boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-                            }}>
-                              <span aria-hidden="true">{tier.icon}</span> {tier.label}
-                            </div>
-                          );
-                        })()}
+                        <TierBadge level={rec.accessLevel || 'FREE'} style={{ position: 'absolute', top: '10px', right: '10px' }} />
 
                         {/* CONTENT TYPE BADGE */}
                         <div style={{ 

@@ -63,7 +63,7 @@ export default async function ExplorePage() {
   }
 
   const exploreSchema = buildCollectionListSchema({
-    name: 'Vyoma Sanskrit OTT Catalog',
+    name: 'Vyoma Sanskrit OTT Catalogue',
     description: 'Complete library of structured Sanskrit courses, e-books, audiobooks, podcasts, and games.',
     path: '/explore',
     items: allCourses.map(c => ({ id: c.id, title: c.title })),
