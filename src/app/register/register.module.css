@@ -213,7 +213,7 @@
   margin-top: 4px;
   border: none;
   border-radius: 10px;
-  background: var(--primary, #f26422);
+  background: linear-gradient(135deg, #0071be 0%, #0ea5e9 100%);
   color: #fff;
   font-size: 1.05rem;
   font-weight: 700;
@@ -221,7 +221,7 @@
   cursor: pointer;
   transition: background 0.18s ease, opacity 0.18s ease;
 }
-.submit:hover:not(:disabled) { background: var(--primary-hover, #d55318); }
+.submit:hover:not(:disabled) { background: linear-gradient(135deg, #0ea5e9 0%, #0071be 100%); }
 .submit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .submit:disabled { opacity: 0.6; cursor: not-allowed; }
 
