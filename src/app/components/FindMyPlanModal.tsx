@@ -908,7 +908,7 @@ export function FindMyPlanView({
                         >
                           {goldYrProration.isUpgrade
                             ? `Upgrade to Yearly (${curSym}${goldYrProration.effectiveDue} Prorated)`
-                            : `Subscribe Yearly (${getPlanDisplayPrice('GOLD', 'YEARLY')}) 🎁`}
+                            : `Subscribe Yearly (${getPlanDisplayPrice('GOLD', 'YEARLY')})`}
                         </button>
                       </div>
                     );
@@ -965,7 +965,7 @@ export function FindMyPlanView({
                         boxShadow: '0 4px 15px rgba(242, 100, 34, 0.3)'
                       }}
                     >
-                      Subscribe Yearly ({getPlanDisplayPrice('GOLD', 'YEARLY')}) 🎁
+                      Subscribe Yearly ({getPlanDisplayPrice('GOLD', 'YEARLY')})
                     </button>
                   </div>
                 )}
@@ -1080,8 +1080,8 @@ export function FindMyPlanView({
                           }}
                         >
                           {platYrProration.isUpgrade
-                            ? `Upgrade Yearly (${curSym}${platYrProration.effectiveDue} Prorated) 🚀`
-                            : `Subscribe Yearly (${getPlanDisplayPrice('PLATINUM', 'YEARLY')}) 🚀`}
+                            ? `Upgrade Yearly (${curSym}${platYrProration.effectiveDue} Prorated)`
+                            : `Subscribe Yearly (${getPlanDisplayPrice('PLATINUM', 'YEARLY')})`}
                         </button>
                       </div>
                     );
