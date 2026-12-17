@@ -167,7 +167,7 @@ export default function AboutUsPage() {
   ];
 
   const mediaSpectrum = [
-    { title: 'E-books', icon: BookOpen, desc: 'Digital editions of shastras and commentaries', color: '#10b981', href: '/ebook' },
+    { title: 'E-books', icon: BookOpen, desc: 'They are digital editions of mostly course materials / exclusive materials for OTT', color: '#10b981', href: '/ebook' },
     { title: 'Audiobooks', icon: Headphones, desc: 'Immersive recitations with expert explanations', color: '#a855f7', href: '/audiobook' },
     { title: 'Videos', icon: PlayCircle, desc: 'Cinematic and lecture series from top vidwans', color: '#f26422', href: '/video' },
     { title: 'Podcasts', icon: Mic, desc: 'Insightful discussions, stotras, and daily inspiration', color: '#38bdf8', href: '/podcast' },
