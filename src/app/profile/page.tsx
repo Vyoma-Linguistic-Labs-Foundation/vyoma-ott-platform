@@ -12,6 +12,7 @@ import AutoRenewControl from './AutoRenewControl';
 import { validatePhone } from '@/lib/phoneValidation';
 import SkillConstellation from './SkillConstellation';
 import SanskritStreakWidget from '@/app/components/SanskritStreakWidget';
+import { getUserGamificationStats } from '@/app/actions/gamification';
 import OfflineDownloadsManager from './OfflineDownloadsManager';
 import ProfileQuickNav from './ProfileQuickNav';
 import ProfileLogoutButton from './ProfileLogoutButton';
@@ -487,6 +488,8 @@ export default async function ProfilePage() {
 
   const defaultAvatar = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
+  const gamificationStats = streaksEnabled ? await getUserGamificationStats() : undefined;
+
   return (
     <main style={{ minHeight: '100vh', background: '#050505', color: '#fff', fontFamily: 'system-ui, sans-serif' }}>
       <NavBar />
@@ -587,7 +590,7 @@ export default async function ProfilePage() {
           {/* 🎁 DAILY SANSKRIT LEARNING STREAK & SCHOLAR REWARDS WIDGET */}
         {streaksEnabled && (
           <div id="streaks" style={{ marginBottom: '40px' }}>
-            <SanskritStreakWidget isEnabled={streaksEnabled} />
+            <SanskritStreakWidget isEnabled={streaksEnabled} initialStats={gamificationStats} />
           </div>
         )}
 
@@ -834,91 +837,102 @@ export default async function ProfilePage() {
                {/* RECENT INVOICES */}
                <div id="invoices" style={{ background: '#111', border: '1px solid #222', borderRadius: '20px', padding: '25px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-                     <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800 }}>🧾 Payment history</h4>
+                     <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800 }}>🧾 Billing &amp; Order History</h4>
                      {allPaymentHistory.length > 0 && (
                         <span style={{ fontSize: '0.72rem', background: 'rgba(255,255,255,0.08)', padding: '3px 8px', borderRadius: '12px', color: '#aaa', fontWeight: 700 }}>
-                           {allPaymentHistory.length} {allPaymentHistory.length === 1 ? 'Record' : 'Records'}
+                           {allPaymentHistory.length} {allPaymentHistory.length === 1 ? 'Order' : 'Orders'}
                         </span>
                      )}
                   </div>
 
                   {allPaymentHistory.length === 0 ? (
-                     <div style={{ color: '#666', fontSize: '0.85rem', padding: '24px 16px', border: '1px dashed #262626', borderRadius: '12px', textAlign: 'center', lineHeight: '1.5' }}>
-                        No purchases found.<br />
-                        <span style={{ color: '#444', fontSize: '0.75rem' }}>Subscribed plans or course purchases will automatically appear here with GST tax invoices.</span>
+                     <div style={{ background: '#0a0a0a', border: '1px solid #222', borderRadius: '12px', padding: '20px 16px', textAlign: 'center' }}>
+                        <div style={{ color: '#cbd5e1', fontSize: '0.88rem', fontWeight: 700, marginBottom: '6px' }}>
+                           No orders yet
+                        </div>
+                        <Link
+                           href="/find-my-plan"
+                           style={{ color: '#f26422', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none' }}
+                        >
+                           View Plans &amp; Pricing →
+                        </Link>
                      </div>
                   ) : (
-                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        {allPaymentHistory.map(item => {
-                           const typeColor = item.type === 'MEMBERSHIP' 
-                             ? '#f59e0b' 
-                             : item.type === 'BUNDLE' 
-                             ? '#a855f7' 
-                             : item.type === 'GIFT' 
-                             ? '#10b981' 
-                             : '#3b82f6';
-                           const formattedDate = new Date(item.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                     <div style={{ border: '1px solid #222', borderRadius: '12px', overflow: 'hidden', background: '#0a0a0a' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px', padding: '10px 14px', background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid #1f1f1f', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                           <span>Order Details</span>
+                           <span>Amount &amp; Invoice</span>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                           {allPaymentHistory.map((item, idx) => {
+                              const typeColor = item.type === 'MEMBERSHIP' 
+                                ? '#f59e0b' 
+                                : item.type === 'BUNDLE' 
+                                ? '#a855f7' 
+                                : item.type === 'GIFT' 
+                                ? '#10b981' 
+                                : '#3b82f6';
+                              const formattedDate = new Date(item.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
-                           return (
-                              <div 
-                                 key={item.id} 
-                                 style={{ 
-                                    background: '#0a0a0a', 
-                                    padding: '14px', 
-                                    borderRadius: '12px', 
-                                    border: '1px solid #222', 
-                                    fontSize: '0.85rem'
-                                 }}
-                              >
-                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '6px' }}>
-                                    <div style={{ fontWeight: 700, color: '#fff', lineHeight: '1.3', flex: 1 }}>
-                                       {item.title}
+                              return (
+                                 <div 
+                                    key={item.id} 
+                                    style={{ 
+                                       padding: '12px 14px', 
+                                       borderBottom: idx < allPaymentHistory.length - 1 ? '1px solid #1a1a1a' : 'none',
+                                       fontSize: '0.85rem'
+                                    }}
+                                 >
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '6px' }}>
+                                       <div style={{ fontWeight: 700, color: '#fff', lineHeight: '1.3', flex: 1 }}>
+                                          {item.title}
+                                       </div>
+                                       <div style={{ fontWeight: 900, color: '#fff', fontSize: '0.95rem', whiteSpace: 'nowrap' }}>
+                                          {item.currency === 'USD' ? '$' : '₹'}{item.amount}
+                                       </div>
                                     </div>
-                                    <div style={{ fontWeight: 900, color: '#fff', fontSize: '0.95rem', whiteSpace: 'nowrap' }}>
-                                       {item.currency === 'USD' ? '$' : '₹'}{item.amount}
+
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', flexWrap: 'wrap', gap: '8px' }}>
+                                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.72rem', color: '#94a3b8' }}>
+                                          <span style={{ 
+                                             padding: '2px 6px', 
+                                             borderRadius: '4px', 
+                                             fontSize: '0.68rem', 
+                                             fontWeight: 800,
+                                             background: `${typeColor}15`,
+                                             color: typeColor,
+                                             border: `1px solid ${typeColor}30`
+                                          }}>
+                                             {item.type}
+                                          </span>
+                                          <span>{formattedDate}</span>
+                                          <span style={{ color: '#10b981', fontWeight: 600 }}>• {item.status}</span>
+                                       </div>
+                                       
+                                       <Link 
+                                          href={item.invoiceUrl} 
+                                          target="_blank"
+                                          style={{ 
+                                             color: '#f26422', 
+                                             textDecoration: 'none', 
+                                             fontSize: '0.75rem', 
+                                             fontWeight: 800,
+                                             display: 'inline-flex',
+                                             alignItems: 'center',
+                                             gap: '4px',
+                                             background: 'rgba(242,100,34,0.1)',
+                                             padding: '4px 10px',
+                                             borderRadius: '6px',
+                                             border: '1px solid rgba(242,100,34,0.2)'
+                                          }}
+                                       >
+                                          📄 View Invoice →
+                                       </Link>
                                     </div>
                                  </div>
-
-                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', paddingTop: '8px', borderTop: '1px solid #1a1a1a' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.72rem', color: '#777' }}>
-                                       <span style={{ 
-                                          padding: '2px 6px', 
-                                          borderRadius: '4px', 
-                                          fontSize: '0.68rem', 
-                                          fontWeight: 800,
-                                          background: `${typeColor}15`,
-                                          color: typeColor,
-                                          border: `1px solid ${typeColor}30`
-                                       }}>
-                                          {item.type}
-                                       </span>
-                                       <span>{formattedDate}</span>
-                                       <span style={{ color: '#10b981', fontWeight: 600 }}>• {item.status}</span>
-                                    </div>
-                                    
-                                    <Link 
-                                       href={item.invoiceUrl} 
-                                       target="_blank"
-                                       style={{ 
-                                          color: '#f26422', 
-                                          textDecoration: 'none', 
-                                          fontSize: '0.75rem', 
-                                          fontWeight: 800,
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          gap: '4px',
-                                          background: 'rgba(242,100,34,0.1)',
-                                          padding: '4px 10px',
-                                          borderRadius: '6px',
-                                          border: '1px solid rgba(242,100,34,0.2)'
-                                       }}
-                                    >
-                                       📄 View Invoice →
-                                    </Link>
-                                 </div>
-                              </div>
-                           );
-                        })}
+                              );
+                           })}
+                        </div>
                      </div>
                   )}
                </div>

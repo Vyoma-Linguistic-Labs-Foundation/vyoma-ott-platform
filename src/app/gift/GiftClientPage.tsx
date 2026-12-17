@@ -733,17 +733,31 @@ export default function GiftClientPage({
                           <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#e2e8f0' }}>
                             Your Details (Sender)
                           </span>
-                          <span style={{ 
-                            background: 'rgba(70,211,105,0.15)', 
-                            color: '#46d369', 
-                            border: '1px solid rgba(70,211,105,0.3)', 
-                            borderRadius: '20px', 
-                            padding: '2px 8px', 
-                            fontSize: '0.68rem', 
-                            fontWeight: 800 
-                          }}>
-                            ✓ Signed in
-                          </span>
+                          {currentUser ? (
+                            <span style={{ 
+                              background: 'rgba(70,211,105,0.15)', 
+                              color: '#46d369', 
+                              border: '1px solid rgba(70,211,105,0.3)', 
+                              borderRadius: '20px', 
+                              padding: '2px 8px', 
+                              fontSize: '0.68rem', 
+                              fontWeight: 800 
+                            }}>
+                              ✓ Signed in
+                            </span>
+                          ) : (
+                            <span style={{ 
+                              background: 'rgba(255,255,255,0.08)', 
+                              color: '#cbd5e1', 
+                              border: '1px solid rgba(255,255,255,0.18)', 
+                              borderRadius: '20px', 
+                              padding: '2px 8px', 
+                              fontSize: '0.68rem', 
+                              fontWeight: 700 
+                            }}>
+                              Guest
+                            </span>
+                          )}
                         </div>
                         {currentUser?.email && (
                           <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>

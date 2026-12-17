@@ -145,7 +145,7 @@ function buildOrderRow(params: {
   const user = params.user || { id: null, name: 'Guest User', email: 'N/A' };
   const cleanGstin = normalizeGstin(params.customerGstin || user.gstin);
   const validGstin = isValidIndianGstin(cleanGstin) ? cleanGstin : null;
-  const resolvedCountry = params.country || user.country || 'IN';
+  const resolvedCountry = params.country || params.taxCountry || user.country || 'IN';
 
   const pos = resolvePlaceOfSupply({
     placeOfSupply: params.placeOfSupply,
@@ -155,6 +155,7 @@ function buildOrderRow(params: {
     billingAddress: params.billingAddress || user.address,
     customerGstin: validGstin,
     country: resolvedCountry,
+    currency: params.currency,
     posManuallyUpdated: params.posManuallyUpdated,
   });
 

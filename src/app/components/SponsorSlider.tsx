@@ -67,11 +67,11 @@ export default function SponsorSlider({
       width: '100%',
       overflow: 'hidden',
       position: 'relative',
-      padding: '40px 0',
+      padding: '18px 0',
       background: 'radial-gradient(circle at top, rgba(242, 100, 34, 0.03) 0%, rgba(3, 11, 23, 0.4) 100%)',
       borderTop: '1px solid rgba(255,255,255,0.05)',
       borderBottom: '1px solid rgba(255,255,255,0.05)',
-      margin: '40px 0 20px 0',
+      margin: '24px 0 0 0',
       borderRadius: '16px'
     }}>
       <style dangerouslySetInnerHTML={{__html: `

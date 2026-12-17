@@ -56,6 +56,9 @@ export function FindMyPlanView({
 }: FindMyPlanViewProps) {
   const isPage = variant === 'page';
   const [isAbroad, setIsAbroad] = useState(initialIsAbroad);
+  const [detectedAbroad, setDetectedAbroad] = useState(
+    initialIsAbroad || Boolean(userPlanData?.user?.country && userPlanData.user.country !== 'IN')
+  );
   const [isInitializing, setIsInitializing] = useState(false);
   const [pricingMode, setPricingMode] = useState<UpgradePricingMode>('PRORATED');
   const [fetchedAuthData, setFetchedAuthData] = useState<FindMyPlanUserData | null>(null);
@@ -98,6 +101,7 @@ export function FindMyPlanView({
 
   useEffect(() => {
     if (user?.country && user.country !== 'IN') {
+      setDetectedAbroad(true);
       setIsAbroad(true);
       return;
     }
@@ -105,6 +109,7 @@ export function FindMyPlanView({
     let cancelled = false;
     detectClientGeo().then((geo) => {
       if (!cancelled) {
+        setDetectedAbroad(geo.isAbroad);
         setIsAbroad(geo.isAbroad);
       }
     });
@@ -421,7 +426,17 @@ export function FindMyPlanView({
                   <AlertTriangle size={16} /> Expiring Soon!
                 </span>
                 <button
-                  onClick={() => handleCheckout(currentPlan as any, 'MONTHLY')}
+                  onClick={() => {
+                    const matchingPlans = activePlans.filter(
+                      (p: any) => p.name?.toUpperCase() === currentPlan.toUpperCase()
+                    );
+                    const userInterval = (user?.planInterval || 'YEARLY').toUpperCase();
+                    const preferred =
+                      matchingPlans.find((p: any) => p.interval?.toUpperCase() === userInterval) ||
+                      matchingPlans[0];
+                    const targetInterval = preferred?.interval?.toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'YEARLY';
+                    handleCheckout(currentPlan as any, targetInterval);
+                  }}
                   disabled={isInitializing}
                   className="btn btn-primary"
                   style={{ padding: '8px 18px', fontSize: '0.85rem', fontWeight: 800, borderRadius: '12px', border: 'none', cursor: 'pointer' }}
@@ -708,15 +723,19 @@ export function FindMyPlanView({
                 fontSize: '0.85rem',
                 fontWeight: 700
               }}>
-                {user?.country && user.country !== 'IN' ? (
+                {detectedAbroad ? (
                   <>
                     <Globe size={16} color="#60a5fa" />
-                    <span>🔒 Currency locked to USD ($) based on your international profile ({user.country})</span>
+                    <span>
+                      {user?.country && user.country !== 'IN'
+                        ? `Abroad Region (${user.country}): Displaying USD ($) Pricing`
+                        : 'Abroad Region Detected: Displaying USD ($) Pricing'}
+                    </span>
                   </>
                 ) : isAbroad ? (
                   <>
                     <Globe size={16} color="#60a5fa" />
-                    <span>Abroad Region Detected: Displaying USD ($) Pricing</span>
+                    <span>Displaying USD ($) Pricing</span>
                     <button
                       onClick={() => setIsAbroad(false)}
                       style={{ background: 'transparent', border: 'none', color: '#93c5fd', textDecoration: 'underline', cursor: 'pointer', marginLeft: '6px', fontSize: '0.8rem', fontWeight: 800 }}

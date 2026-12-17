@@ -183,7 +183,7 @@ export default function NavBar() {
             {menus.map((menu, index) => (
               menu.children && menu.children.length > 0 ? (
                 <div 
-                  className={`dropdown ${activeDropdown === menu.id ? 'active-dropdown' : ''} ${index >= menus.length - 2 ? 'dropdown-right' : ''}`} 
+                  className={`dropdown ${activeDropdown === menu.id ? 'active-dropdown' : ''} ${menus.length > 5 && index >= menus.length - 2 ? 'dropdown-right' : ''}`} 
                   key={menu.id}
                   onMouseEnter={() => setActiveDropdown(menu.id)}
                   onMouseLeave={() => setActiveDropdown(null)}
