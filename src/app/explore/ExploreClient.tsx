@@ -278,40 +278,40 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
         </p>
       </div>
 
-      {/* EXPLORE MATRIX COUNTER BANNER - RUNNING NUMBERS & AUTOMATIC SYNC */}
+      {/* EXPLORE MATRIX COUNTER BANNER - COMPACT RUNNING NUMBERS & AUTOMATIC SYNC */}
       <div style={{
         background: 'linear-gradient(135deg, rgba(24, 28, 42, 0.75) 0%, rgba(12, 16, 26, 0.85) 100%)',
         backdropFilter: 'blur(20px)',
-        borderRadius: '20px',
+        borderRadius: '16px',
         border: '1px solid rgba(255, 255, 255, 0.08)',
-        padding: '24px 28px',
-        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+        padding: '14px 18px',
+        boxShadow: '0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
         display: 'flex',
         flexDirection: 'column',
-        gap: '18px',
+        gap: '12px',
       }}>
         {/* Matrix Header Bar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px 12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <span style={{
               display: 'inline-flex',
-              padding: '6px 12px',
+              padding: '4px 10px',
               borderRadius: '20px',
               background: 'rgba(242, 100, 34, 0.15)',
               border: '1px solid rgba(242, 100, 34, 0.3)',
               color: 'var(--primary)',
-              fontSize: '0.75rem',
+              fontSize: '0.68rem',
               fontWeight: 600,
-              letterSpacing: '1px',
+              letterSpacing: '0.9px',
               textTransform: 'uppercase'
             }}>
               LIVE METRICS MATRIX
             </span>
-            <span style={{ fontSize: '0.85rem', color: '#aaa', fontWeight: 400 }}>Real-Time Catalogue Sync</span>
+            <span style={{ fontSize: '0.78rem', color: '#9ca3af', fontWeight: 400 }}>Real-Time Catalogue Sync</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: '#46d369', fontWeight: 600 }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#46d369', boxShadow: '0 0 10px #46d369' }}></span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.72rem', color: '#46d369', fontWeight: 600 }}>
+            <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#46d369', boxShadow: '0 0 8px #46d369' }}></span>
             <span>AUTOMATICALLY SYNCED</span>
           </div>
         </div>
@@ -319,144 +319,130 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
         {/* Matrix Grid */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-          gap: '16px'
+          gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))',
+          gap: '10px'
         }}>
-          {/* VIDEOS */}
-          <div 
-            onClick={() => setSelectedContentType(selectedContentType === 'VIDEO' ? 'All' : 'VIDEO')}
-            style={{
-              background: selectedContentType === 'VIDEO' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-              border: `1px solid ${selectedContentType === 'VIDEO' ? '#3b82f6' : 'rgba(255, 255, 255, 0.06)'}`,
-              borderRadius: '16px',
-              padding: '18px 20px',
-              cursor: 'pointer',
-              transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
-            className="matrix-card"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-              <span style={{ padding: '8px', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa' }}>
-                <Video size={20} />
+          {[
+            {
+              key: 'VIDEO',
+              active: selectedContentType === 'VIDEO',
+              onClick: () => setSelectedContentType(selectedContentType === 'VIDEO' ? 'All' : 'VIDEO'),
+              icon: <Video size={17} />,
+              tag: 'Video lessons',
+              count: matrixMetrics.videoCount,
+              label: 'Video Courses',
+              activeBg: 'rgba(59, 130, 246, 0.2)',
+              activeBorder: '#3b82f6',
+              iconBg: 'rgba(59, 130, 246, 0.15)',
+              iconColor: '#60a5fa',
+              tagColor: '#93c5fd',
+              labelColor: '#94a3b8',
+            },
+            {
+              key: 'EBOOK',
+              active: selectedContentType === 'EBOOK',
+              onClick: () => setSelectedContentType(selectedContentType === 'EBOOK' ? 'All' : 'EBOOK'),
+              icon: <BookOpen size={17} />,
+              tag: 'Digital Texts',
+              count: matrixMetrics.ebookCount,
+              label: 'E-Books',
+              activeBg: 'rgba(236, 72, 153, 0.2)',
+              activeBorder: '#ec4899',
+              iconBg: 'rgba(236, 72, 153, 0.15)',
+              iconColor: '#f472b6',
+              tagColor: '#fbcfe8',
+              labelColor: '#94a3b8',
+            },
+            {
+              key: 'AUDIO',
+              active: selectedContentType === 'AUDIO',
+              onClick: () => setSelectedContentType(selectedContentType === 'AUDIO' ? 'All' : 'AUDIO'),
+              icon: <Headphones size={17} />,
+              tag: 'Recitations',
+              count: matrixMetrics.audioCount,
+              label: 'Audio & Podcasts',
+              activeBg: 'rgba(168, 85, 247, 0.2)',
+              activeBorder: '#a855f7',
+              iconBg: 'rgba(168, 85, 247, 0.15)',
+              iconColor: '#c084fc',
+              tagColor: '#e9d5ff',
+              labelColor: '#94a3b8',
+            },
+            {
+              key: 'GAME',
+              active: selectedContentType === 'GAME',
+              onClick: () => setSelectedContentType(selectedContentType === 'GAME' ? 'All' : 'GAME'),
+              icon: <Gamepad2 size={17} />,
+              tag: 'Interactive',
+              count: matrixMetrics.gameCount,
+              label: 'Games & Quizzes',
+              activeBg: 'rgba(16, 185, 129, 0.2)',
+              activeBorder: '#10b981',
+              iconBg: 'rgba(16, 185, 129, 0.15)',
+              iconColor: '#34d399',
+              tagColor: '#a7f3d0',
+              labelColor: '#94a3b8',
+            },
+            {
+              key: 'ALL',
+              active: false,
+              onClick: () => { setSelectedCategory('All'); setSelectedAccess('All'); setSelectedContentType('All'); setSelectedSort('Newest'); setSearchQuery(''); },
+              icon: <Sparkles size={17} />,
+              tag: 'Full Library',
+              count: matrixMetrics.totalCount,
+              label: 'Total Titles Available',
+              baseBg: 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(242, 100, 34, 0.18) 100%)',
+              baseBorder: 'rgba(245, 158, 11, 0.38)',
+              activeBg: 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(242, 100, 34, 0.18) 100%)',
+              activeBorder: 'rgba(245, 158, 11, 0.38)',
+              iconBg: 'rgba(245, 158, 11, 0.2)',
+              iconColor: '#fbbf24',
+              tagColor: '#fef08a',
+              labelColor: '#fde68a',
+            },
+          ].map((card) => (
+            <div
+              key={card.key}
+              onClick={card.onClick}
+              style={{
+                background: card.active ? card.activeBg : (card.baseBg || 'rgba(255, 255, 255, 0.03)'),
+                border: `1px solid ${card.active ? card.activeBorder : (card.baseBorder || 'rgba(255, 255, 255, 0.06)')}`,
+                borderRadius: '12px',
+                padding: '11px 14px',
+                cursor: 'pointer',
+                transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                minWidth: 0,
+              }}
+              className="matrix-card"
+            >
+              <span style={{
+                padding: '8px',
+                borderRadius: '10px',
+                background: card.iconBg,
+                color: card.iconColor,
+                display: 'inline-flex',
+                flexShrink: 0,
+              }}>
+                {card.icon}
               </span>
-              <span style={{ fontSize: '0.7rem', color: '#93c5fd', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Video lessons</span>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '6px' }}>
+                  <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.4px', lineHeight: 1.05 }}>
+                    <AnimatedCounter target={card.count} />
+                  </div>
+                  <span style={{ fontSize: '0.62rem', color: card.tagColor, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.4px', whiteSpace: 'nowrap' }}>
+                    {card.tag}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.78rem', color: card.labelColor, marginTop: '3px', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {card.label}
+                </div>
+              </div>
             </div>
-            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1 }}>
-              <AnimatedCounter target={matrixMetrics.videoCount} />
-            </div>
-            <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginTop: '6px', fontWeight: 500 }}>
-              Video Courses
-            </div>
-          </div>
-
-          {/* E-BOOKS */}
-          <div 
-            onClick={() => setSelectedContentType(selectedContentType === 'EBOOK' ? 'All' : 'EBOOK')}
-            style={{
-              background: selectedContentType === 'EBOOK' ? 'rgba(236, 72, 153, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-              border: `1px solid ${selectedContentType === 'EBOOK' ? '#ec4899' : 'rgba(255, 255, 255, 0.06)'}`,
-              borderRadius: '16px',
-              padding: '18px 20px',
-              cursor: 'pointer',
-              transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
-            className="matrix-card"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-              <span style={{ padding: '8px', borderRadius: '10px', background: 'rgba(236, 72, 153, 0.15)', color: '#f472b6' }}>
-                <BookOpen size={20} />
-              </span>
-              <span style={{ fontSize: '0.7rem', color: '#fbcfe8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Digital Texts</span>
-            </div>
-            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1 }}>
-              <AnimatedCounter target={matrixMetrics.ebookCount} />
-            </div>
-            <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginTop: '6px', fontWeight: 500 }}>
-              E-Books
-            </div>
-          </div>
-
-          {/* AUDIO & PODCASTS */}
-          <div 
-            onClick={() => setSelectedContentType(selectedContentType === 'AUDIO' ? 'All' : 'AUDIO')}
-            style={{
-              background: selectedContentType === 'AUDIO' ? 'rgba(168, 85, 247, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-              border: `1px solid ${selectedContentType === 'AUDIO' ? '#a855f7' : 'rgba(255, 255, 255, 0.06)'}`,
-              borderRadius: '16px',
-              padding: '18px 20px',
-              cursor: 'pointer',
-              transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
-            className="matrix-card"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-              <span style={{ padding: '8px', borderRadius: '10px', background: 'rgba(168, 85, 247, 0.15)', color: '#c084fc' }}>
-                <Headphones size={20} />
-              </span>
-              <span style={{ fontSize: '0.7rem', color: '#e9d5ff', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Recitations</span>
-            </div>
-            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1 }}>
-              <AnimatedCounter target={matrixMetrics.audioCount} />
-            </div>
-            <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginTop: '6px', fontWeight: 500 }}>
-              Audio & Podcasts
-            </div>
-          </div>
-
-          {/* GAMES */}
-          <div 
-            onClick={() => setSelectedContentType(selectedContentType === 'GAME' ? 'All' : 'GAME')}
-            style={{
-              background: selectedContentType === 'GAME' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.03)',
-              border: `1px solid ${selectedContentType === 'GAME' ? '#10b981' : 'rgba(255, 255, 255, 0.06)'}`,
-              borderRadius: '16px',
-              padding: '18px 20px',
-              cursor: 'pointer',
-              transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
-            className="matrix-card"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-              <span style={{ padding: '8px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.15)', color: '#34d399' }}>
-                <Gamepad2 size={20} />
-              </span>
-              <span style={{ fontSize: '0.7rem', color: '#a7f3d0', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Interactive</span>
-            </div>
-            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1 }}>
-              <AnimatedCounter target={matrixMetrics.gameCount} />
-            </div>
-            <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginTop: '6px', fontWeight: 500 }}>
-              Games & Quizzes
-            </div>
-          </div>
-
-          {/* TOTAL CATALOG */}
-          <div 
-            onClick={() => { setSelectedCategory('All'); setSelectedAccess('All'); setSelectedContentType('All'); setSelectedSort('Newest'); setSearchQuery(''); }}
-            style={{
-              background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(242, 100, 34, 0.2) 100%)',
-              border: '1px solid rgba(245, 158, 11, 0.4)',
-              borderRadius: '16px',
-              padding: '18px 20px',
-              cursor: 'pointer',
-              transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
-            className="matrix-card"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-              <span style={{ padding: '8px', borderRadius: '10px', background: 'rgba(245, 158, 11, 0.2)', color: '#fbbf24' }}>
-                <Sparkles size={20} />
-              </span>
-              <span style={{ fontSize: '0.7rem', color: '#fef08a', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Full Library</span>
-            </div>
-            <div style={{ fontSize: '1.9rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1 }}>
-              <AnimatedCounter target={matrixMetrics.totalCount} />
-            </div>
-            <div style={{ fontSize: '0.85rem', color: '#fde68a', marginTop: '6px', fontWeight: 500 }}>
-              Total Titles Available
-            </div>
-          </div>
-
+          ))}
         </div>
       </div>
 
