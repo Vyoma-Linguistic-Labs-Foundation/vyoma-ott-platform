@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SUPPORT_EMAIL, SUPPORT_PHONE } from "@/lib/contact";
+import { SUPPORT_EMAIL, SUPPORT_PHONE, resolveSupportPhone } from "@/lib/contact";
 import "./globals.css";
 import React from 'react';
 
@@ -126,13 +126,13 @@ export default async function RootLayout({
       contactSettings.phoneEnabled = settingsMap.get('CONTACT_PHONE_ENABLED') === 'true';
     }
     if (settingsMap.has('CONTACT_PHONE_NUMBER')) {
-      contactSettings.phoneNumber = settingsMap.get('CONTACT_PHONE_NUMBER') || SUPPORT_PHONE;
+      contactSettings.phoneNumber = resolveSupportPhone(settingsMap.get('CONTACT_PHONE_NUMBER'));
     }
     if (settingsMap.has('CONTACT_WHATSAPP_ENABLED')) {
       contactSettings.whatsappEnabled = settingsMap.get('CONTACT_WHATSAPP_ENABLED') === 'true';
     }
     if (settingsMap.has('CONTACT_WHATSAPP_NUMBER')) {
-      contactSettings.whatsappNumber = settingsMap.get('CONTACT_WHATSAPP_NUMBER') || SUPPORT_PHONE;
+      contactSettings.whatsappNumber = resolveSupportPhone(settingsMap.get('CONTACT_WHATSAPP_NUMBER'));
     }
     if (settingsMap.has('CONTACT_WHATSAPP_MESSAGE')) {
       contactSettings.whatsappMessage = settingsMap.get('CONTACT_WHATSAPP_MESSAGE') || "Namaste! I have a question about Vyoma Sanskrit OTT.";

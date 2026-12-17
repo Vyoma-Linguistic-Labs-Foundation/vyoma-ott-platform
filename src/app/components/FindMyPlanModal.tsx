@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, Crown, CheckCircle2, Sparkles, AlertTriangle, X, CreditCard, RefreshCw, Globe, MapPin, ArrowLeft, Key } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, AlertTriangle, X, CreditCard, RefreshCw, Globe, MapPin, ArrowLeft, Key } from 'lucide-react';
+import { TIER_ICON } from '@/lib/tier-badge';
 import { createRazorpaySubscription } from '@/app/actions/razorpay';
 import { activateSubscription, getActivePlans } from '@/app/actions/plans';
 import { redeemVoucherCode } from '@/app/actions/gift';
@@ -740,7 +741,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                 gap: '20px'
               }}>
                 <div>
-                  <div style={{ fontSize: '0.75rem', color: '#888', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>Starter</div>
+                  <div style={{ fontSize: '0.75rem', color: '#888', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '4px' }}><span aria-hidden="true">{TIER_ICON.FREE}</span> Starter</div>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginTop: '4px', margin: '4px 0 10px' }}>Free Tier</h3>
                   <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fff' }}>
                     {isAbroad ? '$0' : '₹0'} <span style={{ fontSize: '0.85rem', color: '#888' }}>/ forever</span>
@@ -790,7 +791,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                 )}
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#ffd700', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Crown size={14} /> Popular Choice
+                    <span aria-hidden="true">{TIER_ICON.GOLD}</span> Popular Choice
                   </div>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginTop: '4px', margin: '4px 0 10px' }}>Gold Membership</h3>
                   
@@ -952,7 +953,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                 </span>
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#c084fc', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Sparkles size={14} /> Ultimate Membership Access
+                    <span aria-hidden="true">{TIER_ICON.PLATINUM}</span> Ultimate Membership Access
                   </div>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginTop: '4px', margin: '4px 0 10px' }}>Platinum Membership</h3>
                   

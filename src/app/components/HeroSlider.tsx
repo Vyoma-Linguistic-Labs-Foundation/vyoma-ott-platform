@@ -9,7 +9,6 @@ import { canonicalCourseSlug } from '@/lib/course-redirects';
 import { contentTypeDisplay, isVideoContent } from '@/lib/content-label';
 import BannerSaveButton from './BannerSaveButton';
 
-const isRead = (t?: string) => (t || '').toUpperCase() === 'EBOOK';
 
 interface SliderItem {
   id: string;
@@ -227,7 +226,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                       gap: '8px',
                       letterSpacing: '0.3px'
                     }}>
-                      <span style={{ fontSize: '1.2rem' }}>▶</span> {isRead(item.contentType) ? 'Read' : 'Play'}
+                      <span style={{ fontSize: '1.2rem' }}>▶</span> Open
                     </Link>
                     <BannerSaveButton courseId={item.id} compact />
                     <Link href={`/watch/${canonicalCourseSlug(item.id)}#course-details`} style={{ 
@@ -340,7 +339,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     gap: '8px',
                     letterSpacing: '0.3px'
                   }}>
-                    <span style={{ fontSize: '1.2rem' }}>▶</span> {isRead(item.contentType) ? 'Read' : 'Play'}
+                    <span style={{ fontSize: '1.2rem' }}>▶</span> Open
                   </Link>
                   <BannerSaveButton courseId={item.id} compact />
                   <Link href={`/watch/${canonicalCourseSlug(item.id)}#course-details`} style={{ 

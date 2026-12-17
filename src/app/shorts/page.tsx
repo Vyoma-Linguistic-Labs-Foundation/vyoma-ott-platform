@@ -58,7 +58,7 @@ export default async function ShortsPage() {
   const ids = shorts.map(s => s.id);
   const [likeCounts, myRatings, mySaves] = ids.length
     ? await Promise.all([
-        prisma.courseLike.groupBy({ by: ['courseId'], where: { courseId: { in: ids }, rating: { in: [RATING.LIKE, RATING.LOVE] } }, _count: { _all: true } }),
+        prisma.courseLike.groupBy({ by: ['courseId'], where: { courseId: { in: ids }, rating: RATING.LIKE }, _count: { _all: true } }),
         user ? prisma.courseLike.findMany({ where: { userId: user.id, courseId: { in: ids } }, select: { courseId: true, rating: true } }) : Promise.resolve([]),
         user ? prisma.watchlistItem.findMany({ where: { userId: user.id, courseId: { in: ids } }, select: { courseId: true } }) : Promise.resolve([]),
       ]).catch(() => [[], [], []] as const)

@@ -6,7 +6,7 @@ import Footer from '../components/Footer';
 import FAQClient from './FAQClient';
 import { FAQ_ITEMS } from '@/lib/faq-data';
 import { getSystemSettingsMap } from '@/lib/settings';
-import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/contact';
+import { SUPPORT_EMAIL, resolveSupportPhone, formatPhoneForDisplay } from '@/lib/contact';
 import { buildBreadcrumbSchema, buildFaqSchema, buildPageMetadata, serializeJsonLd } from '@/lib/seo-schema';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
@@ -29,9 +29,9 @@ export const metadata: Metadata = buildPageMetadata({
 export default async function FAQPage() {
   // Contact buttons use Admin → Contact settings, falling back to the canonical Vyoma support contact
   const settings = await getSystemSettingsMap();
-  const phone = (settings.get('CONTACT_PHONE_NUMBER') || SUPPORT_PHONE).replace(/[^+\d]/g, '');
+  const phone = resolveSupportPhone(settings.get('CONTACT_PHONE_NUMBER'));
   const email = settings.get('CONTACT_EMAIL_ADDRESS') || SUPPORT_EMAIL;
-  const whatsappDigits = settings.get('CONTACT_WHATSAPP_ENABLED') !== 'false' ? (settings.get('CONTACT_WHATSAPP_NUMBER') || SUPPORT_PHONE).replace(/\D/g, '') : '';
+  const whatsappDigits = settings.get('CONTACT_WHATSAPP_ENABLED') !== 'false' ? resolveSupportPhone(settings.get('CONTACT_WHATSAPP_NUMBER')).replace(/\D/g, '') : '';
   const faqSchema = buildFaqSchema(FAQ_ITEMS);
   const breadcrumbSchema = buildBreadcrumbSchema([
     { name: 'Home', path: '/' },
@@ -233,7 +233,7 @@ export default async function FAQPage() {
                     fontSize: '0.9rem',
                   }}
                 >
-                  Call Us
+                  Call {formatPhoneForDisplay(phone)}
                 </a>
                 <a
                   href={`mailto:${email}`}
@@ -253,7 +253,7 @@ export default async function FAQPage() {
                     fontSize: '0.9rem',
                   }}
                 >
-                  Email Support
+                  Email {email}
                 </a>
               </div>
             </div>

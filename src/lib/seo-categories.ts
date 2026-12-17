@@ -746,7 +746,7 @@ export const MEDIA_HUB_CONFIGS: Record<'VIDEO' | 'EBOOK' | 'AUDIOBOOK' | 'PODCAS
   PODCAST: {
     contentType: 'PODCAST',
     path: '/podcast',
-    metaTitle: 'Sanskrit Audiobooks & Podcasts | Digital Sanskrit Discussions',
+    metaTitle: 'Sanskrit Podcasts | Digital Sanskrit Discussions',
     metaDescription:
       'Listen to scholar podcasts, Sanskrit discussions, cultural insights, and audio capsules on Digital Sanskrit by Vyoma OTT.',
     keywords: [
@@ -755,9 +755,9 @@ export const MEDIA_HUB_CONFIGS: Record<'VIDEO' | 'EBOOK' | 'AUDIOBOOK' | 'PODCAS
       'Sanskrit scholars discussions',
       'Sanskrit From Home audio series',
     ],
-    heading: 'Audiobooks & Podcasts',
+    heading: 'Podcasts',
     subtitle:
-      'Tune into scholar roundtables, cultural talks, audiobooks, and episodic Sanskrit knowledge capsules.',
+      'Tune into scholar roundtables, cultural talks, and episodic Sanskrit knowledge capsules.',
     introParagraphs: [
       'Stay connected to authentic Sanskrit scholarship through bite-sized reflections, author conversations, and thematic discussions curated on Digital Sanskrit.',
       'Each episode blends cultural storytelling with practical insights for students exploring Sanskrit From Home.',

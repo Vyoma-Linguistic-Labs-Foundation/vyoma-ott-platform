@@ -711,7 +711,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
           {/* CONTENT TYPE PILLS */}
           <div style={{ marginTop: '35px', marginBottom: '35px' }}>
             <h4 style={{ fontSize: '0.9rem', color: '#888', marginBottom: '15px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>Content Type</h4>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px' }}>
               {contentTypes.map(type => {
                 const isActive = selectedContentType === type;
                 return (
@@ -722,9 +722,14 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                        background: isActive ? 'var(--primary)' : 'rgba(255,255,255,0.05)',
                        color: isActive ? '#fff' : '#ccc',
                        border: `1px solid ${isActive ? 'var(--primary)' : 'rgba(255,255,255,0.1)'}`,
-                       padding: '8px 16px',
+                       width: '100%',
+                       minHeight: '40px',
+                       padding: '8px 4px',
+                       textAlign: 'center',
                        borderRadius: '20px',
-                       fontSize: '0.85rem',
+                       fontSize: '0.8rem',
+                       letterSpacing: '0.2px',
+                       whiteSpace: 'nowrap',
                        fontWeight: isActive ? 800 : 500,
                        cursor: 'pointer',
                        transition: 'all 0.2s ease',
