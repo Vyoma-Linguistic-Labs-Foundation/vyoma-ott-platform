@@ -10,7 +10,8 @@ import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/mail';
 import { linkLeadToUser } from '@/lib/leads';
 import { syncContact, trackEvent } from '@/lib/mailmodo';
 import { setSessionUser, getCurrentUser, clearSession } from '@/lib/auth';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { resolveGeoFromHeaders } from '@/lib/geo-region';
 import { validateSpamVectors } from '@/lib/spam-guard';
 import { hashPassword, verifyPassword } from '@/lib/hash';
 import { checkDistributedRateLimit, clearDistributedRateLimit } from '@/lib/rate-limit';
@@ -26,6 +27,16 @@ async function readSignupAttribution() {
     return attributionToUserData(decodeAttribution(store.get(ATTRIBUTION_COOKIE)?.value));
   } catch {
     return {};
+  }
+}
+
+/** Captures CDN/edge geo country on initial user creation so abroad learners get USD billing/invoices automatically. */
+async function readSignupCountry(): Promise<string> {
+  try {
+    const hdrs = await headers();
+    return resolveGeoFromHeaders(hdrs).country;
+  } catch {
+    return 'IN';
   }
 }
 
@@ -86,7 +97,10 @@ export async function registerUser(formData: FormData) {
     }
     
     const hashedPassword = password ? hashPassword(password) : null;
-    const signupAttribution = await readSignupAttribution();
+    const [signupAttribution, signupCountry] = await Promise.all([
+      readSignupAttribution(),
+      readSignupCountry(),
+    ]);
 
     const createdUser = await prisma.user.create({
       data: {
@@ -94,6 +108,7 @@ export async function registerUser(formData: FormData) {
         email: normalizedEmail,
         name: name || normalizedEmail.split('@')[0],
         phone: phoneCheck.normalized,
+        country: signupCountry,
         plan: 'FREE',
         planInterval: 'YEARLY',
         password: hashedPassword,
@@ -362,12 +377,16 @@ export async function loginWithGoogleAction(idToken: string, referrerId?: string
     const isNewUser = !user;
     if (!user) {
       // Auto-register the Google user
-      const signupAttribution = await readSignupAttribution();
+      const [signupAttribution, signupCountry] = await Promise.all([
+        readSignupAttribution(),
+        readSignupCountry(),
+      ]);
       user = await prisma.user.create({
         data: {
           ...signupAttribution,
           email,
           name,
+          country: signupCountry,
           plan: 'FREE',
           planInterval: 'YEARLY',
           avatarUrl: picture,

@@ -1,5 +1,17 @@
 import prisma from '@/lib/prisma';
 import type { TaxInvoiceRecord } from '@/components/TaxInvoiceDocument';
+import { normalizeCountryCode } from '@/lib/forex';
+import { resolveInvoiceCurrency } from '@/lib/invoice';
+
+function resolveEffectiveCountry(
+  metaCountry: string | null | undefined,
+  userCountry: string | null | undefined
+): string {
+  const normalizedUser = normalizeCountryCode(userCountry);
+  if (normalizedUser !== 'IN') return normalizedUser;
+  if (metaCountry && metaCountry.trim()) return normalizeCountryCode(metaCountry);
+  return normalizedUser;
+}
 
 const USER_INVOICE_SELECT = {
   id: true,
@@ -83,9 +95,18 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
   });
 
   if (purchase) {
-    const isIndia = (purchase.user.country || 'IN').toUpperCase() === 'IN';
-    const amount = purchase.amount ?? purchase.course.price ?? 0;
-    const basePriceGross = purchase.basePrice ?? purchase.course.price ?? amount;
+    const countryCode = normalizeCountryCode(purchase.user.country);
+    const currency = resolveInvoiceCurrency({
+      currency: purchase.currency,
+      country: countryCode,
+      stateCode: purchase.stateCode ?? purchase.user.stateCode,
+      placeOfSupply: purchase.placeOfSupply ?? purchase.user.state,
+    });
+    const amount = purchase.amount ?? (currency === 'USD' ? purchase.course?.priceUSD : purchase.course?.price) ?? 0;
+    const catalogPrice = currency === 'USD'
+      ? (purchase.course?.priceUSD ?? amount)
+      : (purchase.course?.price ?? amount);
+    const basePriceGross = purchase.basePrice ?? catalogPrice;
     const discountGross = purchase.discountAmount ?? Math.max(0, basePriceGross - amount);
 
     return {
@@ -99,7 +120,7 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
       amount,
       basePriceGross,
       discountGross,
-      currency: purchase.currency === 'USD' ? 'USD' : isIndia ? 'INR' : 'USD',
+      currency,
       createdAt: purchase.createdAt,
       placeOfSupply: purchase.placeOfSupply ?? purchase.user.state,
       stateCode: purchase.stateCode ?? purchase.user.stateCode,
@@ -107,7 +128,7 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
       billingAddress: purchase.billingAddress ?? purchase.user.address,
       razorpayPaymentId: purchase.razorpayPaymentId,
       razorpayOrderId: purchase.razorpayOrderId,
-      user: purchase.user,
+      user: { ...purchase.user, country: countryCode },
     };
   }
 
@@ -121,7 +142,13 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
   });
 
   if (bundlePurchase) {
-    const isIndia = (bundlePurchase.user.country || 'IN').toUpperCase() === 'IN';
+    const countryCode = normalizeCountryCode(bundlePurchase.user.country);
+    const currency = resolveInvoiceCurrency({
+      currency: bundlePurchase.currency,
+      country: countryCode,
+      stateCode: bundlePurchase.stateCode ?? bundlePurchase.user.stateCode,
+      placeOfSupply: bundlePurchase.placeOfSupply ?? bundlePurchase.user.state,
+    });
     const amount = bundlePurchase.amount ?? bundlePurchase.bundle?.price ?? 0;
     const basePriceGross = bundlePurchase.basePrice ?? bundlePurchase.bundle?.price ?? amount;
     const discountGross = bundlePurchase.discountAmount ?? Math.max(0, basePriceGross - amount);
@@ -139,7 +166,7 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
       amount,
       basePriceGross,
       discountGross,
-      currency: bundlePurchase.currency === 'USD' ? 'USD' : isIndia ? 'INR' : 'USD',
+      currency,
       createdAt: bundlePurchase.createdAt,
       placeOfSupply: bundlePurchase.placeOfSupply ?? bundlePurchase.user.state,
       stateCode: bundlePurchase.stateCode ?? bundlePurchase.user.stateCode,
@@ -147,7 +174,7 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
       billingAddress: bundlePurchase.billingAddress ?? bundlePurchase.user.address,
       razorpayPaymentId: bundlePurchase.razorpayPaymentId,
       razorpayOrderId: bundlePurchase.razorpayOrderId,
-      user: bundlePurchase.user,
+      user: { ...bundlePurchase.user, country: countryCode },
     };
   }
 
@@ -180,28 +207,34 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
 
     if ((userRecord && userRecord.plan !== 'FREE') || specificEvent) {
       const meta = safeParseMeta(specificEvent?.metadata);
-      const countryCode = (asString(meta.country) || userRecord?.country || 'IN').toUpperCase();
-      const user = userRecord || {
-        id: 'GUEST',
-        name: asString(meta.customerName) || (asString(meta.email) ? asString(meta.email)!.split('@')[0] : 'WordPress Subscriber'),
-        email: asString(meta.email) || 'N/A',
-        address: asString(meta.billingAddress),
-        city: null,
-        state: asString(meta.placeOfSupply),
-        stateCode: asString(meta.stateCode),
-        gstin: asString(meta.customerGstin),
-        zipCode: null,
-        country: countryCode,
-        plan: asString(meta.plan) || 'PLATINUM',
-        planInterval: asString(meta.interval) || 'YEARLY',
-        planStartedAt: specificEvent?.createdAt || null,
-        createdAt: specificEvent?.createdAt || new Date(),
-        razorpaySubscriptionId: null,
-      };
+      const countryCode = resolveEffectiveCountry(asString(meta.country), userRecord?.country);
+      const user = userRecord
+        ? { ...userRecord, country: countryCode }
+        : {
+            id: 'GUEST',
+            name: asString(meta.customerName) || (asString(meta.email) ? asString(meta.email)!.split('@')[0] : 'WordPress Subscriber'),
+            email: asString(meta.email) || 'N/A',
+            address: asString(meta.billingAddress),
+            city: null,
+            state: asString(meta.placeOfSupply),
+            stateCode: asString(meta.stateCode),
+            gstin: asString(meta.customerGstin),
+            zipCode: null,
+            country: countryCode,
+            plan: asString(meta.plan) || 'PLATINUM',
+            planInterval: asString(meta.interval) || 'YEARLY',
+            planStartedAt: specificEvent?.createdAt || null,
+            createdAt: specificEvent?.createdAt || new Date(),
+            razorpaySubscriptionId: null,
+          };
       const planName = asString(meta.to) || asString(meta.plan) || user.plan || 'PLATINUM';
       const planInterval = (asString(meta.interval) || user.planInterval || 'YEARLY').toUpperCase();
-      const isIndia = countryCode === 'IN' || countryCode === 'INDIA';
-      const currency: 'INR' | 'USD' = asString(meta.currency) === 'USD' ? 'USD' : isIndia ? 'INR' : 'USD';
+      const currency = resolveInvoiceCurrency({
+        currency: asString(meta.currency),
+        country: countryCode,
+        stateCode: asString(meta.stateCode) || user.stateCode,
+        placeOfSupply: asString(meta.placeOfSupply) || user.state,
+      });
 
       const catalogPrice = await resolvePlanPrice(planName, planInterval, currency === 'INR');
       const amount = asNumber(meta.amount) ?? catalogPrice;
@@ -270,9 +303,14 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
       const planName = asString(meta.planName) || 'PLATINUM';
       const months = asNumber(meta.months) ?? 12;
       const qty = asNumber(meta.quantity) ?? 1;
-      const isIndia = (user.country || 'IN').toUpperCase() === 'IN';
-      const currency: 'INR' | 'USD' = asString(meta.currency) === 'USD' ? 'USD' : isIndia ? 'INR' : 'USD';
-      const amount = asNumber(meta.amount) ?? 390;
+      const countryCode = resolveEffectiveCountry(asString(meta.country), user.country);
+      const currency = resolveInvoiceCurrency({
+        currency: asString(meta.currency),
+        country: countryCode,
+        stateCode: asString(meta.stateCode) || user.stateCode,
+        placeOfSupply: asString(meta.placeOfSupply) || user.state,
+      });
+      const amount = asNumber(meta.amount) ?? (currency === 'USD' ? 50 : 390);
       const basePriceGross = asNumber(meta.basePriceGross) ?? amount;
       const discountGross = asNumber(meta.discountGross) ?? Math.max(0, basePriceGross - amount);
       const codes = Array.isArray(meta.codes) ? meta.codes : [];
@@ -297,7 +335,7 @@ export async function loadInvoiceData(id: string): Promise<TaxInvoiceRecord | nu
         billingAddress: asString(meta.billingAddress) || user.address,
         razorpayPaymentId: asString(meta.razorpayPaymentId) || asString(meta.paymentId) || 'pay_GIFT_PROCESSED',
         razorpayOrderId: asString(meta.razorpayOrderId) || firstCode || 'ord_GIFT_MINTED',
-        user,
+        user: { ...user, country: countryCode },
       };
     }
   }
@@ -318,9 +356,13 @@ export async function loadVirtualUserInvoice(userId: string): Promise<TaxInvoice
   if (!user || user.plan === 'FREE') return null;
 
   const interval = (user.planInterval || 'YEARLY').toUpperCase();
-  const countryCode = (user.country || 'IN').toUpperCase();
-  const isIndia = countryCode === 'IN' || countryCode === 'INDIA';
-  const currency: 'INR' | 'USD' = isIndia ? 'INR' : 'USD';
+  const countryCode = normalizeCountryCode(user.country);
+  const currency = resolveInvoiceCurrency({
+    country: countryCode,
+    stateCode: user.stateCode,
+    placeOfSupply: user.state,
+  });
+  const isIndia = currency === 'INR';
   const amount = await resolvePlanPrice(user.plan, interval, isIndia);
 
   return {
@@ -342,6 +384,9 @@ export async function loadVirtualUserInvoice(userId: string): Promise<TaxInvoice
     billingAddress: user.address,
     razorpayPaymentId: null,
     razorpayOrderId: user.razorpaySubscriptionId || `sub_${user.id.slice(0, 8)}`,
-    user,
+    user: {
+      ...user,
+      country: isIndia ? 'IN' : countryCode === 'IN' ? 'INTL' : countryCode,
+    },
   };
 }

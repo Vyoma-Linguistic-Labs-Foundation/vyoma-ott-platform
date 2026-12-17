@@ -107,8 +107,10 @@ export async function purchaseGiftVoucher(params: GiftParams) {
       const { resolveTaxCountryLabel, normalizeCountryCode } = await import('@/lib/forex');
       const now = new Date();
       const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
-      const billing = buildInvoiceBillingSnapshot(buyer);
-      const customerCountry = normalizeCountryCode(buyer.country);
+      const rawCountry = normalizeCountryCode(buyer.country);
+      const customerCountry =
+        rawCountry !== 'IN' ? rawCountry : paid.currency === 'USD' ? 'INTL' : 'IN';
+      const billing = buildInvoiceBillingSnapshot({ ...buyer, country: customerCountry });
 
       const giftEvent = await tx.telemetryEvent.create({
         data: {

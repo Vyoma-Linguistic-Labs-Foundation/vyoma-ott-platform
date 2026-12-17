@@ -6,6 +6,9 @@ import { getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { isCourseAdminRole } from '@/lib/course-visibility';
+import { headers } from 'next/headers';
+import { resolveGeoFromHeaders } from '@/lib/geo-region';
+import { normalizeCountryCode } from '@/lib/forex';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -28,7 +31,14 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
     redirect('/');
   }
 
-  const isAbroad = user.country && user.country !== 'IN';
+  const hdrs = await headers();
+  const geo = resolveGeoFromHeaders(hdrs);
+  const profileCountry = normalizeCountryCode(user.country);
+  const isAbroad = Boolean(
+    profileCountry !== 'IN' ||
+    user.stateCode === '96' ||
+    geo.isAbroad
+  );
   const amount = isAbroad ? (course.priceUSD || Math.ceil((course.price || 299) / 80)) : (course.price || 299);
   const currency: 'INR' | 'USD' = isAbroad ? 'USD' : 'INR';
 
@@ -63,7 +73,13 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
       const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
       const { resolveTaxCountryLabel } = await import('@/lib/forex');
       const invoiceNumber = await allocateNextInvoiceNumber(tx);
-      const billing = buildInvoiceBillingSnapshot(user!);
+      const effectiveCountry =
+        profileCountry !== 'IN'
+          ? profileCountry
+          : paid.currency === 'USD'
+            ? (geo.isAbroad ? geo.country : 'INTL')
+            : profileCountry;
+      const billing = buildInvoiceBillingSnapshot({ ...user!, country: effectiveCountry });
       const listPrice =
         paid.currency === 'USD'
           ? (course!.priceUSD ?? paid.amount)
@@ -79,7 +95,7 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
           currency: paid.currency,
           exchangeRate: paid.exchangeRate,
           inrAmount: paid.inrAmount,
-          taxCountry: resolveTaxCountryLabel(user!.country),
+          taxCountry: resolveTaxCountryLabel(effectiveCountry),
           basePrice,
           discountAmount,
           invoiceNumber,

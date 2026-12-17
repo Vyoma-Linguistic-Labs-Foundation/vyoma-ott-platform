@@ -9,6 +9,7 @@ import {
   getIndianFinancialYear,
   inferGstStateFromText,
   isValidIndianGstin,
+  resolveInvoiceCurrency,
   resolvePlaceOfSupply,
 } from '../src/lib/invoice.ts';
 
@@ -109,4 +110,19 @@ test('amountToWords formats Indian Rupees and Paise cleanly', () => {
   assert.equal(amountToWords(490, 'INR'), 'Indian Rupees Four Hundred Ninety Only');
   assert.equal(amountToWords(125490.5, 'INR'), 'Indian Rupees One Lakh Twenty Five Thousand Four Hundred Ninety and Fifty Paise Only');
   assert.equal(amountToWords(50, 'USD'), 'US Dollars Fifty Only');
+});
+
+test('resolveInvoiceCurrency always returns USD for abroad users, export PoS, or USD transactions', () => {
+  assert.equal(resolveInvoiceCurrency({ currency: 'USD', country: 'IN', isExport: false }), 'USD');
+  assert.equal(resolveInvoiceCurrency({ currency: 'INR', country: 'US', isExport: true }), 'USD');
+  assert.equal(resolveInvoiceCurrency({ currency: 'INR', country: 'US', isExport: false }), 'USD');
+  assert.equal(resolveInvoiceCurrency({ stateCode: '96', country: 'IN' }), 'USD');
+  assert.equal(resolveInvoiceCurrency({ placeOfSupply: 'Export Outside India (GB) - 96', country: 'IN' }), 'USD');
+  assert.equal(resolveInvoiceCurrency({ currency: 'INR', country: 'IN', isExport: false }), 'INR');
+  assert.equal(resolveInvoiceCurrency({ currency: 'INR', country: '', isExport: false }), 'INR');
+  assert.equal(resolveInvoiceCurrency({ currency: 'INR', country: 'India', isExport: false }), 'INR');
+
+  const exportByStateCode = resolvePlaceOfSupply({ userStateCode: '96', country: 'IN' });
+  assert.equal(exportByStateCode.isExport, true);
+  assert.equal(exportByStateCode.stateCode, '96');
 });

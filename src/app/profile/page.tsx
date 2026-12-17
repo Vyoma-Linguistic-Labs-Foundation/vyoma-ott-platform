@@ -244,6 +244,13 @@ export default async function ProfilePage() {
       profileRewardGiven = true;
     }
 
+    const resolvedCountry =
+      matchedState?.code === '96'
+        ? (!freshUser.country || freshUser.country === 'IN' || freshUser.country === 'INDIA' ? 'INTL' : freshUser.country)
+        : matchedState && matchedState.code !== '96' && freshUser.country === 'INTL'
+          ? 'IN'
+          : undefined;
+
     await prisma.user.update({
       where: { id: user!.id },
       data: { 
@@ -254,6 +261,7 @@ export default async function ProfilePage() {
         zipCode,
         state: matchedState ? matchedState.name : null,
         stateCode: matchedState ? matchedState.code : null,
+        ...(resolvedCountry ? { country: resolvedCountry } : {}),
         gstin: cleanGstin || null,
         gender, 
         age, 
@@ -346,10 +354,13 @@ export default async function ProfilePage() {
     title: string;
     type: 'MEMBERSHIP' | 'COURSE' | 'BUNDLE' | 'GIFT';
     amount: number;
+    currency: 'INR' | 'USD';
     date: Date;
     status: string;
   }
 
+  const { resolveInvoiceCurrency } = await import('@/lib/invoice');
+  const { resolvePlanPrice } = await import('@/lib/invoice-loader');
   const allPaymentHistory: PaymentHistoryItem[] = [];
 
   // Add recorded subscription telemetry events
@@ -360,9 +371,16 @@ export default async function ProfilePage() {
     }
     const planName = meta?.to || meta?.plan || 'PLATINUM';
     const interval = meta?.interval || 'YEARLY';
-    const isIndia = (user.country || 'IN').toUpperCase() === 'IN';
-    const defaultPrice = planName === 'PLATINUM' ? (interval === 'YEARLY' ? 499 : 49) : (interval === 'YEARLY' ? 399 : 39);
-    const amount = meta?.amount || (isIndia ? defaultPrice : 50);
+    const currency = resolveInvoiceCurrency({
+      currency: meta?.currency,
+      country: user.country,
+      stateCode: meta?.stateCode || user.stateCode,
+      placeOfSupply: meta?.placeOfSupply || user.state,
+    });
+    const amount =
+      typeof meta?.amount === 'number'
+        ? meta.amount
+        : await resolvePlanPrice(planName, interval, currency === 'INR');
 
     allPaymentHistory.push({
       id: `sub-${event.id}`,
@@ -370,6 +388,7 @@ export default async function ProfilePage() {
       title: `Vyoma ${planName} Plan (${interval === 'YEARLY' ? 'Annual Membership' : 'Monthly Access'})`,
       type: 'MEMBERSHIP',
       amount: amount,
+      currency,
       date: event.createdAt,
       status: 'Paid'
     });
@@ -377,13 +396,23 @@ export default async function ProfilePage() {
 
   // If user has an active non-free plan and no telemetry events were logged yet, record the current subscription
   if (user.plan !== 'FREE' && subscriptionEvents.length === 0) {
-    const defaultPrice = user.plan === 'PLATINUM' ? (user.planInterval === 'YEARLY' ? 499 : 49) : (user.planInterval === 'YEARLY' ? 399 : 39);
+    const fallbackCurrency = resolveInvoiceCurrency({
+      country: user.country,
+      stateCode: user.stateCode,
+      placeOfSupply: user.state,
+    });
+    const defaultPrice = await resolvePlanPrice(
+      user.plan,
+      user.planInterval || 'YEARLY',
+      fallbackCurrency === 'INR'
+    );
     allPaymentHistory.push({
       id: `sub-${user.id}`,
       invoiceUrl: `/invoices/sub-${user.id}`,
       title: `Vyoma ${user.plan} Plan (${user.planInterval === 'YEARLY' ? 'Annual Membership' : 'Monthly Access'})`,
       type: 'MEMBERSHIP',
       amount: defaultPrice,
+      currency: fallbackCurrency,
       date: user.planStartedAt || user.createdAt,
       status: 'Active'
     });
@@ -391,12 +420,19 @@ export default async function ProfilePage() {
 
   // Add course purchases
   for (const p of (user.purchases as any[] || [])) {
+    const currency = resolveInvoiceCurrency({
+      currency: p.currency,
+      country: user.country,
+      stateCode: p.stateCode || user.stateCode,
+      placeOfSupply: p.placeOfSupply || user.state,
+    });
     allPaymentHistory.push({
       id: p.id,
       invoiceUrl: `/invoices/${p.id}`,
       title: p.course?.title || 'Sanskrit OTT Course',
       type: 'COURSE',
       amount: p.amount || 0,
+      currency,
       date: p.createdAt,
       status: p.accessRevoked ? 'Refunded' : 'Paid'
     });
@@ -404,12 +440,19 @@ export default async function ProfilePage() {
 
   // Add bundle purchases
   for (const bp of bundlePurchases) {
+    const currency = resolveInvoiceCurrency({
+      currency: bp.currency,
+      country: user.country,
+      stateCode: bp.stateCode || user.stateCode,
+      placeOfSupply: bp.placeOfSupply || user.state,
+    });
     allPaymentHistory.push({
       id: bp.id,
       invoiceUrl: `/invoices/${bp.id}`,
       title: bp.bundle?.title || 'Course Curricular Bundle',
       type: 'BUNDLE',
       amount: bp.amount || 0,
+      currency,
       date: bp.createdAt,
       status: 'Paid'
     });
@@ -421,12 +464,19 @@ export default async function ProfilePage() {
     if (gp.metadata) {
       try { meta = JSON.parse(gp.metadata); } catch(e) {}
     }
+    const currency = resolveInvoiceCurrency({
+      currency: meta?.currency,
+      country: user.country,
+      stateCode: meta?.stateCode || user.stateCode,
+      placeOfSupply: meta?.placeOfSupply || user.state,
+    });
     allPaymentHistory.push({
       id: `gift-${gp.id}`,
       invoiceUrl: `/invoices/gift-${gp.id}`,
       title: `Gift of Wisdom (${meta?.planName || 'Plan'} - ${meta?.recipientName || meta?.recipientEmail || 'Voucher'})`,
       type: 'GIFT',
-      amount: meta?.amount || 399,
+      amount: meta?.amount ?? (currency === 'USD' ? 50 : 390),
+      currency,
       date: gp.createdAt,
       status: 'Paid'
     });
@@ -825,7 +875,7 @@ export default async function ProfilePage() {
                                        {item.title}
                                     </div>
                                     <div style={{ fontWeight: 900, color: '#fff', fontSize: '0.95rem', whiteSpace: 'nowrap' }}>
-                                       ₹{item.amount}
+                                       {item.currency === 'USD' ? '$' : '₹'}{item.amount}
                                     </div>
                                  </div>
 

@@ -51,8 +51,7 @@ export async function applyVerifiedSubscription(input: {
     const oldSubscriptionId = user.razorpaySubscriptionId;
 
     const allPlans = await tx.plan.findMany().catch(() => []);
-    const isIndia = (user.country || 'IN').toUpperCase() === 'IN';
-    const currency = isIndia ? 'INR' : 'USD';
+    const currency: 'INR' | 'USD' = (input.currency || 'INR').toUpperCase() === 'USD' ? 'USD' : 'INR';
     const planRecord = allPlans.find(
       (p) => p.name.toUpperCase() === newPlan.toUpperCase() && p.interval.toUpperCase() === interval.toUpperCase()
     ) || null;
@@ -114,8 +113,10 @@ export async function applyVerifiedSubscription(input: {
     const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
     const { resolvePurchaseForex, resolveTaxCountryLabel, normalizeCountryCode } = await import('@/lib/forex');
     const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
-    const billing = buildInvoiceBillingSnapshot(user);
-    const customerCountry = normalizeCountryCode(user.country);
+    const rawCountry = normalizeCountryCode(user.country);
+    const customerCountry =
+      rawCountry !== 'IN' ? rawCountry : currency === 'USD' ? 'INTL' : 'IN';
+    const billing = buildInvoiceBillingSnapshot({ ...user, country: customerCountry });
     const fx =
       typeof input.exchangeRate === 'number' && input.exchangeRate > 0 && typeof input.inrAmount === 'number'
         ? {

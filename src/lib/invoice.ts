@@ -156,7 +156,14 @@ export function resolvePlaceOfSupply(params: {
   const rawCountry = (params.country || 'IN').trim().toUpperCase();
   const country = !rawCountry || rawCountry === 'INDIA' ? 'IN' : rawCountry;
   const fromPos = findGstState(params.placeOfSupply);
-  const isExport = Boolean((country && country !== 'IN') || fromPos?.code === '96');
+  const fromExplicitCode = params.userStateCode ? findGstState(params.userStateCode) : null;
+  const fromUserState = findGstState(params.userState);
+  const isExport = Boolean(
+    (country && country !== 'IN') ||
+      fromPos?.code === '96' ||
+      fromExplicitCode?.code === '96' ||
+      fromUserState?.code === '96'
+  );
 
   if (isExport) {
     const labelCountry = country === 'IN' ? 'INTL' : country;
@@ -170,8 +177,6 @@ export function resolvePlaceOfSupply(params: {
   }
 
   const fromGstin = extractStateFromGstin(params.customerGstin);
-  const fromExplicitCode = params.userStateCode ? findGstState(params.userStateCode) : null;
-  const fromUserState = findGstState(params.userState);
   const fromUserCity = findGstState(params.userCity) || inferGstStateFromText(params.userCity);
   const fromAddress = inferGstStateFromText(params.billingAddress);
 
@@ -394,6 +399,32 @@ function integerToIndianWords(num: number): string {
   }
 
   return parts.join(' ').trim();
+}
+
+/**
+ * Resolves the display currency for customer-facing & admin tax invoices.
+ * Any USD-billed transaction or international/export customer resolves to 'USD'.
+ */
+export function resolveInvoiceCurrency(input: {
+  currency?: string | null;
+  country?: string | null;
+  isExport?: boolean;
+  stateCode?: string | null;
+  placeOfSupply?: string | null;
+}): 'INR' | 'USD' {
+  const rawCur = (input.currency || '').trim().toUpperCase();
+  if (rawCur === 'USD') return 'USD';
+  if (input.isExport) return 'USD';
+
+  const rawCountry = (input.country || '').trim().toUpperCase();
+  if (rawCountry && rawCountry !== 'IN' && rawCountry !== 'INDIA') {
+    return 'USD';
+  }
+
+  if ((input.stateCode || '').trim() === '96') return 'USD';
+  if ((input.placeOfSupply || '').toLowerCase().includes('export')) return 'USD';
+
+  return 'INR';
 }
 
 export function amountToWords(amount: number, currency: 'INR' | 'USD' = 'INR'): string {

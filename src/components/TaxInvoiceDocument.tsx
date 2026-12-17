@@ -6,6 +6,7 @@ import {
   getIndianFinancialYear,
   isValidIndianGstin,
   normalizeGstin,
+  resolveInvoiceCurrency,
   resolvePlaceOfSupply,
   VYOMA_COMPANY_INFO,
 } from '@/lib/invoice';
@@ -69,7 +70,13 @@ export default function TaxInvoiceDocument({
     country: record.user.country,
   });
 
-  const currency: 'INR' | 'USD' = pos.isExport && record.currency === 'USD' ? 'USD' : 'INR';
+  const currency = resolveInvoiceCurrency({
+    currency: record.currency,
+    country: record.user.country,
+    isExport: pos.isExport,
+    stateCode: record.stateCode || record.user.stateCode || pos.stateCode,
+    placeOfSupply: record.placeOfSupply || pos.placeOfSupplyLabel,
+  });
   const currencySymbol = currency === 'USD' ? '$' : '₹';
 
   const tax = computeGstBreakup({
