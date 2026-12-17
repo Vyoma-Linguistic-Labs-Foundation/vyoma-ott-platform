@@ -128,7 +128,7 @@ export default function AvatarUploader({ currentUrl }: { currentUrl?: string }) 
         </div>
 
         <div style={{ flex: 1, minWidth: '220px' }}>
-          <div style={{ display: 'flex', gap: '10px', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', gap: '10px', marginBottom: inputMode === 'URL' ? '8px' : '0' }}>
             <button
               type="button"
               onClick={openFilePicker}
@@ -137,14 +137,14 @@ export default function AvatarUploader({ currentUrl }: { currentUrl?: string }) 
                 background: inputMode === 'FILE' ? 'rgba(242,100,34,0.2)' : 'transparent',
                 border: inputMode === 'FILE' ? '1px solid #f26422' : '1px solid #333',
                 color: inputMode === 'FILE' ? '#f26422' : '#aaa',
-                padding: '4px 10px',
+                padding: '6px 12px',
                 borderRadius: '6px',
-                fontSize: '0.75rem',
+                fontSize: '0.78rem',
                 fontWeight: 'bold',
-                cursor: 'pointer'
+                cursor: uploading ? 'wait' : 'pointer'
               }}
             >
-              📷 Upload Photo File
+              {uploading ? '⏫ Compressing & Uploading...' : '📷 Upload Photo File'}
             </button>
             <button
               type="button"
@@ -153,9 +153,9 @@ export default function AvatarUploader({ currentUrl }: { currentUrl?: string }) 
                 background: inputMode === 'URL' ? 'rgba(242,100,34,0.2)' : 'transparent',
                 border: inputMode === 'URL' ? '1px solid #f26422' : '1px solid #333',
                 color: inputMode === 'URL' ? '#f26422' : '#aaa',
-                padding: '4px 10px',
+                padding: '6px 12px',
                 borderRadius: '6px',
-                fontSize: '0.75rem',
+                fontSize: '0.78rem',
                 fontWeight: 'bold',
                 cursor: 'pointer'
               }}
@@ -164,28 +164,7 @@ export default function AvatarUploader({ currentUrl }: { currentUrl?: string }) 
             </button>
           </div>
 
-          {inputMode === 'FILE' ? (
-            <button
-              type="button"
-              onClick={openFilePicker}
-              disabled={uploading}
-              style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '8px', 
-              background: '#111', 
-              border: '1px dashed #444', 
-              color: '#fff', 
-              padding: '8px 16px', 
-              borderRadius: '6px', 
-              cursor: uploading ? 'wait' : 'pointer', 
-              fontSize: '0.8rem',
-              fontWeight: 'bold',
-              transition: 'all 0.2s'
-            }}>
-              {uploading ? '⏫ Compressing & Uploading...' : '📷 Select Local Photo File'}
-            </button>
-          ) : (
+          {inputMode === 'URL' && (
             <input 
               type="url" 
               value={url} 
