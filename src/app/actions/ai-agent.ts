@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/contact';
 import { cleanCourseSummary, resolveBuiltInBotReply } from '@/lib/ai-knowledge';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 export interface ChatMessage {
   role: 'user' | 'model';
@@ -31,7 +32,7 @@ export async function askAiAgent(
 
     // 2. Fetch public courses dynamically to act as the chatbot's knowledge base
     const courses = await prisma.course.findMany({
-      where: { isPrivate: false },
+      where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
       select: {
         id: true,
         title: true,

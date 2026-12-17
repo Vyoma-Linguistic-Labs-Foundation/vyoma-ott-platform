@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { getRazorpayClient } from '@/lib/razorpay';
 import {
+  buildPreFixSettlementRepair,
   computeReconItemAmounts,
   evaluateSettlementReconciliation,
   matchSettlementToBankRows,
@@ -198,6 +199,7 @@ export async function upsertSettlementRecord(
   settlementEntity: RazorpaySettlementLike,
   reconItems: RazorpayReconItemLike[] = []
 ) {
+  (globalThis as typeof globalThis & { __vyomaSettlementRepairClean?: boolean }).__vyomaSettlementRepairClean = false;
   const settlementId = settlementEntity.id;
   if (!settlementId) throw new Error('Settlement entity missing id');
 
@@ -419,6 +421,87 @@ function addYearMonthBuckets(ymSet: Set<string>, dateMs: number) {
   ymSet.add(`${ist.getUTCFullYear()}-${ist.getUTCMonth() + 1}`);
 }
 
+/**
+ * Repairs any legacy `GatewaySettlement` + `GatewaySettlementItem` rows saved prior to `computeReconItemAmounts`
+ * where Razorpay net credit (`netDeposit`) was stored as `grossAmount` (`Gross - Fee - GST !== Net`).
+ */
+export async function repairPreFixSettlementRows(): Promise<number> {
+  const g = globalThis as typeof globalThis & { __vyomaSettlementRepairClean?: boolean };
+  if (g.__vyomaSettlementRepairClean) {
+    return 0;
+  }
+
+  const candidates = await prisma.gatewaySettlement.findMany({
+    where: {
+      OR: [{ varianceAmount: { not: 0 } }, { reconciliationStatus: 'MISMATCH' }],
+    },
+    include: {
+      items: {
+        select: { id: true, grossAmount: true, gatewayFee: true, gstOnFee: true, netAmount: true },
+      },
+    },
+  });
+
+  let repairedCount = 0;
+  for (const setl of candidates) {
+    const plan = buildPreFixSettlementRepair({
+      grossAmount: setl.grossAmount,
+      gatewayFee: setl.gatewayFee,
+      gstOnFee: setl.gstOnFee,
+      netDeposit: setl.netDeposit,
+      utr: setl.utr,
+      bankStatementUtr: setl.bankStatementUtr,
+      bankDepositAmount: setl.bankDepositAmount,
+      items: setl.items,
+    });
+    if (!plan) continue;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.gatewaySettlement.update({
+        where: { id: setl.id },
+        data: {
+          grossAmount: plan.grossAmount,
+          reconciliationStatus: plan.reconciliationStatus,
+          varianceAmount: plan.varianceAmount,
+          reconciliationNotes: plan.reconciliationNotes,
+        },
+      });
+      for (const item of plan.items) {
+        await tx.gatewaySettlementItem.update({
+          where: { id: item.id },
+          data: {
+            grossAmount: item.grossAmount,
+            netAmount: item.netAmount,
+          },
+        });
+      }
+    });
+    repairedCount++;
+  }
+
+  g.__vyomaSettlementRepairClean = true;
+  return repairedCount;
+}
+
+/** Retries Razorpay SDK requests on HTTP 429 rate-limits with short exponential backoff. */
+async function withRazorpayRetry<T>(fn: () => Promise<T>, maxAttempts = 4): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (err: any) {
+      lastError = err;
+      const status = Number(err?.statusCode || err?.status || 0);
+      const isRateLimit = status === 429 || /too many requests/i.test(String(err?.error?.description || err?.message || ''));
+      if (!isRateLimit || attempt === maxAttempts - 1) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 450 * Math.pow(2, attempt)));
+    }
+  }
+  throw lastError;
+}
+
 /** Fetches all Razorpay settlement batches from `fromTs` using pagination (`skip` loop). */
 async function fetchAllRazorpaySettlements(
   client: Awaited<ReturnType<typeof getRazorpayClient>>,
@@ -429,11 +512,13 @@ async function fetchAllRazorpaySettlements(
   let skip = 0;
 
   while (skip < 10000) {
-    const res: any = await client.settlements.all({
-      from: fromTs,
-      count: pageSize,
-      skip,
-    });
+    const res: any = await withRazorpayRetry(() =>
+      client.settlements.all({
+        from: fromTs,
+        count: pageSize,
+        skip,
+      })
+    );
     const batch: RazorpaySettlementLike[] = Array.isArray(res?.items) ? res.items : [];
     settlements.push(...batch);
     if (!res?.has_more && batch.length < pageSize) break;
@@ -455,12 +540,14 @@ export async function fetchMonthlyReconItems(
   let skip = 0;
 
   while (skip < 50000) {
-    const res: any = await client.settlements.reports({
-      year,
-      month,
-      count: pageSize,
-      skip,
-    });
+    const res: any = await withRazorpayRetry(() =>
+      client.settlements.reports({
+        year,
+        month,
+        count: pageSize,
+        skip,
+      })
+    );
     const batch: RazorpayReconItemLike[] = Array.isArray(res?.items) ? res.items : [];
     allItems.push(...batch);
     if (batch.length < pageSize || batch.length === 0) break;
@@ -500,14 +587,14 @@ export async function enrichReconItemsWithRazorpay(
     }
 
     try {
-      const payment: any = await client.payments.fetch(payKey);
+      const payment: any = await withRazorpayRetry(() => client.payments.fetch(payKey));
       let subscriptionId: string | null = payment?.subscription_id || null;
       if (!subscriptionId && payment?.invoice_id) {
         if (invoiceSubCache.has(payment.invoice_id)) {
           subscriptionId = invoiceSubCache.get(payment.invoice_id) ?? null;
         } else {
           try {
-            const inv: any = await client.invoices.fetch(payment.invoice_id);
+            const inv: any = await withRazorpayRetry(() => client.invoices.fetch(payment.invoice_id));
             subscriptionId = inv?.subscription_id || null;
           } catch {
             subscriptionId = null;
@@ -577,18 +664,15 @@ export async function syncRazorpaySettlements(options?: {
 
   const settlements = await fetchAllRazorpaySettlements(client, fromTs);
 
-  // Determine unique (year, month) buckets covering the range + settlements (UTC & IST)
+  // Determine unique (year, month) buckets where settlements actually occurred (UTC & IST)
+  // so Razorpay isn't rate-limited by empty-month recon requests.
   const ymSet = new Set<string>();
-  const cursor = new Date(fromDate.getFullYear(), fromDate.getMonth(), 1);
-  const now = new Date();
-  while (cursor <= now) {
-    addYearMonthBuckets(ymSet, cursor.getTime());
-    cursor.setMonth(cursor.getMonth() + 1);
-  }
-  addYearMonthBuckets(ymSet, now.getTime());
   for (const s of settlements) {
     const tsSec = s.processed_at || s.created_at;
     if (tsSec) addYearMonthBuckets(ymSet, tsSec * 1000);
+  }
+  if (settlements.length > 0 && ymSet.size === 0) {
+    addYearMonthBuckets(ymSet, Date.now());
   }
 
   const allRawReconItems: RazorpayReconItemLike[] = [];
@@ -626,6 +710,8 @@ export async function syncRazorpaySettlements(options?: {
     await upsertSettlementRecord(settlement, items);
     syncedCount++;
   }
+
+  await repairPreFixSettlementRows();
 
   const settlementIds = settlements.map((s) => s.id);
   const matchedOrdersCount =

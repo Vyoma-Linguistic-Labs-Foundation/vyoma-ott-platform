@@ -1,6 +1,7 @@
 import { Meilisearch } from 'meilisearch';
 import prisma from '@/lib/prisma';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 import {
   canonicalizePhoneticLatin,
   decodeHtmlEntities,
@@ -55,9 +56,9 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
     throw new Error('Meilisearch client is not configured or disabled');
   }
 
-  // 1. Fetch public data from DB (never index private courses)
+  // 1. Fetch public data from DB (never index private courses or independent Micro Learning clips)
   const courses = await prisma.course.findMany({
-    where: { isPrivate: false },
+    where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
     select: {
       id: true,
       title: true,
@@ -73,7 +74,7 @@ export async function indexAllContent(clientInstance?: Meilisearch) {
   });
 
   const episodes = await prisma.episode.findMany({
-    where: { course: { isPrivate: false } },
+    where: { course: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE } },
     include: {
       course: {
         select: {

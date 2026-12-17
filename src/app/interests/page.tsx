@@ -6,6 +6,7 @@ import BackToHomeButton from '@/app/components/BackToHomeButton';
 import { getCurrentUser } from '@/lib/auth';
 import { getUserLikedCourses } from '@/app/actions/ott';
 import { getAIRecommendedCourses } from '@/lib/recommendation-engine';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 import prisma from '@/lib/prisma';
 import { ThumbsUp, Sparkles, Compass, Play, UserCheck, Star } from 'lucide-react';
 
@@ -23,7 +24,7 @@ export default async function InterestsPage() {
   if (aiRecommended.length === 0) {
     try {
       fallbackCourses = await prisma.course.findMany({
-        where: { isPrivate: false },
+        where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
         take: 8,
         orderBy: { views: 'desc' }
       });

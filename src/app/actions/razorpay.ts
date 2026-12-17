@@ -32,11 +32,15 @@ export async function createRazorpayOrder(params: OrderParams) {
     const user = await getCurrentUser();
     if (!user) throw new Error("Please sign in to continue.");
 
-    const isAbroad = Boolean(user.country && user.country !== 'IN');
+    const rawCountry = (user.country || '').trim().toUpperCase();
+    const isAbroad = Boolean(
+      (rawCountry && rawCountry !== 'IN' && rawCountry !== 'INDIA') ||
+      user.stateCode === '96'
+    );
     if (isAbroad && params.currency === 'INR') {
       throw new Error("Currency evasion detected. International accounts are required to checkout in USD.");
     }
-    const currency: 'INR' | 'USD' = params.currency === 'USD' ? 'USD' : 'INR';
+    const currency: 'INR' | 'USD' = params.currency === 'USD' || isAbroad ? 'USD' : 'INR';
 
     let amount: number;
     let notes: Record<string, string>;
@@ -44,7 +48,7 @@ export async function createRazorpayOrder(params: OrderParams) {
     if (params.courseId) {
       const course = await prisma.course.findUnique({ where: { id: params.courseId } });
       if (!course) throw new Error("Course not found.");
-      amount = isAbroad
+      amount = currency === 'USD'
         ? (course.priceUSD || Math.ceil((course.price || 299) / 80))
         : (course.price || 299);
       notes = { kind: 'COURSE', userId: user.id, courseId: course.id };
@@ -133,7 +137,11 @@ export async function createRazorpaySubscription(params: {
   try {
     const user = await getCurrentUser();
     if (!user) throw new Error("Please sign in to subscribe.");
-    const isAbroad = Boolean(user.country && user.country !== 'IN');
+    const rawCountry = (user.country || '').trim().toUpperCase();
+    const isAbroad = Boolean(
+      (rawCountry && rawCountry !== 'IN' && rawCountry !== 'INDIA') ||
+      user.stateCode === '96'
+    );
     if (isAbroad && params.currency === 'INR') {
       throw new Error("Currency evasion detected. International accounts are required to checkout in USD.");
     }

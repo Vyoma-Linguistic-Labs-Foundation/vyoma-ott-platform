@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
+import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import { razorpayKeysFromEnvironment } from '@/lib/razorpay';
 import prisma from '@/lib/prisma';
-import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
 import AddPlanForm from './AddPlanForm';
 import { validatePlanForm, type PlanFormErrors } from '@/lib/plan-form';
@@ -9,6 +9,30 @@ import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 import { PanelListSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
+
+const checkRazorpayGridStatus = unstable_cache(
+  async (currentKey: string, currentSecret: string) => {
+    let status: 'ACTIVE' | 'INACTIVE' = 'INACTIVE';
+    let msg = 'Network conduit timeout/failure while verifying Razorpay cluster.';
+    try {
+      const auth = Buffer.from(`${currentKey}:${currentSecret}`).toString('base64');
+      const res = await fetch('https://api.razorpay.com/v1/plans?count=1', {
+        headers: { Authorization: `Basic ${auth}` },
+        signal: AbortSignal.timeout(3000),
+      });
+
+      if (res.ok) {
+        status = 'ACTIVE';
+        msg = 'Successfully synchronized with Razorpay Production Grid.';
+      } else {
+        msg = 'Remote accepted connect but rejected credentials. Verify live keys.';
+      }
+    } catch {}
+    return { status, msg };
+  },
+  ['admin-razorpay-grid-status'],
+  { tags: ['admin-razorpay-status'], revalidate: 300 }
+);
 
 async function getSafeSetting(key: string): Promise<string> {
   try {
@@ -43,6 +67,7 @@ async function updateKeys(formData: FormData) {
   if (secret) await upsertSafeSetting('RAZORPAY_KEY_SECRET', secret);
   if (webhookSecret) await upsertSafeSetting('RAZORPAY_WEBHOOK_SECRET', webhookSecret);
 
+  revalidateTag('admin-razorpay-status', 'max');
   revalidatePath('/admin/subscriptions');
 }
 
@@ -111,25 +136,9 @@ async function RazorpayGatewayPanel() {
   let statusMsg = "Keys not provided.";
 
   if (currentKey && currentSecret) {
-    try {
-      const auth = Buffer.from(`${currentKey}:${currentSecret}`).toString('base64');
-      const res = await fetch('https://api.razorpay.com/v1/plans?count=1', {
-        headers: { Authorization: `Basic ${auth}` },
-        next: { revalidate: 0 },
-        signal: AbortSignal.timeout(3000),
-      });
-
-      if (res.ok) {
-        connectionStatus = 'ACTIVE';
-        statusMsg = "Successfully synchronized with Razorpay Production Grid.";
-      } else {
-        connectionStatus = 'INACTIVE';
-        statusMsg = "Remote accepted connect but rejected credentials. Verify live keys.";
-      }
-    } catch {
-      connectionStatus = 'INACTIVE';
-      statusMsg = "Network conduit timeout/failure while verifying Razorpay cluster.";
-    }
+    const res = await checkRazorpayGridStatus(currentKey, currentSecret);
+    connectionStatus = res.status;
+    statusMsg = res.msg;
   }
 
   return (

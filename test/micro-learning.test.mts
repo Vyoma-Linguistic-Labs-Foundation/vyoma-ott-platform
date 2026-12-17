@@ -1,7 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  checkMicroUpload, microObjectKey, microKeyFromUrl, slugifyForKey, validateMicroClip, MICRO_MAX_VIDEO_BYTES,
+  checkMicroUpload,
+  microObjectKey,
+  microKeyFromUrl,
+  slugifyForKey,
+  validateMicroClip,
+  MICRO_MAX_VIDEO_BYTES,
+  EXCLUDE_MICRO_LEARNING_WHERE,
+  isMicroLearningContent,
+  excludeMicroLearningRows,
 } from '../src/lib/micro-learning.ts';
 
 test('checkMicroUpload accepts supported videos and thumbnails within limits', () => {
@@ -41,4 +49,23 @@ test('validateMicroClip requires a title and an http(s) video link', () => {
   const errs = validateMicroClip({ title: '  ', videoUrl: 'javascript:alert(1)', thumbnailUrl: 'data:x', description: 'x'.repeat(1001) });
   assert.deepEqual(Object.keys(errs).sort(), ['description', 'thumbnailUrl', 'title', 'videoUrl']);
   assert.ok(validateMicroClip({ title: 'x'.repeat(121), videoUrl: 'https://a.b/c.mp4' }).title);
+});
+
+test('Micro Learning clips are isolated from homepage, categories, and regular course feeds', () => {
+  assert.deepEqual(EXCLUDE_MICRO_LEARNING_WHERE, { contentType: { not: 'SHORT' } });
+  assert.equal(isMicroLearningContent({ contentType: 'SHORT' }), true);
+  assert.equal(isMicroLearningContent({ contentType: 'short' }), true);
+  assert.equal(isMicroLearningContent({ contentType: 'VIDEO' }), false);
+  assert.equal(isMicroLearningContent(null), false);
+
+  const mixed = [
+    { id: 'c1', contentType: 'VIDEO' },
+    { id: 's1', contentType: 'SHORT' },
+    { id: 'e1', contentType: 'EBOOK' },
+    { id: 's2', contentType: 'short' },
+  ];
+  assert.deepEqual(
+    excludeMicroLearningRows(mixed).map((r) => r.id),
+    ['c1', 'e1']
+  );
 });

@@ -6,7 +6,6 @@ import { User, PlaySquare, FileText, Star, HelpCircle, Gift, TrendingUp, ShieldC
 import SearchBar from './SearchBar';
 import ExploreEye from './ExploreEye';
 import NotificationBell from './NotificationBell';
-import FindMyPlanModal from './FindMyPlanModal';
 import SanskritStreakWidget from './SanskritStreakWidget';
 import LogoutConfirmationModal from './LogoutConfirmationModal';
 import { useGlobalPlayer } from './GlobalPlayerProvider';
@@ -35,7 +34,6 @@ export default function NavBar() {
   // user never sees Login / Register flash while the status loads
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [userPlanData, setUserPlanData] = useState<any>(null);
-  const [showFindMyPlan, setShowFindFindMyPlan] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [features, setFeatures] = useState<any>(() => cachedNavFeatures?.data || { shortsEnabled: true, blogEnabled: true, streaksEnabled: true });
   
@@ -104,9 +102,9 @@ export default function NavBar() {
       {/* 🚀 TOP SECONDARY UTILITY BAR */}
       <div className="top-utility-bar desktop-only">
 
-        {/* 🛡️ Find My Plan Button (Moved next to Shorts) */}
-        <button 
-          onClick={() => setShowFindFindMyPlan(true)}
+        {/* 🛡️ Find My Plan Page Link (Shareable URL) */}
+        <Link
+          href="/find-my-plan"
           title="Find My Plan & Pricing"
           className="top-utility-bar-item"
         >
@@ -129,7 +127,7 @@ export default function NavBar() {
               {userPlanData.user.plan}
             </span>
           )}
-        </button>
+        </Link>
 
         {features.shortsEnabled && (
           <Link href="/shorts" title="Micro Learning" className="top-utility-bar-item">
@@ -450,9 +448,10 @@ export default function NavBar() {
             );
           })}
 
-          {/* Find My Plan Target Button */}
-          <button 
-            onClick={() => { setMobileMenuOpen(false); setShowFindFindMyPlan(true); }}
+          {/* Find My Plan Target Link */}
+          <Link
+            href="/find-my-plan"
+            onClick={() => setMobileMenuOpen(false)}
             style={{
               width: '100%',
               display: 'flex',
@@ -466,13 +465,13 @@ export default function NavBar() {
               borderRadius: '10px',
               fontSize: '0.9rem',
               fontWeight: 500,
-              cursor: 'pointer',
+              textDecoration: 'none',
               marginBottom: '10px',
               marginTop: '10px'
             }}
           >
             <ShieldCheck size={18} color="var(--primary)" /> Find My Plan &amp; Pricing
-          </button>
+          </Link>
 
           {/* Primary Join Free target */}
           {isLoggedIn === false && (
@@ -487,13 +486,6 @@ export default function NavBar() {
           )}
         </div>
       </div>
-
-      {/* Find My Plan & Pricing Sheet Modal */}
-      <FindMyPlanModal 
-        isOpen={showFindMyPlan} 
-        onClose={() => setShowFindFindMyPlan(false)} 
-        userPlanData={userPlanData} 
-      />
 
       {/* 🚪 Logout Confirmation Modal */}
       <LogoutConfirmationModal

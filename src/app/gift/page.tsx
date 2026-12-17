@@ -40,6 +40,7 @@ export default async function GiftPage() {
         id: user.id,
         name: user.name || '',
         email: user.email,
+        country: user.country,
       }
     : undefined;
 

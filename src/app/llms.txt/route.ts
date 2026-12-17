@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { getBaseUrl, stripHtml } from '@/lib/seo-schema';
 import { filterPublicGiftPlans } from '@/lib/public-plans';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,7 @@ export async function GET() {
   try {
     [courses, blogs, plans] = await Promise.all([
       prisma.course.findMany({
-        where: { isPrivate: false },
+        where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
         orderBy: [{ views: 'desc' }, { createdAt: 'desc' }],
         take: 25,
         select: {

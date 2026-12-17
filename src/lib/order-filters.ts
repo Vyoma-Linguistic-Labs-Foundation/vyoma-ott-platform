@@ -140,6 +140,7 @@ export function filterMasterSalesOrders(
           row.customerGstin,
           row.placeOfSupply,
           row.placeOfSupplyState,
+          row.locationDisplay,
           row.billingState,
           row.stateCode,
           row.customerCountry,

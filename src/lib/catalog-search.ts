@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 import { canonicalCourseSlug, dedupeAliasCourses } from '@/lib/course-redirects';
 import {
   decodeHtmlEntities,
@@ -49,7 +50,7 @@ export async function getCatalogSearchSnapshot() {
   pendingSnapshotPromise = (async () => {
     const [rawCourses, rawEpisodes] = await Promise.all([
       prisma.course.findMany({
-        where: { isPrivate: false },
+        where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
         orderBy: [{ views: 'desc' }, { createdAt: 'desc' }],
         select: {
           id: true,
@@ -73,7 +74,7 @@ export async function getCatalogSearchSnapshot() {
         },
       }),
       prisma.episode.findMany({
-        where: { course: { isPrivate: false } },
+        where: { course: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE } },
         orderBy: { order: 'asc' },
         select: {
           id: true,

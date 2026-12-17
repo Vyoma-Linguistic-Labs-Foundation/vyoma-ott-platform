@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSessionIdentity } from '@/lib/auth';
 import { buildCsvResponse } from '@/lib/csv';
+import { repairPreFixSettlementRows } from '@/lib/settlements';
 
 const ALLOWED_ROLES = ['SUPER_ADMIN', 'ADMIN', 'FINANCE'];
 
@@ -11,6 +12,8 @@ export async function GET() {
     if (!actor || !ALLOWED_ROLES.includes(actor.role)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    await repairPreFixSettlementRows();
 
     const settlements = await prisma.gatewaySettlement.findMany({
       orderBy: { settlementDate: 'desc' },

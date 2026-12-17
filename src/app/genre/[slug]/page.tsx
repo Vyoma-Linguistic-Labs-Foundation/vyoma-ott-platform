@@ -13,6 +13,7 @@ import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { mediaTypePathForSlug } from '@/lib/media-type-paths';
 import { getCardDescriptionSnippet } from '@/lib/course-text';
 import { canonicalCourseSlug, dedupeAliasCourses } from '@/lib/course-redirects';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 import {
   buildBreadcrumbSchema,
   buildCollectionListSchema,
@@ -132,6 +133,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
         .findMany({
           where: {
             isPrivate: false,
+            ...EXCLUDE_MICRO_LEARNING_WHERE,
             OR: orClauses,
           },
           orderBy: { createdAt: 'desc' },

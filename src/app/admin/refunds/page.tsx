@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
@@ -6,11 +7,21 @@ import { issueAdminRefundAndCreditNote } from '@/lib/refunds';
 import RefundsClient from './RefundsClient';
 import { REFUND_CANCELLED_EVENT, CHARGE_AFTER_REFUND_EVENT, SUBSCRIPTION_REPLACED_EVENT } from '@/lib/subscription-cancel';
 import { refundEligibility } from '@/lib/subscription-cancel-rules';
+import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminRefundsPage() {
   await requireStaff('billing');
+
+  return (
+    <Suspense fallback={<TableSectionSkeleton rows={8} kpiCount={3} />}>
+      <RefundsContent />
+    </Suspense>
+  );
+}
+
+async function RefundsContent() {
 
   const [rawNotes, allOrders, autopayEvents] = await Promise.all([
     prisma.creditNote.findMany({

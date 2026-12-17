@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { getSessionIdentity } from '@/lib/auth';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 import { cookies } from 'next/headers';
 
 interface WeightedVector {
@@ -110,8 +111,8 @@ export async function getAIRecommendedCourses() {
 
     const candidates = await prisma.course.findMany({
       where: alreadyWatchedIds.size > 0
-        ? { isPrivate: false, id: { notIn: Array.from(alreadyWatchedIds) } }
-        : { isPrivate: false },
+        ? { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE, id: { notIn: Array.from(alreadyWatchedIds) } }
+        : { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
       take: 150,
       orderBy: { views: 'desc' },
       select: {

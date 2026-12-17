@@ -12,6 +12,7 @@ import {
   parseSliderOrder,
   sortSliderCourses,
 } from '@/lib/front-slider';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 const HOME_CATALOG_CACHE_TTL_MS = 60 * 1000;
 let cachedTrendingNow: { data: any[]; expiresAt: number } | null = null;
@@ -73,7 +74,7 @@ export async function getTrendingNow() {
   }
   try {
     const data = await prisma.course.findMany({
-      where: { isPrivate: false },
+      where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
       orderBy: { views: 'desc' },
       take: 10,
       select: {
@@ -106,7 +107,7 @@ export async function getFeaturedSlider() {
   try {
     const [featuredRaw, orderSetting] = await Promise.all([
       prisma.course.findMany({
-        where: { isPrivate: false, featuredInSlider: true },
+        where: { isPrivate: false, featuredInSlider: true, ...EXCLUDE_MICRO_LEARNING_WHERE },
         orderBy: { createdAt: 'desc' },
         select: {
           id: true,
@@ -145,7 +146,7 @@ export async function getFeaturedSlider() {
     
     // Resilient fallback if no explicit flags set yet
     const fallback = clean(await prisma.course.findMany({
-      where: { isPrivate: false },
+      where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
       orderBy: { views: 'desc' },
       take: 5,
       select: {

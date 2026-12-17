@@ -2,13 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   amountToWords,
+  buildGeoUserFields,
   computeGstBreakup,
   extractStateFromGstin,
   findGstState,
+  formatCustomerLocationLabel,
   formatInvoiceNumber,
   getIndianFinancialYear,
   inferGstStateFromText,
   isValidIndianGstin,
+  resolveInvoiceCurrency,
   resolvePlaceOfSupply,
 } from '../src/lib/invoice.ts';
 
@@ -109,4 +112,113 @@ test('amountToWords formats Indian Rupees and Paise cleanly', () => {
   assert.equal(amountToWords(490, 'INR'), 'Indian Rupees Four Hundred Ninety Only');
   assert.equal(amountToWords(125490.5, 'INR'), 'Indian Rupees One Lakh Twenty Five Thousand Four Hundred Ninety and Fifty Paise Only');
   assert.equal(amountToWords(50, 'USD'), 'US Dollars Fifty Only');
+});
+
+test('resolveInvoiceCurrency always returns USD for abroad users, export PoS, or USD transactions', () => {
+  assert.equal(resolveInvoiceCurrency({ currency: 'USD', country: 'IN', isExport: false }), 'USD');
+  assert.equal(resolveInvoiceCurrency({ currency: 'INR', country: 'US', isExport: true }), 'USD');
+  assert.equal(resolveInvoiceCurrency({ currency: 'INR', country: 'US', isExport: false }), 'USD');
+  assert.equal(resolveInvoiceCurrency({ stateCode: '96', country: 'IN' }), 'USD');
+  assert.equal(resolveInvoiceCurrency({ placeOfSupply: 'Export Outside India (GB) - 96', country: 'IN' }), 'USD');
+  assert.equal(resolveInvoiceCurrency({ currency: 'INR', country: 'IN', isExport: false }), 'INR');
+  assert.equal(resolveInvoiceCurrency({ currency: 'INR', country: '', isExport: false }), 'INR');
+  assert.equal(resolveInvoiceCurrency({ currency: 'INR', country: 'India', isExport: false }), 'INR');
+
+  const exportByStateCode = resolvePlaceOfSupply({ userStateCode: '96', country: 'IN' });
+  assert.equal(exportByStateCode.isExport, true);
+  assert.equal(exportByStateCode.stateCode, '96');
+});
+
+test('formatCustomerLocationLabel formats local cities inside Indian states and abroad state/city cleanly', () => {
+  assert.equal(
+    formatCustomerLocationLabel({
+      isExport: false,
+      country: 'IN',
+      stateName: 'Karnataka',
+      userCity: 'Banglare',
+    }),
+    'Karnataka (Bengaluru)'
+  );
+  assert.equal(
+    formatCustomerLocationLabel({
+      isExport: false,
+      country: 'IN',
+      stateName: 'Karnataka',
+      userCity: 'udapi',
+    }),
+    'Karnataka (Udupi)'
+  );
+  assert.equal(
+    formatCustomerLocationLabel({
+      isExport: false,
+      country: 'IN',
+      stateName: 'Karnataka',
+      billingAddress: 'Vijayanagar, Mysore 570017',
+    }),
+    'Karnataka (Mysuru)'
+  );
+  assert.equal(
+    formatCustomerLocationLabel({
+      isExport: true,
+      country: 'US',
+      stateName: 'Export (US)',
+      userState: 'MI',
+    }),
+    'USA (MI)'
+  );
+  assert.equal(
+    formatCustomerLocationLabel({
+      isExport: true,
+      country: 'US',
+      stateName: 'Export (US)',
+      billingAddress: '41 PROSPECT HILL BLVD CHESTER SPRINGS PA 19425',
+    }),
+    'USA (PA)'
+  );
+  assert.equal(
+    formatCustomerLocationLabel({
+      isExport: true,
+      country: 'US',
+      stateName: 'Export (US)',
+      userState: 'MI',
+      userCity: 'Ann Arbor',
+    }),
+    'USA (MI, Ann Arbor)'
+  );
+});
+
+test('buildGeoUserFields captures local and abroad state/city cleanly without overwriting existing user profile values', () => {
+  assert.deepEqual(
+    buildGeoUserFields({
+      country: 'IN',
+      currency: 'INR',
+      isAbroad: false,
+      regionCode: 'KA',
+      regionName: 'Karnataka',
+      city: 'Bangalore',
+    }),
+    {
+      country: 'IN',
+      state: 'Karnataka',
+      stateCode: '29',
+      city: 'Bengaluru',
+    }
+  );
+
+  assert.deepEqual(
+    buildGeoUserFields(
+      {
+        country: 'US',
+        currency: 'USD',
+        isAbroad: true,
+        regionCode: 'MI',
+        regionName: 'Michigan',
+        city: 'Ann Arbor',
+      },
+      { country: 'US', state: 'PA', stateCode: '96', city: '' }
+    ),
+    {
+      city: 'Ann Arbor',
+    }
+  );
 });

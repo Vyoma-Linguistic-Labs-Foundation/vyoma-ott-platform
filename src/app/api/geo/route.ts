@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { resolveGeoFromHeaders } from '@/lib/geo-region';
+import { resolveDetailedGeoFromHeaders } from '@/lib/geo-region';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * First-party geo currency lookup backed by CDN/edge country headers.
+ * First-party geo currency & location lookup backed by CDN/edge headers.
  * Eliminates third-party client `ipapi.co` 429 rate-limit errors.
  */
 export async function GET(request: NextRequest) {
-  const geo = resolveGeoFromHeaders(request.headers);
+  const geo = resolveDetailedGeoFromHeaders(request.headers);
   return NextResponse.json(geo, {
     status: 200,
     headers: {

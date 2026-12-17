@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { YearCalendarSummary } from '@/lib/order-filters';
 
@@ -69,6 +69,7 @@ export default function MasterSalesFilterBar({
   lastMonthIst,
 }: MasterSalesFilterBarProps) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const defaultCalendarYear =
     activeFilters.month?.slice(0, 4) ||
     activeFilters.year ||
@@ -122,7 +123,9 @@ export default function MasterSalesFilterBar({
   };
 
   const navigatePreset = (periodParams: Partial<ActiveFilterValues>) => {
-    router.push(buildFilterUrl(periodParams, nonPeriodBase, basePath));
+    startTransition(() => {
+      router.push(buildFilterUrl(periodParams, nonPeriodBase, basePath));
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -133,24 +136,26 @@ export default function MasterSalesFilterBar({
     else if (fyInput && fyInput !== 'ALL') view = 'FY';
     else if (activeFilters.view === 'YEAR' && activeFilters.year) view = 'YEAR';
 
-    router.push(
-      buildFilterUrl(
-        {
-          view,
-          month: view === 'MONTH' ? monthInput : '',
-          year: view === 'YEAR' ? activeFilters.year : '',
-          fy: view === 'FY' ? fyInput : 'ALL',
-          startDate: view === 'RANGE' ? startInput : '',
-          endDate: view === 'RANGE' ? endInput : '',
-          type: typeInput,
-          status: statusInput,
-          method: methodInput,
-          q: qInput,
-        },
-        undefined,
-        basePath
-      )
-    );
+    startTransition(() => {
+      router.push(
+        buildFilterUrl(
+          {
+            view,
+            month: view === 'MONTH' ? monthInput : '',
+            year: view === 'YEAR' ? activeFilters.year : '',
+            fy: view === 'FY' ? fyInput : 'ALL',
+            startDate: view === 'RANGE' ? startInput : '',
+            endDate: view === 'RANGE' ? endInput : '',
+            type: typeInput,
+            status: statusInput,
+            method: methodInput,
+            q: qInput,
+          },
+          undefined,
+          basePath
+        )
+      );
+    });
   };
 
   const pillBtn = (active: boolean): React.CSSProperties => ({
@@ -612,6 +617,7 @@ export default function MasterSalesFilterBar({
         <div style={{ display: 'flex', gap: '8px' }}>
           <button
             type="submit"
+            disabled={isPending}
             style={{
               background: '#f26422',
               color: '#fff',
@@ -619,16 +625,18 @@ export default function MasterSalesFilterBar({
               padding: '8px 14px',
               borderRadius: '7px',
               fontWeight: 800,
-              cursor: 'pointer',
+              cursor: isPending ? 'wait' : 'pointer',
+              opacity: isPending ? 0.75 : 1,
               fontSize: '0.8rem',
               whiteSpace: 'nowrap',
             }}
           >
-            Apply Filters
+            {isPending ? 'Loading...' : 'Apply Filters'}
           </button>
           {hasActiveFilter && (
             <button
               type="button"
+              disabled={isPending}
               onClick={() => {
                 setMonthInput('');
                 setStartInput('');
@@ -638,7 +646,9 @@ export default function MasterSalesFilterBar({
                 setStatusInput('ALL');
                 setMethodInput('ALL');
                 setQInput('');
-                router.push(basePath);
+                startTransition(() => {
+                  router.push(basePath);
+                });
               }}
               style={{
                 background: '#1f2937',

@@ -87,3 +87,21 @@ export function validateMicroClip(input: { title: string; description?: string; 
   }
   return errors;
 }
+
+/**
+ * Prisma `where` fragment keeping Micro Learning (`contentType: 'SHORT'`) an independent
+ * section — never appearing on the homepage, category/genre shelves, search, sliders, or course admin.
+ */
+export const EXCLUDE_MICRO_LEARNING_WHERE = {
+  contentType: { not: 'SHORT' },
+} as const;
+
+/** True when a catalog row belongs to the independent Micro Learning feed. */
+export function isMicroLearningContent(row?: { contentType?: string | null } | null): boolean {
+  return (row?.contentType || '').trim().toUpperCase() === 'SHORT';
+}
+
+/** Filters out Micro Learning items from any non-shorts course list in memory. */
+export function excludeMicroLearningRows<T extends { contentType?: string | null }>(rows: readonly T[]): T[] {
+  return rows.filter((row) => !isMicroLearningContent(row));
+}

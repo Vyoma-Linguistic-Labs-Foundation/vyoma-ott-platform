@@ -11,6 +11,7 @@ import SeoImage from '@/app/components/SeoImage';
 import { buildPageMetadata } from '@/lib/seo-schema';
 import { getActiveUpcomingReleases, getAnnouncement } from '@/lib/growth';
 import { isProductionBuild } from '@/lib/build-phase';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 export const revalidate = 60;
 
@@ -23,7 +24,7 @@ export const metadata: Metadata = buildPageMetadata({
 
 async function loadNewlyAdded() {
   return prisma.course.findMany({
-    where: { isPrivate: false },
+    where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
     orderBy: { createdAt: 'desc' },
     take: 12,
     select: { id: true, title: true, thumbnailUrl: true, imageAlt: true, contentType: true, accessLevel: true, createdAt: true },

@@ -33,12 +33,24 @@ function isMissingOrPlaceholder(text) {
 
 function stripHtml(html) {
   return String(html || '')
-    .replace(/<[^>]*>?/gm, ' ')
+    .replace(/<\s*br\s*\/?>/gi, '\n')
+    .replace(/<\/\s*(p|div|li|h[1-6]|tr)\s*>/gi, '\n\n')
+    .replace(/<\s*li[^>]*>/gi, '• ')
+    .replace(/<[^>]*>?/gm, '')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/\s+/g, ' ')
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&lsquo;|&#8216;/gi, '‘')
+    .replace(/&rsquo;|&#8217;/gi, '’')
+    .replace(/&ldquo;|&#8220;/gi, '“')
+    .replace(/&rdquo;|&#8221;/gi, '”')
+    .replace(/&ndash;|&#8211;/gi, '–')
+    .replace(/&mdash;|&#8212;/gi, '—')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 
@@ -172,7 +184,7 @@ async function fetchWpDescriptionBySlug(slug) {
       const item = list[0];
       const text = stripHtml(item?.content?.rendered) || stripHtml(item?.excerpt?.rendered);
       if (text && !isMissingOrPlaceholder(text)) {
-        return text.slice(0, 750);
+        return text;
       }
     } catch {
       // Ignore network hiccup for a single slug and fall back to curated catalog

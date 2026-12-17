@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requireStaff } from '@/lib/auth';
@@ -5,14 +6,26 @@ import {
   getUnsettledPaidOrdersSummary,
   reconcileBankStatementCsv,
   reconcileSingleSettlementWithBank,
+  repairPreFixSettlementRows,
   syncRazorpaySettlements,
 } from '@/lib/settlements';
 import SettlementsClient from './SettlementsClient';
+import { TableSectionSkeleton } from '../components/AdminSkeletons';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminSettlementsPage() {
   await requireStaff('billing');
+
+  return (
+    <Suspense fallback={<TableSectionSkeleton rows={8} kpiCount={4} />}>
+      <SettlementsContent />
+    </Suspense>
+  );
+}
+
+async function SettlementsContent() {
+  await repairPreFixSettlementRows();
 
   const [rawSettlements, unsettledRaw] = await Promise.all([
     prisma.gatewaySettlement.findMany({

@@ -25,17 +25,56 @@ export function realDescription(text: string | null | undefined): string {
   return text.trim();
 }
 
-export function stripHtmlToText(text: string | null | undefined): string {
-  if (!text) return '';
-  return text
-    .replace(/<[^>]*>?/gm, ' ')
+export function decodeDescriptionEntities(text: string): string {
+  return String(text || '')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&lsquo;|&#8216;/gi, '‘')
+    .replace(/&rsquo;|&#8217;/gi, '’')
+    .replace(/&ldquo;|&#8220;/gi, '“')
+    .replace(/&rdquo;|&#8221;/gi, '”')
+    .replace(/&ndash;|&#8211;/gi, '–')
+    .replace(/&mdash;|&#8212;/gi, '—')
+    .replace(/&hellip;|&#8230;/gi, '…')
+    .replace(/&#(\d+);/g, (_, n) => {
+      const cp = Number(n);
+      return Number.isFinite(cp) && cp > 0 ? String.fromCodePoint(cp) : '';
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp > 0 ? String.fromCodePoint(cp) : '';
+    })
     .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
+    .replace(/&gt;/gi, '>');
+}
+
+export function stripHtmlToText(text: string | null | undefined): string {
+  if (!text) return '';
+  return decodeDescriptionEntities(text.replace(/<[^>]*>?/gm, ' '))
     .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Formats full course/episode descriptions for watch pages: converts `<p>` / `<br>` / `<li>`
+ * into readable paragraph breaks, strips stray HTML tags, and decodes entities (`&nbsp;`, `&rsquo;`, etc.)
+ * while preserving the entire text without truncation.
+ */
+export function formatCourseDescription(text: string | null | undefined): string {
+  const real = realDescription(text);
+  if (!real) return '';
+  const withBreaks = real
+    .replace(/<\s*br\s*\/?>/gi, '\n')
+    .replace(/<\/\s*(p|div|li|h[1-6]|tr)\s*>/gi, '\n\n')
+    .replace(/<\s*li[^>]*>/gi, '• ')
+    .replace(/<[^>]*>/g, '');
+  return decodeDescriptionEntities(withBreaks)
+    .split(/\r?\n/)
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 

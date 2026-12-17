@@ -18,13 +18,14 @@ import CohortIndicator from '@/app/components/CohortIndicator';
 import EpisodeListExpander from '@/app/components/EpisodeListExpander';
 import TrailerPlayer from '@/app/components/TrailerPlayer';
 import { isInteractiveGame } from '@/lib/mediaTypes';
+import { EXCLUDE_MICRO_LEARNING_WHERE, isMicroLearningContent } from '@/lib/micro-learning';
 
 // Player and notes panel are loaded and rendered in the browser only (see ClientOnlyPlayers):
 // rendering them on the server for every request was about half of this page's server CPU.
 import { CinematicPlayer, WatchNotesManager } from '@/app/components/ClientOnlyPlayers';
 import WatchlistButton from '@/app/components/WatchlistButton';
 import MatchBadge from '@/app/components/MatchBadge';
-import { realDescription } from '@/lib/course-text';
+import { formatCourseDescription, realDescription } from '@/lib/course-text';
 import CourseRating from '@/app/components/CourseRating';
 import SanskritScriptSwitcher from '@/app/components/SanskritScriptSwitcher';
 import AiPronunciationAssistant from '@/app/components/AiPronunciationAssistant';
@@ -222,6 +223,11 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     notFound();
   }
 
+  // Keep Micro Learning clips inside their independent /shorts feed only
+  if (isMicroLearningContent(course)) {
+    redirect(`/shorts#${encodeURIComponent(course.id)}`);
+  }
+
   if (!isCoursePrivate) {
     incrementView(courseId).catch(() => {});
   }
@@ -246,6 +252,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
       list = await prisma.course.findMany({
         where: {
           isPrivate: false,
+          ...EXCLUDE_MICRO_LEARNING_WHERE,
           id: { not: course.id },
           ...(courseCategory ? { category: { equals: courseCategory, mode: 'insensitive' } } : {}),
           ...(courseContentType ? { contentType: courseContentType } : {}),
@@ -266,7 +273,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
         }
         if (orConditions.length > 0) {
           const secondary = await prisma.course.findMany({
-            where: { isPrivate: false, id: { notIn: excludeIds }, OR: orConditions },
+            where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE, id: { notIn: excludeIds }, OR: orConditions },
             take: 4 - list.length,
             orderBy: { views: 'desc' },
             select: recSelect,
@@ -278,7 +285,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
       if (list.length < 4) {
         const excludeIds = [course.id, ...list.map((c: any) => c.id)];
         const fallback = await prisma.course.findMany({
-          where: { isPrivate: false, id: { notIn: excludeIds } },
+          where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE, id: { notIn: excludeIds } },
           take: 4 - list.length,
           orderBy: { views: 'desc' },
           select: recSelect,
@@ -916,12 +923,12 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     </div>
                     {showEpisodeTimestamps ? (
                       <InteractiveTimestampText
-                        text={activeEpisode.description.replace(/&amp;/g, '&')}
+                        text={formatCourseDescription(activeEpisode.description)}
                         style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1rem', lineHeight: '1.7', fontWeight: 300 }}
                       />
                     ) : (
-                      <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1rem', lineHeight: '1.7', fontWeight: 300, margin: 0 }}>
-                        {activeEpisode.description.replace(/&amp;/g, '&')}
+                      <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1rem', lineHeight: '1.7', fontWeight: 300, margin: 0, whiteSpace: 'pre-line' }}>
+                        {formatCourseDescription(activeEpisode.description)}
                       </p>
                     )}
                   </div>
@@ -933,7 +940,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                 )}
 
                 {/* COURSE OVERVIEW DESCRIPTION */}
-                {realDescription(course.description) && (
+                {formatCourseDescription(course.description) && (
                   <div className="watch-description" style={{ 
                     color: 'rgba(255,255,255,0.7)', 
                     lineHeight: '1.7', 
@@ -947,10 +954,10 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     wordBreak: 'break-word'
                   }}>
                     {showEpisodeTimestamps ? (
-                      <InteractiveTimestampText text={realDescription(course.description).replace(/&amp;/g, '&')} />
+                      <InteractiveTimestampText text={formatCourseDescription(course.description)} />
                     ) : (
                       <p style={{ margin: 0, whiteSpace: 'pre-line' }}>
-                        {realDescription(course.description).replace(/&amp;/g, '&')}
+                        {formatCourseDescription(course.description)}
                       </p>
                     )}
                   </div>

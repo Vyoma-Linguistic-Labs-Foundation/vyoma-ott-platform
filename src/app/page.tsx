@@ -23,6 +23,7 @@ import { buildPageMetadata } from '@/lib/seo-schema';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
 import { dedupeAliasCourses } from '@/lib/course-redirects';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 import { PlayCircle, Search as SearchIcon, Sparkles, Flame, CreditCard, LayoutTemplate, Smile, Headphones, Gift, BookOpen, Star, Mic, Video, Gamepad2 } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -236,7 +237,7 @@ export default async function HomePage() {
     (async () => { 
       try { 
         const raw = await prisma.course.findMany({ 
-          where: { isPrivate: false },
+          where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
           orderBy: { createdAt: 'desc' }, 
           take: 200,
           select: {

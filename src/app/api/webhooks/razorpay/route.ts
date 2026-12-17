@@ -195,14 +195,17 @@ export async function POST(req: Request) {
       const chargeCurrency = paymentEntity?.currency === 'USD' ? 'USD' : 'INR';
       const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
       const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
-      const { resolvePurchaseForex } = await import('@/lib/forex');
-      const billing = buildInvoiceBillingSnapshot(user);
+      const { resolvePurchaseForex, normalizeCountryCode } = await import('@/lib/forex');
+      const rawCountry = normalizeCountryCode(user.country);
+      const effectiveCountry =
+        rawCountry !== 'IN' ? rawCountry : chargeCurrency === 'USD' ? 'INTL' : 'IN';
+      const billing = buildInvoiceBillingSnapshot({ ...user, country: effectiveCountry });
       const fx = await resolvePurchaseForex({
         currency: chargeCurrency,
         majorAmount: chargeAmount,
         baseAmountSubunits: typeof paymentEntity?.base_amount === 'number' ? paymentEntity.base_amount : null,
         baseCurrency: paymentEntity?.base_currency,
-        country: user.country,
+        country: effectiveCountry,
         date: now,
       });
 

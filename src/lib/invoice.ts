@@ -1,3 +1,5 @@
+import type { DetailedGeoResolution } from './geo-region';
+
 export const VYOMA_COMPANY_INFO = {
   name: 'Vyoma Linguistic Labs Foundation',
   addressLine1: '155, 4th Cross Rd, Govindaraja Nagar Ward,',
@@ -42,7 +44,7 @@ export const INDIAN_GST_STATES: IndianGstState[] = [
   { code: '24', name: 'Gujarat', aliases: ['gj', 'gujrat', 'ahmedabad', 'surat', 'vadodara', 'rajkot', 'gandhinagar'] },
   { code: '26', name: 'Dadra and Nagar Haveli and Daman and Diu', aliases: ['dn', 'dd', 'daman and diu', 'dadra and nagar haveli', 'daman', 'silvassa'] },
   { code: '27', name: 'Maharashtra', aliases: ['mh', 'maharastra', 'mumbai', 'pune', 'nagpur', 'thane', 'nashik', 'navi mumbai', 'aurangabad'] },
-  { code: '29', name: 'Karnataka', aliases: ['ka', 'karnatka', 'bengaluru', 'bangalore', 'banglore', 'mysuru', 'mysore', 'mangaluru', 'mangalore', 'udupi', 'hubli', 'dharwad', 'belagavi', 'shivamogga'] },
+  { code: '29', name: 'Karnataka', aliases: ['ka', 'karnatka', 'bengaluru', 'bangalore', 'banglore', 'banglare', 'mysuru', 'mysore', 'mangaluru', 'mangalore', 'udupi', 'udapi', 'manipal', 'hubli', 'hubballi', 'dharwad', 'belagavi', 'shivamogga', 'tumakuru', 'davangere', 'hassan', 'karwar', 'ballari', 'kalaburagi'] },
   { code: '30', name: 'Goa', aliases: ['ga', 'panaji', 'margao'] },
   { code: '31', name: 'Lakshadweep', aliases: ['ld', 'kavaratti'] },
   { code: '32', name: 'Kerala', aliases: ['kl', 'kochi', 'ernakulam', 'thiruvananthapuram', 'trivandrum', 'kozhikode', 'thrissur', 'pandalam', 'kollam', 'palakkad', 'kannur', 'kottayam'] },
@@ -137,6 +139,329 @@ export function inferGstStateFromText(input?: string | null): IndianGstState | n
   return null;
 }
 
+const PLACEHOLDER_LOCATION_VALUES = new Set([
+  '',
+  'n/a',
+  'na',
+  'none',
+  'null',
+  'undefined',
+  'not provided',
+  'address not provided',
+  'registered subscriber',
+  'registered account address',
+  'registered subscriber account',
+]);
+
+const INDIAN_CITY_CANONICAL: Record<string, string> = {
+  bengaluru: 'Bengaluru',
+  bangalore: 'Bengaluru',
+  banglore: 'Bengaluru',
+  banglare: 'Bengaluru',
+  udupi: 'Udupi',
+  udapi: 'Udupi',
+  manipal: 'Manipal',
+  mysuru: 'Mysuru',
+  mysore: 'Mysuru',
+  mangaluru: 'Mangaluru',
+  mangalore: 'Mangaluru',
+  hubli: 'Hubballi',
+  hubballi: 'Hubballi',
+  dharwad: 'Dharwad',
+  belagavi: 'Belagavi',
+  belgaum: 'Belagavi',
+  shivamogga: 'Shivamogga',
+  shimoga: 'Shivamogga',
+  tumakuru: 'Tumakuru',
+  tumkur: 'Tumakuru',
+  davangere: 'Davangere',
+  hassan: 'Hassan',
+  karwar: 'Karwar',
+  ballari: 'Ballari',
+  kalaburagi: 'Kalaburagi',
+  mumbai: 'Mumbai',
+  pune: 'Pune',
+  nagpur: 'Nagpur',
+  thane: 'Thane',
+  nashik: 'Nashik',
+  aurangabad: 'Aurangabad',
+  chennai: 'Chennai',
+  madras: 'Chennai',
+  coimbatore: 'Coimbatore',
+  madurai: 'Madurai',
+  trichy: 'Tiruchirappalli',
+  tiruchirappalli: 'Tiruchirappalli',
+  salem: 'Salem',
+  thanjavur: 'Thanjavur',
+  kanchipuram: 'Kanchipuram',
+  erode: 'Erode',
+  tirunelveli: 'Tirunelveli',
+  kochi: 'Kochi',
+  cochin: 'Kochi',
+  ernakulam: 'Ernakulam',
+  thiruvananthapuram: 'Thiruvananthapuram',
+  trivandrum: 'Thiruvananthapuram',
+  kozhikode: 'Kozhikode',
+  thrissur: 'Thrissur',
+  pandalam: 'Pandalam',
+  kollam: 'Kollam',
+  palakkad: 'Palakkad',
+  kannur: 'Kannur',
+  kottayam: 'Kottayam',
+  hyderabad: 'Hyderabad',
+  secunderabad: 'Secunderabad',
+  warangal: 'Warangal',
+  visakhapatnam: 'Visakhapatnam',
+  vijayawada: 'Vijayawada',
+  tirupati: 'Tirupati',
+  guntur: 'Guntur',
+  rajahmundry: 'Rajahmundry',
+  kolkata: 'Kolkata',
+  calcutta: 'Kolkata',
+  howrah: 'Howrah',
+  siliguri: 'Siliguri',
+  'new delhi': 'New Delhi',
+  noida: 'Noida',
+  'greater noida': 'Greater Noida',
+  ghaziabad: 'Ghaziabad',
+  lucknow: 'Lucknow',
+  varanasi: 'Varanasi',
+  kanpur: 'Kanpur',
+  agra: 'Agra',
+  prayagraj: 'Prayagraj',
+  allahabad: 'Prayagraj',
+  mathura: 'Mathura',
+  vrindavan: 'Vrindavan',
+  gurugram: 'Gurugram',
+  gurgaon: 'Gurugram',
+  faridabad: 'Faridabad',
+  kurukshetra: 'Kurukshetra',
+  panchkula: 'Panchkula',
+  ambala: 'Ambala',
+  jaipur: 'Jaipur',
+  udaipur: 'Udaipur',
+  jodhpur: 'Jodhpur',
+  kota: 'Kota',
+  ajmer: 'Ajmer',
+  ahmedabad: 'Ahmedabad',
+  surat: 'Surat',
+  vadodara: 'Vadodara',
+  rajkot: 'Rajkot',
+  gandhinagar: 'Gandhinagar',
+  bhopal: 'Bhopal',
+  indore: 'Indore',
+  ujjain: 'Ujjain',
+  gwalior: 'Gwalior',
+  jabalpur: 'Jabalpur',
+  bhubaneswar: 'Bhubaneswar',
+  puri: 'Puri',
+  cuttack: 'Cuttack',
+  raipur: 'Raipur',
+  bilaspur: 'Bilaspur',
+  ranchi: 'Ranchi',
+  jamshedpur: 'Jamshedpur',
+  dhanbad: 'Dhanbad',
+  patna: 'Patna',
+  gaya: 'Gaya',
+  guwahati: 'Guwahati',
+  dispur: 'Dispur',
+  dehradun: 'Dehradun',
+  haridwar: 'Haridwar',
+  rishikesh: 'Rishikesh',
+  ludhiana: 'Ludhiana',
+  amritsar: 'Amritsar',
+  jalandhar: 'Jalandhar',
+  patiala: 'Patiala',
+  mohali: 'Mohali',
+  shimla: 'Shimla',
+  dharamshala: 'Dharamshala',
+  panaji: 'Panaji',
+  margao: 'Margao',
+  srinagar: 'Srinagar',
+  jammu: 'Jammu',
+  leh: 'Leh',
+  shillong: 'Shillong',
+  itanagar: 'Itanagar',
+  agartala: 'Agartala',
+  imphal: 'Imphal',
+  aizawl: 'Aizawl',
+  kohima: 'Kohima',
+  gangtok: 'Gangtok',
+};
+
+function cleanLocationToken(raw?: string | null): string | null {
+  const cleaned = (raw || '').replace(/^[,;\s]+|[,;\s]+$/g, '').replace(/\s+/g, ' ').trim();
+  if (!cleaned) return null;
+  if (PLACEHOLDER_LOCATION_VALUES.has(cleaned.toLowerCase())) return null;
+  return cleaned;
+}
+
+function toDisplayCase(raw: string): string {
+  if (/^[A-Z]{2,3}$/.test(raw)) return raw;
+  return raw
+    .split(/\s+/)
+    .map((w) => (w.length <= 2 && /^[A-Za-z]+$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+    .join(' ');
+}
+
+export function inferIndianCityFromText(input?: string | null): string | null {
+  const raw = cleanLocationToken(input);
+  if (!raw) return null;
+  const normalized = ` ${normalizeStateLookup(raw)} `;
+  for (const [key, canonical] of Object.entries(INDIAN_CITY_CANONICAL)) {
+    if (normalized.includes(` ${key} `)) {
+      return canonical;
+    }
+  }
+  return null;
+}
+
+export function normalizeIndianCityName(
+  rawCity?: string | null,
+  billingAddress?: string | null
+): string | null {
+  const cleanCity = cleanLocationToken(rawCity);
+  if (cleanCity) {
+    const key = normalizeStateLookup(cleanCity);
+    if (INDIAN_CITY_CANONICAL[key]) {
+      return INDIAN_CITY_CANONICAL[key];
+    }
+    return toDisplayCase(cleanCity);
+  }
+  return inferIndianCityFromText(billingAddress);
+}
+
+function formatAbroadCountryLabel(rawCountry?: string | null): string {
+  const code = (rawCountry || '').trim().toUpperCase();
+  if (!code || code === 'IN' || code === 'INDIA' || code === 'INTL') return 'Export';
+  if (code === 'US' || code === 'USA') return 'USA';
+  if (code === 'GB' || code === 'UK') return 'UK';
+  if (code === 'AE' || code === 'UAE') return 'UAE';
+  return code;
+}
+
+function inferUsStateCodeFromAddress(billingAddress?: string | null): string | null {
+  const raw = cleanLocationToken(billingAddress);
+  if (!raw) return null;
+  const zipMatch = raw.match(/\b([A-Z]{2})\s+[0-9]{5}(?:-[0-9]{4})?\b/);
+  return zipMatch ? zipMatch[1] : null;
+}
+
+/**
+ * Formats a concise human-readable geographic location label for invoices & Admin Orders.
+ * - Local (India): e.g. `Karnataka (Bengaluru)`, `Karnataka (Udupi)`, `Karnataka (Mysuru)`
+ * - Abroad: e.g. `USA (MI)`, `USA (MI, Troy)`, `UK (London)`
+ */
+export function formatCustomerLocationLabel(params: {
+  isExport: boolean;
+  country?: string | null;
+  stateName: string;
+  userState?: string | null;
+  userCity?: string | null;
+  billingAddress?: string | null;
+  placeOfSupply?: string | null;
+}): string {
+  if (!params.isExport) {
+    const city =
+      normalizeIndianCityName(params.userCity, params.billingAddress) ||
+      inferIndianCityFromText(params.placeOfSupply);
+    if (city && city.toLowerCase() !== params.stateName.toLowerCase()) {
+      return `${params.stateName} (${city})`;
+    }
+    return params.stateName;
+  }
+
+  const countryLabel = formatAbroadCountryLabel(params.country);
+  const rawState = cleanLocationToken(params.userState);
+  const isGenericExportState =
+    !rawState ||
+    /^foreign country/i.test(rawState) ||
+    /^export/i.test(rawState);
+
+  const regionPart = !isGenericExportState
+    ? toDisplayCase(rawState!)
+    : countryLabel === 'USA'
+      ? inferUsStateCodeFromAddress(params.billingAddress)
+      : null;
+
+  const cityPart = cleanLocationToken(params.userCity);
+  const subParts: string[] = [];
+  if (regionPart) subParts.push(regionPart);
+  if (
+    cityPart &&
+    cityPart.toLowerCase() !== (regionPart || '').toLowerCase() &&
+    cityPart.toLowerCase() !== countryLabel.toLowerCase()
+  ) {
+    subParts.push(toDisplayCase(cityPart));
+  }
+
+  return subParts.length > 0 ? `${countryLabel} (${subParts.join(', ')})` : countryLabel;
+}
+
+/**
+ * Converts detailed CDN/edge geo headers into User profile location fields,
+ * filling only fields that are currently blank when updating an existing user.
+ */
+export function buildGeoUserFields(
+  geo: DetailedGeoResolution,
+  existing?: {
+    country?: string | null;
+    state?: string | null;
+    stateCode?: string | null;
+    city?: string | null;
+  },
+  options?: { allowAbroadCountryOverride?: boolean }
+): {
+  country?: string;
+  state?: string;
+  stateCode?: string;
+  city?: string;
+} {
+  const out: { country?: string; state?: string; stateCode?: string; city?: string } = {};
+
+  if (!existing) {
+    out.country = geo.country;
+  } else if (
+    !existing.country?.trim() ||
+    (options?.allowAbroadCountryOverride &&
+      geo.isAbroad &&
+      (existing.country.trim().toUpperCase() === 'IN' ||
+        existing.country.trim().toUpperCase() === 'INDIA'))
+  ) {
+    out.country = geo.country;
+  }
+
+  const city = geo.isAbroad
+    ? cleanLocationToken(geo.city)
+    : normalizeIndianCityName(geo.city);
+  if (city && !cleanLocationToken(existing?.city)) {
+    out.city = city;
+  }
+
+  if (geo.isAbroad) {
+    const abroadState = cleanLocationToken(geo.regionCode) || cleanLocationToken(geo.regionName);
+    if (abroadState && !cleanLocationToken(existing?.state)) {
+      out.state = abroadState;
+    }
+    if (!existing?.stateCode?.trim()) {
+      out.stateCode = '96';
+    }
+  } else {
+    const matchedIndian =
+      findGstState(geo.regionName) ||
+      findGstState(geo.regionCode) ||
+      inferGstStateFromText(geo.city);
+    if (matchedIndian && !cleanLocationToken(existing?.state)) {
+      out.state = matchedIndian.name;
+      if (!existing?.stateCode?.trim()) {
+        out.stateCode = matchedIndian.code;
+      }
+    }
+  }
+
+  return out;
+}
+
 export function resolvePlaceOfSupply(params: {
   placeOfSupply?: string | null;
   userState?: string | null;
@@ -156,7 +481,14 @@ export function resolvePlaceOfSupply(params: {
   const rawCountry = (params.country || 'IN').trim().toUpperCase();
   const country = !rawCountry || rawCountry === 'INDIA' ? 'IN' : rawCountry;
   const fromPos = findGstState(params.placeOfSupply);
-  const isExport = Boolean((country && country !== 'IN') || fromPos?.code === '96');
+  const fromExplicitCode = params.userStateCode ? findGstState(params.userStateCode) : null;
+  const fromUserState = findGstState(params.userState);
+  const isExport = Boolean(
+    (country && country !== 'IN') ||
+      fromPos?.code === '96' ||
+      fromExplicitCode?.code === '96' ||
+      fromUserState?.code === '96'
+  );
 
   if (isExport) {
     const labelCountry = country === 'IN' ? 'INTL' : country;
@@ -170,8 +502,6 @@ export function resolvePlaceOfSupply(params: {
   }
 
   const fromGstin = extractStateFromGstin(params.customerGstin);
-  const fromExplicitCode = params.userStateCode ? findGstState(params.userStateCode) : null;
-  const fromUserState = findGstState(params.userState);
   const fromUserCity = findGstState(params.userCity) || inferGstStateFromText(params.userCity);
   const fromAddress = inferGstStateFromText(params.billingAddress);
 
@@ -394,6 +724,32 @@ function integerToIndianWords(num: number): string {
   }
 
   return parts.join(' ').trim();
+}
+
+/**
+ * Resolves the display currency for customer-facing & admin tax invoices.
+ * Any USD-billed transaction or international/export customer resolves to 'USD'.
+ */
+export function resolveInvoiceCurrency(input: {
+  currency?: string | null;
+  country?: string | null;
+  isExport?: boolean;
+  stateCode?: string | null;
+  placeOfSupply?: string | null;
+}): 'INR' | 'USD' {
+  const rawCur = (input.currency || '').trim().toUpperCase();
+  if (rawCur === 'USD') return 'USD';
+  if (input.isExport) return 'USD';
+
+  const rawCountry = (input.country || '').trim().toUpperCase();
+  if (rawCountry && rawCountry !== 'IN' && rawCountry !== 'INDIA') {
+    return 'USD';
+  }
+
+  if ((input.stateCode || '').trim() === '96') return 'USD';
+  if ((input.placeOfSupply || '').toLowerCase().includes('export')) return 'USD';
+
+  return 'INR';
 }
 
 export function amountToWords(amount: number, currency: 'INR' | 'USD' = 'INR'): string {

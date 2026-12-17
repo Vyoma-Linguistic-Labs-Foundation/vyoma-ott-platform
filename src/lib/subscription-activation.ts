@@ -51,8 +51,7 @@ export async function applyVerifiedSubscription(input: {
     const oldSubscriptionId = user.razorpaySubscriptionId;
 
     const allPlans = await tx.plan.findMany().catch(() => []);
-    const isIndia = (user.country || 'IN').toUpperCase() === 'IN';
-    const currency = isIndia ? 'INR' : 'USD';
+    const currency: 'INR' | 'USD' = (input.currency || 'INR').toUpperCase() === 'USD' ? 'USD' : 'INR';
     const planRecord = allPlans.find(
       (p) => p.name.toUpperCase() === newPlan.toUpperCase() && p.interval.toUpperCase() === interval.toUpperCase()
     ) || null;
@@ -112,10 +111,14 @@ export async function applyVerifiedSubscription(input: {
     // Its id is also the invoice id: /invoices/sub-<id>
     const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
     const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
+    const { enrichUserLocationFromHeaders } = await import('@/lib/geo-enrichment');
     const { resolvePurchaseForex, resolveTaxCountryLabel, normalizeCountryCode } = await import('@/lib/forex');
+    const enrichedUser = await enrichUserLocationFromHeaders(tx, user, currency);
     const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
-    const billing = buildInvoiceBillingSnapshot(user);
-    const customerCountry = normalizeCountryCode(user.country);
+    const rawCountry = normalizeCountryCode(enrichedUser.country);
+    const customerCountry =
+      rawCountry !== 'IN' ? rawCountry : currency === 'USD' ? 'INTL' : 'IN';
+    const billing = buildInvoiceBillingSnapshot({ ...enrichedUser, country: customerCountry });
     const fx =
       typeof input.exchangeRate === 'number' && input.exchangeRate > 0 && typeof input.inrAmount === 'number'
         ? {
@@ -174,6 +177,7 @@ export async function applyVerifiedSubscription(input: {
           autoRenew: razorpaySubscriptionId.startsWith('sub_'),
           changeType: isUpgradeTransition ? 'PRORATED_UPGRADE' : 'NEW_SUBSCRIPTION',
           country: customerCountry,
+          city: enrichedUser.city || null,
           placeOfSupply: billing.placeOfSupply,
           stateCode: billing.stateCode,
           customerGstin: billing.customerGstin,

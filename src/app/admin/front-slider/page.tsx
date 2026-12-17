@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { requireStaff } from '@/lib/auth';
 import { FRONT_SLIDER_ORDER_KEY, parseSliderOrder } from '@/lib/front-slider';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 import FrontSliderClient, { type FrontSliderCourseItem } from './FrontSliderClient';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,7 @@ export default async function AdminFrontSliderPage() {
 
   const [rawCourses, orderSetting] = await Promise.all([
     prisma.course.findMany({
+      where: { ...EXCLUDE_MICRO_LEARNING_WHERE },
       orderBy: [{ featuredInSlider: 'desc' }, { createdAt: 'desc' }],
       select: {
         id: true,

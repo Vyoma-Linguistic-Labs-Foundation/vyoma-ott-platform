@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildPreFixSettlementRepair,
   computeReconItemAmounts,
   normalizeRazorpayFeeAndTax,
   evaluateSettlementReconciliation,
@@ -129,4 +130,49 @@ test('parseBankStatementCsv and matchSettlementToBankRows reconcile bank CSV pay
   );
   assert.equal(m2.evaluation.reconciliationStatus, 'MATCHED');
   assert.equal(m2.matchedRow?.utr, 'HDFCR52026120600998877');
+});
+
+test('buildPreFixSettlementRepair repairs legacy 2172.66/88.83/15.98 double-deduction rows so Gross - Fee - GST === Net', () => {
+  const repair = buildPreFixSettlementRepair({
+    grossAmount: 2172.66,
+    gatewayFee: 88.83,
+    gstOnFee: 15.98,
+    netDeposit: 2172.66,
+    utr: 'dcdmtp3v095s72t1mnng',
+    items: [
+      {
+        id: 'item_1',
+        grossAmount: 2172.66,
+        gatewayFee: 88.83,
+        gstOnFee: 15.98,
+        netAmount: 2067.85,
+      },
+    ],
+  });
+
+  assert.ok(repair);
+  assert.equal(repair.grossAmount, 2277.47);
+  assert.equal(repair.varianceAmount, 0);
+  assert.equal(repair.reconciliationStatus, 'PENDING_BANK_MATCH');
+  assert.deepEqual(repair.items, [
+    { id: 'item_1', grossAmount: 2277.47, netAmount: 2172.66 },
+  ]);
+
+  // Does not alter already-accurate settlements
+  const alreadyValid = buildPreFixSettlementRepair({
+    grossAmount: 2277.47,
+    gatewayFee: 88.83,
+    gstOnFee: 15.98,
+    netDeposit: 2172.66,
+    items: [
+      {
+        id: 'item_1',
+        grossAmount: 2277.47,
+        gatewayFee: 88.83,
+        gstOnFee: 15.98,
+        netAmount: 2172.66,
+      },
+    ],
+  });
+  assert.equal(alreadyValid, null);
 });
