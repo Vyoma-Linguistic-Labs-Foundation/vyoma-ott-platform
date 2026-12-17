@@ -153,6 +153,94 @@ export function evaluateSettlementReconciliation(input: {
   };
 }
 
+export interface PreFixSettlementRepairItemInput {
+  id: string;
+  grossAmount: number;
+  gatewayFee: number;
+  gstOnFee: number;
+  netAmount: number;
+}
+
+export interface PreFixSettlementRepairInput {
+  grossAmount: number;
+  gatewayFee: number;
+  gstOnFee: number;
+  netDeposit: number;
+  utr?: string | null;
+  bankStatementUtr?: string | null;
+  bankDepositAmount?: number | null;
+  items: PreFixSettlementRepairItemInput[];
+}
+
+export interface PreFixSettlementRepairPlan {
+  grossAmount: number;
+  reconciliationStatus: 'MATCHED' | 'MISMATCH' | 'PENDING_BANK_MATCH';
+  varianceAmount: number;
+  reconciliationNotes: string;
+  items: Array<{ id: string; grossAmount: number; netAmount: number }>;
+}
+
+/**
+ * Detects legacy settlement rows saved before `computeReconItemAmounts`, where Razorpay's net
+ * `credit` (`netDeposit`) was mistakenly stored as `grossAmount` and fees/GST were subtracted a second time.
+ * Returns repaired parent & item amounts so `Gross - Gateway Fee - GST on Fee === Net Deposit`.
+ */
+export function buildPreFixSettlementRepair(
+  settlement: PreFixSettlementRepairInput
+): PreFixSettlementRepairPlan | null {
+  const totalFeeAndTax = roundCurrency2(settlement.gatewayFee + settlement.gstOnFee);
+  if (settlement.items.length === 0 || totalFeeAndTax <= 0) {
+    return null;
+  }
+
+  // Only target rows where Gross was saved as Net (`grossAmount ≈ netDeposit`) despite positive fees.
+  if (Math.abs(settlement.grossAmount - settlement.netDeposit) > 0.02) {
+    return null;
+  }
+
+  const oldItemGrossSum = roundCurrency2(
+    settlement.items.reduce((sum, item) => sum + item.grossAmount, 0)
+  );
+  if (Math.abs(oldItemGrossSum - settlement.netDeposit) > 0.02) {
+    return null;
+  }
+
+  const everyItemUsedDoubleSubtractedNet = settlement.items.every(
+    (item) =>
+      Math.abs(
+        item.netAmount - roundCurrency2(item.grossAmount - item.gatewayFee - item.gstOnFee)
+      ) <= 0.02
+  );
+  if (!everyItemUsedDoubleSubtractedNet) {
+    return null;
+  }
+
+  const repairedItems = settlement.items.map((item) => {
+    const itemNet = roundCurrency2(item.grossAmount);
+    const itemGross = roundCurrency2(itemNet + item.gatewayFee + item.gstOnFee);
+    return { id: item.id, grossAmount: itemGross, netAmount: itemNet };
+  });
+
+  const repairedGross = roundCurrency2(settlement.netDeposit + totalFeeAndTax);
+  const evaluation = evaluateSettlementReconciliation({
+    grossAmount: repairedGross,
+    gatewayFee: settlement.gatewayFee,
+    gstOnFee: settlement.gstOnFee,
+    netDeposit: settlement.netDeposit,
+    settlementUtr: settlement.utr,
+    bankStatementUtr: settlement.bankStatementUtr,
+    bankDepositAmount: settlement.bankDepositAmount,
+  });
+
+  return {
+    grossAmount: repairedGross,
+    reconciliationStatus: evaluation.reconciliationStatus,
+    varianceAmount: evaluation.varianceAmount,
+    reconciliationNotes: evaluation.reason,
+    items: repairedItems,
+  };
+}
+
 export function normalizeUtr(raw?: string | null): string {
   return (raw || '').trim().toUpperCase().replace(/[^A-Z0-9_]/g, '');
 }

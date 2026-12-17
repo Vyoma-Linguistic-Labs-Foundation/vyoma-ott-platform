@@ -5,6 +5,7 @@ import {
   getUnsettledPaidOrdersSummary,
   reconcileBankStatementCsv,
   reconcileSingleSettlementWithBank,
+  repairPreFixSettlementRows,
   syncRazorpaySettlements,
 } from '@/lib/settlements';
 import SettlementsClient from './SettlementsClient';
@@ -13,6 +14,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminSettlementsPage() {
   await requireStaff('billing');
+  await repairPreFixSettlementRows();
 
   const [rawSettlements, unsettledRaw] = await Promise.all([
     prisma.gatewaySettlement.findMany({
