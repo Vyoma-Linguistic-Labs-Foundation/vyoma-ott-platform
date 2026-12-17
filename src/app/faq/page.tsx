@@ -31,7 +31,9 @@ export default async function FAQPage() {
   const settings = await getSystemSettingsMap();
   const phone = resolveSupportPhone(settings.get('CONTACT_PHONE_NUMBER'));
   const email = settings.get('CONTACT_EMAIL_ADDRESS') || SUPPORT_EMAIL;
-  const whatsappDigits = settings.get('CONTACT_WHATSAPP_ENABLED') !== 'false' ? resolveSupportPhone(settings.get('CONTACT_WHATSAPP_NUMBER')).replace(/\D/g, '') : '';
+  const whatsappEnabled = settings.get('CONTACT_WHATSAPP_ENABLED') !== 'false';
+  const whatsappPhone = whatsappEnabled ? resolveSupportPhone(settings.get('CONTACT_WHATSAPP_NUMBER')) : '';
+  const whatsappDigits = whatsappPhone.replace(/\D/g, '');
   const faqSchema = buildFaqSchema(FAQ_ITEMS);
   const breadcrumbSchema = buildBreadcrumbSchema([
     { name: 'Home', path: '/' },
@@ -192,6 +194,13 @@ export default async function FAQPage() {
                 <p style={{ color: '#94a3b8', margin: 0, lineHeight: 1.6, fontSize: '0.96rem' }}>
                   Our learner support team is happy to assist you with account access, billing, certificates, or technical issues.
                 </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 18px', marginTop: '12px', fontSize: '0.9rem', color: '#e2e8f0', fontWeight: 600 }}>
+                  <span>Phone: <a href={`tel:${phone}`} style={{ color: '#34d399', textDecoration: 'none' }}>{formatPhoneForDisplay(phone)}</a></span>
+                  {whatsappDigits && (
+                    <span>WhatsApp: <a href={`https://wa.me/${whatsappDigits}`} target="_blank" rel="noopener noreferrer" style={{ color: '#4ade80', textDecoration: 'none' }}>{formatPhoneForDisplay(whatsappPhone)}</a></span>
+                  )}
+                  <span>Email: <a href={`mailto:${email}`} style={{ color: '#60a5fa', textDecoration: 'none' }}>{email}</a></span>
+                </div>
               </div>
 
               <div className="legal-actions" style={{ alignItems: 'center' }}>
@@ -214,7 +223,7 @@ export default async function FAQPage() {
                       fontSize: '0.9rem',
                     }}
                   >
-                    WhatsApp Support
+                    WhatsApp {formatPhoneForDisplay(whatsappPhone)}
                   </a>
                 )}
                 <a

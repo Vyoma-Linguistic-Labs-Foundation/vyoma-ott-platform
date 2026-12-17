@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  formatCourseDescription,
   getCardDescriptionSnippet,
   isPlaceholderDescription,
   realDescription,
@@ -47,6 +48,15 @@ test('getCardDescriptionSnippet strips HTML, decodes entities, and truncates cle
   const snippet = getCardDescriptionSnippet(longText, 50);
   assert.equal(snippet.length <= 50, true);
   assert.equal(snippet.endsWith('…'), true);
+});
+
+test('formatCourseDescription decodes entities and preserves paragraph breaks without truncation', () => {
+  const input = '<p>First &amp; main paragraph&rsquo;s start.</p>\n&nbsp;\n<p>Second paragraph<br />Second line</p>';
+  assert.equal(
+    formatCourseDescription(input),
+    'First & main paragraph’s start.\n\nSecond paragraph\nSecond line'
+  );
+  assert.equal(formatCourseDescription('Imported premium module.'), '');
 });
 
 test('validateBulkCourseRows rejects Untitled Imported or missing descriptions', () => {

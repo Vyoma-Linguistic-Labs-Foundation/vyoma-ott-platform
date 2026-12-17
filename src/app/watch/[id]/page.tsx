@@ -25,7 +25,7 @@ import { EXCLUDE_MICRO_LEARNING_WHERE, isMicroLearningContent } from '@/lib/micr
 import { CinematicPlayer, WatchNotesManager } from '@/app/components/ClientOnlyPlayers';
 import WatchlistButton from '@/app/components/WatchlistButton';
 import MatchBadge from '@/app/components/MatchBadge';
-import { realDescription } from '@/lib/course-text';
+import { formatCourseDescription, realDescription } from '@/lib/course-text';
 import CourseRating from '@/app/components/CourseRating';
 import SanskritScriptSwitcher from '@/app/components/SanskritScriptSwitcher';
 import AiPronunciationAssistant from '@/app/components/AiPronunciationAssistant';
@@ -923,12 +923,12 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     </div>
                     {showEpisodeTimestamps ? (
                       <InteractiveTimestampText
-                        text={activeEpisode.description.replace(/&amp;/g, '&')}
+                        text={formatCourseDescription(activeEpisode.description)}
                         style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1rem', lineHeight: '1.7', fontWeight: 300 }}
                       />
                     ) : (
-                      <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1rem', lineHeight: '1.7', fontWeight: 300, margin: 0 }}>
-                        {activeEpisode.description.replace(/&amp;/g, '&')}
+                      <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1rem', lineHeight: '1.7', fontWeight: 300, margin: 0, whiteSpace: 'pre-line' }}>
+                        {formatCourseDescription(activeEpisode.description)}
                       </p>
                     )}
                   </div>
@@ -940,7 +940,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                 )}
 
                 {/* COURSE OVERVIEW DESCRIPTION */}
-                {realDescription(course.description) && (
+                {formatCourseDescription(course.description) && (
                   <div className="watch-description" style={{ 
                     color: 'rgba(255,255,255,0.7)', 
                     lineHeight: '1.7', 
@@ -954,10 +954,10 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     wordBreak: 'break-word'
                   }}>
                     {showEpisodeTimestamps ? (
-                      <InteractiveTimestampText text={realDescription(course.description).replace(/&amp;/g, '&')} />
+                      <InteractiveTimestampText text={formatCourseDescription(course.description)} />
                     ) : (
                       <p style={{ margin: 0, whiteSpace: 'pre-line' }}>
-                        {realDescription(course.description).replace(/&amp;/g, '&')}
+                        {formatCourseDescription(course.description)}
                       </p>
                     )}
                   </div>
