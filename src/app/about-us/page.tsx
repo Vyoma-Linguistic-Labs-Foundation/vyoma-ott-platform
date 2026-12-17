@@ -84,13 +84,86 @@ export default function AboutUsPage() {
   ];
 
   const personas = [
-    { label: 'Kids', icon: '🧒' },
-    { label: 'College Students', icon: '🎓' },
-    { label: 'Homemakers', icon: '🏡' },
-    { label: 'Working Professionals', icon: '💼' },
-    { label: 'Senior Citizens', icon: '🧓' },
-    { label: 'Specially-Abled Children', icon: '🌟' },
-    { label: 'Spiritual Seekers', icon: '🧘' }
+    {
+      label: 'Kids',
+      icon: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="13" r="7.5" fill="#FDE68A" stroke="#F26422" strokeWidth="1.5" />
+          <path d="M10.5 5.5C11 3.5 13 3.5 13.5 5.5" stroke="#F26422" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M12 8.2V10.4" stroke="#EA580C" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="9.5" cy="12.8" r="0.9" fill="#1E293B" />
+          <circle cx="14.5" cy="12.8" r="0.9" fill="#1E293B" />
+          <path d="M9.6 15.6C10.5 16.8 13.5 16.8 14.4 15.6" stroke="#9A3412" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      ),
+    },
+    {
+      label: 'College Students',
+      icon: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="4" y="13" width="16" height="6" rx="2" fill="rgba(251,191,36,0.22)" stroke="#FBBF24" strokeWidth="1.5" />
+          <path d="M8 13V19M16 13V19M4 16H20" stroke="#F59E0B" strokeWidth="1.2" />
+          <path d="M12 4.5C13.6 6.7 13.8 8.4 12 9.8C10.2 8.4 10.4 6.7 12 4.5Z" fill="#F26422" stroke="#FDE68A" strokeWidth="1" />
+          <path d="M8.5 10.5H15.5L14.5 13H9.5L8.5 10.5Z" fill="#F59E0B" />
+        </svg>
+      ),
+    },
+    {
+      label: 'Homemakers',
+      icon: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 11.5L12 4.5L20 11.5" stroke="#FBBF24" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M6.5 10.5V19.5H17.5V10.5" stroke="#F59E0B" strokeWidth="1.5" strokeLinejoin="round" fill="rgba(245,158,11,0.12)" />
+          <path d="M12 12.2C13 13.5 13.1 14.5 12 15.4C10.9 14.5 11 13.5 12 12.2Z" fill="#F26422" />
+          <path d="M9.5 16H14.5L13.8 18H10.2L9.5 16Z" fill="#FBBF24" />
+        </svg>
+      ),
+    },
+    {
+      label: 'Working Professionals',
+      icon: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 4.5L9.2 12.5L12 15L14.8 12.5L12 4.5Z" fill="rgba(242,100,34,0.28)" stroke="#F26422" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M9.2 12.5L7.5 19H16.5L14.8 12.5" stroke="#FBBF24" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M12 15V19" stroke="#FDE68A" strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+      ),
+    },
+    {
+      label: 'Senior Citizens',
+      icon: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12.5" r="7.5" fill="#FDE68A" stroke="#F59E0B" strokeWidth="1.5" />
+          <path d="M12 7.5V9.5" stroke="#EA580C" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="9.3" cy="12" r="1.6" stroke="#1E293B" strokeWidth="1.2" />
+          <circle cx="14.7" cy="12" r="1.6" stroke="#1E293B" strokeWidth="1.2" />
+          <path d="M10.9 12H13.1" stroke="#1E293B" strokeWidth="1.2" />
+          <path d="M9.5 15.6C10.5 16.6 13.5 16.6 14.5 15.6" stroke="#9A3412" strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+      ),
+    },
+    {
+      label: 'Specially-Abled Children',
+      icon: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 5C13.8 7.6 14.2 10.6 12 13.5C9.8 10.6 10.2 7.6 12 5Z" fill="#F26422" stroke="#FDE68A" strokeWidth="1.2" />
+          <path d="M12 13.5C9.4 13 6.8 10.8 6 8.2C8.6 8.4 10.8 10.4 12 13.5Z" fill="rgba(251,191,36,0.4)" stroke="#FBBF24" strokeWidth="1.3" />
+          <path d="M12 13.5C14.6 13 17.2 10.8 18 8.2C15.4 8.4 13.2 10.4 12 13.5Z" fill="rgba(251,191,36,0.4)" stroke="#FBBF24" strokeWidth="1.3" />
+          <path d="M6.5 16.5C8.5 18.8 15.5 18.8 17.5 16.5" stroke="#FDE68A" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      ),
+    },
+    {
+      label: 'Spiritual Seekers',
+      icon: (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="7.5" r="2.6" fill="#FDE68A" stroke="#F26422" strokeWidth="1.4" />
+          <path d="M12 6.2V7.2" stroke="#EA580C" strokeWidth="1.2" strokeLinecap="round" />
+          <path d="M7.5 16.5C7.5 13.5 9.5 11.5 12 11.5C14.5 11.5 16.5 13.5 16.5 16.5" stroke="#FBBF24" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M5.5 18.2C8 17.2 16 17.2 18.5 18.2" stroke="#F26422" strokeWidth="1.7" strokeLinecap="round" />
+        </svg>
+      ),
+    },
   ];
 
   const mediaSpectrum = [
@@ -457,7 +530,7 @@ export default function AboutUsPage() {
                   }}
                   className="persona-pill"
                 >
-                  <span style={{ fontSize: '1.25rem' }}>{persona.icon}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{persona.icon}</span>
                   <span>{persona.label}</span>
                 </div>
               ))}
