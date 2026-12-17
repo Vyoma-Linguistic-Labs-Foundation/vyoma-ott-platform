@@ -3694,28 +3694,29 @@ img, video, iframe {
   .watch-back-btn:hover span, .action-pill.card-action:hover { transform: none; }
 }
 
-/* UAT44: OneSignal "allow notifications" slidedown in Vyoma's dark theme */
-#onesignal-slidedown-container #onesignal-slidedown-dialog {
+/* UAT44: OneSignal "allow notifications" slidedown in Vyoma's dark theme.
+   Extra specificity: OneSignal's own stylesheet loads after ours with equally specific rules. */
+html body #onesignal-slidedown-container.onesignal-slidedown-container #onesignal-slidedown-dialog.onesignal-slidedown-dialog {
   background: #111827 !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 14px !important;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55) !important;
   font-family: inherit !important;
 }
-#onesignal-slidedown-container #onesignal-slidedown-dialog .slidedown-body-message {
+html body #onesignal-slidedown-container.onesignal-slidedown-container #onesignal-slidedown-dialog.onesignal-slidedown-dialog .slidedown-body-message {
   color: #e5e7eb !important;
   font-family: inherit !important;
 }
-#onesignal-slidedown-container #onesignal-slidedown-allow-button {
+html body #onesignal-slidedown-container.onesignal-slidedown-container #onesignal-slidedown-allow-button.slidedown-button {
   background: var(--primary) !important;
   color: #fff !important;
   border-radius: 8px !important;
   font-family: inherit !important;
 }
-#onesignal-slidedown-container #onesignal-slidedown-allow-button:hover {
+html body #onesignal-slidedown-container.onesignal-slidedown-container #onesignal-slidedown-allow-button.slidedown-button:hover {
   background: var(--primary-hover) !important;
 }
-#onesignal-slidedown-container #onesignal-slidedown-cancel-button {
+html body #onesignal-slidedown-container.onesignal-slidedown-container #onesignal-slidedown-cancel-button.slidedown-button {
   background: transparent !important;
   color: #cbd5e1 !important;
   border: 1px solid rgba(255, 255, 255, 0.18) !important;
