@@ -170,7 +170,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
     : '/login';
 
   const status = (() => {
-    if (!signedIn) return <span className={`${ui.status} ${ui.statusWarn}`}>On this device only</span>;
+    if (!signedIn) return <span className={ui.status} />; // the hint below says it once
     switch (saveState) {
       case 'saving': return <span className={ui.status}>Saving…</span>;
       case 'saved': return <span className={`${ui.status} ${ui.statusOk}`}>✓ Saved{savedAt ? ` ${savedAt}` : ''}</span>;
@@ -236,7 +236,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
           )}
           {!signedIn && (
             <p className={ui.hint} style={{ marginTop: 10 }}>
-              Notes stay in this browser. <a className={ui.link} href={signInHref}>Sign in</a> to keep them on every device.
+              <a className={ui.link} href={signInHref}>Sign in</a> to save your notes.
             </p>
           )}
         </div>
