@@ -521,20 +521,24 @@ footer h3 {
 .dropdown-content {
   display: none;
   position: absolute;
-  background: #0b0d14; /* Deep, solid, rich dark background */
-  min-width: 260px;
+  background: rgba(11, 13, 20, 0.98); /* Deep, solid, rich dark background */
+  backdrop-filter: blur(16px);
+  width: 500px;
+  min-width: 500px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
   /* Brand-colored glowing aura instead of basic shadow */
-  box-shadow: 0 20px 50px rgba(0,0,0,0.9), 0 0 20px rgba(242, 100, 34, 0.15);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.88), 0 0 24px rgba(242, 100, 34, 0.14);
   z-index: 101;
-  border-radius: 12px;
+  border-radius: 14px;
   top: calc(100% + 15px);
   left: 50%;
   transform: translateX(-50%);
   /* Sharp, vibrant border */
-  border: 1px solid rgba(242, 100, 34, 0.3);
-  padding: 10px;
+  border: 1px solid rgba(242, 100, 34, 0.28);
+  padding: 14px;
   /* Adding a subtle gradient texture to the solid background */
-  background-image: linear-gradient(145deg, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0) 100%);
+  background-image: linear-gradient(145deg, rgba(255,255,255,0.035) 0%, rgba(0,0,0,0) 100%);
 }
 
 /* Add a bright neon accent line at the very top */
@@ -546,17 +550,8 @@ footer h3 {
   right: 0;
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--primary, #f26422), transparent);
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
-}
-
-/* Dynamic Large-Menu Grid: Auto-expands to 2-column matrix if 6+ elements exist! */
-.dropdown:hover .dropdown-content:has(a:nth-child(6)) {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-width: 580px; /* Spacious mega-menu */
-  padding: 16px;
-  gap: 8px 16px; 
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
 }
 
 /* Invisible Hover Bridge preventing gap logout */
@@ -586,15 +581,24 @@ footer h3 {
   100% { opacity: 1; transform: translate(0, 0); }
 }
 
+/* Uniform 2-column matrix across all navbar sub-menus */
 .dropdown:hover .dropdown-content,
 .dropdown.active-dropdown .dropdown-content {
-  display: block;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  align-items: stretch;
   animation: dropdownEntrance 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.dropdown:hover .dropdown-content:has(a:only-child),
+.dropdown.active-dropdown .dropdown-content:has(a:only-child) {
+  grid-template-columns: 1fr;
 }
 
 /* Prevent out-of-box overflow on left-side menus (like Genre) */
 .nav-links > .dropdown:first-child .dropdown-content {
-  left: -20px; /* Slight offset to align nicely with text */
+  left: -16px; /* Slight offset to align nicely with text */
   transform: none;
 }
 .nav-links > .dropdown:first-child:hover .dropdown-content,
@@ -611,12 +615,6 @@ footer h3 {
 .dropdown.dropdown-right:hover .dropdown-content,
 .dropdown.dropdown-right.active-dropdown .dropdown-content {
   animation: dropdownEntranceRight 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-/* Trigger grid block-override if dynamic grid exists */
-.dropdown:hover .dropdown-content:has(a:nth-child(6)),
-.dropdown.active-dropdown .dropdown-content:has(a:nth-child(6)) {
-  display: grid;
 }
 
 /* --- CINEMATIC UI ENHANCEMENTS --- */
@@ -706,16 +704,25 @@ footer h3 {
 
 .dropdown-content a {
   position: relative;
-  color: rgba(255,255,255,0.7) !important;
-  padding: 12px 18px;
+  color: rgba(255,255,255,0.78) !important;
+  padding: 10px 14px;
+  min-height: 40px;
   display: flex;
   align-items: center;
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   font-weight: 600;
+  line-height: 1.3;
+  white-space: normal;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
   transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
   border-radius: 8px;
-  margin: 2px 0;
+  margin: 0;
   overflow: hidden;
+}
+
+.dropdown-content a::after {
+  display: none;
 }
 
 /* Subtle glowing accent line on the left */
@@ -734,10 +741,11 @@ footer h3 {
 }
 
 .dropdown-content a:hover {
-  background: linear-gradient(90deg, rgba(242, 100, 34, 0.15), rgba(242, 100, 34, 0.02));
+  background: linear-gradient(90deg, rgba(242, 100, 34, 0.16), rgba(242, 100, 34, 0.04));
+  border-color: rgba(242, 100, 34, 0.28);
   color: #ffffff !important;
-  transform: translateX(4px); 
-  text-shadow: 0 0 10px rgba(242, 100, 34, 0.5);
+  transform: translateX(3px); 
+  text-shadow: 0 0 10px rgba(242, 100, 34, 0.45);
 }
 
 .dropdown-content a:hover::before {
