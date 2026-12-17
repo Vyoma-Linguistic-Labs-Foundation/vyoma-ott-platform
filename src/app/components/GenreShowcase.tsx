@@ -104,10 +104,7 @@ export default async function GenreShowcase({ contentType, title, description }:
           <h1 style={{ fontSize: 'clamp(1.85rem, 5vw, 2.5rem)', fontWeight: 900, margin: '0 0 12px 0', color: '#fff', letterSpacing: '-0.5px' }}>
             {title}
           </h1>
-          <p style={{ color: '#cbd5e1', fontSize: '1.05rem', maxWidth: '760px', lineHeight: '1.65', margin: 0 }}>
-            {description}
-          </p>
-          <div style={{ height: '3px', background: 'linear-gradient(90deg, #f26422 0%, rgba(242,100,34,0) 100%)', width: '120px', marginTop: '20px', borderRadius: '2px' }} />
+          <div style={{ height: '3px', background: 'linear-gradient(90deg, #f26422 0%, rgba(242,100,34,0) 100%)', width: '120px', marginTop: '14px', borderRadius: '2px' }} />
         </div>
 
         {/* GRID LISTING */}
