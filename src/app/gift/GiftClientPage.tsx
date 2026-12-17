@@ -8,6 +8,7 @@ import { showVyomaAlert } from '@/lib/app-dialog';
 import { trackBeginCheckout, trackPurchase, trackCheckoutExit, type AnalyticsItem } from '@/lib/analytics';
 import { filterPublicGiftPlans, getGiftPlanMonths } from '@/lib/public-plans';
 import { detectClientGeo } from '@/lib/geo-client';
+import BrandIcon from '@/app/components/BrandIcon';
 
 interface RealPlan {
   id?: string;
@@ -1519,7 +1520,7 @@ export default function GiftClientPage({
                       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                         <button onClick={() => { navigator.clipboard.writeText(code); showVyomaAlert({ title: 'Key Copied', message: `Key #${idx + 1} copied to clipboard!`, variant: 'success' }); }} className="share-btn" style={{ flex: 1, minWidth: '95px', background: 'rgba(255,255,255,0.06)', color: '#fff', border: '1px solid rgba(255,255,255,0.12)' }}>📋 Copy Key</button>
                         <button onClick={() => { navigator.clipboard.writeText(claimUrl); showVyomaAlert({ title: 'Claim Link Copied', message: `Unboxing claim link copied: ${claimUrl}`, variant: 'success' }); }} className="share-btn" style={{ flex: 1, minWidth: '115px', background: 'rgba(242,100,34,0.15)', color: '#f26422', border: '1px solid rgba(242,100,34,0.3)' }}>🔗 Copy Link</button>
-                        <a href={indWhatsappUrl} target="_blank" rel="noopener noreferrer" className="share-btn" style={{ flex: 1, minWidth: '110px', background: '#25D366', color: '#fff' }}>💬 WhatsApp</a>
+                        <a href={indWhatsappUrl} target="_blank" rel="noopener noreferrer" className="share-btn" style={{ flex: 1, minWidth: '110px', background: '#25D366', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}><BrandIcon name="whatsapp" size={15} /> WhatsApp</a>
                         <a href={indEmailUrl} className="share-btn" style={{ flex: 1, minWidth: '95px', background: '#3b82f6', color: '#fff' }}>✉️ Email</a>
                         <button onClick={() => triggerPrintModal(code)} className="share-btn" style={{ flex: 1, minWidth: '120px', background: 'rgba(255,215,0,0.15)', color: '#ffd700', border: '1px solid rgba(255,215,0,0.3)' }}>🖨️ Print PDF</button>
                         <a href={claimUrl} target="_blank" rel="noopener noreferrer" className="share-btn" style={{ flex: 1, minWidth: '100px', background: 'rgba(255,255,255,0.05)', color: '#cbd5e1', border: '1px solid rgba(255,255,255,0.15)' }}>👁️ Preview</a>

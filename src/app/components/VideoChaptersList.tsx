@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useGlobalPlayer } from './GlobalPlayerProvider';
 import { Chapter, seekToTimestamp } from '@/lib/timestamps';
+import { Share2 } from 'lucide-react';
 
 interface VideoChaptersListProps {
   chapters: Chapter[];
@@ -207,7 +208,7 @@ export default function VideoChaptersList({ chapters, courseTitle }: VideoChapte
                     </>
                   ) : (
                     <>
-                      <span>🔗</span>
+                      <Share2 size={13} aria-hidden="true" />
                       <span>Share</span>
                     </>
                   )}
