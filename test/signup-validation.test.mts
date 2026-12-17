@@ -25,3 +25,20 @@ test('email basics: typos suggested, throwaway inboxes blocked (B)', () => {
   assert.equal(checkEmailBasics('not-an-email').ok, false);
   assert.equal(checkEmailBasics('a@b.c').ok, false);
 });
+
+test('profile phone: saved numbers split back into country + local part', async () => {
+  const { splitPhoneNumber, composePhoneNumber } = await import('../src/lib/country-codes.ts');
+  assert.deepEqual(splitPhoneNumber('+919845012345'), { iso: 'IN', local: '9845012345' });
+  assert.deepEqual(splitPhoneNumber('9845012345'), { iso: 'IN', local: '9845012345' });      // old, no code
+  assert.deepEqual(splitPhoneNumber('919845012345'), { iso: 'IN', local: '9845012345' });
+  assert.deepEqual(splitPhoneNumber('+971501234567'), { iso: 'AE', local: '501234567' });   // longest code wins
+  assert.deepEqual(splitPhoneNumber('+447911123456'), { iso: 'GB', local: '7911123456' });
+  assert.equal(splitPhoneNumber('+14155552671').iso, 'US');
+  assert.deepEqual(splitPhoneNumber(null), { iso: 'IN', local: '' });
+  // Round trip: what the form sends back equals what was saved
+  for (const n of ['+919845012345', '+971501234567', '+447911123456']) {
+    const { iso, local } = splitPhoneNumber(n);
+    const dial = { IN: '+91', AE: '+971', GB: '+44' }[iso as 'IN' | 'AE' | 'GB'];
+    assert.equal(composePhoneNumber(dial, local), n);
+  }
+});

@@ -76,3 +76,26 @@ export function composePhoneNumber(dial: string, local: string): string {
   const digits = typed.replace(/[^\d]/g, '').replace(/^0+/, '');
   return digits ? `${dial}${digits}` : '';
 }
+
+/**
+ * Splits a saved number into the picker's country and the local part, e.g. "+919845012345" →
+ * { iso: 'IN', local: '9845012345' }. Numbers from countries not in the list keep their "+code"
+ * in the local part (composePhoneNumber keeps a typed "+" as is), so nothing is lost.
+ */
+export function splitPhoneNumber(stored: string | null | undefined): { iso: string; local: string } {
+  const raw = (stored || '').trim();
+  if (!raw) return { iso: 'IN', local: '' };
+  const digits = raw.replace(/[^\d]/g, '');
+  if (!raw.startsWith('+')) {
+    // Saved without a country code: Indian numbers (10 digits, 0 + 10, or 91 + 10)
+    if (digits.length === 12 && digits.startsWith('91')) return { iso: 'IN', local: digits.slice(2) };
+    if (digits.length === 11 && digits.startsWith('0')) return { iso: 'IN', local: digits.slice(1) };
+    return { iso: 'IN', local: digits };
+  }
+  // Longest matching calling code wins (+971 before +9…); +1 resolves to the first +1 country (US)
+  const match = [...COUNTRY_DIAL_CODES]
+    .sort((a, b) => b.dial.length - a.dial.length)
+    .find(c => digits.startsWith(c.dial.slice(1)));
+  if (!match) return { iso: 'IN', local: raw };
+  return { iso: match.iso, local: digits.slice(match.dial.length - 1) };
+}

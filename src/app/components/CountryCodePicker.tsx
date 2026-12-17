@@ -18,10 +18,13 @@ export default function CountryCodePicker({
   value,
   onChange,
   invalid,
+  buttonStyle,
 }: {
   value: string; // ISO code, e.g. "IN"
   onChange: (iso: string) => void;
   invalid?: boolean;
+  /** Match the surrounding form's inputs (height, background, border) */
+  buttonStyle?: React.CSSProperties;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -83,6 +86,7 @@ export default function CountryCodePicker({
         ref={buttonRef}
         type="button"
         className={`${styles.button} ${invalid ? styles.invalid : ''}`}
+        style={buttonStyle}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
