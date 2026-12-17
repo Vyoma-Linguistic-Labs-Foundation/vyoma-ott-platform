@@ -39,26 +39,53 @@ export default function ProfileNotifications({ available, initialOffers }: { ava
   const toggleDevice = () => {
     setMessage('');
     setBusy(true);
+    let settled = false;
+    const guardTimer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        setBusy(false);
+        setMessage('Notification request timed out. Please try again.');
+      }
+    }, 6000);
+
+    const withTimeout = <T,>(promise: Promise<T>) =>
+      Promise.race([
+        promise,
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 5500)),
+      ]);
+
     withOneSignal(async (OneSignal) => {
       try {
         if (device === 'on') {
-          await OneSignal.User.PushSubscription.optOut();
-          setDevice('off');
-          setMessage('Notifications are off on this device.');
+          await withTimeout(OneSignal.User.PushSubscription.optOut());
+          if (!settled) {
+            setDevice('off');
+            setMessage('Notifications are off on this device.');
+          }
         } else {
-          if (!OneSignal.Notifications.permission) await OneSignal.Notifications.requestPermission();
           if (!OneSignal.Notifications.permission) {
-            setDevice(typeof Notification !== 'undefined' && Notification.permission === 'denied' ? 'blocked' : 'off');
-            setMessage('Permission was not granted.');
+            await withTimeout(OneSignal.Notifications.requestPermission());
+          }
+          if (!OneSignal.Notifications.permission) {
+            if (!settled) {
+              setDevice(typeof Notification !== 'undefined' && Notification.permission === 'denied' ? 'blocked' : 'off');
+              setMessage('Permission was not granted.');
+            }
           } else {
-            await OneSignal.User.PushSubscription.optIn();
-            setDevice('on');
-            setMessage('Notifications are on for this device.');
+            await withTimeout(OneSignal.User.PushSubscription.optIn());
+            if (!settled) {
+              setDevice('on');
+              setMessage('Notifications are on for this device.');
+            }
           }
         }
       } catch {
-        setMessage('Could not change notifications. Please try again.');
+        if (!settled) {
+          setMessage('Could not change notifications. Please try again.');
+        }
       } finally {
+        settled = true;
+        clearTimeout(guardTimer);
         setBusy(false);
       }
     });
