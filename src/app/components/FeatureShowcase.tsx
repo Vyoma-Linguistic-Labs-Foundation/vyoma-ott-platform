@@ -7,7 +7,7 @@ export default function FeatureShowcase() {
     {
       id: 'tv',
       title: 'Watch on your TV',
-      description: "Open Vyoma in your smart TV's browser, or cast it from your phone or laptop.",
+      description: "Open the site in your smart TV's browser, or cast it from your phone or laptop.",
       icon: <Tv size={26} color="var(--primary)" />,
       badge: 'ON YOUR TV',
       gradient: 'linear-gradient(135deg, rgba(242, 100, 34, 0.12) 0%, rgba(10, 14, 23, 0.85) 100%)',
@@ -25,7 +25,7 @@ export default function FeatureShowcase() {
     {
       id: 'everywhere',
       title: 'Watch everywhere',
-      description: 'Use Vyoma on your phone, tablet or laptop and continue where you left off.',
+      description: 'Switch between your phone, tablet and laptop, and continue where you left off.',
       icon: <Globe size={26} color="#60a5fa" />,
       badge: 'ANY DEVICE',
       gradient: 'linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(10, 14, 23, 0.85) 100%)',
