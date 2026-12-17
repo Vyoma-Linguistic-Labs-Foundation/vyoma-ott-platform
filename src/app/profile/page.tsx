@@ -713,7 +713,7 @@ export default async function ProfilePage() {
                      <span style={{ fontSize: '3rem', display: 'block', marginBottom: '15px' }}>🎬</span>
                      <h4 style={{ margin: '0 0 10px 0', color: '#888' }}>Nothing in progress yet</h4>
                      <p style={{ color: '#555', fontSize: '0.9rem', marginBottom: '20px' }}>Start any course, e-book or game and it will show up here.</p>
-                     <Link href="/" style={{ background: 'var(--primary)', color: '#fff', padding: '10px 25px', borderRadius: '30px', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem' }}>EXPLORE CATALOG</Link>
+                     <Link href="/" style={{ background: 'var(--primary)', color: '#fff', padding: '10px 25px', borderRadius: '30px', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem' }}>EXPLORE CATALOGUE</Link>
                   </div>
                ) : (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '25px' }}>
