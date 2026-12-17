@@ -273,7 +273,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
               ))}
             </ul>
           )}
-          <p className={ui.hint} style={{ marginTop: 10 }}>Bookmarks are kept in this browser.</p>
+          <p className={ui.hint} style={{ marginTop: 10 }}>Your bookmarks are saved on this device.</p>
         </div>
       )}
     </section>
