@@ -35,7 +35,7 @@ import { extractChaptersFromText, parseTimestamp, formatTimestamp } from '@/lib/
 import { getWatchlistStatus, getCourseRating, getCourseLikesCount } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
 import { getSystemSettingsMap } from '@/lib/settings';
-import { buildWatchAuthHref, hasAccess, hasEpisodeAccess, resolveWatchGateState } from '@/lib/access';
+import { buildWatchAuthHref, effectiveEpisodeAccessLevel, hasAccess, hasEpisodeAccess, resolveWatchGateState } from '@/lib/access';
 import { playableMediaUrl } from '@/lib/cloudfront-signing';
 import {
   buildBreadcrumbSchema,
@@ -381,7 +381,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
   const activePosterUrl = activeEpisode?.thumbnailUrl || course.thumbnailUrl || '/assets/Ayodhyakanda.jpg';
   
   // The plan named in the lock message must match what actually opens the active episode (or course).
-  const displayRequiredLevel = activeEpisode?.accessLevel || course.accessLevel;
+  const displayRequiredLevel = activeEpisode ? effectiveEpisodeAccessLevel(course.accessLevel, activeEpisode.accessLevel) : course.accessLevel;
   const gateState = resolveWatchGateState({
     isLocked,
     user,
@@ -855,6 +855,8 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                     const locked = !(previewBypass || hasEpisodeAccess(user, course.accessLevel, ep.accessLevel, course?.id));
                     return {
                       ...ep,
+                      // The plan shown on the lock badge is the one that actually opens it
+                      accessLevel: effectiveEpisodeAccessLevel(course.accessLevel, ep.accessLevel),
                       contentType: (ep as any).contentType || null,
                       // Never leak direct CDN video or audio URLs to unauthorized visitors
                       videoUrl: locked ? '' : attachPreviewQuery(playableMediaUrl(ep.id, ep.videoUrl)),

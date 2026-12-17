@@ -107,7 +107,7 @@ export default function OneSignalRegistry({ appId }: { appId: string }) {
               autoPrompt: true,
               delay: { pageViews: 3, timeDelay: 20 },
               text: {
-                actionMessage: 'Get notified about new courses, your certificates and plan renewals.',
+                actionMessage: 'Get notified when new videos, e-books and audiobooks arrive on Vyoma, and before your plan renews.',
                 acceptButton: 'Allow',
                 cancelButton: 'Not now',
               },

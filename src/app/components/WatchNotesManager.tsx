@@ -153,10 +153,13 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
 
   function download() {
     const name = (courseTitle || courseId).replace(/&amp;/g, '&').trim();
-    let md = `# ${name}: my notes\n_Downloaded ${new Date().toLocaleDateString()} from Vyoma_\n\n## Notes\n${note.trim() || '_No notes yet._'}\n`;
-    if (showMoments && moments.length) md += `\n## Bookmarks\n${moments.map(m => `- [${formatTimestamp(m.time)}] ${m.text}`).join('\n')}\n`;
-    const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `${name.replace(/[^\w-]+/g, '-').slice(0, 60) || 'notes'}-notes.md` });
+    // Plain .txt so it opens in Notepad / TextEdit (UAT45); Windows line endings and a UTF-8 BOM
+    // so older Notepad shows Devanagari correctly.
+    const heading = `${name}: my notes`;
+    let txt = `${heading}\n${'='.repeat(Math.min(heading.length, 60))}\nDownloaded ${new Date().toLocaleDateString()} from Vyoma\n\nNOTES\n${note.trim() || '(No notes yet.)'}\n`;
+    if (showMoments && moments.length) txt += `\nBOOKMARKS\n${moments.map(m => `[${formatTimestamp(m.time)}] ${m.text}`).join('\n')}\n`;
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + txt.replace(/\r?\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `${name.replace(/[^\w-]+/g, '-').slice(0, 60) || 'notes'}-notes.txt` });
     document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
   }
