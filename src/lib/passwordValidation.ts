@@ -23,6 +23,15 @@ export function validatePassword(pwd: string): { isValid: boolean; error?: strin
   if (pwd.length < 6) {
     return { isValid: false, error: 'Password must be at least 6 characters long.' };
   }
+  if (!/[A-Z]/.test(pwd)) {
+    return { isValid: false, error: 'Password must include at least one uppercase letter.' };
+  }
+  if (!/[0-9]/.test(pwd)) {
+    return { isValid: false, error: 'Password must include at least one number.' };
+  }
+  if (!/[^A-Za-z0-9]/.test(pwd)) {
+    return { isValid: false, error: 'Password must include at least one special character.' };
+  }
   return { isValid: true };
 }
 
@@ -44,12 +53,26 @@ export function getPasswordStrength(pwd: string): PasswordStrengthResult {
     return { label: 'Weak (Too Short)', color: '#ef4444', percent: 25, isValid: false, error: 'Must be at least 6 characters.' };
   }
 
+  const hasUpper = /[A-Z]/.test(pwd);
+  const hasNumber = /[0-9]/.test(pwd);
+  const hasSpecial = /[^A-Za-z0-9]/.test(pwd);
+
+  if (!hasUpper || !hasNumber || !hasSpecial) {
+    return {
+      label: 'Missing requirements',
+      color: '#ef4444',
+      percent: 40,
+      isValid: false,
+      error: 'Must include at least 1 uppercase letter, 1 number, and 1 special character.',
+    };
+  }
+
   let score = 0;
   if (pwd.length >= 8) score++;
-  if (/[A-Z]/.test(pwd)) score++;
+  if (hasUpper) score++;
   if (/[a-z]/.test(pwd)) score++;
-  if (/[0-9]/.test(pwd)) score++;
-  if (/[^A-Za-z0-9]/.test(pwd)) score++;
+  if (hasNumber) score++;
+  if (hasSpecial) score++;
 
   if (score >= 4) return { label: 'Strong Password', color: '#22c55e', percent: 100, isValid: true };
   if (score >= 2) return { label: 'Medium Password', color: '#ffb020', percent: 65, isValid: true };
