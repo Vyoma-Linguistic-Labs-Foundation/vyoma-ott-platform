@@ -767,7 +767,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                    }}>
                      {course.accessLevel?.replace('_', ' ')}
                    </span></span>
-                   {course.category && <span style={{ color: '#9ca3af' }}>{course.category.replace(/&amp;/g, '&')}</span>}
+                   {categoryWithoutType(course.category, course.contentType) && <span style={{ color: '#9ca3af' }}>{categoryWithoutType(course.category, course.contentType).replace(/&amp;/g, '&')}</span>}
                 </div>
 
                 {/* MAIN COURSE TITLE - GRADIENT WOW EFFECT */}
@@ -1027,7 +1027,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   gap: '10px'
                 }}>
                   More Like This
-                  {course.category && (
+                  {categoryWithoutType(course.category, course.contentType) && (
                     <span style={{ 
                       fontSize: '0.82rem', 
                       fontWeight: 400, 
@@ -1037,7 +1037,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                       borderRadius: '20px',
                       border: '1px solid rgba(255,255,255,0.08)'
                     }}>
-                      {course.category}
+                      {categoryWithoutType(course.category, course.contentType).replace(/&amp;/g, '&')}
                     </span>
                   )}
                 </h2>
@@ -1062,7 +1062,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                   }}
                   className="rec-view-all-btn"
                 >
-                  <span>Explore All in {course.category}</span>
+                  <span>Explore All in {(categoryWithoutType(course.category, course.contentType) || course.category).replace(/&amp;/g, '&')}</span>
                   <ArrowRight size={14} />
                 </Link>
               )}
