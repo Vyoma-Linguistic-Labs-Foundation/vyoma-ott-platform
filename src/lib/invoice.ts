@@ -470,6 +470,7 @@ export function resolvePlaceOfSupply(params: {
   billingAddress?: string | null;
   customerGstin?: string | null;
   country?: string | null;
+  currency?: string | null;
   posManuallyUpdated?: boolean;
 }): {
   stateName: string;
@@ -480,14 +481,18 @@ export function resolvePlaceOfSupply(params: {
 } {
   const rawCountry = (params.country || 'IN').trim().toUpperCase();
   const country = !rawCountry || rawCountry === 'INDIA' ? 'IN' : rawCountry;
+  const rawCurrency = (params.currency || '').trim().toUpperCase();
+  const posLower = (params.placeOfSupply || '').toLowerCase();
   const fromPos = findGstState(params.placeOfSupply);
   const fromExplicitCode = params.userStateCode ? findGstState(params.userStateCode) : null;
   const fromUserState = findGstState(params.userState);
   const isExport = Boolean(
     (country && country !== 'IN') ||
+      rawCurrency === 'USD' ||
       fromPos?.code === '96' ||
       fromExplicitCode?.code === '96' ||
-      fromUserState?.code === '96'
+      fromUserState?.code === '96' ||
+      posLower.includes('export')
   );
 
   if (isExport) {
