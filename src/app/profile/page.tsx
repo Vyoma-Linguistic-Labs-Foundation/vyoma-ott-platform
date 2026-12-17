@@ -12,6 +12,7 @@ import AutoRenewControl from './AutoRenewControl';
 import { validatePhone } from '@/lib/phoneValidation';
 import SkillConstellation from './SkillConstellation';
 import SanskritStreakWidget from '@/app/components/SanskritStreakWidget';
+import { getUserGamificationStats } from '@/app/actions/gamification';
 import OfflineDownloadsManager from './OfflineDownloadsManager';
 import ProfileQuickNav from './ProfileQuickNav';
 import ProfileLogoutButton from './ProfileLogoutButton';
@@ -487,6 +488,8 @@ export default async function ProfilePage() {
 
   const defaultAvatar = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
+  const gamificationStats = streaksEnabled ? await getUserGamificationStats() : undefined;
+
   return (
     <main style={{ minHeight: '100vh', background: '#050505', color: '#fff', fontFamily: 'system-ui, sans-serif' }}>
       <NavBar />
@@ -587,7 +590,7 @@ export default async function ProfilePage() {
           {/* 🎁 DAILY SANSKRIT LEARNING STREAK & SCHOLAR REWARDS WIDGET */}
         {streaksEnabled && (
           <div id="streaks" style={{ marginBottom: '40px' }}>
-            <SanskritStreakWidget isEnabled={streaksEnabled} />
+            <SanskritStreakWidget isEnabled={streaksEnabled} initialStats={gamificationStats} />
           </div>
         )}
 
@@ -627,7 +630,9 @@ export default async function ProfilePage() {
                 {tiers.map((tier, idx) => {
                   const reward = earnedRewards.find(r => r.referralCount === tier.referralsRequired);
                   const isUnlocked = referralsCount >= tier.referralsRequired;
-                  return (
+                  const gamificationStats = streaksEnabled ? await getUserGamificationStats() : undefined;
+
+  return (
                     <div key={tier.id || idx} style={{ 
                       background: isUnlocked ? 'rgba(70,211,105,0.03)' : 'rgba(255,255,255,0.01)', 
                       border: isUnlocked ? '1px solid rgba(70,211,105,0.2)' : '1px solid rgba(255,255,255,0.03)', 
@@ -817,7 +822,9 @@ export default async function ProfilePage() {
                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                         {user.certificates.slice(0, 10).map(c => {
                            const certPath = c.code || c.id;
-                           return (
+                           const gamificationStats = streaksEnabled ? await getUserGamificationStats() : undefined;
+
+  return (
                              <Link key={c.id} href={certPath ? `/certificate/${certPath}` : '/profile'} style={{ textDecoration: 'none', background: '#000', padding: '12px', borderRadius: '8px', border: '1px solid rgba(242, 100, 34, 0.3)', fontSize: '0.8rem', display: 'block' }}>
                                <div style={{ fontWeight: 'bold', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                  <span>{c.course?.title || "Sanskrit Course Certificate"}</span>
@@ -859,7 +866,9 @@ export default async function ProfilePage() {
                              : '#3b82f6';
                            const formattedDate = new Date(item.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
-                           return (
+                           const gamificationStats = streaksEnabled ? await getUserGamificationStats() : undefined;
+
+  return (
                               <div 
                                  key={item.id} 
                                  style={{ 

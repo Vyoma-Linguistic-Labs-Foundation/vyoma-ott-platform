@@ -6,12 +6,21 @@ import Link from 'next/link';
 import { Flame, Gift, CheckCircle2, X } from 'lucide-react';
 import { getUserGamificationStats, redeemXpForGiftVoucher } from '@/app/actions/gamification';
 
-interface SanskritStreakWidgetProps {
-  isEnabled?: boolean;
+interface GamificationStats {
+  streakDays: number;
+  xpPoints: number;
+  scholarRank: string;
+  badgeIcon: string;
+  hasStudiedToday: boolean;
 }
 
-export default function SanskritStreakWidget({ isEnabled = true }: SanskritStreakWidgetProps) {
-  const [stats, setStats] = useState({
+interface SanskritStreakWidgetProps {
+  isEnabled?: boolean;
+  initialStats?: GamificationStats;
+}
+
+export default function SanskritStreakWidget({ isEnabled = true, initialStats }: SanskritStreakWidgetProps) {
+  const [stats, setStats] = useState<GamificationStats>(() => initialStats || {
     streakDays: 0,
     xpPoints: 0,
     scholarRank: "Sanskrit Seeker",
@@ -25,12 +34,12 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (isEnabled) {
+    if (isEnabled && !initialStats) {
       getUserGamificationStats().then(data => {
         if (data) setStats(data as any);
       });
     }
-  }, [isEnabled]);
+  }, [isEnabled, initialStats]);
 
   useEffect(() => {
     if (!showModal) return;
