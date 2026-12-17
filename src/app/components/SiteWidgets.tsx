@@ -11,7 +11,7 @@ const AiChatWidget = dynamic(() => import('./AiChatWidget'));
 type ContactSettings = React.ComponentProps<typeof ContactWidget>['settings'];
 
 /**
- * Site-wide chatbot / contact widgets, hidden on admin pages.
+ * Site-wide chatbot / contact widgets, hidden on admin pages and on the sign-in / sign-up forms.
  *
  * Decided in the browser (usePathname) instead of in the root layout: reading the request
  * path on the server made every page render per request and blocked page caching.
@@ -29,6 +29,8 @@ export default function SiteWidgets({
 }) {
   const pathname = usePathname() || '';
   if (pathname.startsWith('/admin')) return null;
+  // Sign-in / sign-up forms: the floating button would sit on top of the form fields on phones
+  if (/^\/(login|register|forgot-password|reset-password|change-password)(\/|$)/.test(pathname)) return null;
 
   const showContactWidget =
     contactSettings.widgetEnabled &&
