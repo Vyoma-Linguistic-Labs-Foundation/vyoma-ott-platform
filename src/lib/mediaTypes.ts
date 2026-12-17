@@ -41,7 +41,6 @@ function isExplicitGameSignal(
 const BOOK_LIKE_TYPES = new Set(['AUDIOBOOK', 'EBOOK', 'PODCAST']);
 
 function isHtmlPageUrl(url?: string | null): boolean {
-  if ((url || '').toLowerCase().includes('<iframe')) return false; // embed snippets stay embeds
   const lower = extractClientMediaUrl(url).toLowerCase();
   if (!lower || lower.includes('youtube.com') || lower.includes('youtu.be') || lower.includes('vimeo.com')) return false;
   const cleanPath = lower.split('#')[0].split('?')[0];
