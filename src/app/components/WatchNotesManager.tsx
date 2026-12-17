@@ -38,7 +38,8 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
 
   const [tab, setTab] = useState<'notes' | 'moments'>('notes');
   const [note, setNote] = useState(initialNote || '');
-  const [saveState, setSaveState] = useState<SaveState>('idle');
+  // An existing saved note shows "Saved" straight away; an empty box shows no status
+  const [saveState, setSaveState] = useState<SaveState>(initialNote && initialNote.trim() ? 'saved' : 'idle');
   const [savedAt, setSavedAt] = useState<string>('');
   const [videoTime, setVideoTime] = useState(0);
   const [moments, setMoments] = useState<Moment[]>([]);
@@ -97,7 +98,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
     try { localStorage.setItem(noteKey, value); } catch { /* storage blocked */ }
     if (timer.current) clearTimeout(timer.current);
     if (!signedIn) { setSaveState('local'); return; }
-    setSaveState('idle');
+    setSaveState('saving'); // shown while typing, until the save finishes
     timer.current = setTimeout(() => saveToAccount(value), AUTOSAVE_MS);
   }
 
@@ -179,7 +180,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
           <button type="button" className={ui.link} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => saveToAccount(note)}>Try again</button>
         </span>
       );
-      default: return <span className={ui.status}>Saves automatically</span>;
+      default: return <span className={ui.status} />;
     }
   })();
 
