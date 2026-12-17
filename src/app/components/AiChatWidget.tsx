@@ -410,28 +410,6 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
                   <Phone size={16} /> Contact
                 </button>
               )}
-
-              {sanskritConfig && sanskritConfig.hubEnabled && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('sanskrit')}
-                  style={{
-                    flex: 1,
-                    padding: '12px',
-                    background: 'none',
-                    border: 'none',
-                    borderBottom: activeTab === 'sanskrit' ? '2.5px solid #f26422' : '2.5px solid transparent',
-                    color: activeTab === 'sanskrit' ? '#fff' : 'rgba(255, 255, 255, 0.5)',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                    outline: 'none'
-                  }}
-                >
-                  <Flower2 size={16} /> Practice
-                </button>
-              )}
             </div>
           )}
 
