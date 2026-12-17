@@ -630,9 +630,7 @@ export default async function ProfilePage() {
                 {tiers.map((tier, idx) => {
                   const reward = earnedRewards.find(r => r.referralCount === tier.referralsRequired);
                   const isUnlocked = referralsCount >= tier.referralsRequired;
-                  const gamificationStats = streaksEnabled ? await getUserGamificationStats() : undefined;
-
-  return (
+                  return (
                     <div key={tier.id || idx} style={{ 
                       background: isUnlocked ? 'rgba(70,211,105,0.03)' : 'rgba(255,255,255,0.01)', 
                       border: isUnlocked ? '1px solid rgba(70,211,105,0.2)' : '1px solid rgba(255,255,255,0.03)', 
@@ -822,9 +820,7 @@ export default async function ProfilePage() {
                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                         {user.certificates.slice(0, 10).map(c => {
                            const certPath = c.code || c.id;
-                           const gamificationStats = streaksEnabled ? await getUserGamificationStats() : undefined;
-
-  return (
+                           return (
                              <Link key={c.id} href={certPath ? `/certificate/${certPath}` : '/profile'} style={{ textDecoration: 'none', background: '#000', padding: '12px', borderRadius: '8px', border: '1px solid rgba(242, 100, 34, 0.3)', fontSize: '0.8rem', display: 'block' }}>
                                <div style={{ fontWeight: 'bold', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                  <span>{c.course?.title || "Sanskrit Course Certificate"}</span>
@@ -866,9 +862,7 @@ export default async function ProfilePage() {
                              : '#3b82f6';
                            const formattedDate = new Date(item.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
-                           const gamificationStats = streaksEnabled ? await getUserGamificationStats() : undefined;
-
-  return (
+                           return (
                               <div 
                                  key={item.id} 
                                  style={{ 
