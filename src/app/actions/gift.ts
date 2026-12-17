@@ -294,6 +294,7 @@ export async function redeemVoucherCode(rawCode: string) {
     }).catch(e => console.error("Gift redemption telemetry error:", e));
 
     revalidatePath('/profile');
+    revalidatePath('/subscribe');
     return { 
       success: true, 
       plan: grant.plan,
@@ -301,7 +302,9 @@ export async function redeemVoucherCode(rawCode: string) {
       days: daysToAdd,
       durationLabel,
       note: grant.note,
-      sponsoredBy: voucher.sponsoredBy 
+      sponsoredBy: voucher.sponsoredBy,
+      autoRenewActive: Boolean(userInDb.razorpaySubscriptionId?.startsWith('sub_')),
+      planExpiresAt: grant.planExpiresAt.toISOString(),
     };
 
   } catch (e: any) {

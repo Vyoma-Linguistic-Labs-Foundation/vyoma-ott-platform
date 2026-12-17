@@ -13,7 +13,7 @@ function fmt(iso: string | null) {
  * Auto-renew status on the Profile plan card, with "Cancel auto-renew". Cancelling stops future
  * charges; the plan stays until the end of the paid period.
  */
-export default function AutoRenewControl({ autoRenew, expiresAt }: { autoRenew: boolean; expiresAt: string | null }) {
+export default function AutoRenewControl({ autoRenew, expiresAt, giftExtended = false }: { autoRenew: boolean; expiresAt: string | null; giftExtended?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -46,7 +46,9 @@ export default function AutoRenewControl({ autoRenew, expiresAt }: { autoRenew: 
       <div style={row}>
         <span style={{ color: '#777', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.68rem' }}>Auto-renew</span>
         <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <span style={{ color: '#46d369', fontWeight: 600 }}>On · renews {fmt(expiresAt)}</span>
+          <span style={{ color: '#46d369', fontWeight: 600 }}>
+            {giftExtended ? 'On · gift days added' : `On · renews ${fmt(expiresAt)}`}
+          </span>
           {!open && (
             <button type="button" onClick={() => setOpen(true)} style={{ background: 'none', border: 0, color: '#94a3b8', textDecoration: 'underline', cursor: 'pointer', fontSize: '0.75rem', padding: 0 }}>
               Cancel auto-renew
@@ -54,6 +56,11 @@ export default function AutoRenewControl({ autoRenew, expiresAt }: { autoRenew: 
           )}
         </span>
       </div>
+      {giftExtended && (
+        <div style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)', borderRadius: 8, padding: '8px 10px', fontSize: '0.74rem', color: '#fde68a', lineHeight: 1.45, marginBottom: 8 }}>
+          Your access is extended via gift until <strong>{fmt(expiresAt)}</strong>. Your Razorpay auto-renew mandate remains scheduled on its original billing cycle unless cancelled here.
+        </div>
+      )}
       {open && (
         <div role="dialog" aria-label="Cancel auto-renew" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, fontSize: '0.8rem' }}>
           <div style={{ color: '#e5e7eb', lineHeight: 1.5 }}>

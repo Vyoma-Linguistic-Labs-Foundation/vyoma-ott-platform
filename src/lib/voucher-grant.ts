@@ -91,3 +91,26 @@ export function voucherState(v: { isUsed: boolean; disabled?: boolean | null; ex
   if (v.expiresAt && v.expiresAt.getTime() < now.getTime()) return 'EXPIRED';
   return 'ACTIVE';
 }
+
+/** Recognizes friend-gifted or XP activation voucher keys so checkout coupon forms can route them cleanly. */
+export function isGiftVoucherCode(rawCode?: string | null): boolean {
+  const clean = (rawCode || '').trim().toUpperCase();
+  return clean.startsWith('GIFT-');
+}
+
+/** Formats a plan expiration timestamp in IST (en-IN) consistently across voucher and auto-renew notices. */
+export function formatVoucherExpiry(expiresAt?: Date | string | null): string | null {
+  if (!expiresAt) return null;
+  const d = expiresAt instanceof Date ? expiresAt : new Date(expiresAt);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+}
+
+/** Explains clearly that extending plan expiry via gift vouchers does not automatically pause Razorpay auto-renew billing. */
+export function buildVoucherAutoRenewNotice(expiresAt?: Date | string | null): string {
+  const until = formatVoucherExpiry(expiresAt);
+  if (until) {
+    return `Auto-renew is active on your account. Gift days extended your access until ${until}, while your Razorpay recurring mandate remains scheduled unless cancelled in Profile.`;
+  }
+  return 'Auto-renew is active on your account. Gift days extend your access expiry, while your Razorpay recurring mandate remains scheduled unless cancelled in Profile.';
+}

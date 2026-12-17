@@ -2,12 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { createRazorpaySubscription } from '@/app/actions/razorpay';
 import { previewOffer, type OfferPreview } from '@/app/actions/offers';
+import { redeemVoucherCode } from '@/app/actions/gift';
 import { activateSubscription } from '@/app/actions/plans';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
+import GiftVoucherBox from '@/app/components/GiftVoucherBox';
 import { trackViewPlans, trackSelectPlan, type AnalyticsItem } from '@/lib/analytics';
 import { computePlanProration, getDaysForInterval, type UpgradePricingMode } from '@/lib/proration';
+import { buildVoucherAutoRenewNotice, formatVoucherExpiry, isGiftVoucherCode } from '@/lib/voucher-grant';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { realDescription } from '@/lib/course-text';
 import { detectClientGeo } from '@/lib/geo-client';
@@ -21,6 +25,7 @@ interface Plan {
 }
 
 export default function SubscribeClientPage({ initialPlans, currentUser, paidCourses = [], defaultCurrency = 'INR' }: { initialPlans: Plan[], currentUser?: any, paidCourses?: any[], defaultCurrency?: string }) {
+  const router = useRouter();
   const [region, setRegion] = useState<'INDIA' | 'ABROAD'>(defaultCurrency === 'USD' ? 'ABROAD' : 'INDIA');
   const [billingPeriod, setBillingPeriod] = useState<'MONTHLY' | 'YEARLY'>('YEARLY');
   
@@ -35,6 +40,16 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
   const [appliedCode, setAppliedCode] = useState('');
   const [offer, setOffer] = useState<OfferPreview | null>(null);
   const [offerChecking, setOfferChecking] = useState(false);
+  const [detectedGiftCode, setDetectedGiftCode] = useState('');
+  const [giftRedeemState, setGiftRedeemState] = useState<{
+    loading: boolean;
+    error?: string;
+    plan?: string;
+    durationLabel?: string;
+    note?: string | null;
+    autoRenewActive?: boolean;
+    planExpiresAt?: string | null;
+  } | null>(null);
   
   useEffect(() => {
     // If the registered profile country is abroad, bypass IP check and lock to ABROAD (prevents VPN bypass)
@@ -195,6 +210,14 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
     if (!targetPlan) return;
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
+    setGiftRedeemState(null);
+    if (isGiftVoucherCode(code)) {
+      setDetectedGiftCode(code);
+      setOffer(null);
+      setAppliedCode('');
+      return;
+    }
+    setDetectedGiftCode('');
     setOfferChecking(true);
     setSubData(null);
     const res = await previewOffer({ code, planName: targetPlan.name, interval: targetPlan.interval, currency: 'INR' });
@@ -203,9 +226,37 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
     setOfferChecking(false);
   };
 
+  const activateDetectedGift = async () => {
+    const clean = detectedGiftCode.trim().toUpperCase();
+    if (!clean) return;
+    setGiftRedeemState({ loading: true });
+    try {
+      const res = await redeemVoucherCode(clean);
+      if (res.success) {
+        setGiftRedeemState({
+          loading: false,
+          plan: res.plan,
+          durationLabel: res.durationLabel,
+          note: res.note,
+          autoRenewActive: res.autoRenewActive,
+          planExpiresAt: res.planExpiresAt,
+        });
+        setCouponInput('');
+        setDetectedGiftCode('');
+        router.refresh();
+      } else {
+        setGiftRedeemState({ loading: false, error: res.error || 'Could not redeem gift voucher.' });
+      }
+    } catch {
+      setGiftRedeemState({ loading: false, error: 'Failed to redeem gift voucher. Please try again.' });
+    }
+  };
+
   const removeCoupon = async () => {
     setCouponInput('');
     setAppliedCode('');
+    setDetectedGiftCode('');
+    setGiftRedeemState(null);
     setSubData(null);
     setOffer(null);
     if (!targetPlan) return;
@@ -1014,6 +1065,13 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
 
         </div>
 
+        {/* Gift / Voucher Code Redemption Box */}
+        <GiftVoucherBox
+          isLoggedIn={Boolean(currentUser?.id)}
+          autoRenewActive={Boolean(currentUser?.razorpaySubscriptionId?.startsWith('sub_'))}
+          currentPlan={currentTier}
+        />
+
         {/* Individual Paid Products Section */}
         {paidCourses.length > 0 && (
           <div style={{ marginTop: '80px', animation: 'fadeIn 1s ease' }}>
@@ -1363,6 +1421,38 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                   )}
                   {offer?.status === 'error' && (
                     <div role="alert" style={{ marginTop: '8px', color: '#f87171', fontSize: '0.85rem' }}>{offer.message}</div>
+                  )}
+                  {detectedGiftCode && (
+                    <div style={{ marginTop: '10px', background: 'rgba(242, 100, 34, 0.12)', border: '1px solid rgba(242, 100, 34, 0.35)', borderRadius: '10px', padding: '10px 12px', fontSize: '0.82rem', color: '#fed7aa' }}>
+                      <div>
+                        <strong>{detectedGiftCode}</strong> looks like a Gift Voucher key — activate it directly without paying for a new mandate.
+                      </div>
+                      <button
+                        type="button"
+                        onClick={activateDetectedGift}
+                        disabled={giftRedeemState?.loading}
+                        style={{ marginTop: '8px', padding: '7px 14px', borderRadius: '8px', border: 'none', background: '#f26422', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: '0.8rem' }}
+                      >
+                        {giftRedeemState?.loading ? 'Activating Gift...' : 'Activate Gift Code Now'}
+                      </button>
+                    </div>
+                  )}
+                  {giftRedeemState?.error && (
+                    <div role="alert" style={{ marginTop: '8px', color: '#f87171', fontSize: '0.85rem' }}>{giftRedeemState.error}</div>
+                  )}
+                  {giftRedeemState?.plan && (
+                    <div style={{ marginTop: '10px', background: 'rgba(34, 197, 94, 0.12)', border: '1px solid rgba(70, 211, 105, 0.35)', borderRadius: '10px', padding: '10px 12px', fontSize: '0.82rem', color: '#86efac' }}>
+                      <div>
+                        ✓ Activated <strong>{giftRedeemState.durationLabel} {giftRedeemState.plan}</strong>
+                        {formatVoucherExpiry(giftRedeemState.planExpiresAt) ? ` (Valid until ${formatVoucherExpiry(giftRedeemState.planExpiresAt)})` : ''}
+                      </div>
+                      {giftRedeemState.note && <div style={{ color: '#e2e8f0', marginTop: '4px' }}>{giftRedeemState.note}</div>}
+                      {giftRedeemState.autoRenewActive && (
+                        <div style={{ color: '#fde68a', marginTop: '6px' }}>
+                          {buildVoucherAutoRenewNotice(giftRedeemState.planExpiresAt)}
+                        </div>
+                      )}
+                    </div>
                   )}
                   {appliedOffer && (
                     <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.9rem' }}>

@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import NavBar from '@/app/components/NavBar';
 import { redeemVoucherCode } from '@/app/actions/gift';
+import { buildVoucherAutoRenewNotice, formatVoucherExpiry } from '@/lib/voucher-grant';
 
 function RedeemContent() {
   const searchParams = useSearchParams();
@@ -136,12 +138,25 @@ function RedeemContent() {
                   <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fff', marginTop: '5px' }}>
                      {redeemedMeta?.durationLabel || (redeemedMeta?.months ? `${redeemedMeta?.months} Months` : '15 Days')} {redeemedMeta?.plan} Access
                   </div>
+                  {formatVoucherExpiry(redeemedMeta?.planExpiresAt) && (
+                     <div style={{ color: '#46d369', fontSize: '0.88rem', fontWeight: 700, marginTop: '6px' }}>
+                        Valid until {formatVoucherExpiry(redeemedMeta.planExpiresAt)}
+                     </div>
+                  )}
                   {redeemedMeta?.note && (
                      <div style={{ color: '#cbd5e1', fontSize: '0.85rem', marginTop: '8px' }}>{redeemedMeta.note}</div>
                   )}
                   {redeemedMeta?.sponsoredBy && (
                      <div style={{ color: '#46d369', fontSize: '0.85rem', fontWeight: 700, marginTop: '8px', fontStyle: 'italic' }}>
                         {redeemedMeta.sponsoredBy}
+                     </div>
+                  )}
+                  {redeemedMeta?.autoRenewActive && (
+                     <div style={{ marginTop: '14px', background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.35)', borderRadius: '10px', padding: '12px 14px', color: '#fde68a', fontSize: '0.84rem', lineHeight: 1.5, textAlign: 'left' }}>
+                        <strong>Auto-Renew Notice:</strong> {buildVoucherAutoRenewNotice(redeemedMeta.planExpiresAt)}{' '}
+                        <Link href="/profile" style={{ color: '#fff', fontWeight: 700, textDecoration: 'underline' }}>
+                           Manage Auto-Renew →
+                        </Link>
                      </div>
                   )}
                </div>
