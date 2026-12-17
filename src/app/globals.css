@@ -3714,3 +3714,31 @@ img, video, iframe {
   border-radius: 8px !important;
   font-family: inherit !important;
 }
+
+/* Card hover overlay (home rows): fill the card exactly and stack from the bottom, so the
+   + / 👍 buttons never get pushed past the card's top edge by long titles (General defect). */
+.poster .poster-overlay {
+  top: 0;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 12px 14px;
+  overflow: hidden;
+}
+.poster .poster-overlay .poster-actions { margin-bottom: 8px; flex-shrink: 0; }
+.poster .poster-overlay .poster-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.poster .poster-overlay .poster-subtitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+.poster .poster-overlay .poster-meta { flex-shrink: 0; }
