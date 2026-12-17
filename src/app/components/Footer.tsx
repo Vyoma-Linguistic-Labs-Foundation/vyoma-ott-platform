@@ -46,11 +46,11 @@ export default function Footer({ userPlanData: _userPlanData }: FooterProps) {
     <>
       <footer style={{ 
         width: '100%',
-        marginTop: '40px', 
+        marginTop: '16px', 
         marginBottom: 0,
         borderTop: '1px solid rgba(255,255,255,0.08)', 
         background: 'linear-gradient(180deg, rgba(3, 11, 23, 0.6) 0%, rgba(2, 6, 14, 0.98) 100%)',
-        paddingTop: '60px', 
+        paddingTop: '28px', 
         paddingBottom: '24px', 
         color: '#94a3b8',
         fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
@@ -59,7 +59,7 @@ export default function Footer({ userPlanData: _userPlanData }: FooterProps) {
       }}>
 
         {/* EMAIL SIGN-UP (visitors) / EMAIL PREFERENCES (members) */}
-        <div style={{ maxWidth: '1240px', margin: '0 auto 50px', padding: '0 24px' }}>
+        <div style={{ maxWidth: '1240px', margin: '0 auto 36px', padding: '0 24px' }}>
           <LeadCaptureForm source="footer" />
         </div>
 
