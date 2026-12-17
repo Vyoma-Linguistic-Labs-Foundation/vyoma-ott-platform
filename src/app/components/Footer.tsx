@@ -156,7 +156,7 @@ export default function Footer({ userPlanData: _userPlanData }: FooterProps) {
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <Link href="/explore" style={footerLinkStyle}>
-                <Globe size={14} color="var(--primary)" /> Explore Hub
+                <Globe size={14} color="#0071be" /> Explore Catalogue
               </Link>
               <Link href="/whats-new" style={footerLinkStyle}>
                 <Sparkles size={14} color="#fbbf24" /> What&apos;s New &amp; Coming Soon
@@ -192,7 +192,7 @@ export default function Footer({ userPlanData: _userPlanData }: FooterProps) {
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <Link href="/find-my-plan" style={footerLinkStyle}>
-                <ShieldCheck size={14} color="var(--primary)" /> Find My Plan &amp; Pricing
+                <ShieldCheck size={14} color="#0071be" /> Find My Plan &amp; Pricing
               </Link>
               <Link href="/find-my-plan?voucher=1#redeem-voucher" style={footerLinkStyle}>
                 <Key size={14} color="#ffd700" /> Redeem Gift Voucher

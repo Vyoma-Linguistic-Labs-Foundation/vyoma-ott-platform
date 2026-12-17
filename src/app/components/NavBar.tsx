@@ -256,7 +256,7 @@ export default function NavBar() {
                  <span>📥</span> <span className="profile-text">Offline</span>
               </Link>
               <Link href="/profile" title="Profile" className="profile-link nav-icon-link">
-                 <User size={18} color="var(--primary)" /> <span className="profile-text" style={{ marginLeft: '6px' }}>Profile</span>
+                 <User size={18} color="#0071be" /> <span className="profile-text" style={{ marginLeft: '6px' }}>Profile</span>
               </Link>
               {showNavLogout && (
                 <button 
@@ -360,7 +360,7 @@ export default function NavBar() {
                 <Link 
                   href="/register" 
                   onClick={() => setMobileMenuOpen(false)}
-                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', background: 'linear-gradient(135deg, var(--primary, #f26422) 0%, #ff8c53 100%)', padding: '10px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, border: 'none', color: '#fff', textDecoration: 'none', boxShadow: '0 4px 15px rgba(0, 113, 190, 0.4)' }}
+                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', background: 'linear-gradient(135deg, #0071be 0%, #0ea5e9 100%)', padding: '10px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, border: 'none', color: '#fff', textDecoration: 'none', boxShadow: '0 4px 15px rgba(0, 113, 190, 0.4)' }}
                 >
                   Register
                 </Link>
