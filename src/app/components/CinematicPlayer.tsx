@@ -378,30 +378,37 @@ export default function CinematicPlayer({
   useEffect(() => {
     if (!isPlaying || !episodeId) return;
     let pending = 0;
-    const flush = () => {
+    const flush = (preferBeacon = false) => {
       const seconds = Math.min(60, Math.floor(pending));
       pending = 0;
       if (seconds < 1) return;
+      const payload = JSON.stringify({ seconds });
+      if (preferBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        const sent = navigator.sendBeacon('/api/telemetry', new Blob([payload], { type: 'application/json' }));
+        if (sent) return;
+      }
       fetch('/api/telemetry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ seconds }),
+        body: payload,
         keepalive: true,
+        credentials: 'same-origin',
       }).catch(() => {});
     };
     const tick = setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       pending += 1;
-      if (pending >= 10) flush();
+      if (pending >= 5) flush();
     }, 1000);
-    const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
+    const onHide = () => { if (document.visibilityState === 'hidden') flush(true); };
+    const onPageHide = () => flush(true);
     document.addEventListener('visibilitychange', onHide);
-    window.addEventListener('pagehide', flush);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
       clearInterval(tick);
       document.removeEventListener('visibilitychange', onHide);
-      window.removeEventListener('pagehide', flush);
-      flush(); // paused, next episode, or left the page
+      window.removeEventListener('pagehide', onPageHide);
+      flush(true); // paused, next episode, or left the page
     };
   }, [isPlaying, episodeId]);
 
