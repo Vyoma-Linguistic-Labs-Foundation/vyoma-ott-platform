@@ -108,7 +108,7 @@ export default function NavBar() {
           title="Find My Plan & Pricing"
           className="top-utility-bar-item"
         >
-          <span className="icon-wrapper" style={{ marginRight: '5px', color: 'var(--primary)' }}>
+          <span className="icon-wrapper" style={{ marginRight: '5px', color: '#0071be' }}>
             <ShieldCheck size={14} />
           </span>
           <span>Find My Plan</span>
@@ -131,7 +131,7 @@ export default function NavBar() {
 
         {features.shortsEnabled && (
           <Link href="/shorts" title="Micro Learning" className="top-utility-bar-item">
-            <span className="icon-wrapper" style={{ marginRight: '5px', color: '#ff4d4d' }}><PlaySquare size={14} /></span> Micro Learning
+            <span className="icon-wrapper" style={{ marginRight: '5px', color: '#0071be' }}><PlaySquare size={14} /></span> Micro Learning
           </Link>
         )}
         {features.blogEnabled && (
@@ -142,20 +142,20 @@ export default function NavBar() {
             title="Vyoma Insights Blog"
             className="top-utility-bar-item"
           >
-            <span className="icon-wrapper" style={{ marginRight: '5px', color: '#38bdf8' }}><FileText size={14} /></span> Blog
+            <span className="icon-wrapper" style={{ marginRight: '5px', color: '#0071be' }}><FileText size={14} /></span> Blog
           </a>
         )}
         <Link href="/testimonials" title="Community Testimonials" className="top-utility-bar-item">
-          <span className="icon-wrapper" style={{ marginRight: '5px', color: '#ffb300' }}><Star size={14} /></span> Testimonials
+          <span className="icon-wrapper" style={{ marginRight: '5px', color: '#0071be' }}><Star size={14} /></span> Testimonials
         </Link>
         <Link href="/faq" title="Help / FAQ" className="top-utility-bar-item">
-          <span className="icon-wrapper" style={{ marginRight: '5px', color: '#00d2ff' }}><HelpCircle size={14} /></span> Help
+          <span className="icon-wrapper" style={{ marginRight: '5px', color: '#0071be' }}><HelpCircle size={14} /></span> Help
         </Link>
         <Link href="/gift" title="Gift Wisdom" className="top-utility-bar-item">
-          <span className="icon-wrapper" style={{ marginRight: '5px', color: '#f43f5e' }}><Gift size={14} /></span> Gift
+          <span className="icon-wrapper" style={{ marginRight: '5px', color: '#0071be' }}><Gift size={14} /></span> Gift
         </Link>
         <Link href="/progress" title="Progress" className="top-utility-bar-item">
-          <span className="icon-wrapper" style={{ marginRight: '5px', color: '#22c55e' }}><TrendingUp size={14} /></span> Progress
+          <span className="icon-wrapper" style={{ marginRight: '5px', color: '#0071be' }}><TrendingUp size={14} /></span> Progress
         </Link>
       </div>
 
