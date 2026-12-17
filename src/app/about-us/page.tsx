@@ -88,7 +88,7 @@ export default function AboutUsPage() {
       label: 'Kids',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="13" r="7.5" fill="#FDE68A" stroke="#F26422" strokeWidth="1.5" />
+          <circle cx="12" cy="13" r="7.5" fill="#ECD29A" stroke="#F26422" strokeWidth="1.5" />
           <path d="M10.5 5.5C11 3.5 13 3.5 13.5 5.5" stroke="#F26422" strokeWidth="1.6" strokeLinecap="round" />
           <path d="M12 8.2V10.4" stroke="#EA580C" strokeWidth="1.6" strokeLinecap="round" />
           <circle cx="9.5" cy="12.8" r="0.9" fill="#1E293B" />
@@ -101,10 +101,10 @@ export default function AboutUsPage() {
       label: 'College Students',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="4" y="13" width="16" height="6" rx="2" fill="rgba(251,191,36,0.22)" stroke="#FBBF24" strokeWidth="1.5" />
-          <path d="M8 13V19M16 13V19M4 16H20" stroke="#F59E0B" strokeWidth="1.2" />
-          <path d="M12 4.5C13.6 6.7 13.8 8.4 12 9.8C10.2 8.4 10.4 6.7 12 4.5Z" fill="#F26422" stroke="#FDE68A" strokeWidth="1" />
-          <path d="M8.5 10.5H15.5L14.5 13H9.5L8.5 10.5Z" fill="#F59E0B" />
+          <rect x="4" y="13" width="16" height="6" rx="2" fill="rgba(201, 146, 42,0.22)" stroke="#C9922A" strokeWidth="1.5" />
+          <path d="M8 13V19M16 13V19M4 16H20" stroke="#C9922A" strokeWidth="1.2" />
+          <path d="M12 4.5C13.6 6.7 13.8 8.4 12 9.8C10.2 8.4 10.4 6.7 12 4.5Z" fill="#F26422" stroke="#ECD29A" strokeWidth="1" />
+          <path d="M8.5 10.5H15.5L14.5 13H9.5L8.5 10.5Z" fill="#C9922A" />
         </svg>
       ),
     },
@@ -112,10 +112,10 @@ export default function AboutUsPage() {
       label: 'Homemakers',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 11.5L12 4.5L20 11.5" stroke="#FBBF24" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M6.5 10.5V19.5H17.5V10.5" stroke="#F59E0B" strokeWidth="1.5" strokeLinejoin="round" fill="rgba(245,158,11,0.12)" />
+          <path d="M4 11.5L12 4.5L20 11.5" stroke="#C9922A" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M6.5 10.5V19.5H17.5V10.5" stroke="#C9922A" strokeWidth="1.5" strokeLinejoin="round" fill="rgba(201, 146, 42,0.12)" />
           <path d="M12 12.2C13 13.5 13.1 14.5 12 15.4C10.9 14.5 11 13.5 12 12.2Z" fill="#F26422" />
-          <path d="M9.5 16H14.5L13.8 18H10.2L9.5 16Z" fill="#FBBF24" />
+          <path d="M9.5 16H14.5L13.8 18H10.2L9.5 16Z" fill="#C9922A" />
         </svg>
       ),
     },
@@ -124,8 +124,8 @@ export default function AboutUsPage() {
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 4.5L9.2 12.5L12 15L14.8 12.5L12 4.5Z" fill="rgba(242,100,34,0.28)" stroke="#F26422" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M9.2 12.5L7.5 19H16.5L14.8 12.5" stroke="#FBBF24" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M12 15V19" stroke="#FDE68A" strokeWidth="1.3" strokeLinecap="round" />
+          <path d="M9.2 12.5L7.5 19H16.5L14.8 12.5" stroke="#C9922A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M12 15V19" stroke="#ECD29A" strokeWidth="1.3" strokeLinecap="round" />
         </svg>
       ),
     },
@@ -133,7 +133,7 @@ export default function AboutUsPage() {
       label: 'Senior Citizens',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12.5" r="7.5" fill="#FDE68A" stroke="#F59E0B" strokeWidth="1.5" />
+          <circle cx="12" cy="12.5" r="7.5" fill="#ECD29A" stroke="#C9922A" strokeWidth="1.5" />
           <path d="M12 7.5V9.5" stroke="#EA580C" strokeWidth="1.6" strokeLinecap="round" />
           <circle cx="9.3" cy="12" r="1.6" stroke="#1E293B" strokeWidth="1.2" />
           <circle cx="14.7" cy="12" r="1.6" stroke="#1E293B" strokeWidth="1.2" />
@@ -146,10 +146,10 @@ export default function AboutUsPage() {
       label: 'Specially-Abled Children',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 5C13.8 7.6 14.2 10.6 12 13.5C9.8 10.6 10.2 7.6 12 5Z" fill="#F26422" stroke="#FDE68A" strokeWidth="1.2" />
-          <path d="M12 13.5C9.4 13 6.8 10.8 6 8.2C8.6 8.4 10.8 10.4 12 13.5Z" fill="rgba(251,191,36,0.4)" stroke="#FBBF24" strokeWidth="1.3" />
-          <path d="M12 13.5C14.6 13 17.2 10.8 18 8.2C15.4 8.4 13.2 10.4 12 13.5Z" fill="rgba(251,191,36,0.4)" stroke="#FBBF24" strokeWidth="1.3" />
-          <path d="M6.5 16.5C8.5 18.8 15.5 18.8 17.5 16.5" stroke="#FDE68A" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M12 5C13.8 7.6 14.2 10.6 12 13.5C9.8 10.6 10.2 7.6 12 5Z" fill="#F26422" stroke="#ECD29A" strokeWidth="1.2" />
+          <path d="M12 13.5C9.4 13 6.8 10.8 6 8.2C8.6 8.4 10.8 10.4 12 13.5Z" fill="rgba(201, 146, 42,0.4)" stroke="#C9922A" strokeWidth="1.3" />
+          <path d="M12 13.5C14.6 13 17.2 10.8 18 8.2C15.4 8.4 13.2 10.4 12 13.5Z" fill="rgba(201, 146, 42,0.4)" stroke="#C9922A" strokeWidth="1.3" />
+          <path d="M6.5 16.5C8.5 18.8 15.5 18.8 17.5 16.5" stroke="#ECD29A" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       ),
     },
@@ -157,9 +157,9 @@ export default function AboutUsPage() {
       label: 'Spiritual Seekers',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="7.5" r="2.6" fill="#FDE68A" stroke="#F26422" strokeWidth="1.4" />
+          <circle cx="12" cy="7.5" r="2.6" fill="#ECD29A" stroke="#F26422" strokeWidth="1.4" />
           <path d="M12 6.2V7.2" stroke="#EA580C" strokeWidth="1.2" strokeLinecap="round" />
-          <path d="M7.5 16.5C7.5 13.5 9.5 11.5 12 11.5C14.5 11.5 16.5 13.5 16.5 16.5" stroke="#FBBF24" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M7.5 16.5C7.5 13.5 9.5 11.5 12 11.5C14.5 11.5 16.5 13.5 16.5 16.5" stroke="#C9922A" strokeWidth="1.6" strokeLinecap="round" />
           <path d="M5.5 18.2C8 17.2 16 17.2 18.5 18.2" stroke="#F26422" strokeWidth="1.7" strokeLinecap="round" />
         </svg>
       ),
@@ -171,7 +171,7 @@ export default function AboutUsPage() {
     { title: 'Audiobooks', icon: Headphones, desc: 'Immersive recitations with expert explanations', color: '#a855f7', href: '/audiobook' },
     { title: 'Videos', icon: PlayCircle, desc: 'Cinematic and lecture series from top vidwans', color: '#f26422', href: '/video' },
     { title: 'Podcasts', icon: Mic, desc: 'Insightful discussions, stotras, and daily inspiration', color: '#38bdf8', href: '/podcast' },
-    { title: 'Sanskrit Games', icon: Gamepad2, desc: 'Gamified learning making grammar joyful', color: '#eab308', href: '/game' }
+    { title: 'Sanskrit Games', icon: Gamepad2, desc: 'Gamified learning making grammar joyful', color: '#c9922a', href: '/game' }
   ];
 
   return (
@@ -712,8 +712,8 @@ export default function AboutUsPage() {
 
               {/* Gold Tier Badge Card */}
               <div style={{ 
-                background: 'linear-gradient(145deg, rgba(255, 215, 0, 0.06) 0%, rgba(15, 22, 36, 0.6) 100%)', 
-                border: '1px solid rgba(255, 215, 0, 0.25)', 
+                background: 'linear-gradient(145deg, rgba(201, 146, 42, 0.06) 0%, rgba(15, 22, 36, 0.6) 100%)', 
+                border: '1px solid rgba(201, 146, 42, 0.25)', 
                 borderRadius: '18px', 
                 padding: '24px',
                 display: 'flex',
@@ -725,7 +725,7 @@ export default function AboutUsPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', rowGap: '6px' }}>
                   {/* Native OTT 2.0 Gold Badge */}
                   <span style={{
-                    background: 'linear-gradient(135deg, #ffd700 0%, #ffaa00 50%, #b8860b 100%)',
+                    background: 'linear-gradient(135deg, #ddb04f 0%, #c9922a 50%, #9c6f1a 100%)',
                     color: '#000',
                     padding: '4px 12px',
                     borderRadius: '6px',
@@ -735,21 +735,21 @@ export default function AboutUsPage() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
-                    boxShadow: '0 2px 12px rgba(255, 215, 0, 0.35)',
-                    border: '1px solid rgba(255,235,100,0.6)',
+                    boxShadow: '0 2px 12px rgba(201, 146, 42, 0.35)',
+                    border: '1px solid rgba(221, 176, 79,0.6)',
                     whiteSpace: 'nowrap',
                     flexShrink: 0
                   }}>
                     <span>👑</span> GOLD
                   </span>
-                  <span style={{ fontSize: '0.72rem', color: '#ffd700', fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>Standard Tier</span>
+                  <span style={{ fontSize: '0.72rem', color: '#c9922a', fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>Standard Tier</span>
                 </div>
                 <div>
                   <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff', marginBottom: '6px' }}>
                     Gold Membership
                   </div>
                   <p style={{ color: '#94a3b8', fontSize: '0.88rem', lineHeight: 1.6, margin: 0 }}>
-                    If content displays the <strong style={{ color: '#ffd700' }}>👑 GOLD</strong> (or <strong style={{ color: '#ffd700' }}>👑 GOLD MONTHLY</strong>) badge, it is available to all <strong style={{ color: '#fff' }}>Gold & Platinum subscribers</strong>. Unlocks full curated video lessons, comprehensive e-books, and stotra audio recitation tracks.
+                    If content displays the <strong style={{ color: '#c9922a' }}>👑 GOLD</strong> (or <strong style={{ color: '#c9922a' }}>👑 GOLD MONTHLY</strong>) badge, it is available to all <strong style={{ color: '#fff' }}>Gold & Platinum subscribers</strong>. Unlocks full curated video lessons, comprehensive e-books, and stotra audio recitation tracks.
                   </p>
                 </div>
               </div>

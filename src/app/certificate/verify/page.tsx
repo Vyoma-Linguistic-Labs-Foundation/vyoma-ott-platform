@@ -115,7 +115,7 @@ export default async function VerifyCertificatePage({
           <Link
             href="/profile#certificates"
             style={{
-              color: '#fbbf24',
+              color: '#c9922a',
               textDecoration: 'none',
               fontSize: '0.88rem',
               fontWeight: 700,
@@ -135,7 +135,7 @@ export default async function VerifyCertificatePage({
             backdropFilter: 'blur(16px)',
           }}
         >
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '999px', background: 'rgba(251, 191, 36, 0.12)', border: '1px solid rgba(251, 191, 36, 0.35)', color: '#fbbf24', fontSize: '0.78rem', fontWeight: 800, letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: '16px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '999px', background: 'rgba(201, 146, 42, 0.12)', border: '1px solid rgba(201, 146, 42, 0.35)', color: '#c9922a', fontSize: '0.78rem', fontWeight: 800, letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: '16px' }}>
             <ShieldCheck size={15} /> Official Credential Verification
           </div>
 
@@ -143,7 +143,7 @@ export default async function VerifyCertificatePage({
             Verify Vyoma Certificate
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.96rem', lineHeight: 1.6, margin: '0 0 28px 0' }}>
-            Enter the unique verification code printed on a Digital Sanskrit or Sanskrit From Home certificate (for example, <code style={{ color: '#fbbf24', background: 'rgba(251,191,36,0.08)', padding: '2px 7px', borderRadius: '6px' }}>VYOMA-CERT-A1B2C3D4</code>) to confirm its authenticity.
+            Enter the unique verification code printed on a Digital Sanskrit or Sanskrit From Home certificate (for example, <code style={{ color: '#c9922a', background: 'rgba(201, 146, 42,0.08)', padding: '2px 7px', borderRadius: '6px' }}>VYOMA-CERT-A1B2C3D4</code>) to confirm its authenticity.
           </p>
 
           <form
@@ -238,7 +238,7 @@ export default async function VerifyCertificatePage({
                 </div>
                 <div>
                   <div style={{ fontSize: '0.72rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.6px', fontWeight: 700 }}>Serial Code</div>
-                  <div style={{ fontSize: '1rem', color: '#fbbf24', fontWeight: 800, fontFamily: 'monospace', marginTop: '4px' }}>
+                  <div style={{ fontSize: '1rem', color: '#c9922a', fontWeight: 800, fontFamily: 'monospace', marginTop: '4px' }}>
                     {verifiedCert.code}
                   </div>
                 </div>
@@ -293,7 +293,7 @@ export default async function VerifyCertificatePage({
               padding: '24px 28px',
             }}
           >
-            <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: '0 0 14px 0', color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: '0 0 14px 0', color: '#c9922a', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Award size={18} /> Your Earned Certificates
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

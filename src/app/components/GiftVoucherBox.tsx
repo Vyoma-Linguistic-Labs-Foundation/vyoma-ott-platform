@@ -130,12 +130,12 @@ export default function GiftVoucherBox({
             <div
               style={{
                 marginTop: '12px',
-                background: 'rgba(251, 191, 36, 0.09)',
-                border: '1px solid rgba(251, 191, 36, 0.28)',
+                background: 'rgba(201, 146, 42, 0.09)',
+                border: '1px solid rgba(201, 146, 42, 0.28)',
                 borderRadius: '10px',
                 padding: '10px 12px',
                 fontSize: '0.8rem',
-                color: '#fde68a',
+                color: '#ecd29a',
                 lineHeight: 1.5,
               }}
             >
@@ -246,12 +246,12 @@ export default function GiftVoucherBox({
                 <div
                   style={{
                     marginTop: '10px',
-                    background: 'rgba(251, 191, 36, 0.12)',
-                    border: '1px solid rgba(251, 191, 36, 0.35)',
+                    background: 'rgba(201, 146, 42, 0.12)',
+                    border: '1px solid rgba(201, 146, 42, 0.35)',
                     borderRadius: '8px',
                     padding: '9px 11px',
                     fontSize: '0.8rem',
-                    color: '#fde68a',
+                    color: '#ecd29a',
                     lineHeight: 1.45,
                   }}
                 >

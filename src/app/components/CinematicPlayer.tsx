@@ -1458,12 +1458,15 @@ export default function CinematicPlayer({
             {isEmbedVideo ? (
               <iframe src={isYouTube ? getYouTubeEmbedUrl(cleanUrl) : getVimeoEmbedUrl(cleanUrl)} style={{ width: '100%', height: '100%', border: 'none' }} allow="autoplay; fullscreen" allowFullScreen />
             ) : isPdf ? (
-              <iframe src={iframeUrl} style={{ width: '100%', height: '100%', border: 'none' }} />
+              <iframe src={iframeUrl} style={{ width: '100%', height: '100%', border: 'none' }} allow="fullscreen" allowFullScreen />
             ) : isHtml ? (
               <iframe 
                 ref={iframeRef}
                 src={iframeUrl} 
                 onLoad={handleIframeLoad}
+                // The book's / game's own full-screen button needs this
+                allow="fullscreen; autoplay"
+                allowFullScreen
                 style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }} 
               />
             ) : null}
@@ -1950,8 +1953,8 @@ export default function CinematicPlayer({
                   </button>
                 )}
 
-                {/* 🖥️ Doc Controls Button for HTML Flipbooks */}
-                {isHtml && (
+                {/* 🖥️ Doc Controls Button for HTML games (flipbooks keep their own toolbar visible, so it would only duplicate it) */}
+                {isHtml && mediaKind !== 'EBOOK' && (
                   <button 
                     onClick={() => setDocControlsMode(true)} 
                     style={{
@@ -1969,9 +1972,9 @@ export default function CinematicPlayer({
                       whiteSpace: 'nowrap',
                       backdropFilter: 'blur(5px)'
                     }}
-                    title={mediaKind === 'EBOOK' || isPdf ? "Use the book's own controls" : "Use the game's own controls"}
+                    title="Use the game's own controls"
                   >
-                    🖥️ {mediaKind === 'EBOOK' || isPdf ? 'Book controls' : 'Game controls'}
+                    🖥️ Game controls
                   </button>
                 )}
 
@@ -2207,6 +2210,8 @@ export default function CinematicPlayer({
                 )}
 
                 {/* Fullscreen Trigger */}
+                {/* HTML e-books have their own full-screen button in the book's toolbar */}
+                {!(isHtml && mediaKind === 'EBOOK') && (
                 <button onClick={toggleFullscreen} style={btnStyle} title="Full screen" aria-label="Full screen">
                   {!isFullscreen ? (
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
@@ -2214,6 +2219,7 @@ export default function CinematicPlayer({
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
                   )}
                 </button>
+                )}
 
               </div>
             </div>
@@ -2430,7 +2436,7 @@ export default function CinematicPlayer({
 
                 {/* Error / Fallback indicator */}
                 {chantError && (
-                  <div style={{ color: '#ffeb3b', fontSize: '0.85rem', fontWeight: 600 }}>
+                  <div style={{ color: '#c9922a', fontSize: '0.85rem', fontWeight: 600 }}>
                     ⚠️ {chantError}
                   </div>
                 )}
@@ -2447,7 +2453,7 @@ export default function CinematicPlayer({
                           <div style={{
                             fontSize: '2.5rem',
                             fontWeight: 900,
-                            color: chantScore >= 80 ? '#46d369' : chantScore >= 50 ? '#ffeb3b' : '#ff4b4b'
+                            color: chantScore >= 80 ? '#46d369' : chantScore >= 50 ? '#c9922a' : '#ff4b4b'
                           }}>{chantScore}%</div>
                           <div style={{ textAlign: 'left' }}>
                             <div style={{ fontWeight: 800, color: '#fff' }}>

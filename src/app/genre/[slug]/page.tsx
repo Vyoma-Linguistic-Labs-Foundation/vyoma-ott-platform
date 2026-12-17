@@ -55,7 +55,7 @@ export async function generateMetadata({
   const fallbackTitle = formatFallbackTitle(decoded);
   const canonicalPath = `/genre/${encodeURIComponent(decoded)}`;
   return buildPageMetadata({
-    title: `${fallbackTitle} | Digital Sanskrit & Sanskrit From Home`,
+    title: fallbackTitle,
     description: `Explore ${fallbackTitle} videos, courses, e-books, and curated Sanskrit resources on Digital Sanskrit and Sanskrit From Home.`,
     path: canonicalPath,
     keywords: [fallbackTitle, 'Digital Sanskrit', 'Sanskrit From Home', 'Vyoma OTT'],
@@ -275,7 +275,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
                         borderRadius: '8px',
                         fontSize: '0.65rem',
                         fontWeight: 600,
-                        color: course.contentType === 'GAME' ? 'var(--primary, #f26422)' : '#fbbf24',
+                        color: course.contentType === 'GAME' ? 'var(--primary, #f26422)' : '#c9922a',
                       }}
                     >
                       {course.contentType === 'GAME' ? '🎮 GAME' : `🛡️ ${course.accessLevel?.replace('_', ' ')}`}
@@ -312,7 +312,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', fontSize: '0.78rem', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px' }}>
                       <span style={{ fontWeight: 300 }}>
-                        {course._count?.episodes || 0} {course.contentType === 'GAME' ? 'Activities' : 'Units'}
+                        {course._count?.episodes || 0} {course.contentType === 'GAME' ? ((course._count?.episodes || 0) === 1 ? 'Activity' : 'Activities') : ((course._count?.episodes || 0) === 1 ? 'Episode' : 'Episodes')}
                       </span>
                       <span style={{ color: 'var(--primary, #f26422)', fontWeight: 600 }}>
                         {course.contentType === 'GAME' ? 'PLAY NOW 🎮' : 'EXPLORE →'}

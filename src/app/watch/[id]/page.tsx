@@ -55,6 +55,7 @@ import SeoImage from '@/app/components/SeoImage';
 import BackButton from '@/app/components/BackButton';
 import { contentTypeDisplay, categoryWithoutType } from '@/lib/content-label';
 import { tierKind } from '@/lib/tier-badge';
+import { stripBrandSuffix } from '@/lib/seo-schema';
 import WatchTabs from '@/app/components/WatchTabs';
 import { isSpeechCoachActiveForWatchPage } from '@/lib/sanskrit-config';
 import {
@@ -134,7 +135,8 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   }
 
   const defaults = deriveCourseSeoDefaults(course);
-  const title = (course as any).metaTitle?.trim() || defaults.metaTitle;
+  // Saved SEO titles may still carry old brand endings; the site template adds " – digitalsanskrit.com"
+  const title = stripBrandSuffix((course as any).metaTitle?.trim() || '') || defaults.metaTitle;
   const description =
     stripHtml((course as any).metaDescription) ||
     defaults.metaDescription;
@@ -576,9 +578,9 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
               marginBottom: '18px',
               padding: '12px 18px',
               borderRadius: '12px',
-              background: 'rgba(251, 191, 36, 0.12)',
-              border: '1px solid rgba(251, 191, 36, 0.4)',
-              color: '#fde68a',
+              background: 'rgba(201, 146, 42, 0.12)',
+              border: '1px solid rgba(201, 146, 42, 0.4)',
+              color: '#ecd29a',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -594,7 +596,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                 <Link
                   href={`/admin/courses/${course.id}`}
                   style={{
-                    color: '#fbbf24',
+                    color: '#c9922a',
                     textDecoration: 'underline',
                     fontWeight: 800,
                     fontSize: '0.84rem',
@@ -684,7 +686,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                           Upgrade Required
                         </h3>
                         <p style={{ maxWidth: '470px', color: '#eee', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '25px', fontWeight: 300, textShadow: '0 2px 10px rgba(0,0,0,0.9)' }}>
-                          You are currently on the <strong style={{ color: '#fbbf24', fontWeight: 700 }}>{gateState.currentPlan.replace(/_/g, ' ')}</strong> plan. This content requires <strong style={{ color: 'var(--primary)', fontWeight: 600 }}>{gateState.requiredLevel.replace(/_/g, ' ')}</strong> membership.
+                          You are currently on the <strong style={{ color: '#c9922a', fontWeight: 700 }}>{gateState.currentPlan.replace(/_/g, ' ')}</strong> plan. This content requires <strong style={{ color: 'var(--primary)', fontWeight: 600 }}>{gateState.requiredLevel.replace(/_/g, ' ')}</strong> membership.
                           {gateState.requiredLevel === 'PAID' ? ' You can purchase individual lifetime access below.' : ' Upgrade your plan instantly to unlock access.'}
                         </p>
                         <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -1215,7 +1217,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                           borderTop: '1px solid rgba(255,255,255,0.06)', 
                           paddingTop: '12px' 
                         }}>
-                          <span>{unitCount} {unitCount === 1 ? 'Unit' : 'Units'}</span>
+                          <span>{unitCount} {unitCount === 1 ? 'Episode' : 'Episodes'}</span>
                           <span style={{ 
                             color: 'var(--primary, #f26422)', 
                             fontWeight: 600, 

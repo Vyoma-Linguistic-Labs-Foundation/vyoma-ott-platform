@@ -72,7 +72,7 @@ export default async function TestimonialsPage() {
                 boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
                 transition: 'transform 0.3s'
               }}>
-                <div style={{ color: '#ffd700', fontSize: '1.2rem', marginBottom: '15px' }}>
+                <div style={{ color: '#c9922a', fontSize: '1.2rem', marginBottom: '15px' }}>
                   {(() => {
                     const stars = clampTestimonialRating(t.rating);
                     return `${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}`;

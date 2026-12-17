@@ -9,7 +9,7 @@ import { buildBreadcrumbSchema, buildPageMetadata, serializeJsonLd } from '@/lib
 export const revalidate = 60;
 
 export const metadata: Metadata = buildPageMetadata({
-  title: 'Vyoma Insights — Sanskrit Literature, Culture & Learning Blog',
+  title: 'Blog',
   description:
     'Read curated essays on Sanskrit grammar, Valmiki Ramayana, Mahabharata, Indian Knowledge Systems, Digital Sanskrit streaming, and Sanskrit From Home.',
   path: '/blog',

@@ -36,13 +36,13 @@ export const THEME_CONFIG: Record<string, {
 }> = {
   SWARNA: {
     name: 'Royal Gold (स्वर्णम्)',
-    primary: '#ffd700',
-    secondary: '#ffaa00',
+    primary: '#c9922a',
+    secondary: '#c9922a',
     background: 'linear-gradient(135deg, #1c140a 0%, #080a0f 100%)',
-    border: '2px solid #ffd700',
-    glow: 'rgba(255,215,0,0.18)',
+    border: '2px solid #c9922a',
+    glow: 'rgba(201, 146, 42,0.18)',
     icon: '🪔',
-    accentBg: 'rgba(255,215,0,0.1)'
+    accentBg: 'rgba(201, 146, 42,0.1)'
   },
   UTSAV: {
     name: 'Festive Diya (उत्सवः)',
@@ -56,13 +56,13 @@ export const THEME_CONFIG: Record<string, {
   },
   GURUKULA: {
     name: 'Vedic Heritage (गुरुकुलम्)',
-    primary: '#e9c46a',
+    primary: '#ddb04f',
     secondary: '#d4a373',
     background: 'linear-gradient(135deg, #22190f 0%, #0d0a06 100%)',
     border: '2px solid #d4a373',
     glow: 'rgba(212,163,115,0.22)',
     icon: '📜',
-    accentBg: 'rgba(233,196,106,0.12)'
+    accentBg: 'rgba(221, 176, 79,0.12)'
   },
   PADMA: {
     name: 'Sacred Lotus (पद्मम्)',
@@ -189,7 +189,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
             background: #fff !important;
             color: #000 !important;
             padding: 30px !important;
-            border: 4px double #b8860b !important;
+            border: 4px double #9c6f1a !important;
           }
         }
       `}} />
@@ -413,7 +413,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
               ) : initialData.isUsed ? (
                 <div>
                   <div style={{ fontSize: '2.5rem', marginBottom: '10px' }}>🔒</div>
-                  <h3 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#fbbf24', marginBottom: '8px' }}>
+                  <h3 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#c9922a', marginBottom: '8px' }}>
                     This Gift Has Already Been Redeemed
                   </h3>
                   <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '20px' }}>
@@ -423,7 +423,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
                     <Link href="/watch" style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', padding: '10px 22px', borderRadius: '12px', fontWeight: 700, textDecoration: 'none' }}>
                       Browse Library
                     </Link>
-                    <Link href="/login" style={{ background: 'linear-gradient(135deg, #ffd700, #ffa500)', color: '#000', padding: '10px 22px', borderRadius: '12px', fontWeight: 800, textDecoration: 'none' }}>
+                    <Link href="/login" style={{ background: 'linear-gradient(135deg, #ddb04f, #c9922a)', color: '#000', padding: '10px 22px', borderRadius: '12px', fontWeight: 800, textDecoration: 'none' }}>
                       Sign In
                     </Link>
                   </div>
@@ -566,7 +566,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
             width: '100%',
             borderRadius: '16px',
             padding: '40px',
-            border: '6px double #b8860b',
+            border: '6px double #9c6f1a',
             boxShadow: '0 25px 50px rgba(0,0,0,0.5)',
             position: 'relative'
           }}>
@@ -589,20 +589,20 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
               ✕
             </button>
 
-            <div style={{ textAlign: 'center', borderBottom: '2px solid #b8860b', paddingBottom: '15px', marginBottom: '25px' }}>
-              <div style={{ fontSize: '1.8rem', color: '#b8860b', fontWeight: 900, letterSpacing: '2px' }}>VYOMA</div>
+            <div style={{ textAlign: 'center', borderBottom: '2px solid #9c6f1a', paddingBottom: '15px', marginBottom: '25px' }}>
+              <div style={{ fontSize: '1.8rem', color: '#9c6f1a', fontWeight: 900, letterSpacing: '2px' }}>VYOMA</div>
               <div style={{ fontSize: '0.9rem', color: '#666', textTransform: 'uppercase', letterSpacing: '1px' }}>Sacred Gift of Sanskrit Wisdom</div>
             </div>
 
             <div style={{ textAlign: 'center', marginBottom: '25px' }}>
               <div style={{ fontSize: '0.8rem', color: '#888', textTransform: 'uppercase' }}>THIS SACRED GIFT HONORS</div>
               <div style={{ fontSize: '2rem', fontWeight: 900, color: '#111', marginTop: '4px' }}>{initialData.recipientName}</div>
-              <div style={{ fontSize: '0.9rem', color: '#b8860b', fontWeight: 700, marginTop: '4px' }}>
+              <div style={{ fontSize: '0.9rem', color: '#9c6f1a', fontWeight: 700, marginTop: '4px' }}>
                 Presented with love by {initialData.senderName} ({initialData.relationship} • {initialData.occasion})
               </div>
             </div>
 
-            <div style={{ background: '#fdfbf7', borderLeft: '4px solid #b8860b', padding: '15px 20px', margin: '20px 0', fontStyle: 'italic', color: '#333', lineHeight: '1.6' }}>
+            <div style={{ background: '#fdfbf7', borderLeft: '4px solid #9c6f1a', padding: '15px 20px', margin: '20px 0', fontStyle: 'italic', color: '#333', lineHeight: '1.6' }}>
               "{initialData.personalMessage}"
             </div>
 
@@ -610,7 +610,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
               <div>
                 <div style={{ fontSize: '0.75rem', color: '#666' }}>MEMBERSHIP ACCESS</div>
                 <div style={{ fontSize: '1.2rem', fontWeight: 900, color: '#111' }}>{initialData.plan} Plan ({durationText})</div>
-                <div style={{ fontSize: '0.75rem', color: '#888', marginTop: '4px' }}>Activation Key: <strong style={{ color: '#b8860b', fontFamily: 'monospace' }}>{initialData.code}</strong></div>
+                <div style={{ fontSize: '0.75rem', color: '#888', marginTop: '4px' }}>Activation Key: <strong style={{ color: '#9c6f1a', fontFamily: 'monospace' }}>{initialData.code}</strong></div>
               </div>
 
               {/* QR Code pointing to claim URL */}
@@ -627,7 +627,7 @@ export default function ClaimClientPage({ initialData }: { initialData: VoucherC
             <div className="no-print" style={{ marginTop: '30px', display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <button 
                 onClick={() => window.print()}
-                style={{ background: '#b8860b', color: '#fff', border: 'none', padding: '12px 28px', borderRadius: '8px', fontWeight: 800, cursor: 'pointer' }}
+                style={{ background: '#9c6f1a', color: '#fff', border: 'none', padding: '12px 28px', borderRadius: '8px', fontWeight: 800, cursor: 'pointer' }}
               >
                 🖨️ Print Now
               </button>

@@ -75,6 +75,6 @@ export function getPasswordStrength(pwd: string): PasswordStrengthResult {
   if (hasSpecial) score++;
 
   if (score >= 4) return { label: 'Strong Password', color: '#22c55e', percent: 100, isValid: true };
-  if (score >= 2) return { label: 'Medium Password', color: '#ffb020', percent: 65, isValid: true };
+  if (score >= 2) return { label: 'Medium Password', color: '#c9922a', percent: 65, isValid: true };
   return { label: 'Weak Password', color: '#ef4444', percent: 35, isValid: false };
 }

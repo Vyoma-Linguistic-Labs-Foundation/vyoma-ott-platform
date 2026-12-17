@@ -227,7 +227,7 @@ export default function AiPronunciationAssistant({
         const gradient = ctx.createLinearGradient(0, canvas.height, 0, 0);
         gradient.addColorStop(0, '#a855f7');
         gradient.addColorStop(0.5, '#38bdf8');
-        gradient.addColorStop(1, '#f59e0b');
+        gradient.addColorStop(1, '#c9922a');
 
         ctx.fillStyle = gradient;
         ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
@@ -528,7 +528,7 @@ export default function AiPronunciationAssistant({
               </div>
               <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#fff', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 {result.score}%
-                <span style={{ fontSize: '1.05rem', color: result.score >= 90 ? '#4ade80' : '#fbbf24', fontWeight: 800 }}>
+                <span style={{ fontSize: '1.05rem', color: result.score >= 90 ? '#4ade80' : '#c9922a', fontWeight: 800 }}>
                   {result.verdict}
                 </span>
               </div>
@@ -553,9 +553,9 @@ export default function AiPronunciationAssistant({
               <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>Vocal Formant Clarity</div>
             </div>
 
-            <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(245, 158, 11, 0.2)', padding: '14px', borderRadius: '12px' }}>
+            <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(201, 146, 42, 0.2)', padding: '14px', borderRadius: '12px' }}>
               <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 700, marginBottom: '4px' }}>स्वर-शुद्धि (Svara Pitch)</div>
-              <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#fbbf24' }}>{result.swaraAccuracy}%</div>
+              <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#c9922a' }}>{result.swaraAccuracy}%</div>
               <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>Udātta/Anudātta Contour</div>
             </div>
 
@@ -591,8 +591,8 @@ export default function AiPronunciationAssistant({
           </div>
 
           {/* PERSONALIZED RECOMMENDATIONS LIST */}
-          <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: '12px', padding: '14px 18px' }}>
-            <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#fbbf24', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ background: 'rgba(201, 146, 42, 0.08)', border: '1px solid rgba(201, 146, 42, 0.25)', borderRadius: '12px', padding: '14px 18px' }}>
+            <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#c9922a', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Info size={16} /> Key Recommendations to Reach 100% Perfection:
             </div>
             <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '0.82rem', color: '#e2e8f0', lineHeight: '1.6' }}>

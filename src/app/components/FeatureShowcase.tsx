@@ -16,7 +16,7 @@ export default function FeatureShowcase() {
     {
       id: 'offline',
       title: 'Watch offline',
-      description: 'Download videos, audiobooks and e-books, and enjoy them without the internet.',
+      description: 'Download videos, audiobooks and e-books in the app, and enjoy them without the internet.',
       icon: <DownloadCloud size={26} color="#34d399" />,
       badge: 'OFFLINE',
       gradient: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(10, 14, 23, 0.85) 100%)',

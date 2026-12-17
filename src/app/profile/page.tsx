@@ -610,16 +610,16 @@ export default async function ProfilePage() {
           }}>
              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px', marginBottom: '20px' }}>
                 <div>
-                   <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: '#ffd700', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                   <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: '#c9922a', display: 'flex', alignItems: 'center', gap: '12px' }}>
                       <span>🎁</span> Vyoma Referral & Reward Center
                    </h2>
                    <p style={{ margin: '5px 0 0 0', color: '#aaa', fontSize: '0.9rem' }}>
-                      Invite your friends to Vyoma! Earn <strong style={{ color: '#ffd700' }}>+10 Vyoma Coins</strong> on registration, and unlock exclusive physical and digital rewards!
+                      Invite your friends to Vyoma! Earn <strong style={{ color: '#c9922a' }}>+10 Vyoma Coins</strong> on registration, and unlock exclusive physical and digital rewards!
                    </p>
                 </div>
                 
-                <div style={{ background: 'rgba(255,215,0,0.1)', border: '1px solid rgba(255,215,0,0.2)', padding: '10px 20px', borderRadius: '15px', textAlign: 'center' }}>
-                   <div style={{ fontSize: '0.75rem', color: '#ffd700', fontWeight: 600, textTransform: 'uppercase' }}>Successful Referrals</div>
+                <div style={{ background: 'rgba(201, 146, 42,0.1)', border: '1px solid rgba(201, 146, 42,0.2)', padding: '10px 20px', borderRadius: '15px', textAlign: 'center' }}>
+                   <div style={{ fontSize: '0.75rem', color: '#c9922a', fontWeight: 600, textTransform: 'uppercase' }}>Successful Referrals</div>
                    <div style={{ fontSize: '1.8rem', fontWeight: 700, color: '#fff' }}>{referralsCount}</div>
                 </div>
              </div>
@@ -644,7 +644,7 @@ export default async function ProfilePage() {
                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                             <span style={{ fontSize: '0.7rem', background: '#333', color: '#bbb', padding: '3px 8px', borderRadius: '4px', fontWeight: 'bold' }}>TIER {idx + 1} ({tier.referralsRequired} REFS)</span>
                             {isUnlocked ? (
-                              <span style={{ fontSize: '0.75rem', color: reward?.status === 'DELIVERED' ? '#46d369' : '#ffd700', fontWeight: 'bold' }}>
+                              <span style={{ fontSize: '0.75rem', color: reward?.status === 'DELIVERED' ? '#46d369' : '#c9922a', fontWeight: 'bold' }}>
                                  {reward?.status === 'DELIVERED' ? '✅ CLAIMED / SENT' : '🚚 DISPATCH PENDING'}
                               </span>
                             ) : (
@@ -680,7 +680,7 @@ export default async function ProfilePage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '30px' }}>
                {[
                   { icon: '📚', value: activeSyllabi.length, label: 'View/open', href: '#learning-tracks' },
-                  { icon: '🎯', value: totalUnitsCompleted, label: 'Units Mastered', href: '#learning-tracks' },
+                  { icon: '🎯', value: totalUnitsCompleted, label: 'Episodes Completed', href: '#learning-tracks' },
                   { icon: '🎓', value: user.certificates.length, label: 'Certificates Minted', href: '#certificates' },
                   { icon: '🌟', value: completedCoursesCount, label: 'Fully Completed', href: '#learning-tracks' },
                ].map(tile => (
@@ -741,7 +741,7 @@ export default async function ProfilePage() {
                               <div style={{ marginTop: 'auto', paddingTop: '15px' }}>
                                  {/* Dynamic Glowing Progress bar */}
                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#777', marginBottom: '5px', fontWeight: 600 }}>
-                                    <span>{item.completedCount} / {item.totalEpisodes} Units Mastered</span>
+                                    <span>{item.completedCount} / {item.totalEpisodes} Episodes Completed</span>
                                  </div>
                                  <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
                                     <div style={{ width: `${item.percent}%`, height: '100%', background: 'linear-gradient(to right, #f26422, #ff8c53)', boxShadow: '0 0 8px rgba(242,100,34,0.4)' }}></div>
@@ -866,7 +866,7 @@ export default async function ProfilePage() {
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                            {allPaymentHistory.map((item, idx) => {
                               const typeColor = item.type === 'MEMBERSHIP' 
-                                ? '#f59e0b' 
+                                ? '#c9922a' 
                                 : item.type === 'BUNDLE' 
                                 ? '#a855f7' 
                                 : item.type === 'GIFT' 

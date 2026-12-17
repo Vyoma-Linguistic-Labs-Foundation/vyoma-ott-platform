@@ -111,7 +111,7 @@ export default async function FAQPage() {
               width: '200px',
               height: '200px',
               borderRadius: '50%',
-              background: 'radial-gradient(circle, rgba(255, 215, 0, 0.14) 0%, transparent 70%)',
+              background: 'radial-gradient(circle, rgba(201, 146, 42, 0.14) 0%, transparent 70%)',
               pointerEvents: 'none',
             }} />
 
@@ -155,9 +155,9 @@ export default async function FAQPage() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  background: 'rgba(255, 215, 0, 0.12)',
-                  border: '1px solid rgba(255, 215, 0, 0.3)',
-                  color: '#ffd700',
+                  background: 'rgba(201, 146, 42, 0.12)',
+                  border: '1px solid rgba(201, 146, 42, 0.3)',
+                  color: '#c9922a',
                   padding: '8px 14px',
                   borderRadius: '10px',
                   fontWeight: 700,
@@ -182,7 +182,7 @@ export default async function FAQPage() {
               padding: '32px',
               background: 'linear-gradient(135deg, rgba(20, 27, 45, 0.85) 0%, rgba(10, 15, 28, 0.95) 100%)',
               borderRadius: '20px',
-              border: '1px solid rgba(255, 215, 0, 0.22)',
+              border: '1px solid rgba(201, 146, 42, 0.22)',
               boxShadow: '0 16px 36px rgba(0, 0, 0, 0.35)',
             }}
           >

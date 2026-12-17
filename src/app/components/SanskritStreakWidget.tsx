@@ -88,28 +88,28 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
           display: 'inline-flex',
           alignItems: 'center',
           gap: '8px',
-          background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(242, 100, 34, 0.2))',
-          border: '1px solid rgba(245, 158, 11, 0.4)',
+          background: 'linear-gradient(135deg, rgba(201, 146, 42, 0.15), rgba(242, 100, 34, 0.2))',
+          border: '1px solid rgba(201, 146, 42, 0.4)',
           padding: '6px 14px',
           borderRadius: '30px',
           cursor: 'pointer',
-          color: '#fbbf24',
+          color: '#c9922a',
           fontSize: '0.85rem',
           fontWeight: 700,
-          boxShadow: '0 0 12px rgba(245, 158, 11, 0.15)',
+          boxShadow: '0 0 12px rgba(201, 146, 42, 0.15)',
           transition: 'all 0.2s ease',
           userSelect: 'none'
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.transform = 'translateY(-1px)';
-          e.currentTarget.style.boxShadow = '0 0 18px rgba(245, 158, 11, 0.3)';
+          e.currentTarget.style.boxShadow = '0 0 18px rgba(201, 146, 42, 0.3)';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.transform = 'translateY(0)';
-          e.currentTarget.style.boxShadow = '0 0 12px rgba(245, 158, 11, 0.15)';
+          e.currentTarget.style.boxShadow = '0 0 12px rgba(201, 146, 42, 0.15)';
         }}
       >
-        <Flame size={16} color="#f59e0b" style={{ animation: 'pulse 1.5s infinite' }} />
+        <Flame size={16} color="#c9922a" style={{ animation: 'pulse 1.5s infinite' }} />
         <span>{stats.streakDays}-Day Streak</span>
         <span style={{ color: 'rgba(255,255,255,0.3)' }}>|</span>
         <span style={{ color: '#fff' }}>{stats.xpPoints} XP</span>
@@ -152,7 +152,7 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
         >
           <div style={{
             background: 'linear-gradient(180deg, #0b1324 0%, #050b14 100%)',
-            border: '1px solid rgba(245, 158, 11, 0.35)',
+            border: '1px solid rgba(201, 146, 42, 0.35)',
             borderRadius: 'clamp(16px, 3vw, 24px)',
             width: '100%',
             maxWidth: '520px',
@@ -203,7 +203,7 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
                 Your Daily Streak
               </h2>
               <p style={{ margin: '3px 0 0', fontSize: '0.82rem', color: '#94a3b8' }}>
-                Rank: <strong style={{ color: '#fbbf24' }}>{stats.scholarRank}</strong>
+                Rank: <strong style={{ color: '#c9922a' }}>{stats.scholarRank}</strong>
               </p>
             </div>
 
@@ -215,8 +215,8 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
             }}>
               {/* DAILY STUDY RULE & STATUS NOTIFICATION */}
               <div style={{
-                background: stats.hasStudiedToday ? 'rgba(34, 197, 94, 0.12)' : 'rgba(245, 158, 11, 0.12)',
-                border: `1px solid ${stats.hasStudiedToday ? 'rgba(34, 197, 94, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
+                background: stats.hasStudiedToday ? 'rgba(34, 197, 94, 0.12)' : 'rgba(201, 146, 42, 0.12)',
+                border: `1px solid ${stats.hasStudiedToday ? 'rgba(34, 197, 94, 0.35)' : 'rgba(201, 146, 42, 0.35)'}`,
                 borderRadius: '14px',
                 padding: '10px 14px',
                 marginBottom: '12px',
@@ -231,7 +231,7 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
                       <strong>Today&apos;s 1 XP Earned!</strong> You accessed study material today. Your daily streak is safe.
                     </span>
                   ) : (
-                    <span style={{ color: '#fcd34d' }}>
+                    <span style={{ color: '#ddb04f' }}>
                       <strong>Daily Study Rule:</strong> Log in and open any course, video, or e-book to earn <strong>1 XP today</strong> and maintain your streak without fail!
                     </span>
                   )}
@@ -247,7 +247,7 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
                 marginBottom: '12px'
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 10px', marginBottom: '10px' }}>
-                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#c9922a', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Flame size={15} /> 🔥 {stats.streakDays}-Day Active Study Streak
                   </span>
                   <span style={{ fontSize: '0.73rem', color: '#94a3b8' }}>Goal: 500 Days (500 XP)</span>
@@ -263,18 +263,18 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
                           height: 'clamp(28px, 8.5vw, 36px)',
                           margin: '0 auto 5px',
                           borderRadius: '50%',
-                          background: isActive ? 'linear-gradient(135deg, #f59e0b, #f26422)' : 'rgba(255,255,255,0.05)',
+                          background: isActive ? 'linear-gradient(135deg, #c9922a, #f26422)' : 'rgba(255,255,255,0.05)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           color: '#fff',
                           fontWeight: 'bold',
                           fontSize: '0.8rem',
-                          boxShadow: isActive ? '0 0 10px rgba(245, 158, 11, 0.4)' : 'none'
+                          boxShadow: isActive ? '0 0 10px rgba(201, 146, 42, 0.4)' : 'none'
                         }}>
                           {isActive ? <CheckCircle2 size={16} /> : (idx + 1)}
                         </div>
-                        <span style={{ fontSize: '0.68rem', color: isActive ? '#fbbf24' : '#64748b' }}>{day}</span>
+                        <span style={{ fontSize: '0.68rem', color: isActive ? '#c9922a' : '#64748b' }}>{day}</span>
                       </div>
                     );
                   })}

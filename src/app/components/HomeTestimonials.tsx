@@ -20,7 +20,7 @@ export default function HomeTestimonials({ items }: { items: TestimonialItem[] }
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Quote size={22} color="#f26422" aria-hidden="true" />
               <span aria-label={`${t.rating} out of 5 stars`} style={{ display: 'flex', gap: 2 }}>
-                {Array.from({ length: 5 }, (_, i) => <Star key={i} size={14} color="#fbbf24" fill={i < t.rating ? '#fbbf24' : 'none'} aria-hidden="true" />)}
+                {Array.from({ length: 5 }, (_, i) => <Star key={i} size={14} color="#c9922a" fill={i < t.rating ? '#c9922a' : 'none'} aria-hidden="true" />)}
               </span>
             </div>
             <blockquote style={{ margin: 0, color: '#e2e8f0', fontSize: '0.92rem', lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 5, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>

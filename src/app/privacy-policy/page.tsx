@@ -27,7 +27,7 @@ import Footer from '@/app/components/Footer';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | Vyoma Linguistic Labs Foundation',
+  title: 'Privacy Policy',
   description: 'Official Privacy Policy of Vyoma Linguistic Labs Foundation governing data protection, privacy rights, DPDP Act 2023 compliance, and service usage.',
 };
 

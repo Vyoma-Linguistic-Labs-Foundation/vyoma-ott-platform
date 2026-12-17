@@ -39,7 +39,7 @@ export function tierBadge(level: string | null | undefined): TierBadgeStyle {
     case 'PLATINUM':
       return { kind, icon: TIER_ICON.PLATINUM, label, background: 'linear-gradient(135deg, #ffffff 0%, #e5e4e2 50%, #b0b0b0 100%)', border: '1px solid rgba(255,255,255,0.6)', color: '#000' };
     case 'GOLD':
-      return { kind, icon: TIER_ICON.GOLD, label, background: 'linear-gradient(135deg, #ffd700 0%, #ffaa00 50%, #b8860b 100%)', border: '1px solid rgba(255,235,100,0.6)', color: '#000' };
+      return { kind, icon: TIER_ICON.GOLD, label, background: 'linear-gradient(135deg, #ddb04f 0%, #c9922a 50%, #9c6f1a 100%)', border: '1px solid rgba(221, 176, 79,0.6)', color: '#000' };
     case 'FREE':
       return { kind, icon: TIER_ICON.FREE, label, background: 'linear-gradient(135deg, #4ade80 0%, #22c55e 50%, #16a34a 100%)', border: '1px solid rgba(134,239,172,0.7)', color: '#000' };
     default:

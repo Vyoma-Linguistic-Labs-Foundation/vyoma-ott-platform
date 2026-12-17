@@ -9,7 +9,7 @@ import Link from 'next/link';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Open Your Gift of Wisdom | Vyoma Sanskrit OTT',
+  title: 'Open Your Gift of Wisdom',
   description: 'A special sacred gift of Sanskrit learning has been prepared exclusively for you.'
 };
 
@@ -36,10 +36,10 @@ export default async function ClaimPage({
             <div style={{ fontSize: '3.5rem', marginBottom: '20px' }}>🔍</div>
             <h1 style={{ fontSize: '2rem', fontWeight: 900, marginBottom: '15px' }}>Gift Voucher Not Found</h1>
             <p style={{ color: '#8f98a9', fontSize: '1rem', lineHeight: '1.6', marginBottom: '30px' }}>
-              We couldn't locate an active gift for code <code style={{ color: '#ffd700', background: 'rgba(255,215,0,0.1)', padding: '3px 8px', borderRadius: '4px' }}>{code}</code>. Please double-check your link or try entering it manually.
+              We couldn't locate an active gift for code <code style={{ color: '#c9922a', background: 'rgba(201, 146, 42,0.1)', padding: '3px 8px', borderRadius: '4px' }}>{code}</code>. Please double-check your link or try entering it manually.
             </p>
             <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
-              <Link href="/redeem" style={{ background: 'linear-gradient(135deg, #ffd700, #ffa500)', color: '#000', padding: '12px 26px', borderRadius: '12px', fontWeight: 800, textDecoration: 'none' }}>
+              <Link href="/redeem" style={{ background: 'linear-gradient(135deg, #ddb04f, #c9922a)', color: '#000', padding: '12px 26px', borderRadius: '12px', fontWeight: 800, textDecoration: 'none' }}>
                 Enter Code Manually
               </Link>
               <Link href="/" style={{ background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid rgba(255,255,255,0.15)', padding: '12px 26px', borderRadius: '12px', fontWeight: 800, textDecoration: 'none' }}>

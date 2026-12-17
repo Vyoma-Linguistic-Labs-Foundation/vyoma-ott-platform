@@ -19,7 +19,7 @@ import HomeTestimonials from './components/HomeTestimonials';
 import { getActiveUpcomingReleases, getApprovedTestimonials } from '@/lib/growth';
 import HomeScrollRestoration from './components/HomeScrollRestoration';
 import SeoImage from './components/SeoImage';
-import { buildPageMetadata } from '@/lib/seo-schema';
+import { buildPageMetadata, HOME_TITLE } from '@/lib/seo-schema';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
 import { dedupeAliasCourses } from '@/lib/course-redirects';
@@ -28,7 +28,7 @@ import { PlayCircle, Search as SearchIcon, Sparkles, Flame, CreditCard, LayoutTe
 
 export const metadata: Metadata = {
   ...buildPageMetadata({
-    title: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+    title: HOME_TITLE,
     description:
       'Stream Srimad Valmiki Ramayana, Mahabharata, Sanskrit bhajans, audiobooks & e-books on Digital Sanskrit, or learn grammar and earn certificates via Sanskrit From Home.',
     path: '/',
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     ],
   }),
   title: {
-    absolute: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+    absolute: HOME_TITLE,
   },
 };
 

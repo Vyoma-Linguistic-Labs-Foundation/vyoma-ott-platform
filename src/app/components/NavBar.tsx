@@ -114,7 +114,7 @@ export default function NavBar() {
           <span>Find My Plan</span>
           {userPlanData?.user?.plan && userPlanData.user.plan !== 'FREE' && (
             <span style={{
-              background: userPlanData.user.plan === 'PLATINUM' ? '#e5e4e2' : '#ffd700',
+              background: userPlanData.user.plan === 'PLATINUM' ? '#e5e4e2' : '#c9922a',
               color: '#000',
               padding: '1px 6px',
               borderRadius: '6px',
@@ -387,7 +387,7 @@ export default function NavBar() {
               </a>
             )}
             <Link href="/testimonials" onClick={() => setMobileMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}>
-              <Star size={18} color="#ffb300" /> Testimonials
+              <Star size={18} color="#c9922a" /> Testimonials
             </Link>
             <Link href="/faq" onClick={() => setMobileMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', textDecoration: 'none', fontSize: '1rem', fontWeight: 500 }}>
               <HelpCircle size={18} color="#00d2ff" /> Help
@@ -458,7 +458,7 @@ export default function NavBar() {
               alignItems: 'center',
               justifyContent: 'center',
               gap: '8px',
-              background: 'linear-gradient(135deg, rgba(242, 100, 34, 0.2) 0%, rgba(255, 179, 0, 0.2) 100%)',
+              background: 'linear-gradient(135deg, rgba(242, 100, 34, 0.2) 0%, rgba(201, 146, 42, 0.2) 100%)',
               border: '1px solid rgba(242, 100, 34, 0.4)',
               color: '#fff',
               padding: '12px',

@@ -13,7 +13,7 @@ import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 export const revalidate = 60;
 
 export const metadata: Metadata = buildPageMetadata({
-  title: 'Trending Now — Top Digital Sanskrit Streams & Courses',
+  title: 'Trending Now',
   description:
     'Discover the most-watched Digital Sanskrit epics, bhajans, e-books, and popular Sanskrit From Home courses trending worldwide.',
   path: '/trending',
@@ -178,7 +178,7 @@ export default async function TrendingPage() {
                         borderRadius: '8px',
                         fontSize: '0.65rem',
                         fontWeight: 700,
-                        color: course.contentType === 'GAME' ? 'var(--primary, #f26422)' : '#fbbf24'
+                        color: course.contentType === 'GAME' ? 'var(--primary, #f26422)' : '#c9922a'
                       }}>
                         {course.contentType === 'GAME' ? '🎮 GAME' : `🛡️ ${course.accessLevel?.replace('_', ' ')}`}
                       </div>
@@ -203,7 +203,7 @@ export default async function TrendingPage() {
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', fontSize: '0.78rem', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px' }}>
-                        <span style={{ fontWeight: 300 }}>{course._count?.episodes || 0} {course.contentType === 'GAME' ? 'Activities' : 'Units'}</span>
+                        <span style={{ fontWeight: 300 }}>{course._count?.episodes || 0} {course.contentType === 'GAME' ? ((course._count?.episodes || 0) === 1 ? 'Activity' : 'Activities') : ((course._count?.episodes || 0) === 1 ? 'Episode' : 'Episodes')}</span>
                         <span style={{ color: 'var(--primary, #f26422)', fontWeight: 600 }}>
                           {course.contentType === 'GAME' ? 'PLAY NOW 🎮' : 'WATCH NOW →'}
                         </span>

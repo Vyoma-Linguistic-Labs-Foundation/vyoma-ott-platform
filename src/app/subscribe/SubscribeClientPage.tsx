@@ -1448,7 +1448,7 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                       </div>
                       {giftRedeemState.note && <div style={{ color: '#e2e8f0', marginTop: '4px' }}>{giftRedeemState.note}</div>}
                       {giftRedeemState.autoRenewActive && (
-                        <div style={{ color: '#fde68a', marginTop: '6px' }}>
+                        <div style={{ color: '#ecd29a', marginTop: '6px' }}>
                           {buildVoucherAutoRenewNotice(giftRedeemState.planExpiresAt)}
                         </div>
                       )}
@@ -1456,12 +1456,12 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
                   )}
                   {appliedOffer && (
                     <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.9rem' }}>
-                      <div style={{ color: '#fbbf24', fontWeight: 600 }}>
+                      <div style={{ color: '#c9922a', fontWeight: 600 }}>
                         🎉 ₹{(appliedOffer.listPrice - appliedOffer.discountedPrice).toFixed(2).replace(/\.00$/, '')} off your first {appliedOffer.cycles > 1 ? `${appliedOffer.cycles} ${intervalWord}s` : intervalWord}
                       </div>
                       {appliedOffer.displayText && <div style={{ color: '#8f98a9', fontSize: '0.8rem', marginTop: '-4px' }}>{appliedOffer.displayText}</div>}
                       {appliedOffer.paymentMethod !== 'ANY' && (
-                        <div style={{ background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', borderRadius: '8px', padding: '8px 10px', color: '#fde68a', fontSize: '0.8rem' }}>
+                        <div style={{ background: 'rgba(201, 146, 42,0.1)', border: '1px solid rgba(201, 146, 42,0.3)', borderRadius: '8px', padding: '8px 10px', color: '#ecd29a', fontSize: '0.8rem' }}>
                           Pay with <strong>{appliedOffer.paymentMethod === 'CARD' ? 'a card' : 'UPI'}</strong> to get this price. Other payment methods are not eligible for this offer.
                         </div>
                       )}

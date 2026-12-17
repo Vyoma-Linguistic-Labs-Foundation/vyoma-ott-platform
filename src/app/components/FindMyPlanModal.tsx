@@ -378,9 +378,9 @@ export function FindMyPlanView({
         {isLoggedIn && user ? (
           <div style={{
             background: isExpiringSoon
-              ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(239, 68, 68, 0.18) 100%)'
+              ? 'linear-gradient(135deg, rgba(201, 146, 42, 0.18) 0%, rgba(239, 68, 68, 0.18) 100%)'
               : 'linear-gradient(135deg, rgba(242, 100, 34, 0.12) 0%, rgba(16, 185, 129, 0.12) 100%)',
-            border: `1px solid ${isExpiringSoon ? 'rgba(245, 158, 11, 0.4)' : 'rgba(242, 100, 34, 0.3)'}`,
+            border: `1px solid ${isExpiringSoon ? 'rgba(201, 146, 42, 0.4)' : 'rgba(242, 100, 34, 0.3)'}`,
             borderRadius: '16px',
             padding: '20px 24px',
             marginBottom: '20px',
@@ -395,7 +395,7 @@ export function FindMyPlanView({
                 <span style={{
                   padding: '4px 10px',
                   borderRadius: '12px',
-                  background: currentPlan === 'PLATINUM' ? '#e5e4e2' : currentPlan === 'GOLD' ? '#ffd700' : 'rgba(255,255,255,0.1)',
+                  background: currentPlan === 'PLATINUM' ? '#e5e4e2' : currentPlan === 'GOLD' ? '#c9922a' : 'rgba(255,255,255,0.1)',
                   color: (currentPlan === 'PLATINUM' || currentPlan === 'GOLD') ? '#000' : '#fff',
                   fontSize: '0.75rem',
                   fontWeight: 900
@@ -422,7 +422,7 @@ export function FindMyPlanView({
             {/* EXPIRING SOON RENEW PROMPT */}
             {isExpiringSoon ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span style={{ color: '#fbbf24', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ color: '#c9922a', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <AlertTriangle size={16} /> Expiring Soon!
                 </span>
                 <button
@@ -809,8 +809,8 @@ export function FindMyPlanView({
 
               {/* TIER 2: GOLD */}
               <div style={{
-                background: currentPlan === 'GOLD' ? 'rgba(245, 158, 11, 0.12)' : 'rgba(255, 255, 255, 0.03)',
-                border: `1px solid ${currentPlan === 'GOLD' ? '#ffd700' : 'rgba(255, 255, 255, 0.1)'}`,
+                background: currentPlan === 'GOLD' ? 'rgba(201, 146, 42, 0.12)' : 'rgba(255, 255, 255, 0.03)',
+                border: `1px solid ${currentPlan === 'GOLD' ? '#c9922a' : 'rgba(255, 255, 255, 0.1)'}`,
                 borderRadius: '20px',
                 padding: '24px',
                 display: 'flex',
@@ -820,12 +820,12 @@ export function FindMyPlanView({
                 position: 'relative'
               }}>
                 {currentPlan === 'GOLD' && (
-                  <span style={{ position: 'absolute', top: '-12px', right: '20px', background: '#ffd700', color: '#000', padding: '3px 10px', borderRadius: '12px', fontSize: '0.65rem', fontWeight: 900 }}>
+                  <span style={{ position: 'absolute', top: '-12px', right: '20px', background: '#c9922a', color: '#000', padding: '3px 10px', borderRadius: '12px', fontSize: '0.65rem', fontWeight: 900 }}>
                     YOUR ACTIVE PLAN
                   </span>
                 )}
                 <div>
-                  <div style={{ fontSize: '0.75rem', color: '#ffd700', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#c9922a', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <Crown size={13} color="var(--primary)" aria-hidden="true" /> Popular Choice
                   </div>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginTop: '4px', margin: '4px 0 10px' }}>Gold Membership</h3>
@@ -848,10 +848,10 @@ export function FindMyPlanView({
 
                   <div style={{ height: '1px', background: 'rgba(255,255,255,0.06)', margin: '16px 0' }}></div>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem', color: '#ccc' }}>
-                    <li style={{ display: 'flex', gap: '8px' }}><CheckCircle2 size={16} color="#ffd700" /> Full HD Video Lectures</li>
-                    <li style={{ display: 'flex', gap: '8px' }}><CheckCircle2 size={16} color="#ffd700" /> Sanskrit Audiobooks &amp; Podcasts</li>
-                    <li style={{ display: 'flex', gap: '8px' }}><CheckCircle2 size={16} color="#ffd700" /> Subhashita Wisdom Library</li>
-                    <li style={{ display: 'flex', gap: '8px' }}><CheckCircle2 size={16} color="#ffd700" /> Coin Wallet Gamification Rewards</li>
+                    <li style={{ display: 'flex', gap: '8px' }}><CheckCircle2 size={16} color="#c9922a" /> Full HD Video Lectures</li>
+                    <li style={{ display: 'flex', gap: '8px' }}><CheckCircle2 size={16} color="#c9922a" /> Sanskrit Audiobooks &amp; Podcasts</li>
+                    <li style={{ display: 'flex', gap: '8px' }}><CheckCircle2 size={16} color="#c9922a" /> Subhashita Wisdom Library</li>
+                    <li style={{ display: 'flex', gap: '8px' }}><CheckCircle2 size={16} color="#c9922a" /> Coin Wallet Gamification Rewards</li>
                   </ul>
                 </div>
 
@@ -862,9 +862,9 @@ export function FindMyPlanView({
                       width: '100%',
                       padding: '12px',
                       borderRadius: '12px',
-                      border: '1px solid #ffd700',
-                      background: 'rgba(255, 215, 0, 0.15)',
-                      color: '#ffd700',
+                      border: '1px solid #c9922a',
+                      background: 'rgba(201, 146, 42, 0.15)',
+                      color: '#c9922a',
                       fontWeight: 900,
                       fontSize: '0.85rem',
                       cursor: 'not-allowed'
@@ -881,9 +881,9 @@ export function FindMyPlanView({
                         <div style={{
                           padding: '8px 12px',
                           borderRadius: '10px',
-                          border: '1px solid rgba(255,215,0,0.4)',
-                          background: 'rgba(255, 215, 0, 0.1)',
-                          color: '#ffd700',
+                          border: '1px solid rgba(201, 146, 42,0.4)',
+                          background: 'rgba(201, 146, 42, 0.1)',
+                          color: '#c9922a',
                           fontWeight: 800,
                           fontSize: '0.78rem',
                           textAlign: 'center'

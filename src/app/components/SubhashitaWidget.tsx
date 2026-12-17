@@ -259,10 +259,10 @@ export default function SubhashitaWidget() {
           fontSize: '1.6rem',
           lineHeight: '1.7',
           fontWeight: 700,
-          color: '#ffd700',
+          color: '#c9922a',
           whiteSpace: 'pre-line',
           margin: '0 0 12px 0',
-          textShadow: '0 4px 12px rgba(255, 215, 0, 0.15)'
+          textShadow: '0 4px 12px rgba(201, 146, 42, 0.15)'
         }}>
           {currentQuote.sanskrit}
         </h2>
@@ -330,7 +330,7 @@ export default function SubhashitaWidget() {
           `}} />
           {currentQuote.words.map((item, index) => (
             <div key={index} className="subhashita-split-item">
-              <div style={{ fontWeight: 700, color: '#ffd700', fontSize: '0.88rem', marginBottom: '3px' }}>
+              <div style={{ fontWeight: 700, color: '#c9922a', fontSize: '0.88rem', marginBottom: '3px' }}>
                 {item.word}
               </div>
               <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.6)' }}>

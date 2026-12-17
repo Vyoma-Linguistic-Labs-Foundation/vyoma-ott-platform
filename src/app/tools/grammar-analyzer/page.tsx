@@ -221,7 +221,7 @@ export default function GrammarAnalyzerPage() {
               padding: '24px'
             }}>
               <h4 style={{ margin: '0 0 6px 0', fontSize: '0.82rem', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: '1px' }}>English Translation</h4>
-              <p style={{ margin: 0, fontSize: '1.1rem', lineHeight: '1.6', color: '#ffd700', fontWeight: 600 }}>
+              <p style={{ margin: 0, fontSize: '1.1rem', lineHeight: '1.6', color: '#c9922a', fontWeight: 600 }}>
                 {result.translation}
               </p>
             </div>
@@ -278,7 +278,7 @@ export default function GrammarAnalyzerPage() {
                   >
                     <div style={{ flex: '1 1 200px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
-                        <span style={{ fontWeight: 800, color: '#ffd700', fontSize: '1.15rem' }}>{item.word}</span>
+                        <span style={{ fontWeight: 800, color: '#c9922a', fontSize: '1.15rem' }}>{item.word}</span>
                         <span style={{ fontSize: '0.78rem', background: 'rgba(255,255,255,0.05)', padding: '2px 8px', borderRadius: '8px', color: 'rgba(255,255,255,0.6)' }}>
                           Base form: {item.root}
                         </span>

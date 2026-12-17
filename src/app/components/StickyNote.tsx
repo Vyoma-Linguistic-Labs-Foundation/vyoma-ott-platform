@@ -74,9 +74,9 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
         onClick={() => setIsOpen(!isOpen)}
         style={{
           width: '100%',
-          background: isOpen ? 'rgba(255,255,255,0.05)' : 'rgba(255, 232, 152, 0.06)',
-          border: isOpen ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(255, 232, 152, 0.2)',
-          color: isOpen ? '#fff' : '#ffe898',
+          background: isOpen ? 'rgba(255,255,255,0.05)' : 'rgba(236, 210, 154, 0.06)',
+          border: isOpen ? '1px solid rgba(255,255,255,0.15)' : '1px solid rgba(236, 210, 154, 0.2)',
+          color: isOpen ? '#fff' : '#ecd29a',
           padding: '16px 20px',
           borderRadius: '12px',
           fontSize: '0.9rem',
@@ -92,12 +92,12 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.transform = 'translateY(-2px)';
-          e.currentTarget.style.background = isOpen ? 'rgba(255,255,255,0.08)' : 'rgba(255, 232, 152, 0.12)';
+          e.currentTarget.style.background = isOpen ? 'rgba(255,255,255,0.08)' : 'rgba(236, 210, 154, 0.12)';
           e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.3)';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.transform = 'translateY(0)';
-          e.currentTarget.style.background = isOpen ? 'rgba(255,255,255,0.05)' : 'rgba(255, 232, 152, 0.06)';
+          e.currentTarget.style.background = isOpen ? 'rgba(255,255,255,0.05)' : 'rgba(236, 210, 154, 0.06)';
           e.currentTarget.style.boxShadow = '0 5px 15px rgba(0,0,0,0.2)';
         }}
       >
@@ -112,7 +112,7 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
       {/* 2. THE EXPANDABLE YELLOW NOTEBOOK ACCORDION BLOCK */}
       {isOpen && (
         <div style={{ 
-          background: 'linear-gradient(135deg, #ffe898 0%, #fff2c1 100%)', 
+          background: 'linear-gradient(135deg, #ecd29a 0%, #ecd29a 100%)', 
           color: '#4a3f1b', 
           padding: '25px', 
           borderRadius: '16px', 
@@ -129,7 +129,7 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '1px' }}>
                  📌 Writing Desk Active
               </span>
-              <span style={{ color: '#8f7a34', fontSize: '0.7rem', fontWeight: 'bold' }}>
+              <span style={{ color: '#9c6f1a', fontSize: '0.7rem', fontWeight: 'bold' }}>
                  {saving ? 'Saving...' : savedTime ? `Saved: ${savedTime}` : 'Ready to Sync'}
               </span>
            </div>
@@ -160,7 +160,7 @@ export default function StickyNote({ courseId, initialNote }: { courseId: string
                 onClick={saveNote}
                 style={{ 
                    background: '#1a1a1a', 
-                   color: '#ffe898', 
+                   color: '#ecd29a', 
                    border: 'none', 
                    padding: '10px 20px', 
                    borderRadius: '8px', 

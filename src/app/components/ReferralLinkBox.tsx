@@ -42,7 +42,7 @@ export default function ReferralLinkBox({ userId }: { userId: string }) {
             width: '100%',
             background: 'transparent',
             border: 'none',
-            color: '#ffd700',
+            color: '#c9922a',
             fontSize: '0.95rem',
             fontWeight: 'bold',
             outline: 'none',

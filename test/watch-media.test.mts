@@ -123,3 +123,11 @@ test('Storyline games stay games even inside a book-like course', () => {
   assert.equal(isInteractiveGame('https://media.example.com/activities/quiz/index.html', 'GAME', 'Games & Activities'), true);
   assert.equal(isInteractiveGame('https://media.example.com/activities/quiz/index.html', 'PROGRAM', 'Language Learning'), true);
 });
+
+test('flipbook saved as an <iframe> embed in an Audiobook course is a book, not a game', () => {
+  const snippet = '<iframe\n  src="https://media.example.com/Audiobook/Panchatantra_Story/The_Donkey_Story/Output/index.html" width="100%"></iframe>';
+  assert.equal(isInteractiveGame(snippet, 'AUDIOBOOK', 'Audiobooks, Kids, Stories & Subhashitas'), false);
+  assert.equal(isEbookContent(snippet, 'AUDIOBOOK', 'Audiobooks, Kids, Stories & Subhashitas'), true);
+  // embeds in video courses are unchanged
+  assert.equal(isInteractiveGame('<iframe src="https://example.com/widget.html"></iframe>', 'VIDEO', 'Videos'), true);
+});

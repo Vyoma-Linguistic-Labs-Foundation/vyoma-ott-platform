@@ -25,8 +25,8 @@ export default function AutoRenewControl({ autoRenew, expiresAt, giftExtended = 
 
   if (!autoRenew || doneUntil) {
     return (
-      <div style={{ ...row, flexDirection: 'column', alignItems: 'stretch', gap: 4, background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)', borderRadius: 10, padding: '10px 12px' }}>
-        <span style={{ color: '#fbbf24', fontWeight: 700 }}>Auto-renew: Off</span>
+      <div style={{ ...row, flexDirection: 'column', alignItems: 'stretch', gap: 4, background: 'rgba(201, 146, 42,0.08)', border: '1px solid rgba(201, 146, 42,0.25)', borderRadius: 10, padding: '10px 12px' }}>
+        <span style={{ color: '#c9922a', fontWeight: 700 }}>Auto-renew: Off</span>
         <span style={{ color: '#cbd5e1' }}>You keep access until {fmt(doneUntil ?? expiresAt)}. You will not be charged again.</span>
       </div>
     );
@@ -57,7 +57,7 @@ export default function AutoRenewControl({ autoRenew, expiresAt, giftExtended = 
         </span>
       </div>
       {giftExtended && (
-        <div style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)', borderRadius: 8, padding: '8px 10px', fontSize: '0.74rem', color: '#fde68a', lineHeight: 1.45, marginBottom: 8 }}>
+        <div style={{ background: 'rgba(201, 146, 42,0.08)', border: '1px solid rgba(201, 146, 42,0.25)', borderRadius: 8, padding: '8px 10px', fontSize: '0.74rem', color: '#ecd29a', lineHeight: 1.45, marginBottom: 8 }}>
           Your access is extended via gift until <strong>{fmt(expiresAt)}</strong>. Your Razorpay auto-renew mandate remains scheduled on its original billing cycle unless cancelled here.
         </div>
       )}

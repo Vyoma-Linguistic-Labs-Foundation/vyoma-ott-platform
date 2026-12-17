@@ -152,7 +152,7 @@ function RedeemContent() {
                      </div>
                   )}
                   {redeemedMeta?.autoRenewActive && (
-                     <div style={{ marginTop: '14px', background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.35)', borderRadius: '10px', padding: '12px 14px', color: '#fde68a', fontSize: '0.84rem', lineHeight: 1.5, textAlign: 'left' }}>
+                     <div style={{ marginTop: '14px', background: 'rgba(201, 146, 42, 0.1)', border: '1px solid rgba(201, 146, 42, 0.35)', borderRadius: '10px', padding: '12px 14px', color: '#ecd29a', fontSize: '0.84rem', lineHeight: 1.5, textAlign: 'left' }}>
                         <strong>Auto-Renew Notice:</strong> {buildVoucherAutoRenewNotice(redeemedMeta.planExpiresAt)}{' '}
                         <Link href="/profile" style={{ color: '#fff', fontWeight: 700, textDecoration: 'underline' }}>
                            Manage Auto-Renew →
