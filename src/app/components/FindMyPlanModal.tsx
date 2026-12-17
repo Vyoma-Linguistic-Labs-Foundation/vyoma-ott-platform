@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, CheckCircle2, AlertTriangle, X, CreditCard, RefreshCw, Globe, MapPin, ArrowLeft, Key } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, AlertTriangle, X, CreditCard, RefreshCw, Globe, MapPin, ArrowLeft, Key, Share2, Check } from 'lucide-react';
 import { TIER_ICON } from '@/lib/tier-badge';
 import { createRazorpaySubscription } from '@/app/actions/razorpay';
 import { activateSubscription, getActivePlans } from '@/app/actions/plans';
@@ -12,32 +12,53 @@ import { computePlanProration, type ProrationResult, type UpgradePricingMode } f
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { detectClientGeo } from '@/lib/geo-client';
 
-interface FindMyPlanModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  userPlanData: {
-    isLoggedIn: boolean;
-    user: {
-      id: string;
-      name: string | null;
-      email: string;
-      plan: string;
-      planInterval: string;
-      planStartedAt: string | null;
-      planExpiresAt: string | null;
-      createdAt?: string | null;
-      daysRemaining: number | null;
-      coins: number;
-      country?: string | null;
-    } | null;
+export interface FindMyPlanUserData {
+  isLoggedIn: boolean;
+  user: {
+    id: string;
+    name: string | null;
+    email: string;
+    plan: string;
+    planInterval: string;
+    planStartedAt: string | null;
+    planExpiresAt: string | null;
+    createdAt?: string | null;
+    daysRemaining: number | null;
+    coins: number;
+    country?: string | null;
   } | null;
 }
 
-export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindMyPlanModalProps) {
-  const [isAbroad, setIsAbroad] = useState(false);
+interface FindMyPlanViewProps {
+  variant?: 'page' | 'modal';
+  onClose?: () => void;
+  userPlanData: FindMyPlanUserData | null;
+  initialPlans?: any[];
+  initialIsAbroad?: boolean;
+  initialShowGift?: boolean;
+  initialGiftCode?: string;
+}
+
+interface FindMyPlanModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  userPlanData: FindMyPlanUserData | null;
+}
+
+export function FindMyPlanView({
+  variant = 'page',
+  onClose,
+  userPlanData,
+  initialPlans,
+  initialIsAbroad = false,
+  initialShowGift = false,
+  initialGiftCode = '',
+}: FindMyPlanViewProps) {
+  const isPage = variant === 'page';
+  const [isAbroad, setIsAbroad] = useState(initialIsAbroad);
   const [isInitializing, setIsInitializing] = useState(false);
   const [pricingMode, setPricingMode] = useState<UpgradePricingMode>('PRORATED');
-  const [fetchedAuthData, setFetchedAuthData] = useState<FindMyPlanModalProps['userPlanData']>(null);
+  const [fetchedAuthData, setFetchedAuthData] = useState<FindMyPlanUserData | null>(null);
   const [checkoutData, setCheckoutData] = useState<{
     planName: 'GOLD' | 'PLATINUM';
     interval: 'MONTHLY' | 'YEARLY';
@@ -50,36 +71,36 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
   } | null>(null);
 
   // 🔑 Gift Code / Voucher Redemption State
-  const [showGiftInput, setShowGiftInput] = useState(false);
-  const [giftCode, setGiftCode] = useState('');
+  const [showGiftInput, setShowGiftInput] = useState(Boolean(initialShowGift || initialGiftCode));
+  const [giftCode, setGiftCode] = useState(initialGiftCode);
   const [giftLoading, setGiftLoading] = useState(false);
   const [giftStatus, setGiftStatus] = useState<{ type: 'idle' | 'success' | 'error'; message?: string; meta?: any }>({ type: 'idle' });
-  const [activePlans, setActivePlans] = useState<any[]>([]);
+  const [activePlans, setActivePlans] = useState<any[]>(initialPlans || []);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
 
   const effectiveUserData = userPlanData || fetchedAuthData;
   const user = effectiveUserData?.user;
   const isLoggedIn = effectiveUserData?.isLoggedIn;
 
   useEffect(() => {
-    if (isOpen) {
+    if (!initialPlans || initialPlans.length === 0) {
       getActivePlans().then(setActivePlans).catch(() => {});
-      if (!userPlanData) {
-        fetch('/api/auth/status')
-          .then((r) => (r.ok ? r.json() : null))
-          .then((data) => {
-            if (data) setFetchedAuthData(data);
-          })
-          .catch(() => {});
-      }
     }
-  }, [isOpen, userPlanData]);
+    if (!userPlanData) {
+      fetch('/api/auth/status')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data) setFetchedAuthData(data);
+        })
+        .catch(() => {});
+    }
+  }, [initialPlans, userPlanData]);
 
   useEffect(() => {
     if (user?.country && user.country !== 'IN') {
       setIsAbroad(true);
       return;
     }
-    if (!isOpen) return;
 
     let cancelled = false;
     detectClientGeo().then((geo) => {
@@ -90,7 +111,31 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
     return () => {
       cancelled = true;
     };
-  }, [isOpen, user]);
+  }, [user]);
+
+  const handleSharePage = async () => {
+    const shareUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/find-my-plan`
+        : 'https://digitalsanskrit.com/find-my-plan';
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({
+          title: 'Vyoma Digital Sanskrit — Find My Plan & Pricing',
+          text: 'Compare Free, Gold, and Platinum Digital Sanskrit memberships:',
+          url: shareUrl,
+        });
+        return;
+      }
+    } catch {
+      // User dismissed native share sheet or browser blocked it; fall back to clipboard copy
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedShareLink(true);
+      setTimeout(() => setCopiedShareLink(false), 2500);
+    } catch {}
+  };
 
   const getPlanPrice = (pName: string, pInterval: string) => {
     const match = activePlans.find(p => p.name === pName && p.interval === pInterval);
@@ -124,8 +169,6 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
       pricingMode: modeOverride || pricingMode,
     });
   };
-
-  if (!isOpen) return null;
 
   const currentPlan = (user?.plan || 'FREE').toUpperCase();
   const currentInterval = (user?.planInterval || 'YEARLY').toUpperCase();
@@ -259,60 +302,11 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
     }
   };
 
-  return (
-    <div 
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 9999999,
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        background: 'rgba(0, 0, 0, 0.92)',
-        backdropFilter: 'blur(16px)',
-        overflowY: 'auto',
-        padding: '140px 20px 40px 20px',
-        animation: 'fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
-      }}
-    >
-      {/* Floating Screen Close Button (Always visible at top-right at 100% zoom) */}
-      <button
-        onClick={onClose}
-        title="Close Modal (Esc)"
-        style={{
-          position: 'fixed',
-          top: '25px',
-          right: '25px',
-          background: 'linear-gradient(135deg, #f26422 0%, #ff4444 100%)',
-          border: '2px solid #ffffff',
-          color: '#ffffff',
-          borderRadius: '50%',
-          width: '46px',
-          height: '46px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          transition: 'all 0.2s ease',
-          zIndex: 10000000,
-          boxShadow: '0 6px 20px rgba(242, 100, 34, 0.8)'
+  const cardBody = (
+      <div
+        onClick={(e) => {
+          if (!isPage) e.stopPropagation();
         }}
-        onMouseEnter={e => {
-          e.currentTarget.style.transform = 'scale(1.15)';
-        }}
-        onMouseLeave={e => {
-          e.currentTarget.style.transform = 'scale(1)';
-        }}
-      >
-        <X size={26} strokeWidth={3} />
-      </button>
-
-      <div 
-        onClick={(e) => e.stopPropagation()}
         style={{
           position: 'relative',
           width: '100%',
@@ -321,33 +315,55 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
           borderRadius: '24px',
           border: '1px solid rgba(255, 255, 255, 0.1)',
           boxShadow: '0 30px 80px rgba(0, 0, 0, 0.8), 0 0 40px rgba(242, 100, 34, 0.15)',
-          padding: '40px 36px 36px 36px',
+          padding: isPage ? 'clamp(24px, 4vw, 40px)' : '40px 36px 36px 36px',
           color: '#fff',
           margin: '0 auto'
         }}
       >
-        {/* Modal Header */}
+        {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <span style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '6px 14px',
-            borderRadius: '20px',
-            background: 'rgba(242, 100, 34, 0.15)',
-            border: '1px solid rgba(242, 100, 34, 0.3)',
-            color: 'var(--primary)',
-            fontSize: '0.75rem',
-            fontWeight: 800,
-            letterSpacing: '1.5px',
-            textTransform: 'uppercase',
-            marginBottom: '12px'
-          }}>
-            <ShieldCheck size={14} /> FIND MY PLAN &amp; DIRECT CHECKOUT
-          </span>
-          <h2 style={{ fontSize: '2.2rem', fontWeight: 950, letterSpacing: '-0.8px', margin: 0, paddingTop: '6px' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
+            <span style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 14px',
+              borderRadius: '20px',
+              background: 'rgba(242, 100, 34, 0.15)',
+              border: '1px solid rgba(242, 100, 34, 0.3)',
+              color: 'var(--primary)',
+              fontSize: '0.75rem',
+              fontWeight: 800,
+              letterSpacing: '1.5px',
+              textTransform: 'uppercase',
+            }}>
+              <ShieldCheck size={14} /> FIND MY PLAN &amp; DIRECT CHECKOUT
+            </span>
+            <button
+              type="button"
+              onClick={handleSharePage}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '20px',
+                background: copiedShareLink ? 'rgba(70, 211, 105, 0.16)' : 'rgba(255, 255, 255, 0.06)',
+                border: copiedShareLink ? '1px solid rgba(70, 211, 105, 0.45)' : '1px solid rgba(255, 255, 255, 0.16)',
+                color: copiedShareLink ? '#46d369' : '#e2e8f0',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+              title="Copy shareable link to Find My Plan & Pricing"
+            >
+              {copiedShareLink ? <Check size={14} /> : <Share2 size={14} />}
+              <span>{copiedShareLink ? 'Link Copied!' : 'Share Page'}</span>
+            </button>
+          </div>
+          <h1 style={{ fontSize: 'clamp(1.7rem, 3.5vw, 2.3rem)', fontWeight: 950, letterSpacing: '-0.8px', margin: 0, paddingTop: '6px' }}>
             Your Plan &amp; Pricing
-          </h2>
+          </h1>
           <p style={{ color: '#aaa', fontSize: '1rem', marginTop: '8px', margin: '8px 0 0' }}>
             Both Monthly &amp; Yearly options displayed together on each plan.
           </p>
@@ -435,12 +451,12 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
             fontSize: '0.9rem',
             color: '#aaa'
           }}>
-            🔐 <Link href="/login" onClick={onClose} style={{ color: 'var(--primary)', fontWeight: 'bold', textDecoration: 'underline' }}>Sign In</Link> to view active plan &amp; Pricing subscriptions.
+            🔐 <Link href="/login?callbackUrl=%2Ffind-my-plan" onClick={onClose} style={{ color: 'var(--primary)', fontWeight: 'bold', textDecoration: 'underline' }}>Sign In</Link> to view active plan &amp; Pricing subscriptions.
           </div>
         )}
 
         {/* 🔑 HAVE A GIFT CODE / VOUCHER REDEMPTION BOX */}
-        <div style={{
+        <div id="redeem-voucher" style={{
           background: 'rgba(242, 100, 34, 0.07)',
           border: '1px solid rgba(242, 100, 34, 0.3)',
           borderRadius: '16px',
@@ -558,7 +574,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
                 <ArrowLeft size={16} /> Back to Plans
               </button>
               <span style={{ fontSize: '0.8rem', color: '#ff8c53', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>
-                SECURE CHECKOUT POPUP
+                SECURE DIRECT CHECKOUT
               </span>
             </div>
 
@@ -1057,14 +1073,76 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
           </>
         )}
 
-        {/* Modal Footer Links */}
+        {/* Footer Links */}
         <div style={{ marginTop: '30px', paddingTop: '20px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', fontSize: '0.85rem', color: '#888' }}>
           <Link href="/profile" onClick={onClose} style={{ color: '#aaa', textDecoration: 'underline', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <CreditCard size={14} /> View Billing Invoices &amp; History
           </Link>
-          <span>Direct In-Popup Mandates &amp; Voucher Activation powered by Razorpay</span>
+          <span>Direct Mandates &amp; Voucher Activation powered by Razorpay</span>
         </div>
       </div>
+  );
+
+  if (isPage) {
+    return cardBody;
+  }
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 9999999,
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'center',
+        background: 'rgba(0, 0, 0, 0.92)',
+        backdropFilter: 'blur(16px)',
+        overflowY: 'auto',
+        padding: '140px 20px 40px 20px',
+        animation: 'fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
+      }}
+    >
+      <button
+        onClick={onClose}
+        title="Close Modal (Esc)"
+        style={{
+          position: 'fixed',
+          top: '25px',
+          right: '25px',
+          background: 'linear-gradient(135deg, #f26422 0%, #ff4444 100%)',
+          border: '2px solid #ffffff',
+          color: '#ffffff',
+          borderRadius: '50%',
+          width: '46px',
+          height: '46px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+          transition: 'all 0.2s ease',
+          zIndex: 10000000,
+          boxShadow: '0 6px 20px rgba(242, 100, 34, 0.8)'
+        }}
+        onMouseEnter={e => {
+          e.currentTarget.style.transform = 'scale(1.15)';
+        }}
+        onMouseLeave={e => {
+          e.currentTarget.style.transform = 'scale(1)';
+        }}
+      >
+        <X size={26} strokeWidth={3} />
+      </button>
+      {cardBody}
     </div>
   );
+}
+
+export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindMyPlanModalProps) {
+  if (!isOpen) return null;
+  return <FindMyPlanView variant="modal" onClose={onClose} userPlanData={userPlanData} />;
 }

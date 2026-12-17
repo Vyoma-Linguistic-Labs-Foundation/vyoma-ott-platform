@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { 
   ShieldCheck, 
@@ -17,15 +16,13 @@ import {
   Award,
   Sparkles
 } from 'lucide-react';
-import FindMyPlanModal from './FindMyPlanModal';
 import LeadCaptureForm from './LeadCaptureForm';
 
 interface FooterProps {
   userPlanData?: any;
 }
 
-export default function Footer({ userPlanData }: FooterProps) {
-  const [showFindMyPlan, setShowFindMyPlan] = useState(false);
+export default function Footer({ userPlanData: _userPlanData }: FooterProps) {
 
   const footerLinkStyle: React.CSSProperties = {
     fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif",
@@ -194,22 +191,12 @@ export default function Footer({ userPlanData }: FooterProps) {
               Membership &amp; Account
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <button 
-                onClick={() => setShowFindMyPlan(true)} 
-                style={footerLinkStyle}
-                onMouseEnter={e => e.currentTarget.style.color = '#fff'}
-                onMouseLeave={e => e.currentTarget.style.color = '#94a3b8'}
-              >
+              <Link href="/find-my-plan" style={footerLinkStyle}>
                 <ShieldCheck size={14} color="var(--primary)" /> Find My Plan &amp; Pricing
-              </button>
-              <button 
-                onClick={() => setShowFindMyPlan(true)} 
-                style={footerLinkStyle}
-                onMouseEnter={e => e.currentTarget.style.color = '#fff'}
-                onMouseLeave={e => e.currentTarget.style.color = '#94a3b8'}
-              >
+              </Link>
+              <Link href="/find-my-plan?voucher=1#redeem-voucher" style={footerLinkStyle}>
                 <Key size={14} color="#ffd700" /> Redeem Gift Voucher
-              </button>
+              </Link>
               <Link href="/gift" style={footerLinkStyle}>
                 <Gift size={14} color="#f43f5e" /> Gift Subscriptions
               </Link>
@@ -301,13 +288,6 @@ export default function Footer({ userPlanData }: FooterProps) {
           </div>
         </div>
       </footer>
-
-      {/* Embedded FindMyPlan Modal Toggle */}
-      <FindMyPlanModal
-        isOpen={showFindMyPlan}
-        onClose={() => setShowFindMyPlan(false)}
-        userPlanData={userPlanData || null}
-      />
     </>
   );
 }

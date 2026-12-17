@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Flame, Award, Gift, Sparkles, Trophy, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { getUserGamificationStats, redeemXpForGiftVoucher } from '@/app/actions/gamification';
-import FindMyPlanModal from './FindMyPlanModal';
 
 interface SanskritStreakWidgetProps {
   isEnabled?: boolean;
@@ -18,7 +18,6 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
     hasStudiedToday: false
   });
   const [showModal, setShowModal] = useState(false);
-  const [showFindMyPlan, setShowFindMyPlan] = useState(false);
   const [redeemedCode, setRedeemedCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [redeemError, setRedeemError] = useState<string | null>(null);
@@ -303,11 +302,9 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
                     >
                       {copied ? '✓ Copied!' : 'Copy Code'}
                     </button>
-                    <button
-                      onClick={() => {
-                        setShowModal(false);
-                        setShowFindMyPlan(true);
-                      }}
+                    <Link
+                      href={`/find-my-plan?voucher=1&code=${encodeURIComponent(redeemedCode)}#redeem-voucher`}
+                      onClick={() => setShowModal(false)}
                       style={{
                         background: 'linear-gradient(135deg, #22c55e, #16a34a)',
                         color: '#fff',
@@ -315,12 +312,13 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
                         padding: '7px 14px',
                         borderRadius: '8px',
                         fontWeight: 800,
-                        cursor: 'pointer',
+                        textDecoration: 'none',
+                        display: 'inline-block',
                         fontSize: '0.8rem'
                       }}
                     >
-                      Apply Code in FindMyPlan 🔑
-                    </button>
+                      Apply Code in Find My Plan 🔑
+                    </Link>
                   </div>
                 </div>
               ) : (
@@ -345,11 +343,6 @@ export default function SanskritStreakWidget({ isEnabled = true }: SanskritStrea
             </div>
           </div>
         </div>
-      )}
-
-      {/* POPUP FOR FIND MY PLAN */}
-      {showFindMyPlan && (
-        <FindMyPlanModal isOpen={showFindMyPlan} onClose={() => setShowFindMyPlan(false)} userPlanData={null} />
       )}
     </>
   );

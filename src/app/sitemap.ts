@@ -26,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/shorts', priority: 0.75, freq: 'weekly' as const },
     { path: '/tools/grammar-analyzer', priority: 0.8, freq: 'monthly' as const },
     { path: '/tools/shloka-memorizer', priority: 0.8, freq: 'monthly' as const },
+    { path: '/find-my-plan', priority: 0.9, freq: 'weekly' as const },
     { path: '/subscribe', priority: 0.85, freq: 'weekly' as const },
     { path: '/gift', priority: 0.7, freq: 'weekly' as const },
     { path: '/blog', priority: 0.85, freq: 'daily' as const },
