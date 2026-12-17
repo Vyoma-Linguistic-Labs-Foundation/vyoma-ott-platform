@@ -7,6 +7,8 @@ import MatchBadge from './MatchBadge';
 import CardQuickActions from './CardQuickActions';
 import { resolveCategoryLanding } from '@/lib/seo-categories';
 import { canonicalCourseSlug } from '@/lib/course-redirects';
+import { showNewRibbon } from '@/lib/new-ribbon';
+import TierBadge from '@/app/components/TierBadge';
 
 interface CourseRowProps {
   title: string;
@@ -181,60 +183,12 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
                 />
                 
                 {/* NEWLY ADDED RIBBON */}
-                {course.showRibbon && (
+                {showNewRibbon(course) && (
                    <div className="new-ribbon">Newly Added</div>
                 )}
 
                 {/* ACCESS TIER BADGE ON TOP-RIGHT */}
-                {course.tag && (() => {
-                  const tagUpper = String(course.tag).toUpperCase();
-                  const isPlatinum = tagUpper.startsWith('PLATINUM');
-                  const isGold = tagUpper.startsWith('GOLD');
-                  const isFree = tagUpper === 'FREE';
-
-                  const badgeBg = isPlatinum
-                    ? 'linear-gradient(135deg, #ffffff 0%, #e5e4e2 50%, #b0b0b0 100%)'
-                    : isGold
-                      ? 'linear-gradient(135deg, #ffd700 0%, #ffaa00 50%, #b8860b 100%)'
-                      : isFree
-                        ? 'linear-gradient(135deg, #4ade80 0%, #22c55e 50%, #16a34a 100%)'
-                        : 'rgba(70, 211, 105, 0.2)';
-
-                  const badgeBorder = isPlatinum
-                    ? '1px solid rgba(255,255,255,0.6)'
-                    : isGold
-                      ? '1px solid rgba(255,235,100,0.6)'
-                      : isFree
-                        ? '1px solid rgba(134,239,172,0.7)'
-                        : 'none';
-
-                  const icon = isPlatinum ? '💎' : isGold ? '👑' : isFree ? '🔓' : '🏷️';
-                  const label = course.tag.replace(/_/g, ' ');
-
-                  return (
-                    <div style={{
-                      position: 'absolute',
-                      top: '8px',
-                      right: '8px',
-                      background: badgeBg,
-                      color: (isPlatinum || isGold || isFree) ? '#000' : '#46d369',
-                      border: badgeBorder,
-                      padding: '2px 7px',
-                      borderRadius: '4px',
-                      fontSize: '0.62rem',
-                      fontWeight: 600,
-                      letterSpacing: '0.4px',
-                      zIndex: 10,
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.6)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px'
-                    }}>
-                      <span>{icon}</span>
-                      <span>{label}</span>
-                    </div>
-                  );
-                })()}
+                {course.tag && <TierBadge level={course.tag} style={{ position: 'absolute', top: '8px', right: '8px' }} />}
                 
                 {/* GLOWING PROGRESS TRACK FOR IN-PROGRESS VIDEOS */}
                 {course.progressPercent !== undefined && (
@@ -252,7 +206,7 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
                     <CardQuickActions courseId={course.id} title={course.title || 'this course'} />
                   </div>
                   <div className="poster-title" style={{ fontSize: '0.88rem', fontWeight: 400, letterSpacing: '0.01em', lineHeight: '1.35', color: '#f1f5f9', fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>{course.title ? course.title.replace(/&amp;/g, '&') : ''}</div>
-                  {course.subTitle && <div style={{ fontSize: '0.7rem', opacity: 0.8, marginBottom: '5px', color: 'var(--primary)' }}>{course.subTitle ? course.subTitle.replace(/&amp;/g, '&') : ''}</div>}
+                  {course.subTitle && <div className="poster-subtitle" style={{ fontSize: '0.7rem', opacity: 0.8, marginBottom: '5px', color: 'var(--primary)' }}>{course.subTitle ? course.subTitle.replace(/&amp;/g, '&') : ''}</div>}
                   <div className="poster-meta">
                     {course.match && !/%/.test(String(course.match))
                       ? <span style={{color: '#46d369', fontWeight: 600}}>{course.match}</span>

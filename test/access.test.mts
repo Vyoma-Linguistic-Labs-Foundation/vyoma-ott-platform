@@ -117,19 +117,19 @@ test('case-insensitive and trimmed tier checks across FREE, GOLD, and PLATINUM',
   assert.equal(hasAccess(platUser, 'PLATINUM', 'c1'), true);
 });
 
-test('hasEpisodeAccess unlocks FREE sample episodes in paid courses and respects GOLD/PLATINUM tiers', () => {
+test('hasEpisodeAccess: an episode is never more open than its course (UAT41/42)', () => {
   const freeUser = { plan: 'FREE' };
   const goldUser = { plan: 'GOLD', planInterval: 'MONTHLY' };
   const platUser = { plan: 'PLATINUM', planInterval: 'YEARLY' };
 
-  // FREE episode inside a PLATINUM or GOLD course is open to FREE users
-  assert.equal(hasEpisodeAccess(freeUser, 'PLATINUM', 'FREE', 'c1'), true);
-  assert.equal(hasEpisodeAccess(freeUser, 'GOLD', 'FREE', 'c1'), true);
-  assert.equal(hasEpisodeAccess(null, 'PLATINUM', 'FREE', 'c1'), true);
+  // A FREE episode inside a PLATINUM or GOLD course still needs the course's plan
+  assert.equal(hasEpisodeAccess(freeUser, 'PLATINUM', 'FREE', 'c1'), false);
+  assert.equal(hasEpisodeAccess(freeUser, 'GOLD', 'FREE', 'c1'), false);
+  assert.equal(hasEpisodeAccess(null, 'PLATINUM', 'FREE', 'c1'), false);
 
-  // GOLD episode inside a PLATINUM course is open to GOLD + PLATINUM, locked for FREE
+  // A GOLD episode inside a PLATINUM course needs Platinum (the course's plan)
   assert.equal(hasEpisodeAccess(freeUser, 'PLATINUM', 'GOLD', 'c1'), false);
-  assert.equal(hasEpisodeAccess(goldUser, 'PLATINUM', 'GOLD', 'c1'), true);
+  assert.equal(hasEpisodeAccess(goldUser, 'PLATINUM', 'GOLD', 'c1'), false);
   assert.equal(hasEpisodeAccess(platUser, 'PLATINUM', 'GOLD', 'c1'), true);
 
   // PLATINUM episode is locked for FREE and GOLD, open for PLATINUM
@@ -183,4 +183,13 @@ test('resolveWatchGateState enforces login-first for guests, upgrade for lower t
     buildWatchAuthHref('/login', '/watch/srimadbhagavadgita?ep=chapter_1'),
     '/login?redirect=%2Fwatch%2Fsrimadbhagavadgita%3Fep%3Dchapter_1'
   );
+});
+
+test('episode lock level: course plan unless the episode is stricter', async () => {
+  const { effectiveEpisodeAccessLevel } = await import('../src/lib/access.ts');
+  assert.equal(effectiveEpisodeAccessLevel('PLATINUM', 'FREE'), 'PLATINUM');
+  assert.equal(effectiveEpisodeAccessLevel('GOLD', 'PLATINUM'), 'PLATINUM');
+  assert.equal(effectiveEpisodeAccessLevel('FREE', 'FREE'), 'FREE');
+  assert.equal(effectiveEpisodeAccessLevel('FREE', 'GOLD'), 'GOLD');
+  assert.equal(effectiveEpisodeAccessLevel('PLATINUM', null), 'PLATINUM');
 });

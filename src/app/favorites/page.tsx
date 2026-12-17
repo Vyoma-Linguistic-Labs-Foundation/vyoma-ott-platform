@@ -6,6 +6,7 @@ import BackToHomeButton from '@/app/components/BackToHomeButton';
 import { getUserFavoriteCourses } from '@/app/actions/ott';
 import { getCurrentUser } from '@/lib/auth';
 import { Heart, Sparkles, Compass, Play } from 'lucide-react';
+import TierBadge from '@/app/components/TierBadge';
 
 export const dynamic = 'force-dynamic';
 
@@ -124,7 +125,7 @@ export default async function FavoritesPage() {
                 letterSpacing: '0.3px'
               }}
             >
-              <Compass size={18} /> Explore Catalog
+              <Compass size={18} /> Explore Catalogue
             </Link>
           </div>
         ) : (
@@ -167,51 +168,7 @@ export default async function FavoritesPage() {
                     />
                     
                     {/* Access Tier Pill */}
-                    {course.accessLevel && (
-                      (() => {
-                      const lvlUpper = String(course.accessLevel).toUpperCase();
-                      const isPlatinum = lvlUpper.startsWith('PLATINUM');
-                      const isGold = lvlUpper.startsWith('GOLD');
-                      const isFree = lvlUpper === 'FREE';
-
-                      const bg = isPlatinum 
-                        ? 'linear-gradient(135deg, #ffffff 0%, #b0b0b0 100%)' 
-                        : isGold 
-                          ? 'linear-gradient(135deg, #ffd700 0%, #b8860b 100%)' 
-                          : 'linear-gradient(135deg, #4ade80 0%, #22c55e 50%, #16a34a 100%)';
-
-                      const border = isPlatinum
-                        ? '1px solid rgba(255,255,255,0.6)'
-                        : isGold
-                          ? '1px solid rgba(255,235,100,0.6)'
-                          : '1px solid rgba(134,239,172,0.7)';
-
-                      const icon = isPlatinum ? '💎' : isGold ? '👑' : '🔓';
-                      const label = course.accessLevel.replace(/_/g, ' ');
-
-                      return (
-                        <span style={{ 
-                          position: 'absolute', 
-                          top: '12px', 
-                          right: '12px', 
-                          padding: '3px 8px', 
-                          borderRadius: '6px', 
-                          fontSize: '0.65rem', 
-                          fontWeight: 600,
-                          background: bg,
-                          color: '#000',
-                          border: border,
-                          boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px'
-                        }}>
-                          <span>{icon}</span>
-                          <span>{label}</span>
-                        </span>
-                      );
-                    })()
-                  )}
+                    {course.accessLevel && <TierBadge level={course.accessLevel} style={{ position: 'absolute', top: '12px', right: '12px' }} />}
 
                     {/* Favorite ribbon */}
                     <span style={{

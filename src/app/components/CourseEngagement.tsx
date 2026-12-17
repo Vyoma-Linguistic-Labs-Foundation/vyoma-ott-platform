@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ui from './watch-ui.module.css';
 import BrandIcon, { type BrandName } from './BrandIcon';
+import { Share2 } from 'lucide-react';
 
 /**
  * The row of actions under a course (Save, rating, Download are passed in as children) plus Share.
@@ -63,7 +64,7 @@ export default function CourseEngagement({ courseId, title, children }: { course
       {children}
       <div ref={wrapRef} className={ui.menuWrap}>
         <button type="button" className={ui.btn} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-          <span aria-hidden="true">🔗</span> Share <span aria-hidden="true" style={{ fontSize: '0.7rem', display: 'inline-block', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}>▼</span>
+          <Share2 size={16} aria-hidden="true" /> Share <span aria-hidden="true" style={{ fontSize: '0.7rem', display: 'inline-block', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}>▼</span>
         </button>
         {open && (
           <div className={ui.menu} role="menu" aria-label="Share">

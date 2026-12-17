@@ -19,6 +19,8 @@ import {
   matchesExploreContentTypeFilter,
   resolveEffectiveContentType,
 } from '@/lib/content-classification';
+import { showNewRibbon } from '@/lib/new-ribbon';
+import TierBadge from '@/app/components/TierBadge';
 
 function AnimatedCounter({ target, duration = 1200 }: { target: number; duration?: number }) {
   const [count, setCount] = useState(0);
@@ -305,7 +307,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
             }}>
               LIVE METRICS MATRIX
             </span>
-            <span style={{ fontSize: '0.85rem', color: '#aaa', fontWeight: 400 }}>Real-Time Catalog Sync</span>
+            <span style={{ fontSize: '0.85rem', color: '#aaa', fontWeight: 400 }}>Real-Time Catalogue Sync</span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: '#46d369', fontWeight: 600 }}>
@@ -860,7 +862,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                   />
                   
                   {/* NEWLY ADDED RIBBON */}
-                  {course.showRibbon && (
+                  {showNewRibbon(course) && (
                      <div className="new-ribbon" style={{ zIndex: 5 }}>Newly Added</div>
                   )}
  
@@ -881,45 +883,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                   }}>
                     <div className="poster-title" style={{ fontSize: '0.88rem', fontWeight: 400, textShadow: '0 2px 10px rgba(0,0,0,0.9)', marginTop: '10px', letterSpacing: '0.01em', lineHeight: '1.35', color: '#f1f5f9', fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>{course.title ? course.title.replace(/&amp;/g, '&') : ''}</div>
                     <div className="poster-meta" style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      {(() => {
-                        const lvlUpper = String(course.accessLevel || '').toUpperCase();
-                        const isPlatinum = lvlUpper.startsWith('PLATINUM');
-                        const isGold = lvlUpper.startsWith('GOLD');
-                        const isFree = lvlUpper === 'FREE';
-
-                        const bg = isPlatinum
-                          ? 'linear-gradient(135deg, #e5e4e2, #b0b0b0)'
-                          : isGold
-                            ? 'linear-gradient(135deg, #ffd700, #b8860b)'
-                            : isFree
-                              ? 'linear-gradient(135deg, #4ade80, #16a34a)'
-                              : 'rgba(255,255,255,0.15)';
-
-                        const border = isPlatinum
-                          ? '1px solid rgba(255,255,255,0.6)'
-                          : isGold
-                            ? '1px solid rgba(255,235,100,0.6)'
-                            : isFree
-                              ? '1px solid rgba(134,239,172,0.7)'
-                              : undefined;
-
-                        const icon = isPlatinum ? '💎 ' : isGold ? '👑 ' : isFree ? '🔓 ' : '';
-                        const label = course.accessLevel ? course.accessLevel.replace(/_/g, ' ') : '';
-
-                        return (
-                          <span className="poster-tag" style={{
-                            background: bg,
-                            color: (isPlatinum || isGold || isFree) ? '#000' : '#fff',
-                            border: border,
-                            fontWeight: 600,
-                            padding: '2px 8px',
-                            borderRadius: '4px',
-                            fontSize: '0.75rem'
-                          }}>
-                            {icon}{label}
-                          </span>
-                        );
-                      })()}
+                      <TierBadge level={course.accessLevel} />
                       {course.category && (
                         <span style={{ fontSize: '0.75rem', color: '#aaa', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                           {course.category ? course.category.replace(/&amp;/g, '&') : ''}

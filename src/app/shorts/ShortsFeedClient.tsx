@@ -5,6 +5,7 @@ import { rateCourse, toggleWatchlist } from '@/app/actions/ott';
 import { RATING } from '@/lib/ratings';
 import { loginUrlForAction } from '@/lib/pending-action';
 import styles from './ShortsFeed.module.css';
+import { Share2 } from 'lucide-react';
 
 interface Short {
   id: string;
@@ -222,7 +223,7 @@ export default function ShortsFeedClient({ shorts, signedIn }: { shorts: Short[]
                   <small>{st.saved ? 'Saved' : 'Save'}</small>
                 </button>
                 <button type="button" className={styles.railBtn} onClick={() => share(s)} aria-label="Share">
-                  <span aria-hidden="true" style={{ fontSize: 22 }}>📤</span>
+                  <Share2 size={22} aria-hidden="true" />
                   <small>Share</small>
                 </button>
               </div>

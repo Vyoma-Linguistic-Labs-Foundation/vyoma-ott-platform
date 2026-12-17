@@ -155,20 +155,25 @@ export function hasAccess(user: AccessUser | null | undefined, required: string 
 }
 
 /**
- * Shared episode access check across watch page, media proxies, checkpoints, and offline downloads.
- * - Episodes explicitly marked FREE are accessible to everyone (supports free preview/sample lessons).
- * - Otherwise uses the episode's tier (falling back to the parent course's tier when omitted).
+ * The plan an episode needs: the course's plan, or the episode's own level when that is stricter.
+ * An episode can never be more open than its course (UAT41/42: episodes default to FREE in the
+ * database, so treating FREE as a "free preview" opened whole Platinum courses to everyone).
  */
+export function effectiveEpisodeAccessLevel(
+  courseAccessLevel: string | null | undefined,
+  episodeAccessLevel: string | null | undefined
+): string {
+  return stricterAccessLevel(courseAccessLevel, episodeAccessLevel);
+}
+
+/** Shared episode access check across watch page, media proxies, checkpoints, and offline downloads. */
 export function hasEpisodeAccess(
   user: AccessUser | null | undefined,
   courseAccessLevel: string | null | undefined,
   episodeAccessLevel: string | null | undefined,
   courseId?: string | null
 ): boolean {
-  if (episodeAccessLevel !== null && episodeAccessLevel !== undefined && episodeAccessLevel.trim() !== '') {
-    return hasAccess(user, episodeAccessLevel, courseId);
-  }
-  return hasAccess(user, courseAccessLevel, courseId);
+  return hasAccess(user, effectiveEpisodeAccessLevel(courseAccessLevel, episodeAccessLevel), courseId);
 }
 
 export type WatchGateState =

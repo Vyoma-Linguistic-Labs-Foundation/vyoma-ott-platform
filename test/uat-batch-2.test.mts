@@ -43,3 +43,14 @@ test('Favorite does not add to the like count (UAT40)', () => {
   assert.equal(countsTowardLikeTotal(RATING.DISLIKE), false);
   assert.equal(countsAsLike(RATING.LOVE), true); // still counts as "liked" for Liked lists
 });
+
+test('"Newly Added" ribbon only on recently added, flagged courses (UAT55)', async () => {
+  const { showNewRibbon, NEW_RIBBON_DAYS } = await import('../src/lib/new-ribbon.ts');
+  const now = new Date('2026-12-17T00:00:00Z');
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86400000).toISOString();
+  assert.equal(showNewRibbon({ showRibbon: true, createdAt: daysAgo(5) }, now), true);
+  assert.equal(showNewRibbon({ showRibbon: true, createdAt: daysAgo(NEW_RIBBON_DAYS + 1) }, now), false);
+  assert.equal(showNewRibbon({ showRibbon: true, createdAt: '2023-06-01' }, now), false);
+  assert.equal(showNewRibbon({ showRibbon: false, createdAt: daysAgo(1) }, now), false);
+  assert.equal(showNewRibbon({ showRibbon: true, createdAt: null }, now), false);
+});

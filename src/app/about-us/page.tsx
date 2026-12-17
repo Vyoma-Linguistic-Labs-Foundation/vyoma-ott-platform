@@ -829,7 +829,7 @@ export default function AboutUsPage() {
                   textDecoration: 'none'
                 }}
               >
-                <span>Explore Catalog</span>
+                <span>Explore Catalogue</span>
                 <ArrowRight size={16} />
               </Link>
 

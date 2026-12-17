@@ -10,7 +10,6 @@ import SeoImage from '@/app/components/SeoImage';
 import { MEDIA_HUB_CONFIGS } from '@/lib/seo-categories';
 import { resolveEffectiveContentType } from '@/lib/content-classification';
 import { getCardDescriptionSnippet } from '@/lib/course-text';
-import { tierBadge } from '@/lib/tier-badge';
 import { canonicalCourseSlug, dedupeAliasCourses } from '@/lib/course-redirects';
 import {
   buildBreadcrumbSchema,
@@ -19,6 +18,7 @@ import {
   normalizeImageAlt,
   serializeJsonLd,
 } from '@/lib/seo-schema';
+import TierBadge from '@/app/components/TierBadge';
 
 interface GenreShowcaseProps {
   contentType: string;
@@ -154,31 +154,7 @@ export default async function GenreShowcase({ contentType, title, description }:
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 310px"
                         style={{ objectFit: 'cover' }}
                       />
-                      {course.accessLevel && (() => {
-                        const tier = tierBadge(course.accessLevel);
-                        return (
-                          <div
-                            style={{
-                              position: 'absolute',
-                              top: '10px',
-                              right: '10px',
-                              background: tier.background,
-                              border: tier.border,
-                              color: tier.color,
-                              padding: '3px 8px',
-                              borderRadius: '6px',
-                              fontSize: '0.65rem',
-                              fontWeight: 700,
-                              boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                            }}
-                          >
-                            <span aria-hidden="true">{tier.icon}</span> {tier.label}
-                          </div>
-                        );
-                      })()}
+                      {course.accessLevel && <TierBadge level={course.accessLevel} style={{ position: 'absolute', top: '10px', right: '10px' }} />}
                     </div>
 
                     {/* BODY CONTENT */}
