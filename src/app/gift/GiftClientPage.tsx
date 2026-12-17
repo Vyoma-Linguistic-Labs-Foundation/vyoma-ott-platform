@@ -47,13 +47,13 @@ const CARD_THEMES = [
   { 
     key: 'SWARNA', 
     name: '👑 Gold (स्वर्णम्)', 
-    primary: '#ffd700', 
-    secondary: '#ffaa00', 
+    primary: '#c9922a', 
+    secondary: '#c9922a', 
     bg: 'linear-gradient(135deg, #1c140a 0%, #080a0f 100%)', 
-    border: '#ffd700', 
-    glow: 'rgba(255,215,0,0.22)', 
+    border: '#c9922a', 
+    glow: 'rgba(201, 146, 42,0.22)', 
     icon: '🪔',
-    accentBg: 'rgba(255,215,0,0.1)'
+    accentBg: 'rgba(201, 146, 42,0.1)'
   },
   { 
     key: 'UTSAV', 
@@ -69,13 +69,13 @@ const CARD_THEMES = [
   { 
     key: 'GURUKULA', 
     name: '📜 Vedic (गुरुकुलम्)', 
-    primary: '#e9c46a', 
+    primary: '#ddb04f', 
     secondary: '#d4a373', 
     bg: 'linear-gradient(135deg, #22190f 0%, #0d0a06 100%)', 
     border: '#d4a373', 
     glow: 'rgba(212,163,115,0.25)', 
     icon: '📜',
-    accentBg: 'rgba(233,196,106,0.12)'
+    accentBg: 'rgba(221, 176, 79,0.12)'
   },
   { 
     key: 'PADMA', 
@@ -130,7 +130,7 @@ export default function GiftClientPage({
 
   // Form States
   const [cardTheme, setCardTheme] = useState<'SWARNA' | 'UTSAV' | 'GURUKULA' | 'PADMA' | 'CUSTOM'>('SWARNA');
-  const [customColor, setCustomColor] = useState('#f59e0b');
+  const [customColor, setCustomColor] = useState('#c9922a');
   const [rel, setRel] = useState('Friend');
   const [customRelInput, setCustomRelInput] = useState('');
   const [occasion, setOccasion] = useState('General');
@@ -547,7 +547,7 @@ export default function GiftClientPage({
             background: #fff !important;
             color: #000 !important;
             padding: 30px !important;
-            border: 4px double #b8860b !important;
+            border: 4px double #9c6f1a !important;
           }
         }
       `}} />
@@ -916,7 +916,7 @@ export default function GiftClientPage({
                           key={p.id} 
                           onClick={() => handleSelectPlan(p.id)}
                           style={{
-                            background: isSelected ? 'rgba(255,215,0,0.05)' : 'rgba(255,255,255,0.015)',
+                            background: isSelected ? 'rgba(201, 146, 42,0.05)' : 'rgba(255,255,255,0.015)',
                             border: isSelected ? `2px solid ${pageTheme.primary}` : '1px solid rgba(255,255,255,0.08)',
                             padding: '18px 22px', 
                             borderRadius: '16px', 
@@ -930,7 +930,7 @@ export default function GiftClientPage({
                           }}
                         >
                           {isPlatinumYearly && (
-                            <div style={{ position: 'absolute', top: '-10px', right: '18px', background: 'linear-gradient(135deg, #ffd700, #ff8c00)', color: '#000', fontSize: '0.65rem', fontWeight: 900, padding: '3px 10px', borderRadius: '12px', letterSpacing: '0.5px' }}>
+                            <div style={{ position: 'absolute', top: '-10px', right: '18px', background: 'linear-gradient(135deg, #c9922a, #ff8c00)', color: '#000', fontSize: '0.65rem', fontWeight: 900, padding: '3px 10px', borderRadius: '12px', letterSpacing: '0.5px' }}>
                               ⭐ MOST POPULAR FOR GIFTING
                             </div>
                           )}
@@ -1045,8 +1045,8 @@ export default function GiftClientPage({
                   {/* CANCELLATION NOTICE & INSTANT REFRESH BANNER (Fixes Defect 2) */}
                   {paymentCancelled && (
                     <div style={{
-                      background: 'rgba(234, 179, 8, 0.1)',
-                      border: '1px solid rgba(234, 179, 8, 0.35)',
+                      background: 'rgba(201, 146, 42, 0.1)',
+                      border: '1px solid rgba(201, 146, 42, 0.35)',
                       borderRadius: '12px',
                       padding: '12px 16px',
                       marginBottom: '18px',
@@ -1056,7 +1056,7 @@ export default function GiftClientPage({
                       gap: '12px',
                       flexWrap: 'wrap'
                     }}>
-                      <div style={{ fontSize: '0.82rem', color: '#fef08a' }}>
+                      <div style={{ fontSize: '0.82rem', color: '#ecd29a' }}>
                         <span>ℹ️</span> Payment session was closed. You can switch packages or click to pay again.
                       </div>
                       <button
@@ -1312,7 +1312,7 @@ export default function GiftClientPage({
                     <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Swatches:</span>
                     {[
                       { color: '#f26422', name: 'Saffron' },
-                      { color: '#ffd700', name: 'Gold' },
+                      { color: '#c9922a', name: 'Gold' },
                       { color: '#06b6d4', name: 'Teal' },
                       { color: '#3b82f6', name: 'Sapphire' },
                       { color: '#a855f7', name: 'Amethyst' },
@@ -1574,7 +1574,7 @@ export default function GiftClientPage({
                         <button onClick={() => { navigator.clipboard.writeText(claimUrl); showVyomaAlert({ title: 'Claim Link Copied', message: `Unboxing claim link copied: ${claimUrl}`, variant: 'success' }); }} className="share-btn" style={{ flex: 1, minWidth: '115px', background: 'rgba(242,100,34,0.15)', color: '#f26422', border: '1px solid rgba(242,100,34,0.3)' }}>🔗 Copy Link</button>
                         <a href={indWhatsappUrl} target="_blank" rel="noopener noreferrer" className="share-btn" style={{ flex: 1, minWidth: '110px', background: '#25D366', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}><BrandIcon name="whatsapp" size={15} /> WhatsApp</a>
                         <a href={indEmailUrl} className="share-btn" style={{ flex: 1, minWidth: '95px', background: '#3b82f6', color: '#fff' }}>✉️ Email</a>
-                        <button onClick={() => triggerPrintModal(code)} className="share-btn" style={{ flex: 1, minWidth: '120px', background: 'rgba(255,215,0,0.15)', color: '#ffd700', border: '1px solid rgba(255,215,0,0.3)' }}>🖨️ Print PDF</button>
+                        <button onClick={() => triggerPrintModal(code)} className="share-btn" style={{ flex: 1, minWidth: '120px', background: 'rgba(201, 146, 42,0.15)', color: '#c9922a', border: '1px solid rgba(201, 146, 42,0.3)' }}>🖨️ Print PDF</button>
                         <a href={claimUrl} target="_blank" rel="noopener noreferrer" className="share-btn" style={{ flex: 1, minWidth: '100px', background: 'rgba(255,255,255,0.05)', color: '#cbd5e1', border: '1px solid rgba(255,255,255,0.15)' }}>👁️ Preview</a>
                       </div>
                     </div>
@@ -1616,7 +1616,7 @@ export default function GiftClientPage({
             width: '100%',
             borderRadius: '16px',
             padding: '35px',
-            border: '6px double #b8860b',
+            border: '6px double #9c6f1a',
             boxShadow: '0 25px 50px rgba(0,0,0,0.5)',
             position: 'relative'
           }}>
@@ -1639,20 +1639,20 @@ export default function GiftClientPage({
               ✕
             </button>
 
-            <div style={{ textAlign: 'center', borderBottom: '2px solid #b8860b', paddingBottom: '12px', marginBottom: '20px' }}>
-              <div style={{ fontSize: '1.7rem', color: '#b8860b', fontWeight: 900, letterSpacing: '2px' }}>VYOMA</div>
+            <div style={{ textAlign: 'center', borderBottom: '2px solid #9c6f1a', paddingBottom: '12px', marginBottom: '20px' }}>
+              <div style={{ fontSize: '1.7rem', color: '#9c6f1a', fontWeight: 900, letterSpacing: '2px' }}>VYOMA</div>
               <div style={{ fontSize: '0.85rem', color: '#666', textTransform: 'uppercase', letterSpacing: '1px' }}>Sacred Gift of Sanskrit Wisdom</div>
             </div>
 
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>THIS SACRED GIFT HONORS</div>
               <div style={{ fontSize: '1.9rem', fontWeight: 900, color: '#111', marginTop: '4px' }}>{name}</div>
-              <div style={{ fontSize: '0.85rem', color: '#b8860b', fontWeight: 700, marginTop: '4px' }}>
+              <div style={{ fontSize: '0.85rem', color: '#9c6f1a', fontWeight: 700, marginTop: '4px' }}>
                 Presented with love by {senderName} ({activeRelationship} • {activeOccasionLabel})
               </div>
             </div>
 
-            <div style={{ background: '#fdfbf7', borderLeft: '4px solid #b8860b', padding: '14px 18px', margin: '18px 0', fontStyle: 'italic', color: '#333', lineHeight: '1.6', fontSize: '0.92rem' }}>
+            <div style={{ background: '#fdfbf7', borderLeft: '4px solid #9c6f1a', padding: '14px 18px', margin: '18px 0', fontStyle: 'italic', color: '#333', lineHeight: '1.6', fontSize: '0.92rem' }}>
               "{msg}"
             </div>
 
@@ -1660,7 +1660,7 @@ export default function GiftClientPage({
               <div>
                 <div style={{ fontSize: '0.72rem', color: '#666' }}>MEMBERSHIP ACCESS</div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#111' }}>{activePkg?.name} Plan ({activePkg?.interval === 'YEARLY' ? '1 Full Year' : '1 Month'})</div>
-                <div style={{ fontSize: '0.72rem', color: '#888', marginTop: '4px' }}>Activation Key: <strong style={{ color: '#b8860b', fontFamily: 'monospace' }}>{printCode}</strong></div>
+                <div style={{ fontSize: '0.72rem', color: '#888', marginTop: '4px' }}>Activation Key: <strong style={{ color: '#9c6f1a', fontFamily: 'monospace' }}>{printCode}</strong></div>
               </div>
 
               {/* QR Code */}
@@ -1677,7 +1677,7 @@ export default function GiftClientPage({
             <div className="no-print" style={{ marginTop: '25px', display: 'flex', gap: '10px', justifyContent: 'center' }}>
               <button 
                 onClick={() => window.print()}
-                style={{ background: '#b8860b', color: '#fff', border: 'none', padding: '10px 24px', borderRadius: '8px', fontWeight: 800, cursor: 'pointer', fontSize: '0.9rem' }}
+                style={{ background: '#9c6f1a', color: '#fff', border: 'none', padding: '10px 24px', borderRadius: '8px', fontWeight: 800, cursor: 'pointer', fontSize: '0.9rem' }}
               >
                 🖨️ Print Now
               </button>

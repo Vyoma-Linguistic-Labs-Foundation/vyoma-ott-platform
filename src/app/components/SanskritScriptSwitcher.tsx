@@ -150,7 +150,7 @@ export default function SanskritScriptSwitcher({
         {words.map((w, idx) => {
           const isPunctuation = /[।॥,. \s]/.test(w);
           if (isPunctuation) {
-            return <span key={idx} style={{ color: '#f59e0b', fontWeight: 'bold' }}>{w}</span>;
+            return <span key={idx} style={{ color: '#c9922a', fontWeight: 'bold' }}>{w}</span>;
           }
           return (
             <span

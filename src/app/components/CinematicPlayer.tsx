@@ -2430,7 +2430,7 @@ export default function CinematicPlayer({
 
                 {/* Error / Fallback indicator */}
                 {chantError && (
-                  <div style={{ color: '#ffeb3b', fontSize: '0.85rem', fontWeight: 600 }}>
+                  <div style={{ color: '#c9922a', fontSize: '0.85rem', fontWeight: 600 }}>
                     ⚠️ {chantError}
                   </div>
                 )}
@@ -2447,7 +2447,7 @@ export default function CinematicPlayer({
                           <div style={{
                             fontSize: '2.5rem',
                             fontWeight: 900,
-                            color: chantScore >= 80 ? '#46d369' : chantScore >= 50 ? '#ffeb3b' : '#ff4b4b'
+                            color: chantScore >= 80 ? '#46d369' : chantScore >= 50 ? '#c9922a' : '#ff4b4b'
                           }}>{chantScore}%</div>
                           <div style={{ textAlign: 'left' }}>
                             <div style={{ fontWeight: 800, color: '#fff' }}>

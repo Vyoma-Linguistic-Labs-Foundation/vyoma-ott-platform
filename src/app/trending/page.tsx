@@ -178,7 +178,7 @@ export default async function TrendingPage() {
                         borderRadius: '8px',
                         fontSize: '0.65rem',
                         fontWeight: 700,
-                        color: course.contentType === 'GAME' ? 'var(--primary, #f26422)' : '#fbbf24'
+                        color: course.contentType === 'GAME' ? 'var(--primary, #f26422)' : '#c9922a'
                       }}>
                         {course.contentType === 'GAME' ? '🎮 GAME' : `🛡️ ${course.accessLevel?.replace('_', ' ')}`}
                       </div>

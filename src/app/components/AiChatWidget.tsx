@@ -287,7 +287,7 @@ export default function AiChatWidget({ contactSettings, aiEnabled = true }: { co
               lineHeight: 1.5,
             }}
           >
-            <span style={{ color: '#fbbf24', fontWeight: 700, flexShrink: 0 }}>{numberedMatch[1]}</span>
+            <span style={{ color: '#c9922a', fontWeight: 700, flexShrink: 0 }}>{numberedMatch[1]}</span>
             <span style={{ flex: 1, minWidth: 0 }}>{renderInlineText(numberedMatch[2], `ol-${idx}`)}</span>
           </div>
         );

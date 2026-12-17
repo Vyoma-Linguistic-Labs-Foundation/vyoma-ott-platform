@@ -121,7 +121,7 @@ export default async function ProgressTrackerPage() {
       desc: 'Completed your first learning module.',
       emoji: '📜',
       unlocked: totalUnitsCompleted >= 1,
-      color: '#ffd700'
+      color: '#c9922a'
     },
     {
       id: 'dedicated',
@@ -202,7 +202,7 @@ export default async function ProgressTrackerPage() {
             </div>
           </div>
           <div style={metricCardStyle}>
-            <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(255,215,0,0.4))' }}>💎</span>
+            <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(201, 146, 42,0.4))' }}>💎</span>
             <div>
               <div style={metricValueStyle}>{user.coins}</div>
               <div style={metricLabelStyle}>Vyoma Coins</div>
@@ -268,7 +268,7 @@ export default async function ProgressTrackerPage() {
                     {node.title}
                   </div>
                   {node.status !== 'locked' ? (
-                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: node.status === 'completed' ? '#46d369' : '#ffd700' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: node.status === 'completed' ? '#46d369' : '#c9922a' }}>
                       {node.status === 'completed' ? 'Graduated' : `${node.percent}% Done`}
                     </span>
                   ) : (

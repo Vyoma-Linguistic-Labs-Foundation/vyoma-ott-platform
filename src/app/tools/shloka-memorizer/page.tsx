@@ -346,7 +346,7 @@ export default function ShlokaMemorizerPage() {
         }}>
           <div style={{ flex: 1, minWidth: '150px', padding: '16px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', textAlign: 'center' }}>
             <div style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Timer</div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#ffd700' }}>{Math.floor(timer / 60)}m {timer % 60}s</div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#c9922a' }}>{Math.floor(timer / 60)}m {timer % 60}s</div>
           </div>
           <div style={{ flex: 1, minWidth: '150px', padding: '16px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', textAlign: 'center' }}>
             <div style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Mistakes</div>

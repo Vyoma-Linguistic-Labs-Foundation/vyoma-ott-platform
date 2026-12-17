@@ -391,14 +391,14 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
               tag: 'Full Library',
               count: matrixMetrics.totalCount,
               label: 'Total Titles Available',
-              baseBg: 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(242, 100, 34, 0.18) 100%)',
-              baseBorder: 'rgba(245, 158, 11, 0.38)',
-              activeBg: 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(242, 100, 34, 0.18) 100%)',
-              activeBorder: 'rgba(245, 158, 11, 0.38)',
-              iconBg: 'rgba(245, 158, 11, 0.2)',
-              iconColor: '#fbbf24',
-              tagColor: '#fef08a',
-              labelColor: '#fde68a',
+              baseBg: 'linear-gradient(135deg, rgba(201, 146, 42, 0.14) 0%, rgba(242, 100, 34, 0.18) 100%)',
+              baseBorder: 'rgba(201, 146, 42, 0.38)',
+              activeBg: 'linear-gradient(135deg, rgba(201, 146, 42, 0.14) 0%, rgba(242, 100, 34, 0.18) 100%)',
+              activeBorder: 'rgba(201, 146, 42, 0.38)',
+              iconBg: 'rgba(201, 146, 42, 0.2)',
+              iconColor: '#c9922a',
+              tagColor: '#ecd29a',
+              labelColor: '#ecd29a',
             },
           ].map((card) => (
             <div
@@ -665,7 +665,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                  const isActive = selectedAccess === lvl;
                  let badgeColor = '#fff';
                  if(lvl === 'PLATINUM') badgeColor = '#e5e4e2';
-                 if(lvl === 'GOLD') badgeColor = '#ffd700';
+                 if(lvl === 'GOLD') badgeColor = '#c9922a';
                  if(lvl === 'PAID') badgeColor = '#46d369';
                  
                  return (

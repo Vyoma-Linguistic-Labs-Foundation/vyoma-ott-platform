@@ -303,8 +303,8 @@ export default function TermsAndConditionsPage() {
                     Zero subscription fees for trial access to selected introductory shlokas, courses, and sample media.
                   </p>
                 </div>
-                <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(251, 191, 36, 0.3)', borderRadius: '12px', padding: '18px' }}>
-                  <div style={{ color: '#fbbf24', fontWeight: 800, fontSize: '1.1rem', marginBottom: '6px' }}>Gold Plan</div>
+                <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(201, 146, 42, 0.3)', borderRadius: '12px', padding: '18px' }}>
+                  <div style={{ color: '#c9922a', fontWeight: 800, fontSize: '1.1rem', marginBottom: '6px' }}>Gold Plan</div>
                   <p style={{ fontSize: '0.9rem', margin: 0, color: '#94a3b8' }}>
                     Structured access to specialized categories, grammar lessons, and selected multimedia suites.
                   </p>

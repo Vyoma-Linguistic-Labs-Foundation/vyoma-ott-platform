@@ -382,7 +382,7 @@ export async function sendGiftVoucherEmail(
   const claimUrl = `${baseUrl}/gift/claim/${primaryCode}?theme=${encodeURIComponent(cardTheme)}`;
 
   const keysListHtml = codes.map((c, i) => `
-    <div style="background: #111; padding: 15px; border-radius: 8px; margin: 10px 0; border: 1px solid #ffd700; font-family: monospace; font-size: 18px; color: #ffd700; text-align: center; letter-spacing: 1px;">
+    <div style="background: #111; padding: 15px; border-radius: 8px; margin: 10px 0; border: 1px solid #c9922a; font-family: monospace; font-size: 18px; color: #c9922a; text-align: center; letter-spacing: 1px;">
       <strong>${c}</strong>
     </div>
   `).join('');
@@ -393,11 +393,11 @@ export async function sendGiftVoucherEmail(
   const safePersonalMessage = escapeHtml(personalMessage || 'Wishing you knowledge, peace, and spiritual growth on this auspicious path.');
 
   const html = getLuxuryWrap(`
-    <h1 style="color: #ffd700; text-align: center;">🎁 A Sacred Gift of Wisdom for You!</h1>
+    <h1 style="color: #c9922a; text-align: center;">🎁 A Sacred Gift of Wisdom for You!</h1>
     <p>Pranam, <strong>${safeRecipientName}</strong>!</p>
     <p>We are delighted to share that <strong>${safeBuyerName}</strong> (${safeRelationship}) has gifted you <strong>${durationStr} of ${planName} Access</strong> on Vyoma Sanskrit OTT!</p>
     
-    <div style="background: #161a22; border-left: 4px solid #ffd700; padding: 15px 20px; margin: 25px 0; border-radius: 4px;">
+    <div style="background: #161a22; border-left: 4px solid #c9922a; padding: 15px 20px; margin: 25px 0; border-radius: 4px;">
       <p style="font-style: italic; margin: 0; color: #e2e8f0;">
         "${safePersonalMessage}"
       </p>
@@ -408,7 +408,7 @@ export async function sendGiftVoucherEmail(
 
     <p style="margin-top: 25px;">To open your digital greeting card and activate your access in 1 click, simply click the button below:</p>
     <div style="text-align: center; margin: 30px 0;">
-      <a href="${claimUrl}" class="btn" style="background: linear-gradient(135deg, #ffd700, #ffa500); color: #000; border: none; font-weight: bold; border-radius: 30px; padding: 16px 36px; text-decoration: none; font-size: 16px; display: inline-block; box-shadow: 0 8px 25px rgba(255,215,0,0.3);">✨ Open Your Gift & Activate Access</a>
+      <a href="${claimUrl}" class="btn" style="background: linear-gradient(135deg, #ddb04f, #c9922a); color: #000; border: none; font-weight: bold; border-radius: 30px; padding: 16px 36px; text-decoration: none; font-size: 16px; display: inline-block; box-shadow: 0 8px 25px rgba(201, 146, 42,0.3);">✨ Open Your Gift & Activate Access</a>
     </div>
   `, `Gift from ${safeBuyerName}: ${durationStr} of Vyoma Premium Access`);
 

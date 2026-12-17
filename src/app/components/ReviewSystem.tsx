@@ -9,7 +9,7 @@ function Stars({ value, size = 14 }: { value: number; size?: number }) {
   return (
     <span className={ui.stars} aria-label={`${value} out of 5`}>
       {[1, 2, 3, 4, 5].map(i => (
-        <span key={i} aria-hidden="true" style={{ color: i <= value ? '#fbbf24' : '#4b5563', fontSize: size }}>{i <= value ? '★' : '☆'}</span>
+        <span key={i} aria-hidden="true" style={{ color: i <= value ? '#c9922a' : '#4b5563', fontSize: size }}>{i <= value ? '★' : '☆'}</span>
       ))}
     </span>
   );

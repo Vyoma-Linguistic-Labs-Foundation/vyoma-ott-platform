@@ -56,7 +56,7 @@ export default async function CertificatePage(props: any) {
         <Link href="/profile#certificates" style={{ padding: '10px 22px', background: 'rgba(255,255,255,0.08)', color: '#fff', borderRadius: '30px', textDecoration: 'none', fontWeight: 700, border: '1px solid rgba(255,255,255,0.15)', fontSize: '0.9rem' }}>
           ← Back to Profile
         </Link>
-        <Link href="/certificate/verify" style={{ padding: '10px 22px', background: 'rgba(251,191,36,0.12)', color: '#fbbf24', borderRadius: '30px', textDecoration: 'none', fontWeight: 700, border: '1px solid rgba(251,191,36,0.35)', fontSize: '0.9rem' }}>
+        <Link href="/certificate/verify" style={{ padding: '10px 22px', background: 'rgba(201, 146, 42,0.12)', color: '#c9922a', borderRadius: '30px', textDecoration: 'none', fontWeight: 700, border: '1px solid rgba(201, 146, 42,0.35)', fontSize: '0.9rem' }}>
           Verify Another Certificate
         </Link>
         <PrintCertificateButton />
@@ -94,8 +94,8 @@ export default async function CertificatePage(props: any) {
         maxWidth: '960px', 
         minHeight: '620px',
         background: '#fffdf8',
-        border: '14px solid #d4af37',
-        outline: '3px solid #b8860b',
+        border: '14px solid #c9922a',
+        outline: '3px solid #9c6f1a',
         outlineOffset: '-10px',
         padding: '45px 50px',
         display: 'flex',
@@ -151,7 +151,7 @@ export default async function CertificatePage(props: any) {
             This certifies that
           </p>
 
-          <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '2.8rem', color: '#b8860b', fontWeight: 'bold', borderBottom: '2px solid rgba(212,175,55,0.4)', paddingBottom: '8px', display: 'inline-block', minWidth: '50%', maxWidth: '90%', margin: '0 0 15px 0' }}>
+          <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '2.8rem', color: '#9c6f1a', fontWeight: 'bold', borderBottom: '2px solid rgba(201, 146, 42,0.4)', paddingBottom: '8px', display: 'inline-block', minWidth: '50%', maxWidth: '90%', margin: '0 0 15px 0' }}>
             {cert.user?.name || cert.user?.email || 'Scholar'}
           </h2>
 
@@ -165,7 +165,7 @@ export default async function CertificatePage(props: any) {
         </div>
 
         {/* BOTTOM FOOTER METRICS */}
-        <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', width: '100%', borderTop: '1px solid rgba(212,175,55,0.4)', paddingTop: '18px', marginTop: '15px' }}>
+        <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', width: '100%', borderTop: '1px solid rgba(201, 146, 42,0.4)', paddingTop: '18px', marginTop: '15px' }}>
           
           <div style={{ textAlign: 'left', flex: 1 }}>
             <p style={{ fontSize: '0.8rem', fontWeight: 800, margin: 0, color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Date Issued</p>

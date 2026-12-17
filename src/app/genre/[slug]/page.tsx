@@ -275,7 +275,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
                         borderRadius: '8px',
                         fontSize: '0.65rem',
                         fontWeight: 600,
-                        color: course.contentType === 'GAME' ? 'var(--primary, #f26422)' : '#fbbf24',
+                        color: course.contentType === 'GAME' ? 'var(--primary, #f26422)' : '#c9922a',
                       }}
                     >
                       {course.contentType === 'GAME' ? '🎮 GAME' : `🛡️ ${course.accessLevel?.replace('_', ' ')}`}

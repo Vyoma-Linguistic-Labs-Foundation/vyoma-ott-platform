@@ -41,16 +41,16 @@ export default function FAQClient() {
           marginBottom: '24px',
           padding: '26px 28px',
           borderRadius: '20px',
-          background: 'linear-gradient(135deg, rgba(242,100,34,0.12) 0%, rgba(255,215,0,0.05) 100%)',
-          border: '1px solid rgba(255,215,0,0.28)',
+          background: 'linear-gradient(135deg, rgba(242,100,34,0.12) 0%, rgba(201, 146, 42,0.05) 100%)',
+          border: '1px solid rgba(201, 146, 42,0.28)',
         }}
       >
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffd700', margin: '0 0 18px 0', lineHeight: 1.35 }}>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#c9922a', margin: '0 0 18px 0', lineHeight: 1.35 }}>
           Migrating from the Old Portal? Quick Start Guide
         </h2>
         <div className="legal-card-grid">
           <div style={{ background: 'rgba(10, 15, 28, 0.55)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '18px' }}>
-            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#ffd700', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '6px' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#c9922a', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '6px' }}>
               Step 01
             </div>
             <div style={{ fontWeight: 700, color: '#fff', fontSize: '1rem', marginBottom: '6px' }}>
@@ -58,7 +58,7 @@ export default function FAQClient() {
             </div>
             <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.6 }}>
               Open{' '}
-              <Link href="/login" style={{ color: '#ffd700', textDecoration: 'underline', fontWeight: 600 }}>
+              <Link href="/login" style={{ color: '#c9922a', textDecoration: 'underline', fontWeight: 600 }}>
                 Login
               </Link>{' '}
               and enter the email address linked to your previous portal account.
@@ -66,7 +66,7 @@ export default function FAQClient() {
           </div>
 
           <div style={{ background: 'rgba(10, 15, 28, 0.55)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '18px' }}>
-            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#ffd700', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '6px' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#c9922a', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '6px' }}>
               Step 02
             </div>
             <div style={{ fontWeight: 700, color: '#fff', fontSize: '1rem', marginBottom: '6px' }}>
@@ -74,7 +74,7 @@ export default function FAQClient() {
             </div>
             <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.6 }}>
               Use{' '}
-              <Link href="/forgot-password" style={{ color: '#ffd700', textDecoration: 'underline', fontWeight: 600 }}>
+              <Link href="/forgot-password" style={{ color: '#c9922a', textDecoration: 'underline', fontWeight: 600 }}>
                 Forgot Password
               </Link>{' '}
               to set a new OTT 2.0 password — all courses &amp; history stay linked.
@@ -82,7 +82,7 @@ export default function FAQClient() {
           </div>
 
           <div style={{ background: 'rgba(10, 15, 28, 0.55)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '18px' }}>
-            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#ffd700', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '6px' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#c9922a', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '6px' }}>
               Step 03
             </div>
             <div style={{ fontWeight: 700, color: '#fff', fontSize: '1rem', marginBottom: '6px' }}>
@@ -90,11 +90,11 @@ export default function FAQClient() {
             </div>
             <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.6 }}>
               Visit{' '}
-              <Link href="/profile" style={{ color: '#ffd700', textDecoration: 'underline', fontWeight: 600 }}>
+              <Link href="/profile" style={{ color: '#c9922a', textDecoration: 'underline', fontWeight: 600 }}>
                 Profile Dashboard
               </Link>{' '}
               or browse the catalog in{' '}
-              <Link href="/explore" style={{ color: '#ffd700', textDecoration: 'underline', fontWeight: 600 }}>
+              <Link href="/explore" style={{ color: '#c9922a', textDecoration: 'underline', fontWeight: 600 }}>
                 Explore Hub
               </Link>
               .

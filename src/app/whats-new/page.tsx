@@ -48,7 +48,7 @@ export default async function WhatsNewPage() {
       <main style={{ maxWidth: '1280px', margin: '0 auto', padding: 'clamp(96px, 12vw, 160px) 20px 80px' }}>
         <BackToHomeButton />
         <h1 style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.5rem)', fontWeight: 700, margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Sparkles size={30} color="#fbbf24" aria-hidden="true" /> What&apos;s New
+          <Sparkles size={30} color="#c9922a" aria-hidden="true" /> What&apos;s New
         </h1>
         <p style={{ color: '#cbd5e1', maxWidth: 720, lineHeight: 1.65, margin: '0 0 32px' }}>
           The latest Sanskrit courses, audiobooks and e-books, what is coming next, and current offers.
