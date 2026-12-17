@@ -458,6 +458,9 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
           boxShadow: '0 20px 40px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.05)',
           position: 'sticky', 
           top: '90px',
+          maxHeight: 'calc(100dvh - 110px)',
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
           zIndex: 20,
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '15px' }}>
