@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
 import AdminPagination from '../components/AdminPagination';
 import {
@@ -303,54 +304,86 @@ async function ReportsFiscalSection({
   );
 }
 
-async function ReportsEngagementSection() {
-  const allProgress = await prisma.progress.findMany({
-    select: {
-      userId: true,
-      position: true,
-      completed: true,
-      user: { select: { email: true, name: true, plan: true } },
-      episode: { select: { courseId: true } },
-    },
-  });
+const getCachedEngagementIntelligence = unstable_cache(
+  async () => {
+    const [posAgg, globalCompletions, userGroups] = await Promise.all([
+      prisma.progress.aggregate({ _sum: { position: true } }),
+      prisma.progress.count({ where: { completed: true } }),
+      prisma.progress.groupBy({
+        by: ['userId'],
+        _sum: { position: true },
+        orderBy: { _sum: { position: 'desc' } },
+      }),
+    ]);
 
-  const totalSecondsStreamed = allProgress.reduce(
-    (sum, p) => sum + (p.position || 0),
-    0
-  );
-  const totalHoursStreamed = (totalSecondsStreamed / 3600).toFixed(1);
-  const globalCompletions = allProgress.filter((p) => p.completed).length;
+    const totalSecondsStreamed = posAgg._sum.position || 0;
+    const totalHoursStreamed = (totalSecondsStreamed / 3600).toFixed(1);
+    const activeUsersCount = userGroups.length;
+    const top10Groups = userGroups.slice(0, 10);
+    const topIds = top10Groups.map((g) => g.userId);
 
-  const userCohort = new Map<string, any>();
-  allProgress.forEach((p) => {
-    if (!p.user) return;
-    const uid = p.userId;
-    const current = userCohort.get(uid) || {
-      email: p.user.email,
-      name: p.user.name || 'Learner',
-      plan: p.user.plan || 'FREE',
-      seconds: 0,
-      completedCount: 0,
-      distinctCourses: new Set<string>(),
+    const [topUsers, topProgressRows] =
+      topIds.length > 0
+        ? await Promise.all([
+            prisma.user.findMany({
+              where: { id: { in: topIds } },
+              select: { id: true, email: true, name: true, plan: true },
+            }),
+            prisma.progress.findMany({
+              where: { userId: { in: topIds } },
+              select: { userId: true, completed: true, episode: { select: { courseId: true } } },
+            }),
+          ])
+        : [[], []];
+
+    const userMap = new Map(topUsers.map((u) => [u.id, u]));
+    const statsByUser = new Map<string, { completedCount: number; distinctCourses: Set<string> }>();
+    for (const row of topProgressRows) {
+      const entry = statsByUser.get(row.userId) || {
+        completedCount: 0,
+        distinctCourses: new Set<string>(),
+      };
+      if (row.completed) entry.completedCount++;
+      if (row.episode?.courseId) entry.distinctCourses.add(row.episode.courseId);
+      statsByUser.set(row.userId, entry);
+    }
+
+    const sortedLeaderboard = top10Groups
+      .map((g) => {
+        const u = userMap.get(g.userId);
+        if (!u) return null;
+        const seconds = g._sum.position || 0;
+        const stats = statsByUser.get(g.userId);
+        return {
+          email: u.email,
+          name: u.name || 'Learner',
+          plan: u.plan || 'FREE',
+          hours: (seconds / 3600).toFixed(1),
+          rawHours: seconds / 3600,
+          completed: stats?.completedCount || 0,
+          courses: stats?.distinctCourses.size || 0,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+    return {
+      totalHoursStreamed,
+      globalCompletions,
+      activeUsersCount,
+      sortedLeaderboard,
     };
-    current.seconds += p.position || 0;
-    if (p.completed) current.completedCount++;
-    if (p.episode?.courseId) current.distinctCourses.add(p.episode.courseId);
-    userCohort.set(uid, current);
-  });
+  },
+  ['admin-reports-engagement-v1'],
+  { tags: ['admin-dashboard', 'admin-reports'], revalidate: 120 }
+);
 
-  const sortedLeaderboard = Array.from(userCohort.values())
-    .map((item) => ({
-      email: item.email,
-      name: item.name,
-      plan: item.plan,
-      hours: (item.seconds / 3600).toFixed(1),
-      rawHours: item.seconds / 3600,
-      completed: item.completedCount,
-      courses: item.distinctCourses.size,
-    }))
-    .sort((a, b) => b.rawHours - a.rawHours)
-    .slice(0, 10);
+async function ReportsEngagementSection() {
+  const {
+    totalHoursStreamed,
+    globalCompletions,
+    activeUsersCount,
+    sortedLeaderboard,
+  } = await getCachedEngagementIntelligence();
 
   const cohortMaxHours = Math.max(
     ...sortedLeaderboard.map((u) => u.rawHours),
@@ -481,7 +514,7 @@ async function ReportsEngagementSection() {
               color: '#1e90ff',
             }}
           >
-            {userCohort.size}{' '}
+            {activeUsersCount}{' '}
             <span style={{ fontSize: '1.2rem', color: '#777' }}>
               Active users
             </span>

@@ -315,9 +315,12 @@ type MasterLedgerResult = {
   allTaxEquationsBalanced: boolean;
 };
 
-const LEDGER_CACHE_TTL_MS = 60 * 1000;
+const LEDGER_CACHE_TTL_MS = 5 * 60 * 1000;
+const LEGACY_LEDGER_CACHE_TTL_MS = 30 * 60 * 1000;
 const globalForLedger = globalThis as typeof globalThis & {
   __vyomaFinancialLedgerCache?: Map<string, { value: MasterLedgerResult; expiresAt: number }>;
+  __vyomaFinancialLedgerInFlight?: Map<string, Promise<MasterLedgerResult>>;
+  __vyomaFinancialLedgerInvalidationListeners?: Set<() => void>;
 };
 
 function getLedgerCacheStore() {
@@ -327,8 +330,28 @@ function getLedgerCacheStore() {
   return globalForLedger.__vyomaFinancialLedgerCache;
 }
 
+function getLedgerInFlightStore() {
+  if (!globalForLedger.__vyomaFinancialLedgerInFlight) {
+    globalForLedger.__vyomaFinancialLedgerInFlight = new Map();
+  }
+  return globalForLedger.__vyomaFinancialLedgerInFlight;
+}
+
+export function registerFinancialLedgerInvalidationListener(listener: () => void) {
+  if (!globalForLedger.__vyomaFinancialLedgerInvalidationListeners) {
+    globalForLedger.__vyomaFinancialLedgerInvalidationListeners = new Set();
+  }
+  globalForLedger.__vyomaFinancialLedgerInvalidationListeners.add(listener);
+}
+
 export function invalidateFinancialLedgerCache() {
   globalForLedger.__vyomaFinancialLedgerCache?.clear();
+  globalForLedger.__vyomaFinancialLedgerInFlight?.clear();
+  globalForLedger.__vyomaFinancialLedgerInvalidationListeners?.forEach((fn) => {
+    try {
+      fn();
+    } catch {}
+  });
 }
 
 export async function applyFxRateModeToOrders(
@@ -406,8 +429,9 @@ export async function getMasterSalesAuditReport(
   } = {}
 ): Promise<MasterLedgerResult> {
   const scope: FinancialLedgerScope = options.scope || 'LIVE';
-  const cacheKey = options.since ? options.since.toISOString() : 'ALL';
+  const cacheKey = `${scope}::${options.since ? options.since.toISOString() : 'ALL'}`;
   const cacheStore = getLedgerCacheStore();
+  const inFlightStore = getLedgerInFlightStore();
   let baseReport: MasterLedgerResult | null = null;
 
   if (!options.bypassCache) {
@@ -418,88 +442,110 @@ export async function getMasterSalesAuditReport(
   }
 
   if (!baseReport) {
-    const [standardPurchases, bundlePurchases, telemetryOrders, settlementItems, creditNotes] =
-      await Promise.all([
-        prisma.purchase.findMany({
-          ...(options.since && { where: { createdAt: { gte: options.since } } }),
-          orderBy: { createdAt: 'desc' },
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                state: true,
-                stateCode: true,
-                city: true,
-                gstin: true,
-                address: true,
-                country: true,
+    const buildReport = async (): Promise<MasterLedgerResult> => {
+      const purchaseScopeWhere =
+        scope === 'LIVE'
+          ? { OR: [{ razorpayPaymentId: null }, { NOT: { razorpayPaymentId: { startsWith: 'WP-' } } }] }
+          : scope === 'LEGACY_WP'
+            ? { razorpayPaymentId: { startsWith: 'WP-' } }
+            : {};
+
+      const telemetryScopeWhere =
+        scope === 'LIVE'
+          ? { NOT: { id: { startsWith: 'wp-ord-' } } }
+          : scope === 'LEGACY_WP'
+            ? { id: { startsWith: 'wp-ord-' } }
+            : {};
+
+      const [standardPurchases, bundlePurchases, telemetryOrders, settlementItems, creditNotes] =
+        await Promise.all([
+          prisma.purchase.findMany({
+            where: {
+              ...purchaseScopeWhere,
+              ...(options.since && { createdAt: { gte: options.since } }),
+            },
+            orderBy: { createdAt: 'desc' },
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                  state: true,
+                  stateCode: true,
+                  city: true,
+                  gstin: true,
+                  address: true,
+                  country: true,
+                },
+              },
+              course: {
+                select: {
+                  title: true,
+                  price: true,
+                },
               },
             },
-            course: {
-              select: {
-                title: true,
-                price: true,
+          }),
+          prisma.bundlePurchase.findMany({
+            where: {
+              ...purchaseScopeWhere,
+              ...(options.since && { createdAt: { gte: options.since } }),
+            },
+            orderBy: { createdAt: 'desc' },
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                  state: true,
+                  stateCode: true,
+                  city: true,
+                  gstin: true,
+                  address: true,
+                  country: true,
+                },
+              },
+              bundle: {
+                select: {
+                  title: true,
+                  price: true,
+                },
               },
             },
-          },
-        }),
-        prisma.bundlePurchase.findMany({
-          ...(options.since && { where: { createdAt: { gte: options.since } } }),
-          orderBy: { createdAt: 'desc' },
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                state: true,
-                stateCode: true,
-                city: true,
-                gstin: true,
-                address: true,
-                country: true,
+          }),
+          prisma.telemetryEvent.findMany({
+            where: {
+              eventType: {
+                in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'SUBSCRIPTION_CANCELLED', 'GIFT_PURCHASED'],
               },
+              ...telemetryScopeWhere,
+              ...(options.since && { createdAt: { gte: options.since } }),
             },
-            bundle: {
-              select: {
-                title: true,
-                price: true,
-              },
+            select: {
+              id: true,
+              eventType: true,
+              sourceId: true,
+              userId: true,
+              metadata: true,
+              createdAt: true,
             },
-          },
-        }),
-        prisma.telemetryEvent.findMany({
-          where: {
-            eventType: {
-              in: ['PLAN_UPGRADE', 'AUTO_RENEWAL', 'SUBSCRIPTION_CANCELLED', 'GIFT_PURCHASED'],
-            },
-            ...(options.since && { createdAt: { gte: options.since } }),
-          },
-          select: {
-            id: true,
-            eventType: true,
-            sourceId: true,
-            userId: true,
-            metadata: true,
-            createdAt: true,
-          },
-          orderBy: { createdAt: 'desc' },
-        }),
-        prisma.gatewaySettlementItem
-          .findMany({
-            where: { platformOrderId: { not: null } },
-            select: { platformOrderId: true, gatewayFee: true, gstOnFee: true, method: true },
-          })
-          .catch(() => []),
-        prisma.creditNote
-          .findMany({
-            where: { status: { not: 'FAILED' } },
-            select: { originalOrderId: true, refundAmount: true },
-          })
-          .catch(() => []),
-      ]);
+            orderBy: { createdAt: 'desc' },
+          }),
+          prisma.gatewaySettlementItem
+            .findMany({
+              where: { platformOrderId: { not: null } },
+              select: { platformOrderId: true, gatewayFee: true, gstOnFee: true, method: true },
+            })
+            .catch(() => []),
+          prisma.creditNote
+            .findMany({
+              where: { status: { not: 'FAILED' } },
+              select: { originalOrderId: true, refundAmount: true },
+            })
+            .catch(() => []),
+        ]);
 
     const settledMap = new Map<string, { fee: number; tax: number; method: string | null }>();
     for (const si of settlementItems) {
@@ -731,7 +777,7 @@ export async function getMasterSalesAuditReport(
     const audited = auditAndDedupeLedgerRows(rawLedger);
     const enrichedAuto = await applyFxRateModeToOrders(audited.rows, 'auto');
 
-    baseReport = {
+    const builtReport: MasterLedgerResult = {
       orders: enrichedAuto,
       duplicateOrderIdsRemoved: audited.duplicateOrderIdsRemoved,
       duplicateGatewayPaymentIds: audited.duplicateGatewayPaymentIds,
@@ -739,10 +785,26 @@ export async function getMasterSalesAuditReport(
       allTaxEquationsBalanced: audited.allTaxEquationsBalanced,
     };
 
+    const ttlMs = scope === 'LEGACY_WP' ? LEGACY_LEDGER_CACHE_TTL_MS : LEDGER_CACHE_TTL_MS;
     cacheStore.set(cacheKey, {
-      value: baseReport,
-      expiresAt: Date.now() + LEDGER_CACHE_TTL_MS,
+      value: builtReport,
+      expiresAt: Date.now() + ttlMs,
     });
+    return builtReport;
+    };
+
+    if (options.bypassCache) {
+      baseReport = await buildReport();
+    } else {
+      let pending = inFlightStore.get(cacheKey);
+      if (!pending) {
+        pending = buildReport().finally(() => {
+          inFlightStore.delete(cacheKey);
+        });
+        inFlightStore.set(cacheKey, pending);
+      }
+      baseReport = await pending;
+    }
   }
 
   const scopedOrders =

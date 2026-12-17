@@ -199,6 +199,7 @@ export async function upsertSettlementRecord(
   settlementEntity: RazorpaySettlementLike,
   reconItems: RazorpayReconItemLike[] = []
 ) {
+  (globalThis as typeof globalThis & { __vyomaSettlementRepairClean?: boolean }).__vyomaSettlementRepairClean = false;
   const settlementId = settlementEntity.id;
   if (!settlementId) throw new Error('Settlement entity missing id');
 
@@ -425,6 +426,11 @@ function addYearMonthBuckets(ymSet: Set<string>, dateMs: number) {
  * where Razorpay net credit (`netDeposit`) was stored as `grossAmount` (`Gross - Fee - GST !== Net`).
  */
 export async function repairPreFixSettlementRows(): Promise<number> {
+  const g = globalThis as typeof globalThis & { __vyomaSettlementRepairClean?: boolean };
+  if (g.__vyomaSettlementRepairClean) {
+    return 0;
+  }
+
   const candidates = await prisma.gatewaySettlement.findMany({
     where: {
       OR: [{ varianceAmount: { not: 0 } }, { reconciliationStatus: 'MISMATCH' }],
@@ -473,6 +479,7 @@ export async function repairPreFixSettlementRows(): Promise<number> {
     repairedCount++;
   }
 
+  g.__vyomaSettlementRepairClean = true;
   return repairedCount;
 }
 
