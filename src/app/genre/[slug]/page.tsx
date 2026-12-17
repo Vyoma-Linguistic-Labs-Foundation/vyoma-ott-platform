@@ -275,7 +275,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
                         borderRadius: '8px',
                         fontSize: '0.65rem',
                         fontWeight: 600,
-                        color: course.contentType === 'GAME' ? '#c084fc' : '#fbbf24',
+                        color: course.contentType === 'GAME' ? 'var(--primary, #f26422)' : '#fbbf24',
                       }}
                     >
                       {course.contentType === 'GAME' ? '🎮 GAME' : `🛡️ ${course.accessLevel?.replace('_', ' ')}`}
@@ -285,7 +285,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
                   {/* BODY CONTENT */}
                   <div style={{ padding: '20px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                     <div>
-                      <div style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 500, textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.5px' }}>
+                      <div style={{ fontSize: '0.7rem', color: '#fff', fontWeight: 500, textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.5px' }}>
                         {course.category || 'Uncategorized'}
                       </div>
                       <h3 style={{ fontSize: '1.05rem', fontWeight: 600, margin: '0 0 8px 0', color: '#fff', lineHeight: '1.4', minHeight: '44px', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
@@ -314,7 +314,7 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
                       <span style={{ fontWeight: 300 }}>
                         {course._count?.episodes || 0} {course.contentType === 'GAME' ? 'Activities' : 'Units'}
                       </span>
-                      <span style={{ color: course.contentType === 'GAME' ? '#c084fc' : 'var(--primary, #f26422)', fontWeight: 600 }}>
+                      <span style={{ color: 'var(--primary, #f26422)', fontWeight: 600 }}>
                         {course.contentType === 'GAME' ? 'PLAY NOW 🎮' : 'EXPLORE →'}
                       </span>
                     </div>
