@@ -346,10 +346,10 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
             <ShieldCheck size={14} /> FIND MY PLAN &amp; DIRECT CHECKOUT
           </span>
           <h2 style={{ fontSize: '2.2rem', fontWeight: 950, letterSpacing: '-0.8px', margin: 0, paddingTop: '6px' }}>
-            Your Membership &amp; Pricing Telemetry
+            Your Plan &amp; Pricing
           </h2>
           <p style={{ color: '#aaa', fontSize: '1rem', marginTop: '8px', margin: '8px 0 0' }}>
-            Both Monthly &amp; Yearly options displayed together on each plan. Zero page redirects.
+            Both Monthly &amp; Yearly options displayed together on each plan.
           </p>
         </div>
 

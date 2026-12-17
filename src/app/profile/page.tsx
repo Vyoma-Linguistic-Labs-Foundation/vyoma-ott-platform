@@ -326,6 +326,20 @@ export default async function ProfilePage() {
     orderBy: { createdAt: 'desc' }
   }).catch(() => []);
 
+  const latestGiftRedemption = await prisma.telemetryEvent.findFirst({
+    where: {
+      userId: user.id,
+      eventType: 'GIFT_REDEEMED',
+    },
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true },
+  }).catch(() => null);
+
+  const latestSubTimestamp = subscriptionEvents[0]?.createdAt?.getTime() ?? 0;
+  const giftExtendedAutoRenew = Boolean(
+    latestGiftRedemption && latestGiftRedemption.createdAt.getTime() >= latestSubTimestamp
+  );
+
   interface PaymentHistoryItem {
     id: string;
     invoiceUrl: string;
@@ -487,6 +501,7 @@ export default async function ProfilePage() {
                  <AutoRenewControl
                    autoRenew={Boolean(user.razorpaySubscriptionId?.startsWith('sub_'))}
                    expiresAt={planSummary.expiresAt ? planSummary.expiresAt.toISOString() : null}
+                   giftExtended={giftExtendedAutoRenew}
                  />
                )}
 

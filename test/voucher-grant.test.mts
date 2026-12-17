@@ -1,7 +1,15 @@
 // Voucher redemption rules (src/lib/voucher-grant.ts).  Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeVoucherGrant, addVoucherDuration, voucherDurationLabel, voucherState } from '../src/lib/voucher-grant.ts';
+import {
+  computeVoucherGrant,
+  addVoucherDuration,
+  voucherDurationLabel,
+  voucherState,
+  isGiftVoucherCode,
+  formatVoucherExpiry,
+  buildVoucherAutoRenewNotice,
+} from '../src/lib/voucher-grant.ts';
 
 const now = new Date('2026-12-14T00:00:00Z');
 const day = (n: number) => new Date(now.getTime() + n * 86400000);
@@ -61,4 +69,23 @@ test('voucher state: used, disabled, expired, active', () => {
   assert.equal(voucherState({ isUsed: false, disabled: true }), 'DISABLED');
   assert.equal(voucherState({ isUsed: false, expiresAt: day(-1) }, now), 'EXPIRED');
   assert.equal(voucherState({ isUsed: false, expiresAt: day(1) }, now), 'ACTIVE');
+});
+
+test('isGiftVoucherCode and buildVoucherAutoRenewNotice detect gift keys and format Auto-Renew notices clearly', () => {
+  assert.equal(isGiftVoucherCode('gift-vyom-ab12-cd34'), true);
+  assert.equal(isGiftVoucherCode('  GIFT-1234 '), true);
+  assert.equal(isGiftVoucherCode('DIWALI20'), false);
+  assert.equal(isGiftVoucherCode(''), false);
+
+  const formatted = formatVoucherExpiry('2027-12-14T12:00:00.000Z');
+  assert.ok(formatted && formatted.includes('2027'));
+
+  const withDate = buildVoucherAutoRenewNotice('2027-12-14T12:00:00.000Z');
+  assert.match(withDate, /Auto-renew is active/i);
+  assert.match(withDate, /2027/);
+  assert.match(withDate, /Razorpay recurring mandate/i);
+
+  const withoutDate = buildVoucherAutoRenewNotice(null);
+  assert.match(withoutDate, /Auto-renew is active/i);
+  assert.match(withoutDate, /Profile/i);
 });
