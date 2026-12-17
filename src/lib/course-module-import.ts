@@ -86,7 +86,7 @@ export function buildModulesFromCourse(
       } else if (isSingle && isGeneric) {
         title = source.title;
       } else {
-        title = epTitleTrimmed || `${source.title} - Unit ${idx + 1}`;
+        title = epTitleTrimmed || `${source.title} - Episode ${idx + 1}`;
       }
 
       return {

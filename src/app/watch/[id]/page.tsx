@@ -1215,7 +1215,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
                           borderTop: '1px solid rgba(255,255,255,0.06)', 
                           paddingTop: '12px' 
                         }}>
-                          <span>{unitCount} {unitCount === 1 ? 'Unit' : 'Units'}</span>
+                          <span>{unitCount} {unitCount === 1 ? 'Episode' : 'Episodes'}</span>
                           <span style={{ 
                             color: 'var(--primary, #f26422)', 
                             fontWeight: 600, 

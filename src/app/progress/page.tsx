@@ -191,7 +191,7 @@ export default async function ProgressTrackerPage() {
             <span style={{ fontSize: '2rem', filter: 'drop-shadow(0 0 10px rgba(0,229,255,0.4))' }}>🎯</span>
             <div>
               <div style={metricValueStyle}>{totalUnitsCompleted}</div>
-              <div style={metricLabelStyle}>Units Mastered</div>
+              <div style={metricLabelStyle}>Episodes Completed</div>
             </div>
           </div>
           <div style={metricCardStyle}>

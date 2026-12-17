@@ -680,7 +680,7 @@ export default async function ProfilePage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '30px' }}>
                {[
                   { icon: '📚', value: activeSyllabi.length, label: 'View/open', href: '#learning-tracks' },
-                  { icon: '🎯', value: totalUnitsCompleted, label: 'Units Mastered', href: '#learning-tracks' },
+                  { icon: '🎯', value: totalUnitsCompleted, label: 'Episodes Completed', href: '#learning-tracks' },
                   { icon: '🎓', value: user.certificates.length, label: 'Certificates Minted', href: '#certificates' },
                   { icon: '🌟', value: completedCoursesCount, label: 'Fully Completed', href: '#learning-tracks' },
                ].map(tile => (
@@ -741,7 +741,7 @@ export default async function ProfilePage() {
                               <div style={{ marginTop: 'auto', paddingTop: '15px' }}>
                                  {/* Dynamic Glowing Progress bar */}
                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#777', marginBottom: '5px', fontWeight: 600 }}>
-                                    <span>{item.completedCount} / {item.totalEpisodes} Units Mastered</span>
+                                    <span>{item.completedCount} / {item.totalEpisodes} Episodes Completed</span>
                                  </div>
                                  <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
                                     <div style={{ width: `${item.percent}%`, height: '100%', background: 'linear-gradient(to right, #f26422, #ff8c53)', boxShadow: '0 0 8px rgba(242,100,34,0.4)' }}></div>

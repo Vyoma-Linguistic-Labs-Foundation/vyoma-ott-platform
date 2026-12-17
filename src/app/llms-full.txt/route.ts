@@ -83,7 +83,7 @@ export async function GET() {
     lines.push(`### ${c.title}`);
     lines.push(`- URL: ${baseUrl}/watch/${c.id}`);
     lines.push(
-      `- Type: ${c.contentType} | Tier: ${c.accessLevel} | Category: ${c.category || 'General'} | Units: ${c.episodes.length}`
+      `- Type: ${c.contentType} | Tier: ${c.accessLevel} | Category: ${c.category || 'General'} | Episodes: ${c.episodes.length}`
     );
     if (c.seoKeywords) {
       lines.push(`- Keywords: ${c.seoKeywords}`);
