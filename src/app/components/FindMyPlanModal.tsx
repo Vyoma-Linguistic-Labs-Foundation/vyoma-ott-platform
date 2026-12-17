@@ -435,7 +435,7 @@ export default function FindMyPlanModal({ isOpen, onClose, userPlanData }: FindM
             fontSize: '0.9rem',
             color: '#aaa'
           }}>
-            🔐 <Link href="/login" onClick={onClose} style={{ color: 'var(--primary)', fontWeight: 'bold', textDecoration: 'underline' }}>Sign In</Link> to view active plan telemetry &amp; authorize direct subscriptions.
+            🔐 <Link href="/login" onClick={onClose} style={{ color: 'var(--primary)', fontWeight: 'bold', textDecoration: 'underline' }}>Sign In</Link> to view active plan &amp; Pricing subscriptions.
           </div>
         )}
 
