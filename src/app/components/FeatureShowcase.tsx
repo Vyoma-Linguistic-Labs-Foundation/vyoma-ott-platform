@@ -15,8 +15,8 @@ export default function FeatureShowcase() {
     },
     {
       id: 'offline',
-      title: 'Learn offline',
-      description: 'Download lessons and e-books, then learn without the internet.',
+      title: 'Watch offline',
+      description: 'Download videos, audiobooks and e-books, and enjoy them without the internet.',
       icon: <DownloadCloud size={26} color="#34d399" />,
       badge: 'OFFLINE',
       gradient: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(10, 14, 23, 0.85) 100%)',
@@ -24,7 +24,7 @@ export default function FeatureShowcase() {
     },
     {
       id: 'everywhere',
-      title: 'Learn anywhere',
+      title: 'Watch everywhere',
       description: 'Use Vyoma on your phone, tablet or laptop and continue where you left off.',
       icon: <Globe size={26} color="#60a5fa" />,
       badge: 'ANY DEVICE',
@@ -59,10 +59,10 @@ export default function FeatureShowcase() {
             textTransform: 'uppercase',
             marginBottom: '10px'
           }}>
-            <Sparkles size={12} /> LEARN ANYWHERE
+            <Sparkles size={12} /> WATCH ANYWHERE
           </span>
           <h2 style={{ fontSize: '1.8rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1.2 }}>
-            Learn Anywhere, On Any Device
+            Watch Anywhere, On Any Device
           </h2>
           <p style={{ color: '#aaa', fontSize: '0.95rem', marginTop: '8px', lineHeight: '1.6', fontWeight: 300 }}>
             Videos, audiobooks and e-books on your phone, laptop or TV, online or offline.
