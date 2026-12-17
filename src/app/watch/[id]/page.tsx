@@ -55,6 +55,7 @@ import SeoImage from '@/app/components/SeoImage';
 import BackButton from '@/app/components/BackButton';
 import { contentTypeDisplay, categoryWithoutType } from '@/lib/content-label';
 import { tierKind } from '@/lib/tier-badge';
+import { stripBrandSuffix } from '@/lib/seo-schema';
 import WatchTabs from '@/app/components/WatchTabs';
 import { isSpeechCoachActiveForWatchPage } from '@/lib/sanskrit-config';
 import {
@@ -134,7 +135,8 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   }
 
   const defaults = deriveCourseSeoDefaults(course);
-  const title = (course as any).metaTitle?.trim() || defaults.metaTitle;
+  // Saved SEO titles may still carry old brand endings; the site template adds " – digitalsanskrit.com"
+  const title = stripBrandSuffix((course as any).metaTitle?.trim() || '') || defaults.metaTitle;
   const description =
     stripHtml((course as any).metaDescription) ||
     defaults.metaDescription;

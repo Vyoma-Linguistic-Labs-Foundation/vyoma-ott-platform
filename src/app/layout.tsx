@@ -19,13 +19,13 @@ import AnalyticsTags from "./components/AnalyticsTags";
 import { analyticsFromSettings, type AnalyticsConfig } from "@/lib/analytics-config";
 import VyomaDialogHost from "./components/VyomaDialogHost";
 import CookieConsent from "./components/CookieConsent";
-import { buildOrganizationSchema, buildWebSiteSchema, getBaseUrl, serializeJsonLd } from "@/lib/seo-schema";
+import { buildOrganizationSchema, buildWebSiteSchema, getBaseUrl, serializeJsonLd, HOME_TITLE, SITE_NAME } from "@/lib/seo-schema";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseUrl()),
   title: {
-    default: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
-    template: '%s | Vyoma Sanskrit OTT',
+    default: HOME_TITLE,
+    template: '%s – digitalsanskrit.com',
   },
   description:
     'Stream Ramayana, Mahabharata, bhajans, audiobooks & e-books on Digital Sanskrit, or master grammar, shlokas & certification through Sanskrit From Home.',
@@ -38,17 +38,17 @@ export const metadata: Metadata = {
     'Sanskrit courses certification',
   ],
   openGraph: {
-    title: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+    title: HOME_TITLE,
     description:
       'Stream Sanskrit epics, bhajans, stotras & audiobooks on Digital Sanskrit, or enroll in Sanskrit From Home structured online courses and certifications.',
     url: '/',
-    siteName: 'Vyoma Sanskrit OTT',
+    siteName: SITE_NAME,
     images: [
       {
         url: '/assets/Balakanda.jpg',
         width: 1200,
         height: 630,
-        alt: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+        alt: HOME_TITLE,
       },
     ],
     locale: 'en_IN',
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Vyoma Sanskrit OTT — Digital Sanskrit & Sanskrit From Home',
+    title: HOME_TITLE,
     description:
       'Digital Sanskrit OTT streaming and Sanskrit From Home structured learning, quizzes & certification.',
     images: ['/assets/Balakanda.jpg'],

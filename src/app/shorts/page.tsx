@@ -13,7 +13,7 @@ import { buildBreadcrumbSchema, buildPageMetadata, buildVideoObjectSchema, seria
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildPageMetadata({
-  title: 'Vyoma Micro Learning | Bite-Sized Sanskrit Videos',
+  title: 'Micro Learning',
   description:
     'Watch quick 60-second Digital Sanskrit micro-learning videos, shlokas, subhashitas, and bite-sized cultural wisdom from home.',
   path: '/shorts',

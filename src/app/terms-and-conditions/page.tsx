@@ -26,7 +26,7 @@ import Footer from '@/app/components/Footer';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Terms and Conditions | Vyoma Linguistic Labs Foundation',
+  title: 'Terms and Conditions',
   description: 'Official Terms & Conditions governing the use of Vyoma Linguistic Labs Foundation learning platforms, subscription tiers, and OTT digital content.',
 };
 

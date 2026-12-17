@@ -9,7 +9,7 @@ import Link from 'next/link';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Open Your Gift of Wisdom | Vyoma Sanskrit OTT',
+  title: 'Open Your Gift of Wisdom',
   description: 'A special sacred gift of Sanskrit learning has been prepared exclusively for you.'
 };
 

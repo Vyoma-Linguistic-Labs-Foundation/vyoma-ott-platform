@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   if (!blog || !blog.published) {
     return {
-      title: 'Article | Vyoma Sanskrit OTT',
+      title: 'Article',
       description: 'Read articles on Sanskrit, Indian Knowledge Systems, and Vedic studies.',
     };
   }

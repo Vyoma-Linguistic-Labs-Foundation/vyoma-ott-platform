@@ -23,7 +23,7 @@ import Footer from '@/app/components/Footer';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Shipping, Cancellation & Refund Policy | Vyoma Linguistic Labs Foundation',
+  title: 'Shipping, Cancellation & Refund Policy',
   description: 'Official Shipping, Delivery, Cancellation, and Refund Policy of Vyoma Linguistic Labs Foundation for Sanskrit digital learning resources.',
 };
 

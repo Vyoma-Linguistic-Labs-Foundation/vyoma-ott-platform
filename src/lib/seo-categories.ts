@@ -343,7 +343,7 @@ export const CATEGORY_LANDINGS: Record<string, CategoryLandingConfig> = {
   'evergreen-epics-puranas': {
     slug: 'evergreen-epics-puranas',
     canonicalTitle: 'Evergreen Epics & Puranas',
-    metaTitle: 'Ramayana, Mahabharata & Puranas Streaming | Digital Sanskrit',
+    metaTitle: 'Ramayana, Mahabharata & Puranas Streaming',
     metaDescription:
       'Stream Evergreen Epics & Puranas—Ramayana, Mahabharata, Bhagavata, and timeless Purana narratives on Digital Sanskrit by Vyoma OTT.',
     keywords: ['Digital Sanskrit epics', 'Ramayana Mahabharata Puranas OTT', 'Puranic stories online', 'Sanskrit From Home epic courses'],
@@ -424,7 +424,7 @@ export const CATEGORY_LANDINGS: Record<string, CategoryLandingConfig> = {
   'games-activities': {
     slug: 'games-activities',
     canonicalTitle: 'Games & Activities',
-    metaTitle: 'Interactive Sanskrit Games & Shloka Quizzes | Vyoma OTT',
+    metaTitle: 'Interactive Sanskrit Games & Shloka Quizzes',
     metaDescription:
       'Play interactive Sanskrit games, memory puzzles, word builders, and shloka challenges on Digital Sanskrit & Sanskrit From Home.',
     keywords: ['interactive Sanskrit games', 'Digital Sanskrit kids games', 'Sanskrit From Home gamified learning', 'Shloka Memorizer game'],
@@ -535,7 +535,7 @@ export const CATEGORY_LANDINGS: Record<string, CategoryLandingConfig> = {
   vedanta: {
     slug: 'vedanta',
     canonicalTitle: 'Vedanta & Upanishads',
-    metaTitle: 'Vedanta, Upanishads & Shankaracharya Works | Vyoma OTT',
+    metaTitle: 'Vedanta, Upanishads & Shankaracharya Works',
     metaDescription:
       'Study Upanishads, Advaita Vedanta prakarana granthas, and Prashnottara Ratnamalika on Digital Sanskrit & Sanskrit From Home.',
     keywords: ['Vedanta courses online', 'Upanishads Sanskrit study', 'Sanskrit From Home Vedanta', 'Digital Sanskrit philosophy'],
@@ -645,7 +645,7 @@ export const MEDIA_HUB_CONFIGS: Record<'VIDEO' | 'EBOOK' | 'AUDIOBOOK' | 'PODCAS
   VIDEO: {
     contentType: 'VIDEO',
     path: '/video',
-    metaTitle: 'Popular Sanskrit Videos & Streaming Series | Digital Sanskrit',
+    metaTitle: 'Popular Sanskrit Videos & Streaming Series',
     metaDescription:
       'Stream popular Sanskrit videos, epics, bhajans, Upanyasas, and structured video courses on Digital Sanskrit & Sanskrit From Home.',
     keywords: [
@@ -682,7 +682,7 @@ export const MEDIA_HUB_CONFIGS: Record<'VIDEO' | 'EBOOK' | 'AUDIOBOOK' | 'PODCAS
   EBOOK: {
     contentType: 'EBOOK',
     path: '/ebook',
-    metaTitle: 'Sanskrit E-Books, Stotra PDFs & Study Texts | Digital Sanskrit',
+    metaTitle: 'Sanskrit E-Books, Stotra PDFs & Study Texts',
     metaDescription:
       'Read and explore Sanskrit e-books, Ramayana editions, Amarakosha, Ashtadhyayi guides, and illustrated manuscripts on Digital Sanskrit.',
     keywords: [
@@ -714,7 +714,7 @@ export const MEDIA_HUB_CONFIGS: Record<'VIDEO' | 'EBOOK' | 'AUDIOBOOK' | 'PODCAS
   AUDIOBOOK: {
     contentType: 'AUDIOBOOK',
     path: '/audiobook',
-    metaTitle: 'Sanskrit Audiobooks & Spoken Chanting | Digital Sanskrit',
+    metaTitle: 'Sanskrit Audiobooks & Spoken Chanting',
     metaDescription:
       'Listen to immersive Sanskrit audiobooks, Ramayana recitals, stotras, and narrative wisdom on Digital Sanskrit by Vyoma OTT.',
     keywords: [
@@ -746,7 +746,7 @@ export const MEDIA_HUB_CONFIGS: Record<'VIDEO' | 'EBOOK' | 'AUDIOBOOK' | 'PODCAS
   PODCAST: {
     contentType: 'PODCAST',
     path: '/podcast',
-    metaTitle: 'Sanskrit Podcasts | Digital Sanskrit Discussions',
+    metaTitle: 'Sanskrit Podcasts',
     metaDescription:
       'Listen to scholar podcasts, Sanskrit discussions, cultural insights, and audio capsules on Digital Sanskrit by Vyoma OTT.',
     keywords: [
@@ -778,7 +778,7 @@ export const MEDIA_HUB_CONFIGS: Record<'VIDEO' | 'EBOOK' | 'AUDIOBOOK' | 'PODCAS
   GAME: {
     contentType: 'GAME',
     path: '/game',
-    metaTitle: 'Interactive Sanskrit Games & Learning Activities | Vyoma OTT',
+    metaTitle: 'Interactive Sanskrit Games & Learning Activities',
     metaDescription:
       'Play interactive Sanskrit games, memory puzzles, word activities, and shloka challenges to learn Sanskrit from home joyfully.',
     keywords: [

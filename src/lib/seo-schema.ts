@@ -46,7 +46,7 @@ export function buildPageMetadata(params: {
 }): Metadata {
   const canonicalUrl = params.path.startsWith('/') ? params.path : `/${params.path}`;
   const ogImage = params.image || '/assets/Balakanda.jpg';
-  const alt = params.imageAlt || `${params.title} | Vyoma Sanskrit OTT`;
+  const alt = params.imageAlt || `${params.title}${TITLE_SUFFIX}`;
 
   return {
     title: params.title,
@@ -56,10 +56,10 @@ export function buildPageMetadata(params: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: `${params.title} | Vyoma Sanskrit OTT`,
+      title: params.title === HOME_TITLE ? HOME_TITLE : `${params.title}${TITLE_SUFFIX}`,
       description: params.description,
       url: canonicalUrl,
-      siteName: 'Vyoma Sanskrit OTT',
+      siteName: SITE_NAME,
       locale: 'en_IN',
       type: params.type || 'website',
       images: [
@@ -71,11 +71,24 @@ export function buildPageMetadata(params: {
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${params.title} | Vyoma Sanskrit OTT`,
+      title: params.title === HOME_TITLE ? HOME_TITLE : `${params.title}${TITLE_SUFFIX}`,
       description: params.description,
       images: [ogImage],
     },
   };
+}
+
+/** Titles follow the original site: "Page – digitalsanskrit.com"; the home page has its own. */
+export const SITE_NAME = 'digitalsanskrit.com';
+export const TITLE_SUFFIX = ' – digitalsanskrit.com';
+export const HOME_TITLE = "digitalsanskrit.com – Vyoma | World's First Sanskrit Educational OTT";
+
+/** Removes old brand endings ("| Digital Sanskrit | Stream on Vyoma OTT", "| Sanskrit From Home | Structured Online Course", "| Vyoma Sanskrit OTT"…). */
+export function stripBrandSuffix(title: string): string {
+  return title
+    .replace(/\s*\|\s*(Digital Sanskrit\s*\|\s*Stream on Vyoma OTT|Sanskrit From Home\s*\|\s*Structured Online Course|Stream on Vyoma OTT|Vyoma Sanskrit OTT|Vyoma OTT|Digital Sanskrit)\s*$/i, '')
+    .replace(/\s*[–—-]\s*digitalsanskrit\.com\s*$/i, '')
+    .trim();
 }
 
 export function deriveCourseSeoDefaults(course: {
@@ -89,11 +102,9 @@ export function deriveCourseSeoDefaults(course: {
   const cleanType = (course.contentType || 'VIDEO').toUpperCase();
   const isCourseLearning = cleanType === 'PROGRAM' || cleanCat.toLowerCase().includes('grammar') || cleanCat.toLowerCase().includes('language') || cleanCat.toLowerCase().includes('iks') || cleanCat.toLowerCase().includes('shaastra');
 
-  const brandAngle = isCourseLearning
-    ? 'Sanskrit From Home | Structured Online Course'
-    : 'Digital Sanskrit | Stream on Vyoma OTT';
-
-  const metaTitle = `${cleanTitle} | ${brandAngle}`.slice(0, 75);
+  void isCourseLearning;
+  // The site-wide template adds " – digitalsanskrit.com"
+  const metaTitle = cleanTitle.slice(0, 75);
   const rawDesc = stripHtml(realDescription(course.description));
   const metaDescription = (
     rawDesc

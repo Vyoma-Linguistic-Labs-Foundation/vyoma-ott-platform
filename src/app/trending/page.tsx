@@ -13,7 +13,7 @@ import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 export const revalidate = 60;
 
 export const metadata: Metadata = buildPageMetadata({
-  title: 'Trending Now — Top Digital Sanskrit Streams & Courses',
+  title: 'Trending Now',
   description:
     'Discover the most-watched Digital Sanskrit epics, bhajans, e-books, and popular Sanskrit From Home courses trending worldwide.',
   path: '/trending',

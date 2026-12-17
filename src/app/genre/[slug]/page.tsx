@@ -55,7 +55,7 @@ export async function generateMetadata({
   const fallbackTitle = formatFallbackTitle(decoded);
   const canonicalPath = `/genre/${encodeURIComponent(decoded)}`;
   return buildPageMetadata({
-    title: `${fallbackTitle} | Digital Sanskrit & Sanskrit From Home`,
+    title: fallbackTitle,
     description: `Explore ${fallbackTitle} videos, courses, e-books, and curated Sanskrit resources on Digital Sanskrit and Sanskrit From Home.`,
     path: canonicalPath,
     keywords: [fallbackTitle, 'Digital Sanskrit', 'Sanskrit From Home', 'Vyoma OTT'],
