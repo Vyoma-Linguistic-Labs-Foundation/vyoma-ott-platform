@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 import LayoutSettingsClient from './LayoutSettingsClient';
 
 async function getSafeSections(): Promise<any[]> {
@@ -45,7 +46,10 @@ export default async function LayoutSettingsPage() {
   const sections = await getSafeSections();
   const channels = await getSafeChannels();
 
-  const courses = await prisma.course.findMany({ select: { category: true } });
+  const courses = await prisma.course.findMany({
+    where: { ...EXCLUDE_MICRO_LEARNING_WHERE },
+    select: { category: true },
+  });
   const rawCats = courses.map((c: any) => c.category).filter(Boolean) as string[];
   const availableCategories = Array.from(new Set(rawCats));
 

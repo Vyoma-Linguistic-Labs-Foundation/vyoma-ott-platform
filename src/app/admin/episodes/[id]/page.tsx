@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireStaff } from '@/lib/auth';
 import { MODULE_CONTENT_TYPE_OPTIONS, normalizeEpisodeContentType } from '@/lib/course-module-import';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 export default async function EpisodeEditorPage(props: any) {
   const params = await props.params;
@@ -24,6 +25,7 @@ export default async function EpisodeEditorPage(props: any) {
   }
 
   const courses = await prisma.course.findMany({
+    where: { ...EXCLUDE_MICRO_LEARNING_WHERE },
     orderBy: { title: 'asc' }
   });
 

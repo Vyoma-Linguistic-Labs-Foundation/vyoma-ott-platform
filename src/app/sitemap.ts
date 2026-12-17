@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getBaseUrl } from '@/lib/seo-schema';
 import { CATEGORY_LANDINGS, resolveCategoryLanding } from '@/lib/seo-categories';
 import { canonicalCourseSlug, dedupeAliasCourses } from '@/lib/course-redirects';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 // Generated per request: it lists courses and blog posts from the database, which is not
 // available at build time (a build-time sitemap had no courses or posts at all).
@@ -48,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const [courses, blogs] = await Promise.all([
       prisma.course.findMany({
-        where: { isPrivate: false },
+        where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
         select: { id: true, category: true, updatedAt: true },
       }),
       prisma.blogPost.findMany({

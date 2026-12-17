@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { getContinueWatching, getUserWatchlist, getUserFavoriteCourses } from '@/app/actions/ott';
 import { getAIRecommendedCourses } from '@/lib/recommendation-engine';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +34,7 @@ export async function GET() {
       return await prisma.course.findMany({
         where: {
           isPrivate: false,
+          ...EXCLUDE_MICRO_LEARNING_WHERE,
           OR: [
             { title: { contains: searchQuery } },
             { title: { contains: withAmp } },

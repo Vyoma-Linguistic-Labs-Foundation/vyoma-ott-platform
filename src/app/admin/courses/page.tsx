@@ -6,9 +6,11 @@ import CoursesClientTable from './CoursesClientTable';
 import { TableSectionSkeleton } from '../components/AdminSkeletons';
 import { getCoursePreviewPath } from '@/lib/course-preview-token';
 import { getCardDescriptionSnippet, realDescription } from '@/lib/course-text';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 async function CoursesListSection() {
   const rawCourses = await prisma.course.findMany({
+    where: { ...EXCLUDE_MICRO_LEARNING_WHERE },
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,

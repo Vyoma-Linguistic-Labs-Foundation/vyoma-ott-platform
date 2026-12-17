@@ -5,6 +5,7 @@ import { getCurrentUser, getSessionIdentity } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { RATING, isRating, nextRating, countsAsLike, type Rating } from '@/lib/ratings';
 import { hasAccess } from '@/lib/access';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 const COURSE_CARD_SELECT = {
   id: true,
@@ -82,7 +83,7 @@ export async function getUserWatchlist() {
 
     const ids = items.map(i => i.courseId);
     const courses = await prisma.course.findMany({
-      where: { isPrivate: false, id: { in: ids } },
+      where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE, id: { in: ids } },
       select: COURSE_CARD_SELECT,
     });
     
@@ -185,7 +186,7 @@ async function coursesRated(ratings: number[]) {
     if (rows.length === 0) return [];
     const ids = rows.map(l => l.courseId);
     const courses = await prisma.course.findMany({
-      where: { isPrivate: false, id: { in: ids } },
+      where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE, id: { in: ids } },
       select: COURSE_CARD_SELECT,
     });
     return ids.map(id => courses.find(c => c.id === id)).filter(Boolean) as typeof courses;
@@ -219,7 +220,7 @@ export async function getContinueWatching() {
         userId: user.id,
         completed: false,
         position: { gt: 0 },
-        episode: { course: { isPrivate: false } },
+        episode: { course: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE } },
       },
       select: {
         position: true,

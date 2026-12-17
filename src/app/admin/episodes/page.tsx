@@ -6,16 +6,19 @@ import { requireStaff } from '@/lib/auth';
 import ConfirmDeleteForm from '@/app/admin/components/ConfirmDeleteForm';
 import { MODULE_CONTENT_TYPE_OPTIONS, normalizeEpisodeContentType } from '@/lib/course-module-import';
 import { normalizeAccessLevel } from '@/lib/access';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 export default async function AdminEpisodesPage() {
-  // 1. Fetch ALL Episodes with Parent Course relations
+  // 1. Fetch ALL Episodes with Parent Course relations (excluding independent Micro Learning clips)
   const episodes = await prisma.episode.findMany({
+    where: { course: { ...EXCLUDE_MICRO_LEARNING_WHERE } },
     include: { course: true },
     orderBy: [{ courseId: 'asc' }, { order: 'asc' }]
   });
 
   // 2. Fetch ALL Courses to populate relational selection list
   const courses = await prisma.course.findMany({
+    where: { ...EXCLUDE_MICRO_LEARNING_WHERE },
     orderBy: { title: 'asc' }
   });
 

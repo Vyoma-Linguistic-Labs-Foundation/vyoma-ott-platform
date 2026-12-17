@@ -18,6 +18,7 @@ import CohortIndicator from '@/app/components/CohortIndicator';
 import EpisodeListExpander from '@/app/components/EpisodeListExpander';
 import TrailerPlayer from '@/app/components/TrailerPlayer';
 import { isInteractiveGame } from '@/lib/mediaTypes';
+import { EXCLUDE_MICRO_LEARNING_WHERE, isMicroLearningContent } from '@/lib/micro-learning';
 
 // Player and notes panel are loaded and rendered in the browser only (see ClientOnlyPlayers):
 // rendering them on the server for every request was about half of this page's server CPU.
@@ -221,6 +222,11 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
     notFound();
   }
 
+  // Keep Micro Learning clips inside their independent /shorts feed only
+  if (isMicroLearningContent(course)) {
+    redirect(`/shorts#${encodeURIComponent(course.id)}`);
+  }
+
   if (!isCoursePrivate) {
     incrementView(courseId).catch(() => {});
   }
@@ -245,6 +251,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
       list = await prisma.course.findMany({
         where: {
           isPrivate: false,
+          ...EXCLUDE_MICRO_LEARNING_WHERE,
           id: { not: course.id },
           ...(courseCategory ? { category: { equals: courseCategory, mode: 'insensitive' } } : {}),
           ...(courseContentType ? { contentType: courseContentType } : {}),
@@ -265,7 +272,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
         }
         if (orConditions.length > 0) {
           const secondary = await prisma.course.findMany({
-            where: { isPrivate: false, id: { notIn: excludeIds }, OR: orConditions },
+            where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE, id: { notIn: excludeIds }, OR: orConditions },
             take: 4 - list.length,
             orderBy: { views: 'desc' },
             select: recSelect,
@@ -277,7 +284,7 @@ export default async function WatchPage(props: { params: Promise<{ id: string }>
       if (list.length < 4) {
         const excludeIds = [course.id, ...list.map((c: any) => c.id)];
         const fallback = await prisma.course.findMany({
-          where: { isPrivate: false, id: { notIn: excludeIds } },
+          where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE, id: { notIn: excludeIds } },
           take: 4 - list.length,
           orderBy: { views: 'desc' },
           select: recSelect,

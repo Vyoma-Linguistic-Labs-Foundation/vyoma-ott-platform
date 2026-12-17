@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { Zap, BookOpen, Target, Clock, Gem, Award, GraduationCap } from 'lucide-react';
 import { formatWatchDuration } from '@/lib/timestamps';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 // Rendered per request (as before): the root layout no longer forces dynamic rendering, and this
 // page reads the database, which is not available at build time. Opt in to caching deliberately.
@@ -91,6 +92,7 @@ export default async function ProgressTrackerPage() {
 
   // Fetch all courses to build dynamic visual learning path roadmap
   const allCourses = await prisma.course.findMany({
+    where: { ...EXCLUDE_MICRO_LEARNING_WHERE },
     orderBy: { createdAt: 'asc' }
   });
 

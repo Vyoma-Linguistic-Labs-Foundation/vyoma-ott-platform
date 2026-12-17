@@ -6,6 +6,7 @@ import NavBar from '../components/NavBar';
 import ExploreClient from './ExploreClient';
 import { buildCollectionListSchema, buildPageMetadata, serializeJsonLd } from '@/lib/seo-schema';
 import { dedupeAliasCourses } from '@/lib/course-redirects';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 // Same for every visitor: cached and regenerated in the background every 60 s. (Was 1 hour, but
 // the root layout made every page dynamic, so it never applied - 60 s keeps admin edits visible
@@ -27,7 +28,7 @@ export const metadata: Metadata = buildPageMetadata({
 
 async function loadCourses() {
   return prisma.course.findMany({
-    where: { isPrivate: false },
+    where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
     select: {
       id: true,
       title: true,

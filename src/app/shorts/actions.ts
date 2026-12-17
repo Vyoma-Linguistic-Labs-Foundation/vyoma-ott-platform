@@ -76,6 +76,7 @@ export async function createShort(formData: FormData): Promise<ActionResult> {
         category: 'Shorts',
         contentType: 'SHORT',
         accessLevel: 'FREE',
+        featuredInSlider: false,
         isPrivate: input.hidden,
         episodes: {
           create: { title: input.title, videoUrl: input.videoUrl, duration: input.durationSeconds ?? 60, order: 1 },

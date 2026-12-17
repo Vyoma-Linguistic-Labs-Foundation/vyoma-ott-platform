@@ -8,6 +8,7 @@ import BackToHomeButton from '@/app/components/BackToHomeButton';
 import SeoImage from '@/app/components/SeoImage';
 import { Flame, Eye } from 'lucide-react';
 import { buildBreadcrumbSchema, buildCollectionListSchema, buildPageMetadata, normalizeImageAlt, serializeJsonLd } from '@/lib/seo-schema';
+import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
 export const revalidate = 60;
 
@@ -25,11 +26,11 @@ export const metadata: Metadata = buildPageMetadata({
 
 async function loadTrendingCourses() {
   const viewedCount = await prisma.course.count({
-    where: { isPrivate: false, views: { gt: 0 } }
+    where: { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE, views: { gt: 0 } }
   });
 
   return prisma.course.findMany({
-    where: viewedCount >= 4 ? { isPrivate: false, views: { gt: 0 } } : { isPrivate: false },
+    where: viewedCount >= 4 ? { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE, views: { gt: 0 } } : { isPrivate: false, ...EXCLUDE_MICRO_LEARNING_WHERE },
     orderBy: [
       { views: 'desc' },
       { createdAt: 'desc' }
