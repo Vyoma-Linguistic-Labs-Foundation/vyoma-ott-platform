@@ -176,9 +176,6 @@ export default async function ProgressTrackerPage() {
               See what you have completed and the badges you have earned.
             </p>
           </div>
-          <Link href="/profile" style={{ background: 'rgba(255,255,255,0.05)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', padding: '12px 24px', borderRadius: '30px', fontWeight: 500, textDecoration: 'none', transition: 'all 0.3s ease', fontSize: '0.9rem' }}>
-            👤 View Profile Settings
-          </Link>
         </div>
 
         {/* METRICS DASHBOARD GRID */}
