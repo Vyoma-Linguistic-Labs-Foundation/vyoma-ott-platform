@@ -258,7 +258,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
           {moments.length === 0 ? (
             <div className={ui.empty}>
               <Bookmark size={20} aria-hidden="true" style={{ marginBottom: 6 }} /><br />
-              Mark important points in the lesson and jump back to them later.
+              Mark important points in the lesson.
             </div>
           ) : (
             <ul className={ui.list}>
@@ -273,7 +273,6 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
               ))}
             </ul>
           )}
-          <p className={ui.hint} style={{ marginTop: 10 }}>Your bookmarks are saved on this device.</p>
         </div>
       )}
     </section>
