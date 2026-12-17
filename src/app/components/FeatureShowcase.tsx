@@ -1,38 +1,35 @@
 "use client";
 
-import { Tv, DownloadCloud, Globe, Laptop, Smartphone, Tablet, Cast, Gamepad2, Sparkles, CheckCircle } from 'lucide-react';
+import { Tv, DownloadCloud, Globe, Sparkles } from 'lucide-react';
 
 export default function FeatureShowcase() {
   const features = [
     {
       id: 'tv',
-      title: 'Enjoy on your TV',
-      description: 'Watch on smart TVs, PlayStation, Xbox, Chromecast, Apple TV, Blu-ray players and more.',
+      title: 'Watch on your TV',
+      description: "Open the site in your smart TV's browser, or cast it from your phone or laptop.",
       icon: <Tv size={26} color="var(--primary)" />,
-      badge: 'SMART TV & CASTING',
+      badge: 'ON YOUR TV',
       gradient: 'linear-gradient(135deg, rgba(242, 100, 34, 0.12) 0%, rgba(10, 14, 23, 0.85) 100%)',
       borderColor: 'rgba(242, 100, 34, 0.25)',
-      deviceIcons: [<Tv key="1" size={16} />, <Cast key="2" size={16} />, <Gamepad2 key="3" size={16} />]
     },
     {
       id: 'offline',
-      title: 'Download your shows to watch offline',
-      description: 'Save your favourites easily and always have something to watch.',
+      title: 'Watch offline',
+      description: 'Download videos, audiobooks and e-books, and enjoy them without the internet.',
       icon: <DownloadCloud size={26} color="#34d399" />,
-      badge: 'OFFLINE SYNC & DOWNLOADS',
+      badge: 'OFFLINE',
       gradient: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(10, 14, 23, 0.85) 100%)',
       borderColor: 'rgba(16, 185, 129, 0.25)',
-      deviceIcons: [<Smartphone key="1" size={16} />, <DownloadCloud key="2" size={16} />, <CheckCircle key="3" size={16} />]
     },
     {
       id: 'everywhere',
       title: 'Watch everywhere',
-      description: 'Stream unlimited movies and TV shows on your phone, tablet, laptop, and TV',
+      description: 'Switch between your phone, tablet and laptop, and continue where you left off.',
       icon: <Globe size={26} color="#60a5fa" />,
-      badge: 'CROSS-PLATFORM STREAMING',
+      badge: 'ANY DEVICE',
       gradient: 'linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(10, 14, 23, 0.85) 100%)',
       borderColor: 'rgba(59, 130, 246, 0.25)',
-      deviceIcons: [<Smartphone key="1" size={16} />, <Tablet key="2" size={16} />, <Laptop key="3" size={16} />, <Tv key="4" size={16} />]
     }
   ];
 
@@ -62,13 +59,13 @@ export default function FeatureShowcase() {
             textTransform: 'uppercase',
             marginBottom: '10px'
           }}>
-            <Sparkles size={12} /> UNLIMITED ENTERTAINMENT &amp; LEARNING
+            <Sparkles size={12} /> WATCH ANYWHERE
           </span>
           <h2 style={{ fontSize: '1.8rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1.2 }}>
-            Stream Anywhere, On Any Device
+            Watch Anywhere, On Any Device
           </h2>
           <p style={{ color: '#aaa', fontSize: '0.95rem', marginTop: '8px', lineHeight: '1.6', fontWeight: 300 }}>
-            Experience seamless high-definition video, offline playback, and smart TV integration built for modern audiences.
+            Videos, audiobooks and e-books on your phone, laptop or TV, online or offline.
           </p>
         </div>
 
@@ -130,24 +127,6 @@ export default function FeatureShowcase() {
                   <p style={{ color: '#94a3b8', fontSize: '0.88rem', lineHeight: '1.6', margin: 0, fontWeight: 300 }}>
                     {item.description}
                   </p>
-                </div>
-              </div>
-
-              {/* Supported Device Badges */}
-              <div style={{
-                paddingTop: '14px',
-                borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between'
-              }}>
-                <span style={{ fontSize: '0.7rem', color: '#666', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Supported Hardware
-                </span>
-                <div style={{ display: 'flex', gap: '8px', color: '#bbb' }}>
-                  {item.deviceIcons.map((ic, i) => (
-                    <span key={i} style={{ opacity: 0.8 }}>{ic}</span>
-                  ))}
                 </div>
               </div>
             </div>

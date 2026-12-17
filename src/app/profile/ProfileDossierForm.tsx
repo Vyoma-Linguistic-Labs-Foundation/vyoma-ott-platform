@@ -4,6 +4,8 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import AvatarUploader from '@/app/components/AvatarUploader';
 import { validatePhone } from '@/lib/phoneValidation';
+import { composePhoneNumber, splitPhoneNumber, COUNTRY_DIAL_CODES } from '@/lib/country-codes';
+import CountryCodePicker from '@/app/components/CountryCodePicker';
 import { INDIAN_GST_STATES, findGstState, isValidIndianGstin, normalizeGstin } from '@/lib/invoice';
 
 interface ProfileDossierFormProps {
@@ -42,6 +44,11 @@ export default function ProfileDossierForm({
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const initialPhone = splitPhoneNumber(user.phone);
+  const [countryIso, setCountryIso] = useState(initialPhone.iso);
+  const [localPhone, setLocalPhone] = useState(initialPhone.local);
+  const dialCode = COUNTRY_DIAL_CODES.find(c => c.iso === countryIso)?.dial || '+91';
+  const fullPhone = composePhoneNumber(dialCode, localPhone);
   const [gstinError, setGstinError] = useState<string | null>(null);
 
   const initialStateCode = findGstState(user.stateCode || user.state)?.code || '';
@@ -166,28 +173,37 @@ export default function ProfileDossierForm({
 
         <div>
           <label style={labelStyle}>Phone / Mobile Number</label>
-          <input 
-            type="tel" 
-            name="phone" 
-            defaultValue={user.phone || ''} 
-            placeholder="e.g. +91 9876543210" 
-            pattern="^[\+]?[0-9\s\-\(\)]{10,18}$"
-            title="Please enter a valid 10-15 digit mobile number (e.g. +91 9876543210 or 9876543210)"
-            aria-invalid={phoneError ? true : undefined}
-            onBlur={(e) => {
-              const check = validatePhone(e.currentTarget.value);
-              setPhoneError(check.isValid ? null : (check.error || 'Please enter a valid phone number.'));
-            }}
-            onChange={() => { if (phoneError) setPhoneError(null); }}
-            style={phoneError ? { ...inputStyle, border: '1px solid #ef4444' } : inputStyle} 
-          />
+          <div style={{ display: 'grid', gridTemplateColumns: '112px minmax(0, 1fr)', gap: '8px' }}>
+            <CountryCodePicker
+              value={countryIso}
+              onChange={(iso) => { setCountryIso(iso); if (phoneError) setPhoneError(null); }}
+              invalid={Boolean(phoneError)}
+              buttonStyle={{ height: '44px', background: '#000', borderColor: phoneError ? '#ef4444' : '#222', borderRadius: '8px' }}
+            />
+            <input
+              type="tel"
+              inputMode="tel"
+              aria-label="Mobile number"
+              value={localPhone}
+              placeholder="98450 12345"
+              aria-invalid={phoneError ? true : undefined}
+              onBlur={() => {
+                const check = validatePhone(fullPhone);
+                setPhoneError(check.isValid ? null : (check.error || 'Please enter a valid phone number.'));
+              }}
+              onChange={(e) => { setLocalPhone(e.target.value); if (phoneError) setPhoneError(null); }}
+              style={phoneError ? { ...inputStyle, border: '1px solid #ef4444' } : inputStyle}
+            />
+          </div>
+          {/* What the server receives: country code + number */}
+          <input type="hidden" name="phone" value={fullPhone} />
           {phoneError ? (
             <span role="alert" style={{ color: '#ef4444', fontSize: '0.72rem', marginTop: '4px', display: 'block', fontWeight: 600 }}>
               {phoneError}
             </span>
           ) : (
             <span style={{ color: '#777', fontSize: '0.72rem', marginTop: '4px', display: 'block' }}>
-              Must be 10–15 digits with optional country code (+91) for WhatsApp updates.
+              Used for WhatsApp updates about your plan.
             </span>
           )}
         </div>

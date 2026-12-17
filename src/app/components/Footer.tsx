@@ -264,7 +264,7 @@ export default function Footer({ userPlanData: _userPlanData }: FooterProps) {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Lock size={15} color="#22c55e" />
-              <span>256-Bit SSL Encrypted &amp; PCI-DSS Secure Transactions</span>
+              <span>Secure payments by Razorpay</span>
             </div>
           </div>
         </div>

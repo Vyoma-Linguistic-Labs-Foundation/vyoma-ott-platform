@@ -1,3 +1,5 @@
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
+
 export interface PhoneValidationResult {
   isValid: boolean;
   error?: string;
@@ -14,6 +16,7 @@ function isRepeatedDigit(digits: string): boolean {
 
 /**
  * Validates a profile phone number. Shared by the client form and the server action.
+ * The last step checks the number against the country's real numbering plan (libphonenumber).
  *
  * - Blank is allowed (the field is optional).
  * - Only digits, spaces, dashes, brackets and a single leading '+' are accepted.
@@ -79,5 +82,17 @@ export function validatePhone(raw: string | null | undefined): PhoneValidationRe
     }
   }
 
-  return { isValid: true, normalized: hasPlus ? '+' + digits : digits };
+  // Final gate: the number must be real for its country (length, area/mobile prefixes), using
+  // Google's phone-number rules (libphonenumber). Numbers without a "+" are read as Indian.
+  const parsed = parsePhoneNumberFromString(value, hasPlus ? undefined : 'IN');
+  if (!parsed || !parsed.isValid()) {
+    return {
+      isValid: false,
+      normalized: null,
+      error: "This number doesn't look right for the selected country. Please check the digits.",
+    };
+  }
+
+  // Saved in one international format, e.g. +919845012345
+  return { isValid: true, normalized: parsed.number };
 }

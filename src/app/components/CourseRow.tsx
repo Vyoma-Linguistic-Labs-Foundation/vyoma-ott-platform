@@ -203,6 +203,10 @@ export default function CourseRow({ title, courses, icon, viewAllHref, sectionId
 
                 <div className="poster-overlay">
                   <div className="poster-actions">
+                    {/* Play sits with the other actions on hover, so it never covers the title */}
+                    <span className="action-pill circle-btn card-play" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    </span>
                     <CardQuickActions courseId={course.id} title={course.title || 'this course'} />
                   </div>
                   <div className="poster-title" style={{ fontSize: '0.88rem', fontWeight: 400, letterSpacing: '0.01em', lineHeight: '1.35', color: '#f1f5f9', fontFamily: "'Jost', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" }}>{course.title ? course.title.replace(/&amp;/g, '&') : ''}</div>

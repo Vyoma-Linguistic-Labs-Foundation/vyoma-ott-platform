@@ -3750,3 +3750,17 @@ img, video, iframe {
   flex-shrink: 0;
 }
 .poster .poster-overlay .poster-meta { flex-shrink: 0; }
+
+/* Home rows: on hover the centre play button would sit on the title, so it moves into the
+   action row (▶ + 👍) instead. */
+.poster:has(.poster-actions):hover .middle-play-btn,
+.poster:has(.poster-actions):focus-within .middle-play-btn { opacity: 0 !important; animation: none !important; pointer-events: none; }
+.action-pill.card-play {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.action-pill.card-play svg { margin-left: 2px; }

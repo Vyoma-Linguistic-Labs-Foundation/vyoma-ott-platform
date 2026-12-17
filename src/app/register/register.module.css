@@ -1,0 +1,285 @@
+/* Sign-up page. Dark card over the artwork, visible labels, inline errors, 48px controls. */
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 88px 16px 40px;
+  color: #fff;
+  font-family: inherit;
+  background:
+    linear-gradient(rgba(5, 7, 12, 0.72), rgba(5, 7, 12, 0.92)),
+    url('/assets/Balakanda-bg.webp') center / cover no-repeat;
+  position: relative;
+}
+
+.logo {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  display: inline-flex;
+}
+.logo img { height: 40px; width: auto; display: block; }
+
+.card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  box-sizing: border-box;
+  padding: 40px 40px 32px;
+  border-radius: 16px;
+  background: rgba(12, 14, 20, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e5e7eb;
+  background: rgba(255, 255, 255, 0.08);
+  text-decoration: none;
+  transition: background 0.18s ease;
+}
+.close:hover { background: rgba(255, 255, 255, 0.16); }
+.close:focus-visible { outline: 2px solid var(--primary, #f26422); outline-offset: 2px; }
+
+.title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+}
+.subtitle {
+  margin: 8px 0 28px;
+  color: #9ca3af;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.alert {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.alert a { color: #fff; font-weight: 600; text-decoration: underline; }
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #d1d5db;
+}
+
+.input,
+.select {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #2b303b;
+  background: #161a22;
+  color: #fff;
+  font-size: 1rem; /* 16px: stops iOS zooming into the field */
+  font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input::placeholder { color: #6b7280; }
+/* Browser autofill would otherwise paint filled fields light grey */
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover,
+.input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #161a22 inset;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+  transition: background-color 9999s ease-out 0s;
+}
+.input:hover, .select:hover { border-color: #3a4150; }
+.input:focus, .select:focus {
+  outline: none;
+  border-color: var(--primary, #f26422);
+  box-shadow: 0 0 0 3px rgba(242, 100, 34, 0.22);
+}
+.invalid, .invalid:hover { border-color: #ef4444; }
+.invalid:focus { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22); }
+
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+}
+.select option { background: #161a22; color: #fff; }
+
+.phoneRow {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.passwordWrap { position: relative; }
+.passwordWrap .input { padding-right: 48px; }
+.eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #9ca3af;
+  cursor: pointer;
+}
+.eye:hover { color: #fff; }
+.eye:focus-visible { outline: 2px solid var(--primary, #f26422); outline-offset: 0; }
+
+.error {
+  margin: 0;
+  color: #f87171;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.hint {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.ok { color: #4ade80; }
+
+.strength { display: flex; flex-direction: column; gap: 6px; }
+.strengthTop {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.strengthBar {
+  height: 4px;
+  border-radius: 2px;
+  background: #232833;
+  overflow: hidden;
+}
+.strengthBar > span { display: block; height: 100%; transition: width 0.3s ease; }
+
+.remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #c0c4cc;
+  font-size: 0.9rem;
+  cursor: pointer;
+  min-height: 24px;
+}
+.remember input { width: 16px; height: 16px; accent-color: var(--primary, #f26422); cursor: pointer; }
+
+.submit {
+  height: 50px;
+  width: 100%;
+  margin-top: 4px;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary, #f26422);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.18s ease, opacity 0.18s ease;
+}
+.submit:hover:not(:disabled) { background: var(--primary-hover, #d55318); }
+.submit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 16px;
+  color: #6b7280;
+  font-size: 0.8rem;
+}
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #2b303b; }
+
+.google { display: flex; justify-content: center; }
+
+.switch {
+  margin: 24px 0 0;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.95rem;
+}
+.switch a { color: #fff; font-weight: 600; text-decoration: none; }
+.switch a:hover { text-decoration: underline; }
+
+.terms {
+  margin: 14px 0 0;
+  text-align: center;
+  color: #8b929e;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.terms a { color: #d1d5db; text-decoration: underline; }
+
+.disabledNote {
+  text-align: center;
+  padding: 16px 0;
+  color: #9ca3af;
+  font-size: 0.95rem;
+}
+
+/* Phones: full-width card, logo above it, tighter padding */
+@media (max-width: 520px) {
+  .page {
+    align-items: flex-start;
+    padding: 76px 12px 28px;
+    background:
+      linear-gradient(rgba(5, 7, 12, 0.85), rgba(5, 7, 12, 0.96)),
+      url('/assets/Balakanda-bg.webp') center / cover no-repeat;
+  }
+  .logo { top: 18px; left: 50%; transform: translateX(-50%); }
+  .logo img { height: 34px; }
+  .card { padding: 28px 20px 24px; border-radius: 14px; }
+  .close { top: 12px; right: 12px; }
+  .title { font-size: 1.5rem; }
+  .subtitle { margin-bottom: 22px; }
+  .phoneRow { grid-template-columns: 112px minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input, .select, .submit, .close, .strengthBar > span { transition: none; }
+}

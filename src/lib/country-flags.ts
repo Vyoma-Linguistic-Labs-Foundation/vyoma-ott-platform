@@ -1,0 +1,57 @@
+// Generated from COUNTRY_DIAL_CODES: only these flags are bundled (country-flag-icons, MIT).
+import type { ComponentType } from 'react';
+import IN from 'country-flag-icons/react/3x2/IN';
+import US from 'country-flag-icons/react/3x2/US';
+import GB from 'country-flag-icons/react/3x2/GB';
+import CA from 'country-flag-icons/react/3x2/CA';
+import AU from 'country-flag-icons/react/3x2/AU';
+import AE from 'country-flag-icons/react/3x2/AE';
+import SG from 'country-flag-icons/react/3x2/SG';
+import DE from 'country-flag-icons/react/3x2/DE';
+import NZ from 'country-flag-icons/react/3x2/NZ';
+import AT from 'country-flag-icons/react/3x2/AT';
+import BH from 'country-flag-icons/react/3x2/BH';
+import BD from 'country-flag-icons/react/3x2/BD';
+import BE from 'country-flag-icons/react/3x2/BE';
+import BT from 'country-flag-icons/react/3x2/BT';
+import BR from 'country-flag-icons/react/3x2/BR';
+import CN from 'country-flag-icons/react/3x2/CN';
+import DK from 'country-flag-icons/react/3x2/DK';
+import FJ from 'country-flag-icons/react/3x2/FJ';
+import FI from 'country-flag-icons/react/3x2/FI';
+import FR from 'country-flag-icons/react/3x2/FR';
+import HK from 'country-flag-icons/react/3x2/HK';
+import ID from 'country-flag-icons/react/3x2/ID';
+import IE from 'country-flag-icons/react/3x2/IE';
+import IL from 'country-flag-icons/react/3x2/IL';
+import IT from 'country-flag-icons/react/3x2/IT';
+import JP from 'country-flag-icons/react/3x2/JP';
+import KE from 'country-flag-icons/react/3x2/KE';
+import KW from 'country-flag-icons/react/3x2/KW';
+import MY from 'country-flag-icons/react/3x2/MY';
+import MV from 'country-flag-icons/react/3x2/MV';
+import MU from 'country-flag-icons/react/3x2/MU';
+import MX from 'country-flag-icons/react/3x2/MX';
+import NP from 'country-flag-icons/react/3x2/NP';
+import NL from 'country-flag-icons/react/3x2/NL';
+import NO from 'country-flag-icons/react/3x2/NO';
+import OM from 'country-flag-icons/react/3x2/OM';
+import PH from 'country-flag-icons/react/3x2/PH';
+import PL from 'country-flag-icons/react/3x2/PL';
+import PT from 'country-flag-icons/react/3x2/PT';
+import QA from 'country-flag-icons/react/3x2/QA';
+import RU from 'country-flag-icons/react/3x2/RU';
+import SA from 'country-flag-icons/react/3x2/SA';
+import ZA from 'country-flag-icons/react/3x2/ZA';
+import KR from 'country-flag-icons/react/3x2/KR';
+import ES from 'country-flag-icons/react/3x2/ES';
+import LK from 'country-flag-icons/react/3x2/LK';
+import SR from 'country-flag-icons/react/3x2/SR';
+import SE from 'country-flag-icons/react/3x2/SE';
+import CH from 'country-flag-icons/react/3x2/CH';
+import TH from 'country-flag-icons/react/3x2/TH';
+import TT from 'country-flag-icons/react/3x2/TT';
+
+export const COUNTRY_FLAGS: Record<string, ComponentType<{ className?: string; title?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>> = {
+  IN, US, GB, CA, AU, AE, SG, DE, NZ, AT, BH, BD, BE, BT, BR, CN, DK, FJ, FI, FR, HK, ID, IE, IL, IT, JP, KE, KW, MY, MV, MU, MX, NP, NL, NO, OM, PH, PL, PT, QA, RU, SA, ZA, KR, ES, LK, SR, SE, CH, TH, TT,
+};

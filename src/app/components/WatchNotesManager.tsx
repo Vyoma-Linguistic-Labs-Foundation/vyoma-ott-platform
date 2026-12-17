@@ -38,7 +38,8 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
 
   const [tab, setTab] = useState<'notes' | 'moments'>('notes');
   const [note, setNote] = useState(initialNote || '');
-  const [saveState, setSaveState] = useState<SaveState>('idle');
+  // An existing saved note shows "Saved" straight away; an empty box shows no status
+  const [saveState, setSaveState] = useState<SaveState>(initialNote && initialNote.trim() ? 'saved' : 'idle');
   const [savedAt, setSavedAt] = useState<string>('');
   const [videoTime, setVideoTime] = useState(0);
   const [moments, setMoments] = useState<Moment[]>([]);
@@ -97,7 +98,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
     try { localStorage.setItem(noteKey, value); } catch { /* storage blocked */ }
     if (timer.current) clearTimeout(timer.current);
     if (!signedIn) { setSaveState('local'); return; }
-    setSaveState('idle');
+    setSaveState('saving'); // shown while typing, until the save finishes
     timer.current = setTimeout(() => saveToAccount(value), AUTOSAVE_MS);
   }
 
@@ -169,7 +170,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
     : '/login';
 
   const status = (() => {
-    if (!signedIn) return <span className={`${ui.status} ${ui.statusWarn}`}>On this device only</span>;
+    if (!signedIn) return <span className={ui.status} />; // the hint below says it once
     switch (saveState) {
       case 'saving': return <span className={ui.status}>Saving…</span>;
       case 'saved': return <span className={`${ui.status} ${ui.statusOk}`}>✓ Saved{savedAt ? ` ${savedAt}` : ''}</span>;
@@ -179,7 +180,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
           <button type="button" className={ui.link} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => saveToAccount(note)}>Try again</button>
         </span>
       );
-      default: return <span className={ui.status}>Saves automatically</span>;
+      default: return <span className={ui.status} />;
     }
   })();
 
@@ -235,7 +236,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
           )}
           {!signedIn && (
             <p className={ui.hint} style={{ marginTop: 10 }}>
-              Notes stay in this browser. <a className={ui.link} href={signInHref}>Sign in</a> to keep them on every device.
+              <a className={ui.link} href={signInHref}>Sign in</a> to save your notes.
             </p>
           )}
         </div>
@@ -257,7 +258,7 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
           {moments.length === 0 ? (
             <div className={ui.empty}>
               <Bookmark size={20} aria-hidden="true" style={{ marginBottom: 6 }} /><br />
-              Mark important points in the lesson and jump back to them later.
+              Mark important points in the lesson.
             </div>
           ) : (
             <ul className={ui.list}>
@@ -272,7 +273,6 @@ export default function WatchNotesManager({ courseId, courseTitle, initialNote, 
               ))}
             </ul>
           )}
-          <p className={ui.hint} style={{ marginTop: 10 }}>Bookmarks are kept in this browser.</p>
         </div>
       )}
     </section>
