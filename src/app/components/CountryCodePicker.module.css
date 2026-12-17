@@ -1,0 +1,80 @@
+.wrap { position: relative; }
+
+.button {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 12px;
+  border-radius: 10px;
+  border: 1px solid #2b303b;
+  background: #161a22;
+  color: #fff;
+  font-size: 1rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.button:hover { border-color: #3a4150; }
+.button:focus-visible, .button[aria-expanded='true'] {
+  outline: none;
+  border-color: var(--primary, #f26422);
+  box-shadow: 0 0 0 3px rgba(242, 100, 34, 0.22);
+}
+.invalid { border-color: #ef4444; }
+
+.flag {
+  width: 22px;
+  height: 15px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  display: inline-block;
+  background: #2b303b;
+}
+.dial { flex: 1; text-align: left; font-variant-numeric: tabular-nums; }
+.chevron { color: #9ca3af; flex-shrink: 0; transition: transform 0.15s ease; }
+.chevronOpen { transform: rotate(180deg); }
+
+.list {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  max-height: 300px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 12px;
+  background: #161a22;
+  border: 1px solid #2b303b;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  outline: none;
+  overscroll-behavior: contain;
+}
+.list:focus-visible { box-shadow: 0 0 0 2px var(--primary, #f26422), 0 18px 40px rgba(0, 0, 0, 0.55); }
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: #e5e7eb;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.optionText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.active { background: rgba(255, 255, 255, 0.07); }
+.selected { background: rgba(242, 100, 34, 0.18); color: #fff; font-weight: 600; }
+.selected.active { background: rgba(242, 100, 34, 0.26); }
+
+@media (prefers-reduced-motion: reduce) {
+  .button, .chevron { transition: none; }
+}

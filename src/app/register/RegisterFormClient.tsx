@@ -6,6 +6,7 @@ import { COUNTRY_DIAL_CODES, composePhoneNumber } from '@/lib/country-codes';
 import { checkEmailBasics } from '@/lib/email-check';
 import { useState, useTransition, useEffect, useRef } from 'react';
 import styles from './register.module.css';
+import CountryCodePicker from '@/app/components/CountryCodePicker';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
@@ -218,15 +219,11 @@ export default function RegisterFormClient({ allowPassword, allowGoogle, googleC
             <div className={styles.field}>
               <label htmlFor="signup-phone" className={styles.label}>Mobile number</label>
               <div className={styles.phoneRow}>
-                <select
-                  aria-label="Country code" value={countryIso}
-                  onChange={(e) => { setCountryIso(e.target.value); clearField('phone'); }}
-                  autoComplete="tel-country-code" className={styles.select}
-                >
-                  {COUNTRY_DIAL_CODES.map(c => (
-                    <option key={c.iso} value={c.iso}>{c.dial} {c.name}</option>
-                  ))}
-                </select>
+                <CountryCodePicker
+                  value={countryIso}
+                  onChange={(iso) => { setCountryIso(iso); clearField('phone'); }}
+                  invalid={Boolean(fieldErrors.phone)}
+                />
                 <input
                   id="signup-phone" ref={phoneRef} type="tel" inputMode="tel" autoComplete="tel-national"
                   value={phone} onChange={(e) => { setPhone(e.target.value); clearField('phone'); }}
