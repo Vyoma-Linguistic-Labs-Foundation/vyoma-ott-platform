@@ -71,6 +71,7 @@ export default function FrontSliderClient({
   } | null>(null);
 
   const [activeSubMenu, setActiveSubMenu] = useState<'CATALOG' | 'MANUAL'>('CATALOG');
+  const [showInlineManualForm, setShowInlineManualForm] = useState(false);
   const [customSlides, setCustomSlides] = useState<CustomFrontSliderItem[]>(initialCustomSlides);
   const [customTitle, setCustomTitle] = useState('');
   const [customDescription, setCustomDescription] = useState('');
@@ -539,7 +540,27 @@ export default function FrontSliderClient({
             </p>
           </div>
 
-          {selectedCourses.length > 0 && (
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setShowInlineManualForm((prev) => !prev)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 14px',
+                borderRadius: '8px',
+                border: '1px solid rgba(242,100,34,0.45)',
+                background: showInlineManualForm ? 'rgba(242,100,34,0.22)' : 'rgba(242,100,34,0.12)',
+                color: '#fb923c',
+                fontSize: '0.8rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              <Plus size={14} /> {showInlineManualForm ? 'Close Manual Form' : 'Add Manual Slide'}
+            </button>
+            {selectedCourses.length > 0 && (
             <button
               type="button"
               onClick={clearAllSlides}
@@ -560,7 +581,125 @@ export default function FrontSliderClient({
               <Trash2 size={14} /> Clear All
             </button>
           )}
+          </div>
         </div>
+
+        {showInlineManualForm && (
+          <div
+            style={{
+              marginBottom: '18px',
+              padding: '16px',
+              borderRadius: '12px',
+              background: 'rgba(2, 6, 14, 0.55)',
+              border: '1px solid rgba(242, 100, 34, 0.3)',
+            }}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '12px' }}>
+              <input
+                type="text"
+                value={customTitle}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                placeholder="Slide Title *"
+                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(15, 23, 42, 0.7)', color: '#fff', fontSize: '0.85rem' }}
+              />
+              <input
+                type="url"
+                value={customLinkUrl}
+                onChange={(e) => setCustomLinkUrl(e.target.value)}
+                placeholder="Optional Link URL (https://...)"
+                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(15, 23, 42, 0.7)', color: '#fff', fontSize: '0.85rem' }}
+              />
+            </div>
+            <textarea
+              rows={2}
+              value={customDescription}
+              onChange={(e) => setCustomDescription(e.target.value)}
+              placeholder="Slide Description..."
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(15, 23, 42, 0.7)', color: '#fff', fontSize: '0.85rem', marginBottom: '12px', resize: 'vertical' }}
+            />
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '12px' }}>
+              <button
+                type="button"
+                onClick={() => setCustomImageMode('UPLOAD')}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '6px',
+                  border: customImageMode === 'UPLOAD' ? '1px solid #f26422' : '1px solid rgba(255,255,255,0.15)',
+                  background: customImageMode === 'UPLOAD' ? 'rgba(242,100,34,0.18)' : 'transparent',
+                  color: customImageMode === 'UPLOAD' ? '#fb923c' : '#cbd5e1',
+                  fontWeight: 700,
+                  fontSize: '0.75rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Upload Image
+              </button>
+              <button
+                type="button"
+                onClick={() => setCustomImageMode('URL')}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '6px',
+                  border: customImageMode === 'URL' ? '1px solid #f26422' : '1px solid rgba(255,255,255,0.15)',
+                  background: customImageMode === 'URL' ? 'rgba(242,100,34,0.18)' : 'transparent',
+                  color: customImageMode === 'URL' ? '#fb923c' : '#cbd5e1',
+                  fontWeight: 700,
+                  fontSize: '0.75rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Image URL
+              </button>
+              {customImageMode === 'UPLOAD' ? (
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleCustomImageFile(e.target.files?.[0])}
+                  style={{ color: '#cbd5e1', fontSize: '0.8rem' }}
+                />
+              ) : (
+                <input
+                  type="url"
+                  value={customImageUrl}
+                  onChange={(e) => setCustomImageUrl(e.target.value)}
+                  placeholder="Paste image URL (https://...)"
+                  style={{ flex: 1, minWidth: '220px', padding: '8px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(15, 23, 42, 0.7)', color: '#fff', fontSize: '0.84rem' }}
+                />
+              )}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: '#e2e8f0', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={customIsLive}
+                  onChange={(e) => setCustomIsLive(e.target.checked)}
+                  style={{ width: '15px', height: '15px', accentColor: '#22c55e' }}
+                />
+                Make Live on Homepage Slider
+              </label>
+              <button
+                type="button"
+                onClick={handleAddCustomSlide}
+                disabled={isPending}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 16px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #f26422, #ea580c)',
+                  color: '#fff',
+                  fontWeight: 800,
+                  fontSize: '0.82rem',
+                  cursor: isPending ? 'wait' : 'pointer',
+                }}
+              >
+                <Plus size={14} /> Save Custom Slide
+              </button>
+            </div>
+          </div>
+        )}
 
         {selectedCourses.length > MAX_FRONT_SLIDER_ITEMS && (
           <div
