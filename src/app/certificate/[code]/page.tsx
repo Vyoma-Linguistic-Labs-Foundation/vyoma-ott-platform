@@ -162,6 +162,7 @@ export default async function CertificatePage(props: any) {
               : cert.course?.contentType === 'AUDIOBOOK' ? 'audiobook'
               : cert.course?.contentType === 'PODCAST' ? 'podcast'
               : cert.course?.contentType === 'PROGRAM' ? 'learning program'
+              : cert.course?.contentType === 'VIDEO' ? 'video'
               : 'course'
             }
           </p>
