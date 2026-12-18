@@ -1,7 +1,7 @@
 'use server';
 
 import prisma from "@/lib/prisma";
-import { GEMINI_MODEL, GEMINI_FALLBACK_MODEL } from '@/lib/gemini-model';
+import { GEMINI_MODEL, GEMINI_FALLBACK_MODEL, shouldTryFallbackModel } from '@/lib/gemini-model';
 
 /** Plain message for a failed Gemini call (details go to the server log only). */
 function geminiErrorMessage(status: number): string {
@@ -89,7 +89,7 @@ Make sure the JSON is valid and only return the JSON, no markdown formatting.`;
       }
     );
 
-    if (!response.ok && (response.status === 404 || response.status === 400)) {
+    if (!response.ok && shouldTryFallbackModel(response.status)) {
       response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_FALLBACK_MODEL}:generateContent?key=${apiKey}`,
         {

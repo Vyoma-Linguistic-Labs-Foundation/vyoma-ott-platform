@@ -4,7 +4,7 @@ import prisma from "@/lib/prisma";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, resolveSupportPhone } from '@/lib/contact';
 import { cleanCourseSummary, resolveBuiltInBotReply } from '@/lib/ai-knowledge';
 import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
-import { GEMINI_MODEL, GEMINI_FALLBACK_MODEL } from '@/lib/gemini-model';
+import { GEMINI_MODEL, GEMINI_FALLBACK_MODEL, shouldTryFallbackModel } from '@/lib/gemini-model';
 
 export interface ChatMessage {
   role: 'user' | 'model';
@@ -291,7 +291,7 @@ CRITICAL RULES & GUARDRAILS:
       );
 
       // Fallback model if the main one is not available on this API key or model tier
-      if (!response.ok && (response.status === 404 || response.status === 400)) {
+      if (!response.ok && shouldTryFallbackModel(response.status)) {
         response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_FALLBACK_MODEL}:generateContent?key=${apiKey}`,
           {

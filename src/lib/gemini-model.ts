@@ -4,5 +4,13 @@
  * GEMINI_MODEL in the environment overrides the main one without a code change.
  */
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-/** Tried when the main model answers 400/404 (retired or not enabled for the key); follows Google's latest lite model. */
-export const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest';
+/**
+ * Tried when the main model is missing (400/404) or overloaded (429/5xx, e.g. "high demand").
+ * A different model, so an overload on the main one doesn't hit it too.
+ */
+export const GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+
+/** Whether a failed Gemini call is worth repeating on the fallback model. */
+export function shouldTryFallbackModel(status: number): boolean {
+  return status === 400 || status === 404 || status === 429 || status >= 500;
+}
