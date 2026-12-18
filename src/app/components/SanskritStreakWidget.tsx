@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { Flame, Gift, CheckCircle2, X, Medal } from 'lucide-react';
+import { Gift, CheckCircle2, X, Medal } from 'lucide-react';
 import { getUserGamificationStats, redeemXpForGiftVoucher } from '@/app/actions/gamification';
 
 interface GamificationStats {
@@ -109,7 +109,7 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
           e.currentTarget.style.boxShadow = '0 0 12px rgba(201, 146, 42, 0.15)';
         }}
       >
-        <Flame size={16} color="#c9922a" style={{ animation: 'pulse 1.5s infinite' }} />
+        <Medal size={16} color="#c9922a" aria-hidden="true" />
         <span>{stats.streakDays}-Day Streak</span>
         <span style={{ color: 'rgba(255,255,255,0.3)' }}>|</span>
         <span style={{ color: '#fff' }}>{stats.xpPoints} XP</span>
@@ -250,7 +250,7 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 10px', marginBottom: '10px' }}>
                   <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#c9922a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Flame size={15} /> {stats.streakDays}-Day Active Study Streak
+                    <Medal size={15} color="#c9922a" aria-hidden="true" /> {stats.streakDays}-Day Active Study Streak
                   </span>
                   <span style={{ fontSize: '0.73rem', color: '#94a3b8' }}>Goal: 500 Days (500 XP)</span>
                 </div>
