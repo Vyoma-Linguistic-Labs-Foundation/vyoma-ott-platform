@@ -117,7 +117,7 @@ export default function TaxInvoiceDocument({
   ].filter(Boolean);
 
   const invoiceClassification = pos.isExport
-    ? 'EXPORT TAX INVOICE (ZERO-RATED LUT)'
+    ? 'INTERNATIONAL INVOICE'
     : isB2B
       ? 'B2B TAX INVOICE'
       : 'B2C TAX INVOICE';
@@ -262,14 +262,24 @@ export default function TaxInvoiceDocument({
             <div style={{ fontSize: '13px', color: '#4b5563', lineHeight: '1.45', marginTop: '4px' }}>
               {VYOMA_COMPANY_INFO.addressLine1}<br />
               {VYOMA_COMPANY_INFO.addressLine2}<br />
-              <strong>Company GSTIN:</strong> {VYOMA_COMPANY_INFO.gstin} &nbsp;|&nbsp; <strong>PAN:</strong> {VYOMA_COMPANY_INFO.pan}<br />
-              <strong>State / Code:</strong> {VYOMA_COMPANY_INFO.stateName} ({VYOMA_COMPANY_INFO.stateCode}) &nbsp;|&nbsp; {VYOMA_COMPANY_INFO.email}
+              {!pos.isExport && (
+                <>
+                  <strong>Company GSTIN:</strong> {VYOMA_COMPANY_INFO.gstin} &nbsp;|&nbsp;{' '}
+                </>
+              )}
+              <strong>PAN:</strong> {VYOMA_COMPANY_INFO.pan}<br />
+              {!pos.isExport && (
+                <>
+                  <strong>State / Code:</strong> {VYOMA_COMPANY_INFO.stateName} ({VYOMA_COMPANY_INFO.stateCode}) &nbsp;|&nbsp;{' '}
+                </>
+              )}
+              {VYOMA_COMPANY_INFO.email}
             </div>
           </div>
 
           <div className="invoice-meta-col">
             <h2 style={{ fontSize: '21px', color: '#111', margin: '0 0 6px', fontWeight: 900, textTransform: 'uppercase' }}>
-              Tax Invoice
+              {pos.isExport ? 'Invoice' : 'Tax Invoice'}
             </h2>
             <div
               style={{
@@ -316,14 +326,16 @@ export default function TaxInvoiceDocument({
                 {billingLines.join('\n')}
               </div>
               <div><strong>State Code:</strong> {pos.stateCode} ({locationDisplay})</div>
-              <div>
-                <strong>Customer GSTIN:</strong>{' '}
-                {customerGstin ? (
-                  <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#111' }}>{customerGstin}</span>
-                ) : (
-                  <span style={{ color: '#6b7280' }}>Unregistered (B2C)</span>
-                )}
-              </div>
+              {!pos.isExport && (
+                <div>
+                  <strong>Customer GSTIN:</strong>{' '}
+                  {customerGstin ? (
+                    <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#111' }}>{customerGstin}</span>
+                  ) : (
+                    <span style={{ color: '#6b7280' }}>Unregistered (B2C)</span>
+                  )}
+                </div>
+              )}
               <div><strong>Email:</strong> {record.user.email}</div>
             </div>
           </div>
@@ -351,7 +363,7 @@ export default function TaxInvoiceDocument({
           <thead>
             <tr style={{ background: '#f9fafb', fontWeight: 'bold', color: '#111' }}>
               <th>Service Description</th>
-              <th style={{ whiteSpace: 'nowrap' }}>SAC Code</th>
+              {!pos.isExport && <th style={{ whiteSpace: 'nowrap' }}>SAC Code</th>}
               <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Base Price</th>
               <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Discount</th>
               <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Taxable Amt</th>
@@ -366,7 +378,7 @@ export default function TaxInvoiceDocument({
                   {record.category} &bull; {record.productType} &bull; {record.durationText}
                 </div>
               </td>
-              <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{sacCode}</td>
+              {!pos.isExport && <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{sacCode}</td>}
               <td style={{ textAlign: 'right' }}>{currencySymbol}{tax.basePrice.toFixed(2)}</td>
               <td style={{ textAlign: 'right', color: tax.discount > 0 ? '#15803d' : '#6b7280' }}>
                 {tax.discount > 0 ? `-${currencySymbol}${tax.discount.toFixed(2)}` : `${currencySymbol}0.00`}
@@ -389,11 +401,11 @@ export default function TaxInvoiceDocument({
             <div style={{ fontWeight: 700, color: '#111', lineHeight: 1.45 }}>
               {words}
             </div>
-            <div style={{ marginTop: '10px', fontSize: '11.5px', color: '#6b7280' }}>
-              {pos.isExport
-                ? 'Supply meant for export without payment of IGST under LUT (Zero-Rated).'
-                : 'Tax payable on reverse charge basis: No.'}
-            </div>
+            {!pos.isExport && (
+              <div style={{ marginTop: '10px', fontSize: '11.5px', color: '#6b7280' }}>
+                Tax payable on reverse charge basis: No.
+              </div>
+            )}
           </div>
 
           <div style={{ width: '100%' }}>
@@ -403,29 +415,33 @@ export default function TaxInvoiceDocument({
             >
               <tbody>
                 <tr>
-                  <td style={{ color: '#4b5563' }}>Taxable Amount</td>
+                  <td style={{ color: '#4b5563' }}>{pos.isExport ? 'Subtotal' : 'Taxable Amount'}</td>
                   <td style={{ textAlign: 'right', fontWeight: 600 }}>
                     {currencySymbol}{tax.taxableAmount.toFixed(2)}
                   </td>
                 </tr>
-                <tr>
-                  <td style={{ color: '#4b5563' }}>CGST ({tax.cgstRate}%)</td>
-                  <td style={{ textAlign: 'right' }}>
-                    {currencySymbol}{tax.cgstAmount.toFixed(2)}
-                  </td>
-                </tr>
-                <tr>
-                  <td style={{ color: '#4b5563' }}>SGST ({tax.sgstRate}%)</td>
-                  <td style={{ textAlign: 'right' }}>
-                    {currencySymbol}{tax.sgstAmount.toFixed(2)}
-                  </td>
-                </tr>
-                <tr>
-                  <td style={{ color: '#4b5563' }}>IGST ({tax.igstRate}%)</td>
-                  <td style={{ textAlign: 'right' }}>
-                    {currencySymbol}{tax.igstAmount.toFixed(2)}
-                  </td>
-                </tr>
+                {!pos.isExport && (
+                  <>
+                    <tr>
+                      <td style={{ color: '#4b5563' }}>CGST ({tax.cgstRate}%)</td>
+                      <td style={{ textAlign: 'right' }}>
+                        {currencySymbol}{tax.cgstAmount.toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ color: '#4b5563' }}>SGST ({tax.sgstRate}%)</td>
+                      <td style={{ textAlign: 'right' }}>
+                        {currencySymbol}{tax.sgstAmount.toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ color: '#4b5563' }}>IGST ({tax.igstRate}%)</td>
+                      <td style={{ textAlign: 'right' }}>
+                        {currencySymbol}{tax.igstAmount.toFixed(2)}
+                      </td>
+                    </tr>
+                  </>
+                )}
                 <tr style={{ background: '#f9fafb' }}>
                   <td style={{ fontWeight: 800, fontSize: '14px', color: '#111' }}>Total Invoice Value</td>
                   <td style={{ textAlign: 'right', fontWeight: 800, fontSize: '15px', color: '#111' }}>
@@ -440,7 +456,9 @@ export default function TaxInvoiceDocument({
         {/* Signature Box */}
         <div className="flex-row" style={{ marginTop: '48px', alignItems: 'flex-end' }}>
           <div style={{ fontSize: '12px', color: '#6b7280', maxWidth: '380px' }}>
-            This is a computer-generated GST Tax Invoice and does not require a physical signature under the Information Technology Act, 2000.
+            {pos.isExport
+              ? 'This is a computer-generated Invoice and does not require a physical signature under the Information Technology Act, 2000.'
+              : 'This is a computer-generated GST Tax Invoice and does not require a physical signature under the Information Technology Act, 2000.'}
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', marginBottom: '5px' }}>
