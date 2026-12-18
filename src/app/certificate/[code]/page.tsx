@@ -21,7 +21,7 @@ export default async function CertificatePage(props: any) {
         },
         include: {
           user: { select: { name: true, email: true } },
-          course: { select: { title: true, contentType: true } }
+          course: { select: { title: true, contentType: true, category: true } }
         }
       });
     } catch (e) {}
@@ -157,11 +157,11 @@ export default async function CertificatePage(props: any) {
 
           <p style={{ fontFamily: 'Georgia, serif', fontSize: '1.1rem', fontStyle: 'italic', color: '#666', margin: '0 0 12px 0' }}>
             has successfully completed the {
-              cert.course?.contentType === 'GAME' ? 'game'
-              : cert.course?.contentType === 'EBOOK' ? 'e-book'
-              : cert.course?.contentType === 'AUDIOBOOK' ? 'audiobook'
-              : cert.course?.contentType === 'PODCAST' ? 'podcast'
-              : cert.course?.contentType === 'PROGRAM' ? 'learning program'
+              cert.course?.contentType === 'GAME' || /game/i.test(cert.course?.category || '') ? 'game'
+              : cert.course?.contentType === 'EBOOK' || /e-?book/i.test(cert.course?.category || '') ? 'e-book'
+              : cert.course?.contentType === 'AUDIOBOOK' || /audiobook/i.test(cert.course?.category || '') ? 'audiobook'
+              : cert.course?.contentType === 'PODCAST' || /podcast/i.test(cert.course?.category || '') ? 'podcast'
+              : cert.course?.contentType === 'PROGRAM' || /program/i.test(cert.course?.category || '') ? 'learning program'
               : cert.course?.contentType === 'VIDEO' ? 'video'
               : 'course'
             }
