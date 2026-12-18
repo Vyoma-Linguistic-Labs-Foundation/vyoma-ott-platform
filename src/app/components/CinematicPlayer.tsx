@@ -1458,14 +1458,16 @@ export default function CinematicPlayer({
             {isEmbedVideo ? (
               <iframe src={isYouTube ? getYouTubeEmbedUrl(cleanUrl) : getVimeoEmbedUrl(cleanUrl)} style={{ width: '100%', height: '100%', border: 'none' }} allow="autoplay; fullscreen" allowFullScreen />
             ) : isPdf ? (
-              <iframe src={iframeUrl} style={{ width: '100%', height: '100%', border: 'none' }} allow="fullscreen" allowFullScreen />
+              <iframe src={iframeUrl} style={{ width: '100%', height: '100%', border: 'none' }} allow="fullscreen *" allowFullScreen />
             ) : isHtml ? (
               <iframe 
                 ref={iframeRef}
                 src={iframeUrl} 
                 onLoad={handleIframeLoad}
                 // The book's / game's own full-screen button needs this
-                allow="fullscreen; autoplay"
+                // "*": the book loads through /media and is redirected to the media domain, so the
+                // permission must not be limited to this page's own address
+                allow="fullscreen *; autoplay *"
                 allowFullScreen
                 style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }} 
               />

@@ -10,13 +10,12 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import AutoRenewControl from './AutoRenewControl';
 import { validatePhone } from '@/lib/phoneValidation';
-import SkillConstellation from './SkillConstellation';
 import SanskritStreakWidget from '@/app/components/SanskritStreakWidget';
 import { getUserGamificationStats } from '@/app/actions/gamification';
-import OfflineDownloadsManager from './OfflineDownloadsManager';
 import ProfileQuickNav from './ProfileQuickNav';
 import ProfileLogoutButton from './ProfileLogoutButton';
 import ProfileDossierForm from './ProfileDossierForm';
+import { ProfileEditButton, ProfileEditPanel } from './ProfileEditToggle';
 import ProfileEmailPreferences from './ProfileEmailPreferences';
 import { syncContact } from '@/lib/mailmodo';
 import { formatWatchDuration } from '@/lib/timestamps';
@@ -42,11 +41,9 @@ export default async function ProfilePage() {
 
   const nVal = settingsMap.get('COINS_NAME_REWARD');
   const pVal = settingsMap.get('COINS_PROFILE_REWARD');
-  const rVal = settingsMap.get('FEATURE_KNOWLEDGE_ROADMAP');
   const sVal = settingsMap.get('FEATURE_GAMIFICATION_STREAKS');
   const uiCoinsNameReward = nVal !== undefined ? parseInt(nVal, 10) || 0 : 1;
   const uiCoinsProfileReward = pVal !== undefined ? parseInt(pVal, 10) || 0 : 10;
-  const roadmapEnabled = rVal === 'true';
   const streaksEnabled = sVal !== undefined ? sVal === 'true' : true;
 
   if (user.name && user.name.trim() !== '' && !user.nameRewardGiven) {
@@ -164,12 +161,7 @@ export default async function ProfilePage() {
   });
 
   activeSyllabi.sort((a, b) => (a.course.roadmapOrder || 0) - (b.course.roadmapOrder || 0));
-  // Continue Watching shelf: latest watched first (the roadmap above keeps its curriculum order)
-  const recentSyllabi = [...activeSyllabi].sort((a, b) => new Date(b.lastWatchedAt).getTime() - new Date(a.lastWatchedAt).getTime());
 
-  // Dynamic Global Counters for Analytics Strip
-  const totalUnitsCompleted = userProgress.filter(p => p.completed).length;
-  const completedCoursesCount = activeSyllabi.filter(c => c.percent >= 95).length;
 
   // 4. SERVER ACTIONS
   async function updateProfile(fd: FormData) {
@@ -516,10 +508,20 @@ export default async function ProfilePage() {
                      </span>
                   </div>
                   {/* The profile's Logout; the NavBar shows its own only once this scrolls away */}
-                  <div style={{ marginTop: '15px' }}>
+                  <div style={{ marginTop: '15px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                     <ProfileEditButton />
                      <ProfileLogoutButton />
                   </div>
                </div>
+               <ProfileEditPanel>
+                  <ProfileDossierForm
+                     embedded
+                     user={user}
+                     uiCoinsNameReward={uiCoinsNameReward}
+                     uiCoinsProfileReward={uiCoinsProfileReward}
+                     updateProfile={updateProfile}
+                  />
+               </ProfileEditPanel>
             </div>
 
             {/* ⏳ DYNAMIC PLAN MANAGEMENT CONSOLE */}
@@ -594,10 +596,6 @@ export default async function ProfilePage() {
           </div>
         )}
 
-        {/* 📥 YOUTUBE-STYLE OFFLINE DOWNLOADS MANAGER */}
-        <div id="offline">
-          <OfflineDownloadsManager />
-        </div>
 
         {/* 🎁 VYOMA REFERRAL & REWARD CENTER */}
           <div id="referrals" style={{ 
@@ -670,120 +668,10 @@ export default async function ProfilePage() {
              </div>
           </div>
 
-          {/* 2. ADVANCED ACADEMY ANALYTICS MATRIX */}
-          <div id="matrix" style={{ marginBottom: '40px' }}>
-            <h2 style={{ fontSize: 'clamp(1.25rem, 1.8vw, 1.5rem)', fontWeight: 700, color: '#fff', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-               📊 Your Activity
-            </h2>
-
-            {/* Metric Strip: each tile jumps to the section it summarises */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '30px' }}>
-               {[
-                  { icon: '📚', value: activeSyllabi.length, label: 'View/open', href: '#learning-tracks' },
-                  { icon: '🎯', value: totalUnitsCompleted, label: 'Episodes Completed', href: '#learning-tracks' },
-                  { icon: '🎓', value: user.certificates.length, label: 'Certificates Minted', href: '#certificates' },
-                  { icon: '🌟', value: completedCoursesCount, label: 'Fully Completed', href: '#learning-tracks' },
-               ].map(tile => (
-                  <a key={tile.label} href={tile.href} className="profile-metric-link" style={metricCard}>
-                     <span style={{fontSize: '1.5rem'}}>{tile.icon}</span>
-                     <div>
-                        <div style={metricVal}>{tile.value}</div>
-                        <div style={metricLbl}>{tile.label}</div>
-                     </div>
-                  </a>
-               ))}
-            </div>
-
-            {/* Constellation Profile (WOW Feature) - Toggleable from backend */}
-            {roadmapEnabled && (
-              <SkillConstellation syllabi={activeSyllabi} />
-            )}
-
-            {/* 3. CINEMATIC "CONTINUE WATCHING & STUDYING" SHELF */}
-            <div id="learning-tracks" style={{ scrollMarginTop: '180px', background: '#0d0d0d', border: '1px solid #1a1a1a', borderRadius: '24px', padding: '30px' }}>
-               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
-                  <div>
-                     <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>▶ Continue Learning</h3>
-                     <p style={{ color: '#666', fontSize: '0.85rem', margin: '5px 0 0 0' }}>Pick up right where you left off to continue earning Vyoma Coins.</p>
-                  </div>
-               </div>
-
-               {activeSyllabi.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '60px 20px', border: '2px dashed #222', borderRadius: '16px' }}>
-                     <span style={{ fontSize: '3rem', display: 'block', marginBottom: '15px' }}>🎬</span>
-                     <h4 style={{ margin: '0 0 10px 0', color: '#888' }}>Nothing in progress yet</h4>
-                     <p style={{ color: '#555', fontSize: '0.9rem', marginBottom: '20px' }}>Start any course, e-book or game and it will show up here.</p>
-                     <Link href="/" style={{ background: 'var(--primary)', color: '#fff', padding: '10px 25px', borderRadius: '30px', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem' }}>EXPLORE CATALOGUE</Link>
-                  </div>
-               ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '25px' }}>
-                     {recentSyllabi.map(item => (
-                        <div key={item.course.id} style={{
-                           background: '#111', border: '1px solid #222', borderRadius: '16px', overflow: 'hidden',
-                           display: 'flex', flexDirection: 'column', transition: 'transform 0.2s ease'
-                        }}>
-                           {/* Thumbnail Strip with overlay */}
-                           <div style={{ position: 'relative', paddingTop: '50%', background: '#000' }}>
-                              {item.course.thumbnailUrl && (
-                                 <img src={item.course.thumbnailUrl} alt={`${item.course.title} thumbnail`} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.8 }} />
-                              )}
-                              <div style={{ position: 'absolute', top: '10px', right: '10px', background: item.percent === 100 ? '#46d369' : '#f26422', color: '#fff', fontSize: '0.7rem', fontWeight: 600, padding: '4px 8px', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,0.5)' }}>
-                                 {item.percent}% DONE
-                              </div>
-                           </div>
-
-                           {/* Course Metrics Block */}
-                           <div style={{ padding: '20px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                              <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#fff', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: '2.4em', lineHeight: '1.2' }}>
-                                 {item.course.title}
-                              </h4>
-                              
-                              <div style={{ marginTop: 'auto', paddingTop: '15px' }}>
-                                 {/* Dynamic Glowing Progress bar */}
-                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#777', marginBottom: '5px', fontWeight: 600 }}>
-                                    <span>{item.completedCount} / {item.totalEpisodes} Episodes Completed</span>
-                                 </div>
-                                 <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
-                                    <div style={{ width: `${item.percent}%`, height: '100%', background: 'linear-gradient(to right, #f26422, #ff8c53)', boxShadow: '0 0 8px rgba(242,100,34,0.4)' }}></div>
-                                 </div>
-
-                                 {/* Responsive Action Handle */}
-                                 <Link 
-                                    href={`/watch/${item.course.id}`} 
-                                    style={{
-                                       marginTop: '20px', display: 'block', textAlign: 'center',
-                                       background: item.percent === 100 ? 'rgba(255,255,255,0.1)' : 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)',
-                                       color: item.percent === 100 ? '#fff' : '#fff',
-                                       padding: '12px', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 600,
-                                       textDecoration: 'none', border: item.percent === 100 ? '1px solid rgba(255,255,255,0.1)' : 'none',
-                                       boxShadow: item.percent === 100 ? 'none' : '0 10px 25px rgba(242,100,34,0.3)',
-                                       transition: 'transform 0.2s'
-                                    }}
-                                 >
-                                    {item.percent === 100 ? '🔄 REVIEW COURSE' : '▶ CONTINUE LEARNING'}
-                                 </Link>
-                              </div>
-                           </div>
-                        </div>
-                     ))}
-                  </div>
-               )}
-            </div>
-         </div>
-
          {/* 4. SECONDARY BODY MATRIX SPLIT */}
-         <div className="responsive-split" style={{ display: 'grid', gridTemplateColumns: '1.8fr 1fr', gap: '40px' }}>
-            
-            {/* EDITABLE BIO SETTINGS */}
-             <ProfileDossierForm 
-                user={user} 
-                uiCoinsNameReward={uiCoinsNameReward} 
-                uiCoinsProfileReward={uiCoinsProfileReward} 
-                updateProfile={updateProfile} 
-             />
-
-             {/* ASSET DRAWER COLUMN */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+         <div>
+             {/* ASSET CARDS: wallet, email preferences, certificates, invoices */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '20px', alignItems: 'start' }}>
                
                {/* WALLET CARTRIDGE */}
                <div id="wallet" style={{ background: 'linear-gradient(135deg, #f26422 0%, #8a3b14 100%)', padding: '25px', borderRadius: '20px', boxShadow: '0 20px 50px rgba(242,100,34,0.2)' }}>
@@ -952,26 +840,4 @@ const labelStyle: React.CSSProperties = {
 
 const inputStyle: React.CSSProperties = {
   width: '100%', background: '#000', border: '1px solid #222', color: '#fff', padding: '12px', borderRadius: '8px', outline: 'none'
-};
-
-const metricCard: React.CSSProperties = {
-  background: '#0d0d0d',
-  border: '1px solid #1a1a1a',
-  padding: '20px',
-  borderRadius: '16px',
-  display: 'flex',
-  alignItems: 'center',
-  gap: '15px',
-  color: 'inherit',
-  textDecoration: 'none',
-  cursor: 'pointer',
-  transition: 'border-color 0.2s ease, transform 0.2s ease'
-};
-
-const metricVal: React.CSSProperties = {
-  fontSize: '1.5rem', fontWeight: 900, color: '#fff'
-};
-
-const metricLbl: React.CSSProperties = {
-  fontSize: '0.7rem', color: '#666', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '2px'
 };

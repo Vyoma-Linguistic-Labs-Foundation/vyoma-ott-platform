@@ -55,19 +55,21 @@ test('place of supply resolves B2B GSTIN state, intra-state Karnataka, and expor
   assert.equal(exp.isExport, true);
   assert.equal(exp.isIntraState, false);
 
-  // Spelling variants and city inference + out-of-state customer overriding defaulted Karnataka (29)
+  // Spelling variants and city inference
   assert.equal(findGstState('Tamilnadu')?.code, '33');
   assert.equal(findGstState('Maharastra')?.code, '27');
   assert.equal(inferGstStateFromText('PUTHILLAM, CHIRAMUDI NORTH, PANDALAM')?.code, '32');
 
-  const keralaOrderWithDefaultPos = resolvePlaceOfSupply({
+  // The order's stored (geo-detected) Place of Supply wins over the profile state, so later
+  // profile edits never change an existing order's tax (88fb93e)
+  const keralaProfileKarnatakaOrder = resolvePlaceOfSupply({
     placeOfSupply: 'Karnataka (29)',
     userState: 'Kerala',
     userStateCode: '32',
     country: 'IN',
   });
-  assert.equal(keralaOrderWithDefaultPos.stateCode, '32');
-  assert.equal(keralaOrderWithDefaultPos.isIntraState, false);
+  assert.equal(keralaProfileKarnatakaOrder.stateCode, '29');
+  assert.equal(keralaProfileKarnatakaOrder.isIntraState, true);
 
   const manualKarnatakaOverride = resolvePlaceOfSupply({
     placeOfSupply: 'Karnataka (29)',
@@ -129,7 +131,7 @@ test('resolveInvoiceCurrency always returns USD for abroad users, export PoS, or
   assert.equal(exportByStateCode.stateCode, '96');
 });
 
-test('formatCustomerLocationLabel formats local cities inside Indian states and abroad state/city cleanly', () => {
+test('formatCustomerLocationLabel formats local orders as IND (STATE) (City) and abroad state/city cleanly', () => {
   assert.equal(
     formatCustomerLocationLabel({
       isExport: false,
@@ -137,7 +139,7 @@ test('formatCustomerLocationLabel formats local cities inside Indian states and 
       stateName: 'Karnataka',
       userCity: 'Banglare',
     }),
-    'Karnataka (Bengaluru)'
+    'IND (KAR) (Bengaluru)'
   );
   assert.equal(
     formatCustomerLocationLabel({
@@ -146,7 +148,7 @@ test('formatCustomerLocationLabel formats local cities inside Indian states and 
       stateName: 'Karnataka',
       userCity: 'udapi',
     }),
-    'Karnataka (Udupi)'
+    'IND (KAR) (Udupi)'
   );
   assert.equal(
     formatCustomerLocationLabel({
@@ -155,7 +157,7 @@ test('formatCustomerLocationLabel formats local cities inside Indian states and 
       stateName: 'Karnataka',
       billingAddress: 'Vijayanagar, Mysore 570017',
     }),
-    'Karnataka (Mysuru)'
+    'IND (KAR) (Mysuru)'
   );
   assert.equal(
     formatCustomerLocationLabel({

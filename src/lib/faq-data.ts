@@ -50,7 +50,7 @@ export const FAQ_ITEMS: FAQItem[] = [
   {
     question: "Can I access the app on my mobile?",
     answer:
-      "Absolutely! Our new OTT 2.0 platform is 100% fully responsive. You can watch videos, listen to audiobooks, and read e-books seamlessly on your smartphone's browser without needing to download a separate app."
+      "Absolutely! The platform is fully responsive. You can watch videos, listen to audiobooks, and read e-books seamlessly on your smartphone's browser without needing to download a separate app."
   },
   {
     question: "Is it accessible outside India?",
@@ -75,6 +75,6 @@ export const FAQ_ITEMS: FAQItem[] = [
   {
     question: "How do I use the Practice Hub?",
     answer:
-      "The Practice Hub is a new feature in OTT 2.0! You can access tools like the Grammar Analyzer and Shloka Memorizer directly from the navigation bar under the 'Practice Hub' menu. These interactive tools are designed to enhance your learning experience."
+      "In the Practice Hub you can access tools like the Grammar Analyzer and Shloka Memorizer directly from the navigation bar under the 'Practice Hub' menu. These interactive tools are designed to enhance your learning experience."
   }
 ];

@@ -656,7 +656,7 @@ export default function AboutUsPage() {
                 fontWeight: 800, 
                 letterSpacing: '0.5px' 
               }}>
-                Vyoma OTT 2.0 Access System
+                Vyoma Access System
               </span>
             </div>
 

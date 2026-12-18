@@ -108,7 +108,7 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
         const res = await loginUser(formData);
         if (res && res.error) {
           if (res.error === 'force_password_change') {
-            setError('Welcome to Vyoma 2.0! We have migrated your account. For security, please click "Forgot Password" below to set a new password.');
+            setError('Welcome back! We have moved your account to the new site. For security, please click "Forgot Password" below to set a new password.');
           } else {
             setError(res.error);
           }
@@ -179,7 +179,6 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
           background: 'rgba(255,255,255,0.1)', cursor: 'pointer', transition: 'background 0.2s',
           fontWeight: 'bold'
         }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.2)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'}>✕</Link>
-
         <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: hasExplicitRedirect ? '12px' : '30px' }}>Sign In</h1>
         {hasExplicitRedirect && (
           <div style={{

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from 'react';
+import { setProfileEditOpen } from './ProfileEditToggle';
 import { useRouter } from 'next/navigation';
 import AvatarUploader from '@/app/components/AvatarUploader';
 import { validatePhone } from '@/lib/phoneValidation';
@@ -31,13 +32,16 @@ interface ProfileDossierFormProps {
   uiCoinsNameReward: number;
   uiCoinsProfileReward: number;
   updateProfile: (fd: FormData) => Promise<{ success: boolean; error?: string }>;
+  /** Shown inside the identity card's "Edit profile" panel */
+  embedded?: boolean;
 }
 
 export default function ProfileDossierForm({
   user,
   uiCoinsNameReward,
   uiCoinsProfileReward,
-  updateProfile
+  updateProfile,
+  embedded = false,
 }: ProfileDossierFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -50,6 +54,8 @@ export default function ProfileDossierForm({
   const dialCode = COUNTRY_DIAL_CODES.find(c => c.iso === countryIso)?.dial || '+91';
   const fullPhone = composePhoneNumber(dialCode, localPhone);
   const [gstinError, setGstinError] = useState<string | null>(null);
+  // GSTIN is only asked for when the learner wants a business (B2B) GST invoice
+  const [needsGstInvoice, setNeedsGstInvoice] = useState(Boolean(user.gstin));
 
   const initialStateCode = findGstState(user.stateCode || user.state)?.code || '';
 
@@ -69,6 +75,12 @@ export default function ProfileDossierForm({
     setPhoneError(null);
 
     const cleanGstin = normalizeGstin(formData.get('gstin') as string);
+    if (needsGstInvoice && !cleanGstin) {
+      const msg = 'Enter your GSTIN, or untick the business invoice option.';
+      setGstinError(msg);
+      setStatusMsg({ type: 'error', text: msg });
+      return;
+    }
     if (cleanGstin && !isValidIndianGstin(cleanGstin)) {
       const msg = 'Invalid GSTIN format. Must be 15 characters (e.g. 29AAECV2657F1Z4).';
       setGstinError(msg);
@@ -85,9 +97,10 @@ export default function ProfileDossierForm({
           return;
         }
         router.refresh();
-        setStatusMsg({ type: 'success', text: '🎉 Profile modifications saved successfully!' });
+        setStatusMsg({ type: 'success', text: 'Profile saved.' });
         setJustSaved(true);
         setTimeout(() => setJustSaved(false), 4000);
+        if (embedded) setTimeout(() => setProfileEditOpen(false), 1200);
       } catch (err: any) {
         setStatusMsg({ type: 'error', text: err?.message || 'Failed to save modifications. Please try again.' });
       }
@@ -103,8 +116,9 @@ export default function ProfileDossierForm({
   };
 
   return (
-    <div id="dossier" style={{ background: '#0d0d0d', borderRadius: '20px', border: '1px solid #1a1a1a', overflow: 'hidden' }}>
-      <div style={{ borderBottom: '1px solid #1a1a1a', padding: '20px 30px', background: '#111', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <div id={embedded ? undefined : 'dossier'} style={embedded ? undefined : { background: '#0d0d0d', borderRadius: '20px', border: '1px solid #1a1a1a', overflow: 'hidden' }}>
+      {!embedded && (
+      <div style={{ borderBottom: '1px solid #1a1a1a', padding: '20px 30px', background: '#111', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>⚙️ Personal Dossier Settings</h3>
         {statusMsg && statusMsg.type === 'success' && (
           <span style={{ color: '#46d369', fontSize: '0.85rem', fontWeight: 800, background: 'rgba(70, 211, 105, 0.1)', padding: '4px 12px', borderRadius: '20px', border: '1px solid rgba(70, 211, 105, 0.3)' }}>
@@ -112,8 +126,9 @@ export default function ProfileDossierForm({
           </span>
         )}
       </div>
+      )}
 
-      <form className="responsive-form-grid" onSubmit={handleSubmit} style={{ padding: '30px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      <form className={`responsive-form-grid${embedded ? ' profile-edit-form' : ''}`} onSubmit={handleSubmit} style={{ padding: embedded ? '0' : '30px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
         {statusMsg && (
           <div style={{
             gridColumn: 'span 2',
@@ -236,13 +251,28 @@ export default function ProfileDossierForm({
         </div>
 
         <div style={{ gridColumn: 'span 2' }}>
-          <label style={labelStyle}>Customer GSTIN (Optional — For B2B Tax Invoice)</label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', minHeight: '44px', cursor: 'pointer', color: '#e5e7eb', fontSize: '0.92rem' }}>
+            <input
+              type="checkbox"
+              checked={needsGstInvoice}
+              onChange={(e) => { setNeedsGstInvoice(e.target.checked); setGstinError(null); }}
+              style={{ width: '18px', height: '18px', accentColor: '#f26422', cursor: 'pointer' }}
+            />
+            I need a GST invoice for my business (B2B)
+          </label>
+        </div>
+
+        {needsGstInvoice && (
+        <div style={{ gridColumn: 'span 2' }}>
+          <label htmlFor="profile-gstin" style={labelStyle}>GSTIN</label>
           <input
+            id="profile-gstin"
             type="text"
             name="gstin"
             defaultValue={user.gstin || ''}
             maxLength={15}
-            placeholder="e.g. 29AAECV2657F1Z4 (Leave blank for B2C)"
+            placeholder="e.g. 29AAECV2657F1Z4"
+            autoFocus
             aria-invalid={gstinError ? true : undefined}
             onBlur={(e) => {
               const clean = normalizeGstin(e.currentTarget.value);
@@ -266,10 +296,11 @@ export default function ProfileDossierForm({
             </span>
           ) : (
             <span style={{ color: '#777', fontSize: '0.72rem', marginTop: '4px', display: 'block' }}>
-              Provide a valid 15-character Indian GSTIN to receive B2B GST Tax Invoices with GSTIN &amp; State Code.
+              15-character Indian GSTIN. It is printed on your invoices with your billing state.
             </span>
           )}
         </div>
+        )}
 
         <div>
           <label style={labelStyle}>Gender Identity</label>
@@ -298,30 +329,44 @@ export default function ProfileDossierForm({
           </label>
         </div>
 
-        <div style={{ gridColumn: 'span 2', borderTop: '1px solid #1a1a1a', paddingTop: '20px', textAlign: 'right', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '15px' }}>
-          {justSaved && (
-            <span style={{ color: '#46d369', fontWeight: 800, fontSize: '0.85rem' }}>
-              ✅ Saved Successfully!
+        {embedded ? (
+          <div className="profile-edit-actions" style={{ gridColumn: 'span 2' }}>
+            <span role="status" aria-live="polite" style={{ color: '#46d369', fontWeight: 600, fontSize: '0.9rem', marginRight: 'auto' }}>
+              {justSaved ? 'Saved' : ''}
             </span>
-          )}
-          <button 
-            type="submit" 
-            disabled={isPending}
-            style={{ 
-              background: isPending ? '#333' : justSaved ? '#46d369' : '#fff', 
-              color: isPending || justSaved ? '#fff' : '#000', 
-              padding: '12px 30px', 
-              borderRadius: '8px', 
-              fontWeight: 900, 
-              border: 'none', 
-              cursor: isPending ? 'not-allowed' : 'pointer', 
-              transition: 'all 0.3s ease', 
-              boxShadow: justSaved ? '0 4px 15px rgba(70,211,105,0.4)' : '0 4px 15px rgba(255,255,255,0.1)'
-            }}
-          >
-            {isPending ? '⏳ SAVING MODIFICATIONS...' : justSaved ? '✅ SAVED SUCCESSFULLY!' : 'SAVE PROFILE MODIFICATIONS'}
-          </button>
-        </div>
+            <button type="button" className="profile-edit-btn secondary" onClick={() => setProfileEditOpen(false)} disabled={isPending}>
+              Cancel
+            </button>
+            <button type="submit" className="profile-edit-btn primary" disabled={isPending}>
+              {isPending ? 'Saving…' : justSaved ? '✓ Saved' : 'Save changes'}
+            </button>
+          </div>
+        ) : (
+          <div style={{ gridColumn: 'span 2', borderTop: '1px solid #1a1a1a', paddingTop: '20px', textAlign: 'right', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '15px' }}>
+            {justSaved && (
+              <span style={{ color: '#46d369', fontWeight: 800, fontSize: '0.85rem' }}>
+                ✅ Saved Successfully!
+              </span>
+            )}
+            <button 
+              type="submit" 
+              disabled={isPending}
+              style={{ 
+                background: isPending ? '#333' : justSaved ? '#46d369' : '#fff', 
+                color: isPending || justSaved ? '#fff' : '#000', 
+                padding: '12px 30px', 
+                borderRadius: '8px', 
+                fontWeight: 900, 
+                border: 'none', 
+                cursor: isPending ? 'not-allowed' : 'pointer', 
+                transition: 'all 0.3s ease', 
+                boxShadow: justSaved ? '0 4px 15px rgba(70,211,105,0.4)' : '0 4px 15px rgba(255,255,255,0.1)'
+              }}
+            >
+              {isPending ? '⏳ SAVING MODIFICATIONS...' : justSaved ? '✅ SAVED SUCCESSFULLY!' : 'SAVE PROFILE MODIFICATIONS'}
+            </button>
+          </div>
+        )}
       </form>
     </div>
   );

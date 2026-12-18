@@ -11,10 +11,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: 'overview', label: 'Identity & Plan', icon: '👤' },
   { id: 'streaks', label: 'Streaks & Rewards', icon: '🔥' },
-  { id: 'offline', label: 'Offline Library', icon: '📥' },
   { id: 'referrals', label: 'Referral Center', icon: '🎁' },
-  { id: 'matrix', label: 'Your Activity', icon: '📊' },
-  { id: 'dossier', label: 'Bio', icon: '⚙️' },
   { id: 'email-preferences', label: 'Email Prefs', icon: '✉️' },
   { id: 'wallet', label: 'Vyoma Wallet', icon: '💰' },
   { id: 'certificates', label: 'Certificates', icon: '🎓' },

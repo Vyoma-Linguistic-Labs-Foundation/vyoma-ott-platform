@@ -148,7 +148,7 @@ export function resolveBuiltInBotReply(
       `- [Privacy Policy](/privacy-policy) (including [Children's Privacy Section 14](/privacy-policy#section-14))\n` +
       `- [Terms & Conditions](/terms-and-conditions) (account rules, licensing & 30-Day Guarantee)\n` +
       `- [Refund & Cancellation Policy](/shipping-and-cancellation-and-refund-policy)\n` +
-      `- [OTT 2.0 User Guide & FAQ](/faq)`
+      `- [User Guide & FAQ](/faq)`
     );
   }
 
@@ -192,7 +192,7 @@ export function resolveBuiltInBotReply(
       `Namaste! 🙏 I am **Vyoma Guru**, your personal guide for the Vyoma Sanskrit OTT platform.\n\n` +
       `Here is what I can assist you with:\n` +
       `- **Explore Courses**: Ask for recommendations on Grammar, Ramayana, Gita, Stotras, E-books, or Kids courses.\n` +
-      `- **Getting Started**: Ask **"How to use content?"** or **"OTT 2.0 User Guide"**.\n` +
+      `- **Getting Started**: Ask **"How to use content?"** or **"User Guide"**.\n` +
       `- **Policies & Refunds**: Ask about **Privacy Policy**, **Child Policy**, **Terms**, or **Refunds**.\n` +
       `- **Study Tools**: Ask about **Study Rooms**, **Leitner Flashcards**, or **Practice Tools**.\n` +
       `- **Rewards & Certificates**: Ask how to earn **Sanskrit Coins** or **Verify Certificates**.\n\n` +
@@ -250,9 +250,9 @@ export function resolveBuiltInBotReply(
       intro +
       `### 🚪 How to Sign In or Migrate from the Old Portal\n\n` +
       `1. **Sign In**: Go to the [Sign In Page](/login) using your registered email/password or **Sign In with Google**.\n` +
-      `2. **Migrating from Old Vyoma Portal?**: Enter your previous email on [Forgot Password](/forgot-password) to set an OTT 2.0 password — all courses & plans stay linked.\n` +
+      `2. **Migrating from Old Vyoma Portal?**: Enter your previous email on [Forgot Password](/forgot-password) to set a new password — all courses & plans stay linked.\n` +
       `3. **New Account**: Sign up in seconds at the [Registration Page](/register).\n\n` +
-      `👉 Step-by-step migration help is on the [OTT 2.0 User Guide](/faq#migration-guide).`
+      `👉 Step-by-step migration help is on the [User Guide](/faq#migration-guide).`
     );
   }
 
@@ -263,7 +263,7 @@ export function resolveBuiltInBotReply(
       `### 📥 In-App Offline Downloads\n\n` +
       `Signed-in learners can save eligible **Videos, Audio/Podcasts, and E-books** for offline access right inside the browser:\n\n` +
       `- Open any eligible course page and click **Download Offline** below the player (interactive online Games cannot be downloaded).\n` +
-      `- Access your saved library anytime at [Offline Library](/offline) or [Profile Offline Library](/profile#offline).`
+      `- Access your saved library anytime at [Offline Library](/offline).`
     );
   }
 
@@ -280,7 +280,7 @@ export function resolveBuiltInBotReply(
       `2. **Study & Watch**: Open any title to stream HD lessons, read interactive e-books, toggle audio mode, or adjust speed.\n` +
       `3. **Practice Tools**: Use **My Notes**, **Flashcards**, and **Practice** tools (**Grammar Analyzer** & **Shloka Memorizer**).\n` +
       `4. **Earn Certificates**: Complete assessments to unlock verifiable certificates.\n\n` +
-      `👉 Read the complete [OTT 2.0 User Guide & FAQ](/faq).`
+      `👉 Read the complete [User Guide & FAQ](/faq).`
     );
   }
 
@@ -529,7 +529,7 @@ export function resolveBuiltInBotReply(
     `I am **Vyoma Guru**, your guide for the Vyoma Sanskrit OTT platform. I can help you find:\n\n` +
     `- **Courses & Media**: [Explore Hub](/explore), [E-Books](/ebook), [Podcasts](/podcast), or [Games](/game)\n` +
     `- **Policies & Refunds**: [Privacy Policy](/privacy-policy), [Children's Privacy](/privacy-policy#section-14), [Terms](/terms-and-conditions), or [Refund Policy](/shipping-and-cancellation-and-refund-policy)\n` +
-    `- **Account & Help**: [OTT 2.0 User Guide](/faq), [Verify Certificates](/certificate/verify), or [Subscription Plans](/subscribe)\n\n` +
+    `- **Account & Help**: [User Guide](/faq), [Verify Certificates](/certificate/verify), or [Subscription Plans](/subscribe)\n\n` +
     `Try asking specifically about a course topic, subscription plan, certificate, or policy!`
   );
 }

@@ -9,30 +9,19 @@ interface Sponsor {
   logoUrl: string;
 }
 
+// Shown when no sponsors are set in Admin → Sponsors: the co-sponsors from the original site
 const FALLBACK_SPONSORS: Sponsor[] = [
   {
     id: 'f1',
-    name: 'Vyoma Linguistic Labs',
-    description: 'Pioneering multimedia Sanskrit education globally.',
-    logoUrl: '/assets/logo-200-x-70-px.png'
+    name: 'Pythagoras',
+    description: 'Co-Sponsor',
+    logoUrl: '/assets/sponsors/pythagoras.jpg'
   },
   {
     id: 'f2',
-    name: 'Sanskrit Heritage Group',
-    description: 'Preserving and cataloging historical manuscripts.',
-    logoUrl: 'https://placehold.co/150x80/111/ffd700?text=Heritage+Preservation'
-  },
-  {
-    id: 'f3',
-    name: 'Indology Global Trust',
-    description: 'Sponsoring research fellowships and grammar learning apps.',
-    logoUrl: 'https://placehold.co/150x80/111/ffd700?text=Indology+Trust'
-  },
-  {
-    id: 'f4',
-    name: 'Gita Satsang Sansthan',
-    description: 'Promoting scriptural wisdom and philosophical discourse.',
-    logoUrl: 'https://placehold.co/150x80/111/ffd700?text=Gita+Satsang'
+    name: 'Pratiksha',
+    description: 'Co-Sponsor',
+    logoUrl: '/assets/sponsors/pratiksha.png'
   }
 ];
 
@@ -60,7 +49,9 @@ export default function SponsorSlider({
   }
 
   // Duplicate items to ensure seamless infinite looping marquee
-  const marqueeItems = [...sponsors, ...sponsors, ...sponsors];
+  // A handful of sponsors sit still in a centred row; a longer list scrolls
+  const scrolls = sponsors.length > 4;
+  const marqueeItems = scrolls ? [...sponsors, ...sponsors, ...sponsors] : sponsors;
 
   return (
     <div style={{
@@ -97,9 +88,21 @@ export default function SponsorSlider({
         .marquee-track:hover {
           animation-play-state: paused;
         }
+        .marquee-container.is-static {
+          justify-content: center;
+          mask-image: none;
+          -webkit-mask-image: none;
+        }
+        .marquee-container.is-static .marquee-track {
+          animation: none;
+          width: auto;
+          flex-wrap: wrap;
+          justify-content: center;
+          padding: 10px 16px;
+        }
         .sponsor-card {
-          width: 230px;
-          height: 85px;
+          width: 240px;
+          height: 110px;
           background: linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0.01) 100%);
           border: 1px solid rgba(255, 255, 255, 0.06);
           border-radius: 12px;
@@ -127,14 +130,15 @@ export default function SponsorSlider({
           justify-content: center;
         }
         .sponsor-logo {
-          max-height: 75%;
+          max-height: 90%;
           max-width: 100%;
           object-fit: contain;
-          filter: grayscale(100%) opacity(0.4);
+          filter: none;
+          border-radius: 6px;
           transition: all 0.4s ease;
         }
         .sponsor-card:hover .sponsor-logo {
-          filter: grayscale(0%) opacity(0.9);
+          filter: none;
         }
         .sponsor-monogram {
           display: flex;
@@ -176,7 +180,7 @@ export default function SponsorSlider({
         </p>
       </div>
 
-      <div className="marquee-container">
+      <div className={`marquee-container${scrolls ? '' : ' is-static'}`}>
         <div className="marquee-track">
           {marqueeItems.map((item, idx) => {
             const isPlaceholder = item.logoUrl.includes('placehold.co') || !item.logoUrl;
