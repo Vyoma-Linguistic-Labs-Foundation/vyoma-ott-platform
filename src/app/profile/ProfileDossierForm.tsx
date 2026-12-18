@@ -54,6 +54,8 @@ export default function ProfileDossierForm({
   const dialCode = COUNTRY_DIAL_CODES.find(c => c.iso === countryIso)?.dial || '+91';
   const fullPhone = composePhoneNumber(dialCode, localPhone);
   const [gstinError, setGstinError] = useState<string | null>(null);
+  // GSTIN is only asked for when the learner wants a business (B2B) GST invoice
+  const [needsGstInvoice, setNeedsGstInvoice] = useState(Boolean(user.gstin));
 
   const initialStateCode = findGstState(user.stateCode || user.state)?.code || '';
 
@@ -73,6 +75,12 @@ export default function ProfileDossierForm({
     setPhoneError(null);
 
     const cleanGstin = normalizeGstin(formData.get('gstin') as string);
+    if (needsGstInvoice && !cleanGstin) {
+      const msg = 'Enter your GSTIN, or untick the business invoice option.';
+      setGstinError(msg);
+      setStatusMsg({ type: 'error', text: msg });
+      return;
+    }
     if (cleanGstin && !isValidIndianGstin(cleanGstin)) {
       const msg = 'Invalid GSTIN format. Must be 15 characters (e.g. 29AAECV2657F1Z4).';
       setGstinError(msg);
@@ -243,13 +251,28 @@ export default function ProfileDossierForm({
         </div>
 
         <div style={{ gridColumn: 'span 2' }}>
-          <label style={labelStyle}>Customer GSTIN (Optional — For B2B Tax Invoice)</label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', minHeight: '44px', cursor: 'pointer', color: '#e5e7eb', fontSize: '0.92rem' }}>
+            <input
+              type="checkbox"
+              checked={needsGstInvoice}
+              onChange={(e) => { setNeedsGstInvoice(e.target.checked); setGstinError(null); }}
+              style={{ width: '18px', height: '18px', accentColor: '#f26422', cursor: 'pointer' }}
+            />
+            I need a GST invoice for my business (B2B)
+          </label>
+        </div>
+
+        {needsGstInvoice && (
+        <div style={{ gridColumn: 'span 2' }}>
+          <label htmlFor="profile-gstin" style={labelStyle}>GSTIN</label>
           <input
+            id="profile-gstin"
             type="text"
             name="gstin"
             defaultValue={user.gstin || ''}
             maxLength={15}
-            placeholder="e.g. 29AAECV2657F1Z4 (Leave blank for B2C)"
+            placeholder="e.g. 29AAECV2657F1Z4"
+            autoFocus
             aria-invalid={gstinError ? true : undefined}
             onBlur={(e) => {
               const clean = normalizeGstin(e.currentTarget.value);
@@ -273,10 +296,11 @@ export default function ProfileDossierForm({
             </span>
           ) : (
             <span style={{ color: '#777', fontSize: '0.72rem', marginTop: '4px', display: 'block' }}>
-              Provide a valid 15-character Indian GSTIN to receive B2B GST Tax Invoices with GSTIN &amp; State Code.
+              15-character Indian GSTIN. It is printed on your invoices with your billing state.
             </span>
           )}
         </div>
+        )}
 
         <div>
           <label style={labelStyle}>Gender Identity</label>
