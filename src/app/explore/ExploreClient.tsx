@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from 'react';
+import BackToHomeButton from '@/app/components/BackToHomeButton';
 import CategoryCta from '../components/CategoryCta';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -270,6 +271,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
       
       {/* PAGE HEADER */}
       <div style={{ marginBottom: '6px' }}>
+        <BackToHomeButton label="← BACK TO HOME" />
         <h1 style={{ fontSize: 'clamp(1.65rem, 4vw, 2.25rem)', fontWeight: 950, textShadow: '0 4px 20px rgba(242,100,34,0.3)', letterSpacing: '-0.8px', display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', margin: 0 }}>
           <span style={{ display: 'inline-flex' }}><Compass size={32} color="var(--primary)" /></span> Explore Catalogue
         </h1>
