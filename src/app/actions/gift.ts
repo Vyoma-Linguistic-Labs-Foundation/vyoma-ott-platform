@@ -104,9 +104,9 @@ export async function purchaseGiftVoucher(params: GiftParams) {
       // Its id is also the invoice id: /invoices/gift-<id>
       const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
       const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
-      const { enrichUserLocationFromHeaders } = await import('@/lib/geo-enrichment');
       const { resolveTaxCountryLabel, normalizeCountryCode } = await import('@/lib/forex');
-      const enrichedBuyer = await enrichUserLocationFromHeaders(tx, buyer, paid.currency);
+      // Place of Supply comes from the billing address the buyer confirmed at checkout (no IP guessing).
+      const enrichedBuyer = (await tx.user.findUnique({ where: { id: buyer.id } })) || buyer;
       const now = new Date();
       const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
       const rawCountry = normalizeCountryCode(enrichedBuyer.country);

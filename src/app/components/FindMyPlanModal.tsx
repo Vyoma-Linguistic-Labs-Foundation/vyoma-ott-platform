@@ -30,6 +30,8 @@ export interface FindMyPlanUserData {
     state?: string | null;
     stateCode?: string | null;
     city?: string | null;
+    address?: string | null;
+    zipCode?: string | null;
   } | null;
 }
 
@@ -47,35 +49,6 @@ interface FindMyPlanModalProps {
   isOpen: boolean;
   onClose: () => void;
   userPlanData: FindMyPlanUserData | null;
-}
-
-async function requestBrowserLocationForCheckout(): Promise<{ country?: string; state?: string; city?: string } | null> {
-  if (typeof window === 'undefined' || !('geolocation' in navigator)) return null;
-  try {
-    const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy: false,
-        timeout: 3500,
-        maximumAge: 300000,
-      });
-    });
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&zoom=10`,
-      { signal: controller.signal, headers: { Accept: 'application/json' } }
-    );
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const data = await res.json();
-    const addr = data?.address || {};
-    const country = addr.country_code ? String(addr.country_code).toUpperCase() : undefined;
-    const state = addr.state || addr.region || undefined;
-    const city = addr.city || addr.town || addr.village || addr.state_district || undefined;
-    return country || state || city ? { country, state, city } : null;
-  } catch {
-    return null;
-  }
 }
 
 export function FindMyPlanView({
@@ -115,7 +88,6 @@ export function FindMyPlanView({
   const [copiedShareLink, setCopiedShareLink] = useState(false);
 
   const effectiveUserData = userPlanData || fetchedAuthData;
-  const [checkoutGeoHint, setCheckoutGeoHint] = useState<{ country?: string; state?: string; city?: string } | null>(null);
   const user = effectiveUserData?.user;
   const isLoggedIn = effectiveUserData?.isLoggedIn;
 
@@ -244,8 +216,6 @@ export function FindMyPlanView({
     const selectedMode = modeOverride || pricingMode;
 
     setIsInitializing(true);
-    const browserGeo = await requestBrowserLocationForCheckout();
-    if (browserGeo) setCheckoutGeoHint(browserGeo);
     const proration = getUpgradeProration(planName, interval, currency, selectedMode);
     const amount = proration.isUpgrade ? proration.effectiveDue : getPlanPrice(planName, interval);
     const totalCount = interval === 'MONTHLY' ? 120 : 10;
@@ -723,7 +693,7 @@ export function FindMyPlanView({
             )}
 
             {/* Billing address is mandatory: the invoice's Place of Supply comes from it */}
-            <BillingAddressGate currency={checkoutData.currency} initialAddress={user} geoHint={checkoutGeoHint}>
+            <BillingAddressGate currency={checkoutData.currency} initialAddress={user}>
               <RazorpayCheckoutButton
                 amount={checkoutData.amount}
                 currency={checkoutData.currency}

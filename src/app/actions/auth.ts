@@ -36,7 +36,10 @@ async function readSignupAttribution() {
 async function readSignupGeo() {
   try {
     const hdrs = await headers();
-    return buildGeoUserFields(resolveDetailedGeoFromHeaders(hdrs));
+    // Only the country is kept (it decides INR vs USD pricing). State and city are never guessed from
+    // the IP address: the customer confirms them at checkout, and that becomes the invoice Place of Supply.
+    const { country } = buildGeoUserFields(resolveDetailedGeoFromHeaders(hdrs));
+    return { country: country || 'IN' };
   } catch {
     return { country: 'IN' };
   }

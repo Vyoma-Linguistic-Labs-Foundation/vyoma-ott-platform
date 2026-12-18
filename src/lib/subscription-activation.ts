@@ -111,9 +111,9 @@ export async function applyVerifiedSubscription(input: {
     // Its id is also the invoice id: /invoices/sub-<id>
     const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
     const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
-    const { enrichUserLocationFromHeaders } = await import('@/lib/geo-enrichment');
     const { resolvePurchaseForex, resolveTaxCountryLabel, normalizeCountryCode } = await import('@/lib/forex');
-    const enrichedUser = await enrichUserLocationFromHeaders(tx, user, currency);
+    // Place of Supply comes from the billing address the customer confirmed at checkout (no IP guessing).
+    const enrichedUser = user;
     const invoiceNumber = await allocateNextInvoiceNumber(tx, now);
     const rawCountry = normalizeCountryCode(enrichedUser.country);
     const customerCountry =
