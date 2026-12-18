@@ -41,6 +41,9 @@ export async function GET() {
         createdAt: user.createdAt ? new Date(user.createdAt).toISOString() : null,
         daysRemaining: daysRemaining,
         country: user.country || 'IN',
+        state: user.state ?? null,
+        stateCode: user.stateCode ?? null,
+        city: user.city ?? null,
         coins: user.coins || 0,
         forcePasswordChange: Boolean(user.forcePasswordChange),
         pushOffers: user.pushOffers !== false

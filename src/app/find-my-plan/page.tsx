@@ -68,6 +68,9 @@ export default async function FindMyPlanPage({
           daysRemaining,
           coins: user.coins ?? 0,
           country: user.country ?? null,
+          state: user.state ?? null,
+          stateCode: user.stateCode ?? null,
+          city: user.city ?? null,
         },
       }
     : { isLoggedIn: false, user: null };

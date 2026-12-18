@@ -8,6 +8,7 @@ import { previewOffer, type OfferPreview } from '@/app/actions/offers';
 import { redeemVoucherCode } from '@/app/actions/gift';
 import { activateSubscription } from '@/app/actions/plans';
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
+import BillingAddressGate from '@/app/components/BillingAddressGate';
 import GiftVoucherBox from '@/app/components/GiftVoucherBox';
 import { trackViewPlans, trackSelectPlan, type AnalyticsItem } from '@/lib/analytics';
 import { computePlanProration, getDaysForInterval, type UpgradePricingMode } from '@/lib/proration';
@@ -1494,29 +1495,32 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
 
               {subData && subData.success ? (
                  <div style={{ marginTop: '25px' }}>
-                   <RazorpayCheckoutButton 
-                     amount={typeof subData.amount === 'number' ? subData.amount : (parseFloat(dueToday) > 0 ? parseFloat(dueToday) : 1)}
-                     currency={region === 'INDIA' ? 'INR' : 'USD'}
-                     name={`Vyoma ${targetPlan.name} ${calc.isUpgrade ? 'Upgrade Mandate' : 'Plan'}`}
-                     description={calc.isUpgrade
-                       ? `Pay ${currency}${calc.effectiveDue} today • Auto-renews ${currency}${getP(targetPlan)}/${targetPlan.interval.toLowerCase()}`
-                       : subData.offer
-                         ? `₹${subData.offer.discountedPrice} for ${subData.offer.cycles} ${intervalWord}${subData.offer.cycles > 1 ? 's' : ''}, then ₹${subData.offer.listPrice}/${intervalWord}`
-                         : `Auto-renewing ${targetPlan.interval} mandate`}
-                     subscriptionId={subData.subscriptionId}
-                     analyticsItem={{ item_id: `${targetPlan.name}_${targetPlan.interval}`, item_name: `${targetPlan.name} ${targetPlan.interval}`, item_category: 'subscription', item_variant: calc.isUpgrade ? 'upgrade' : 'new' }}
-                     publicKey={subData.publicKey as string}
-                     prefill={{
-                       name: currentUser?.name || '',
-                       email: currentUser?.email || '',
-                       contact: currentUser?.phone || ''
-                     }}
-                     onSuccess={handleSuccess}
-                     onError={(err: any) => console.error("Payment failed", err)}
-                     buttonText={calc.isUpgrade 
-                       ? `💳 PAY ${currency}${calc.effectiveDue} & ACTIVATE AUTO-MANDATE` 
-                       : `CONFIRM MANDATE & ACTIVATE (${currency}${typeof subData.amount === 'number' ? subData.amount.toFixed(2) : dueToday})`}
-                   />
+                   {/* Billing address is mandatory: the invoice's Place of Supply comes from it */}
+                   <BillingAddressGate currency={region === 'INDIA' ? 'INR' : 'USD'} initialAddress={currentUser}>
+                     <RazorpayCheckoutButton 
+                       amount={typeof subData.amount === 'number' ? subData.amount : (parseFloat(dueToday) > 0 ? parseFloat(dueToday) : 1)}
+                       currency={region === 'INDIA' ? 'INR' : 'USD'}
+                       name={`Vyoma ${targetPlan.name} ${calc.isUpgrade ? 'Upgrade Mandate' : 'Plan'}`}
+                       description={calc.isUpgrade
+                         ? `Pay ${currency}${calc.effectiveDue} today • Auto-renews ${currency}${getP(targetPlan)}/${targetPlan.interval.toLowerCase()}`
+                         : subData.offer
+                           ? `₹${subData.offer.discountedPrice} for ${subData.offer.cycles} ${intervalWord}${subData.offer.cycles > 1 ? 's' : ''}, then ₹${subData.offer.listPrice}/${intervalWord}`
+                           : `Auto-renewing ${targetPlan.interval} mandate`}
+                       subscriptionId={subData.subscriptionId}
+                       analyticsItem={{ item_id: `${targetPlan.name}_${targetPlan.interval}`, item_name: `${targetPlan.name} ${targetPlan.interval}`, item_category: 'subscription', item_variant: calc.isUpgrade ? 'upgrade' : 'new' }}
+                       publicKey={subData.publicKey as string}
+                       prefill={{
+                         name: currentUser?.name || '',
+                         email: currentUser?.email || '',
+                         contact: currentUser?.phone || ''
+                       }}
+                       onSuccess={handleSuccess}
+                       onError={(err: any) => console.error("Payment failed", err)}
+                       buttonText={calc.isUpgrade 
+                         ? `💳 PAY ${currency}${calc.effectiveDue} & ACTIVATE AUTO-MANDATE` 
+                         : `CONFIRM MANDATE & ACTIVATE (${currency}${typeof subData.amount === 'number' ? subData.amount.toFixed(2) : dueToday})`}
+                     />
+                   </BillingAddressGate>
                  </div>
               ) : (
                  <button onClick={handleAuthorize} disabled={isInitializing} style={{ width: '100%', marginTop: '25px', padding: '16px', background: isInitializing ? '#374151' : 'linear-gradient(135deg, #f26422 0%, #ff8c53 100%)', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 600, fontSize: '1.05rem', cursor: isInitializing ? 'wait' : 'pointer', boxShadow: '0 8px 25px rgba(242,100,34,0.2)', transition: 'all 0.3s' }}>

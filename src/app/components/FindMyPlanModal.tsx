@@ -11,6 +11,7 @@ import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
 import { computePlanProration, type ProrationResult, type UpgradePricingMode } from '@/lib/proration';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { detectClientGeo } from '@/lib/geo-client';
+import BillingAddressGate from '@/app/components/BillingAddressGate';
 
 export interface FindMyPlanUserData {
   isLoggedIn: boolean;
@@ -26,6 +27,9 @@ export interface FindMyPlanUserData {
     daysRemaining: number | null;
     coins: number;
     country?: string | null;
+    state?: string | null;
+    stateCode?: string | null;
+    city?: string | null;
   } | null;
 }
 
@@ -111,6 +115,7 @@ export function FindMyPlanView({
   const [copiedShareLink, setCopiedShareLink] = useState(false);
 
   const effectiveUserData = userPlanData || fetchedAuthData;
+  const [checkoutGeoHint, setCheckoutGeoHint] = useState<{ country?: string; state?: string; city?: string } | null>(null);
   const user = effectiveUserData?.user;
   const isLoggedIn = effectiveUserData?.isLoggedIn;
 
@@ -240,6 +245,7 @@ export function FindMyPlanView({
 
     setIsInitializing(true);
     const browserGeo = await requestBrowserLocationForCheckout();
+    if (browserGeo) setCheckoutGeoHint(browserGeo);
     const proration = getUpgradeProration(planName, interval, currency, selectedMode);
     const amount = proration.isUpgrade ? proration.effectiveDue : getPlanPrice(planName, interval);
     const totalCount = interval === 'MONTHLY' ? 120 : 10;
@@ -716,26 +722,29 @@ export function FindMyPlanView({
               </div>
             )}
 
-            <RazorpayCheckoutButton
-              amount={checkoutData.amount}
-              currency={checkoutData.currency}
-              name={`Vyoma ${checkoutData.planName} ${checkoutData.isUpgrade ? 'Upgrade Mandate' : 'Tier'}`}
-              description={checkoutData.isUpgrade
-                ? `Pay ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} today • Auto-renews ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.proration.newPrice}/${checkoutData.interval.toLowerCase()}`
-                : `Auto-renewing ${checkoutData.interval} mandate`}
-              subscriptionId={checkoutData.subData.subscriptionId}
-              publicKey={checkoutData.subData.publicKey}
-              analyticsItem={{ item_id: `${String(checkoutData.planName).toUpperCase()}_${String(checkoutData.interval).toUpperCase()}`, item_name: `${checkoutData.planName} ${checkoutData.interval}`, item_category: 'subscription', item_variant: checkoutData.isUpgrade ? 'upgrade' : 'new' }}
-              prefill={{
-                name: user?.name || '',
-                email: user?.email || ''
-              }}
-              onSuccess={handleSuccess}
-              onError={(err: any) => console.error("Payment failed", err)}
-              buttonText={checkoutData.isUpgrade
-                ? `💳 PAY ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} & ACTIVATE AUTO-MANDATE`
-                : `CONFIRM MANDATE & SUBSCRIBE (${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount})`}
-            />
+            {/* Billing address is mandatory: the invoice's Place of Supply comes from it */}
+            <BillingAddressGate currency={checkoutData.currency} initialAddress={user} geoHint={checkoutGeoHint}>
+              <RazorpayCheckoutButton
+                amount={checkoutData.amount}
+                currency={checkoutData.currency}
+                name={`Vyoma ${checkoutData.planName} ${checkoutData.isUpgrade ? 'Upgrade Mandate' : 'Tier'}`}
+                description={checkoutData.isUpgrade
+                  ? `Pay ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} today • Auto-renews ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.proration.newPrice}/${checkoutData.interval.toLowerCase()}`
+                  : `Auto-renewing ${checkoutData.interval} mandate`}
+                subscriptionId={checkoutData.subData.subscriptionId}
+                publicKey={checkoutData.subData.publicKey}
+                analyticsItem={{ item_id: `${String(checkoutData.planName).toUpperCase()}_${String(checkoutData.interval).toUpperCase()}`, item_name: `${checkoutData.planName} ${checkoutData.interval}`, item_category: 'subscription', item_variant: checkoutData.isUpgrade ? 'upgrade' : 'new' }}
+                prefill={{
+                  name: user?.name || '',
+                  email: user?.email || ''
+                }}
+                onSuccess={handleSuccess}
+                onError={(err: any) => console.error("Payment failed", err)}
+                buttonText={checkoutData.isUpgrade
+                  ? `💳 PAY ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} & ACTIVATE AUTO-MANDATE`
+                  : `CONFIRM MANDATE & SUBSCRIBE (${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount})`}
+              />
+            </BillingAddressGate>
           </div>
         ) : (
           <>

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import NavBar from '@/app/components/NavBar';
 import { purchaseGiftVoucher } from '@/app/actions/gift';
 import { createRazorpayOrder } from '@/app/actions/razorpay';
+import BillingAddressGate from '@/app/components/BillingAddressGate';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { checkEmailBasics } from '@/lib/email-check';
 import { verifyEmailAddress } from '@/app/actions/email-check';
@@ -117,7 +118,7 @@ export default function GiftClientPage({
   defaultCurrency = 'INR',
 }: { 
   initialPlans: RealPlan[];
-  currentUser?: { id: string; name: string; email: string; country?: string };
+  currentUser?: { id: string; name: string; email: string; country?: string; state?: string | null; stateCode?: string | null; city?: string | null };
   defaultCurrency?: string;
 }) {
   const [step, setStep] = useState<'compose' | 'checkout' | 'success'>('compose');
@@ -1082,32 +1083,64 @@ export default function GiftClientPage({
                   )}
 
                   {/* SUBMIT BUTTON WITH INSTANT REFRESH & DISMISSAL HANDLING */}
-                  <form onSubmit={executeCheckout}>
-                    <button 
-                      type="submit"
-                      disabled={loading || !activePkg || totalDue <= 0} 
-                      style={{
-                        width: '100%', 
-                        padding: '16px', 
-                        background: loading 
-                          ? '#1e293b' 
-                          : `linear-gradient(135deg, ${pageTheme.primary}, ${pageTheme.secondary})`, 
-                        color: loading ? '#94a3b8' : '#000',
-                        border: 'none', 
-                        borderRadius: '12px', 
-                        fontWeight: 900, 
-                        fontSize: '1.05rem',
-                        cursor: loading ? 'wait' : 'pointer', 
-                        boxShadow: loading ? 'none' : `0 10px 30px ${pageTheme.glow}`,
-                        transition: 'all 0.3s'
-                      }}
-                    >
-                      {loading 
-                        ? '⚡ LAUNCHING SECURE GATEWAY...' 
-                        : `💳 PAY SECURELY (${currencySymbol}${totalDue.toLocaleString()})`
-                      }
-                    </button>
-                  </form>
+                  {/* Billing address is mandatory for signed-in buyers: the invoice's Place of Supply comes from it */}
+                  {currentUser?.id ? (
+                    <BillingAddressGate currency={currency} initialAddress={currentUser}>
+                      <form onSubmit={executeCheckout}>
+                        <button 
+                          type="submit"
+                          disabled={loading || !activePkg || totalDue <= 0} 
+                          style={{
+                            width: '100%', 
+                            padding: '16px', 
+                            background: loading 
+                              ? '#1e293b' 
+                              : `linear-gradient(135deg, ${pageTheme.primary}, ${pageTheme.secondary})`, 
+                            color: loading ? '#94a3b8' : '#000',
+                            border: 'none', 
+                            borderRadius: '12px', 
+                            fontWeight: 900, 
+                            fontSize: '1.05rem',
+                            cursor: loading ? 'wait' : 'pointer', 
+                            boxShadow: loading ? 'none' : `0 10px 30px ${pageTheme.glow}`,
+                            transition: 'all 0.3s'
+                          }}
+                        >
+                          {loading 
+                            ? '⚡ LAUNCHING SECURE GATEWAY...' 
+                            : `💳 PAY SECURELY (${currencySymbol}${totalDue.toLocaleString()})`
+                          }
+                        </button>
+                      </form>
+                    </BillingAddressGate>
+                  ) : (
+                    <form onSubmit={executeCheckout}>
+                      <button 
+                        type="submit"
+                        disabled={loading || !activePkg || totalDue <= 0} 
+                        style={{
+                          width: '100%', 
+                          padding: '16px', 
+                          background: loading 
+                            ? '#1e293b' 
+                            : `linear-gradient(135deg, ${pageTheme.primary}, ${pageTheme.secondary})`, 
+                          color: loading ? '#94a3b8' : '#000',
+                          border: 'none', 
+                          borderRadius: '12px', 
+                          fontWeight: 900, 
+                          fontSize: '1.05rem',
+                          cursor: loading ? 'wait' : 'pointer', 
+                          boxShadow: loading ? 'none' : `0 10px 30px ${pageTheme.glow}`,
+                          transition: 'all 0.3s'
+                        }}
+                      >
+                        {loading 
+                          ? '⚡ LAUNCHING SECURE GATEWAY...' 
+                          : `💳 PAY SECURELY (${currencySymbol}${totalDue.toLocaleString()})`
+                        }
+                      </button>
+                    </form>
+                  )}
 
                   {/* SAFETY RESET LINK */}
                   <div style={{ textAlign: 'center', marginTop: '12px' }}>
