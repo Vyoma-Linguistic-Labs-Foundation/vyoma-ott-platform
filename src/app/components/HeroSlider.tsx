@@ -94,6 +94,9 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
       {items.map((item, i) => {
         const isActive = i === index;
         const bgImg = item.thumbnailUrl || '/assets/Bala-new.jpg';
+        // Manual slides (Admin → Front Slider) are announcements, not courses: no type line and
+        // no Open / Save / More Info buttons (they would point at a course that doesn't exist)
+        const isManual = (item.contentType || '').toUpperCase() === 'CUSTOM';
         const cleanDesc = realDescription(item.description).replace(/<[^>]*>/g, ''); // Strip HTML if any
         const displayDesc = cleanDesc.length > 180 ? cleanDesc.substring(0, 180) + "..." : cleanDesc;
 
@@ -154,12 +157,14 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                   padding: '95px 0 25px 0', 
                   maxWidth: 'min(100%, 620px)'
                 }}>
+                  {!isManual && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '12px', color: '#c4c4c4', fontSize: '0.85rem', fontWeight: 400, letterSpacing: '0.5px' }}>
                     <MatchBadge courseId={item.id} style={{ fontWeight: 700 }} />
                     <span>{slideMeta(item).type}</span>
                     {slideMeta(item).episodes && <span>{slideMeta(item).episodes}</span>}
                     {slideMeta(item).hd && <span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '1px 6px', borderRadius: '3px', fontSize: '0.7rem', color: '#e0e0e0' }}>HD</span>}
                   </div>
+                  )}
 
                   {i === 0 ? (
                     <h1
@@ -213,6 +218,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     {displayDesc ? displayDesc.replace(/&amp;/g, '&') : ''}
                   </p>
 
+                  {!isManual && (
                   <div className="hero-buttons" style={{ display: 'flex', gap: '12px' }}>
                     <Link href={`/watch/${canonicalCourseSlug(item.id)}?play=1`} style={{ 
                       padding: '8px 24px', 
@@ -244,6 +250,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                       <span style={{ fontSize: '1.2rem', color: '#ffffff' }}>ℹ</span> More Info
                     </Link>
                   </div>
+                  )}
                 </div>
               </section>
             </div>
@@ -301,11 +308,13 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                 transition: 'all 1.0s cubic-bezier(0.25, 1, 0.5, 1)',
                 transitionDelay: '0.15s'
               }}>
+                {!isManual && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '6px', color: '#c4c4c4', fontSize: '0.75rem', fontWeight: 400 }}>
                   <MatchBadge courseId={item.id} style={{ fontWeight: 700 }} />
                   <span>{slideMeta(item).type}</span>
                   {slideMeta(item).hd && <span style={{ border: '1px solid rgba(255,255,255,0.3)', padding: '1px 4px', borderRadius: '3px' }}>HD</span>}
                 </div>
+                )}
 
                 <h2 style={{ 
                   fontSize: 'var(--fs-section)', 
@@ -324,6 +333,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                   {item.title ? item.title.replace(/&amp;/g, '&') : ''}
                 </h2>
 
+                {!isManual && (
                 <div style={{ display: 'flex', gap: '10px', width: '100%', justifyContent: 'center' }}>
                   <Link href={`/watch/${canonicalCourseSlug(item.id)}?play=1`} style={{ 
                     flex: 1,
@@ -358,6 +368,7 @@ export default function HeroSlider({ items }: { items: SliderItem[] }) {
                     <span style={{ fontSize: '1.2rem' }}>ℹ</span> Info
                   </Link>
                 </div>
+                )}
               </div>
             </div>
           </div>
