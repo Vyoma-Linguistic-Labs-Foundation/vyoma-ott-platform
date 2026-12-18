@@ -136,18 +136,21 @@ export async function getFeaturedSlider() {
 
     const liveCustomSlides = parseCustomSliderItems(customSetting?.value)
       .filter((s) => s.isLive)
-      .map((s) => ({
-        id: s.id,
-        title: s.title,
-        description: s.description || null,
-        thumbnailUrl: s.imageUrl,
-        imageAlt: s.title,
-        accessLevel: 'FREE',
-        category: 'Featured',
-        contentType: 'CUSTOM',
-        createdAt: new Date(s.createdAtIso),
-        _count: { episodes: 0 },
-      }));
+      .map((s) => {
+        const parsedDate = new Date(s.createdAtIso || '');
+        return {
+          id: s.id,
+          title: s.title,
+          description: s.description || null,
+          thumbnailUrl: s.imageUrl,
+          imageAlt: s.title,
+          accessLevel: 'FREE',
+          category: 'Featured',
+          contentType: 'CUSTOM',
+          createdAt: Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate,
+          _count: { episodes: 0 },
+        };
+      });
 
     const featured = [
       ...liveCustomSlides,
