@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { saveMailmodoSettingsAction, checkMailmodoAction, syncMailmodoNowAction } from './actions';
 import { ui, message } from '../components/adminUi';
+import { actionErrorText } from '@/lib/stale-build';
 
 interface Props {
   enabled: boolean;
@@ -26,7 +27,7 @@ export default function MailmodoSettings(p: Props) {
         const res = await fn();
         setMsg(res.success ? { text: okText, ok: true } : { text: res.reason || res.error || 'Failed', ok: false });
       } catch (e: any) {
-        setMsg({ text: e?.message || 'Failed', ok: false });
+        setMsg({ text: actionErrorText(e) || 'Failed', ok: false });
       }
     });
   };

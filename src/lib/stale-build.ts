@@ -32,3 +32,17 @@ export function reloadForNewBuild(): boolean {
   window.location.reload();
   return true;
 }
+
+export const STALE_BUILD_MESSAGE =
+  'This page is out of date because the site was just updated. Reload the page and try again.';
+
+/**
+ * Text to show for an error caught around a Server Action call: the plain "reload" message when
+ * the tab is running an older build, otherwise the error's own message (undefined if it has none,
+ * so callers can keep their `|| 'fallback'`).
+ */
+export function actionErrorText(err: unknown): string | undefined {
+  if (isStaleBuildError(err)) return STALE_BUILD_MESSAGE;
+  const msg = (err as { message?: unknown } | null | undefined)?.message;
+  return typeof msg === 'string' && msg ? msg : undefined;
+}

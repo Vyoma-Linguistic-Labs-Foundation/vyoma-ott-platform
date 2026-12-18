@@ -22,6 +22,7 @@ import {
   sortSliderCourses,
   type CustomFrontSliderItem,
 } from '@/lib/front-slider';
+import { actionErrorText, STALE_BUILD_MESSAGE } from '@/lib/stale-build';
 
 export interface FrontSliderCourseItem {
   id: string;
@@ -122,7 +123,7 @@ export default function FrontSliderClient({
         await saveCustomFrontSlides(nextSlides);
         setFeedback({ type: 'success', text: 'Custom slide saved inside Front Slider Manager (does not affect homepage).' });
       } catch (err: any) {
-        setFeedback({ type: 'error', text: err?.message || 'Failed to save custom slide.' });
+        setFeedback({ type: 'error', text: actionErrorText(err) || 'Failed to save custom slide.' });
       }
     });
   };
@@ -135,7 +136,7 @@ export default function FrontSliderClient({
         await saveCustomFrontSlides(nextSlides);
         setFeedback({ type: 'success', text: 'Custom slide removed.' });
       } catch (err: any) {
-        setFeedback({ type: 'error', text: err?.message || 'Failed to remove custom slide.' });
+        setFeedback({ type: 'error', text: actionErrorText(err) || 'Failed to remove custom slide.' });
       }
     });
   };
@@ -263,7 +264,7 @@ export default function FrontSliderClient({
       } catch (err: any) {
         setFeedback({
           type: 'error',
-          text: err?.message || 'Failed to save Front Slider selection.',
+          text: actionErrorText(err) || 'Failed to save Front Slider selection.',
         });
       }
     });
@@ -396,6 +397,15 @@ export default function FrontSliderClient({
           }}
         >
           <span>{feedback.text}</span>
+          {feedback.text === STALE_BUILD_MESSAGE && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              style={{ marginLeft: 'auto', padding: '8px 14px', minHeight: '36px', borderRadius: '8px', border: '1px solid rgba(248, 113, 113, 0.5)', background: 'transparent', color: '#fca5a5', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+            >
+              Reload page
+            </button>
+          )}
           <button aria-label="Close"
             type="button"
             onClick={() => setFeedback(null)}

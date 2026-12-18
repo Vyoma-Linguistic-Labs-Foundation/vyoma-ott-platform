@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { bulkCreateCourses } from '../courses/actions';
+import { actionErrorText } from '@/lib/stale-build';
 
 function parseCsvLine(line: string): string[] {
   const cells: string[] = [];
@@ -72,7 +73,7 @@ export default function BulkUploader() {
           setStatus({ type: 'error', text: res.error || 'Failed to import courses.' });
         }
       } catch (err: any) {
-        setStatus({ type: 'error', text: err?.message || 'Failed to parse or upload CSV.' });
+        setStatus({ type: 'error', text: actionErrorText(err) || 'Failed to parse or upload CSV.' });
       } finally {
         setUploading(false);
         input.value = '';

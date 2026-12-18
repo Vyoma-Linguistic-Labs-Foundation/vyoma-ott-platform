@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { actionErrorText } from '@/lib/stale-build';
 
 interface SyncWpOrdersButtonProps {
   currentOrderCount: number;
@@ -56,7 +57,7 @@ export default function SyncWpOrdersButton({
       setStatusText(`Completed! +${totalInserted.toLocaleString('en-IN')} historical WordPress orders synced.`);
       router.refresh();
     } catch (err: any) {
-      setErrorText(err?.message || 'Failed to sync WordPress orders.');
+      setErrorText(actionErrorText(err) || 'Failed to sync WordPress orders.');
     } finally {
       setSyncing(false);
     }

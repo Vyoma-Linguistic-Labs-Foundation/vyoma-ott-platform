@@ -5,6 +5,7 @@ import Link from 'next/link';
 import BroadcastButton from './BroadcastButton';
 import { handleDeleteCourse } from './actions';
 import { showVyomaConfirm, showVyomaAlert } from '@/lib/app-dialog';
+import { actionErrorText } from '@/lib/stale-build';
 
 interface CourseItem {
   id: string;
@@ -66,7 +67,7 @@ export default function CoursesClientTable({ initialCourses }: { initialCourses:
     } catch (err: any) {
       await showVyomaAlert({
         title: 'Visibility update failed',
-        message: err?.message || 'Could not update course visibility.',
+        message: actionErrorText(err) || 'Could not update course visibility.',
         variant: 'error',
       });
     } finally {

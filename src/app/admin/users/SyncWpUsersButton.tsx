@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { actionErrorText } from '@/lib/stale-build';
 
 interface SyncWpUsersButtonProps {
   currentUserCount: number;
@@ -74,7 +75,7 @@ export default function SyncWpUsersButton({
       );
       router.refresh();
     } catch (err: any) {
-      setErrorText(err?.message || 'Failed to sync WordPress users.');
+      setErrorText(actionErrorText(err) || 'Failed to sync WordPress users.');
     } finally {
       setSyncing(false);
     }

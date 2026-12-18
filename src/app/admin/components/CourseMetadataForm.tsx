@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { isPlaceholderDescription } from '@/lib/course-text';
+import { actionErrorText } from '@/lib/stale-build';
 
 export default function CourseMetadataForm({ 
   course, 
@@ -46,7 +47,7 @@ export default function CourseMetadataForm({
         setJustSaved(true);
         setTimeout(() => setJustSaved(false), 4000);
       } catch (err: any) {
-        setStatusMsg({ type: 'error', text: err?.message || '❌ Failed to save core definitions. Please try again.' });
+        setStatusMsg({ type: 'error', text: actionErrorText(err) || '❌ Failed to save core definitions. Please try again.' });
       }
     });
   };
