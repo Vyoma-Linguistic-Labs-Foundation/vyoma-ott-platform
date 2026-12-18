@@ -21,7 +21,7 @@ export default async function CertificatePage(props: any) {
         },
         include: {
           user: { select: { name: true, email: true } },
-          course: { select: { title: true } }
+          course: { select: { title: true, contentType: true } }
         }
       });
     } catch (e) {}
