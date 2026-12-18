@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Compass, HelpCircle, RotateCcw, Scale, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, Compass, RotateCcw, Scale, ShieldCheck } from 'lucide-react';
 import NavBar from '../components/NavBar';
 import Footer from '../components/Footer';
 import FAQClient from './FAQClient';
@@ -127,7 +127,7 @@ export default async function FAQPage() {
               lineHeight: 1.2,
               margin: '0 0 12px',
             }}>
-              OTT 2.0 User Guide
+              User Guide
             </h1>
 
             <p style={{
@@ -137,7 +137,7 @@ export default async function FAQPage() {
               lineHeight: 1.65,
               margin: '0 0 22px',
             }}>
-              Everything you need to know to sign in seamlessly, explore courses and e-books, manage subscriptions, and get the most out of Vyoma Digital Sanskrit OTT 2.0.
+              Everything you need to know to sign in seamlessly, explore courses and e-books, manage subscriptions, and get the most out of Vyoma Digital Sanskrit.
             </p>
 
             <div style={{
@@ -166,9 +166,6 @@ export default async function FAQPage() {
               >
                 <Compass size={15} aria-hidden="true" /> Migrating from the Old Portal? Quick Start ↓
               </a>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'rgba(255, 255, 255, 0.05)', padding: '8px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.06)', color: '#cbd5e1' }}>
-                <HelpCircle size={15} color="#38bdf8" aria-hidden="true" /> {FAQ_ITEMS.length} Essential Guides
-              </span>
             </div>
           </header>
 

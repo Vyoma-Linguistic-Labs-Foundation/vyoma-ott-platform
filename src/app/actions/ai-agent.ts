@@ -148,7 +148,7 @@ PLATFORM NAVIGATION PATHS:
 - Progress Tracker: "/progress"
 - Gift Subscriptions: "/gift"
 - Verify Certificates: "/certificate/verify"
-- OTT 2.0 User Guide & FAQ: "/faq"
+- User Guide & FAQ: "/faq"
 - Terms & Conditions: "/terms-and-conditions"
 - Privacy Policy: "/privacy-policy"
 - Children's Privacy Policy (Sanskrit Kids Academy): "/privacy-policy#section-14"

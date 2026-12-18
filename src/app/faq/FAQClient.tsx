@@ -77,7 +77,7 @@ export default function FAQClient() {
               <Link href="/forgot-password" style={{ color: '#c9922a', textDecoration: 'underline', fontWeight: 600 }}>
                 Forgot Password
               </Link>{' '}
-              to set a new OTT 2.0 password — all courses &amp; history stay linked.
+              to set a new password — all courses &amp; history stay linked.
             </p>
           </div>
 

@@ -108,7 +108,7 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
         const res = await loginUser(formData);
         if (res && res.error) {
           if (res.error === 'force_password_change') {
-            setError('Welcome to Vyoma 2.0! We have migrated your account. For security, please click "Forgot Password" below to set a new password.');
+            setError('Welcome back! We have moved your account to the new site. For security, please click "Forgot Password" below to set a new password.');
           } else {
             setError(res.error);
           }
