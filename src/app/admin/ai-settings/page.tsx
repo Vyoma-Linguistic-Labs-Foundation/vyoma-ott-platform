@@ -614,7 +614,7 @@ export default function AiSettingsPage() {
                     type="text"
                     value={contactPhoneNumber}
                     onChange={(e) => setContactPhoneNumber(e.target.value)}
-                    placeholder="e.g., +918023141354"
+                    placeholder="e.g., +919480865623"
                     style={{
                       width: '100%', background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.08)',
                       borderRadius: '10px', padding: '8px 12px', color: '#fff', fontSize: '0.85rem', outline: 'none'
@@ -658,7 +658,7 @@ export default function AiSettingsPage() {
                       type="text"
                       value={contactWhatsappNumber}
                       onChange={(e) => setContactWhatsappNumber(e.target.value)}
-                      placeholder="WhatsApp Phone Number (e.g., +918023141354)"
+                      placeholder="WhatsApp Phone Number (e.g., +919480865623)"
                       style={{
                         width: '100%', background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.08)',
                         borderRadius: '10px', padding: '8px 12px', color: '#fff', fontSize: '0.85rem', outline: 'none'

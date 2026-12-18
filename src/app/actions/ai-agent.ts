@@ -1,7 +1,7 @@
 'use server';
 
 import prisma from "@/lib/prisma";
-import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/contact';
+import { SUPPORT_EMAIL, SUPPORT_PHONE, resolveSupportPhone } from '@/lib/contact';
 import { cleanCourseSummary, resolveBuiltInBotReply } from '@/lib/ai-knowledge';
 import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
@@ -102,8 +102,8 @@ export async function askAiAgent(
     const getContactVal = (key: string, def: string) => contactSettings.find(s => s.key === key)?.value || def;
 
     const contactInfo = {
-      phone: getContactVal('CONTACT_PHONE_NUMBER', SUPPORT_PHONE),
-      whatsapp: getContactVal('CONTACT_WHATSAPP_NUMBER', SUPPORT_PHONE),
+      phone: resolveSupportPhone(getContactVal('CONTACT_PHONE_NUMBER', SUPPORT_PHONE)),
+      whatsapp: resolveSupportPhone(getContactVal('CONTACT_WHATSAPP_NUMBER', SUPPORT_PHONE)),
       email: getContactVal('CONTACT_EMAIL_ADDRESS', SUPPORT_EMAIL)
     };
 
