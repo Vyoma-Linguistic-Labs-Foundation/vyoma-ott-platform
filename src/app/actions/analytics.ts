@@ -7,8 +7,10 @@ import {
   invalidateCatalogSearchSnapshot,
 } from '@/lib/catalog-search';
 import {
+  FRONT_SLIDER_CUSTOM_SLIDES_KEY,
   FRONT_SLIDER_ORDER_KEY,
   MAX_FRONT_SLIDER_ITEMS,
+  parseCustomSliderItems,
   parseSliderOrder,
   sortSliderCourses,
 } from '@/lib/front-slider';
@@ -105,7 +107,7 @@ export async function getFeaturedSlider() {
     return cachedFeaturedSlider.data;
   }
   try {
-    const [featuredRaw, orderSetting] = await Promise.all([
+    const [featuredRaw, orderSetting, customSetting] = await Promise.all([
       prisma.course.findMany({
         where: { isPrivate: false, featuredInSlider: true, ...EXCLUDE_MICRO_LEARNING_WHERE },
         orderBy: { createdAt: 'desc' },
@@ -126,13 +128,34 @@ export async function getFeaturedSlider() {
         where: { key: FRONT_SLIDER_ORDER_KEY },
         select: { value: true },
       }),
+      prisma.systemSetting.findUnique({
+        where: { key: FRONT_SLIDER_CUSTOM_SLIDES_KEY },
+        select: { value: true },
+      }),
     ]);
 
-    const featured = sortSliderCourses(
-      featuredRaw,
-      parseSliderOrder(orderSetting?.value)
-    )
-      .slice(0, MAX_FRONT_SLIDER_ITEMS); // createdAt + episode count feed the banner's year / episodes line
+    const liveCustomSlides = parseCustomSliderItems(customSetting?.value)
+      .filter((s) => s.isLive)
+      .map((s) => ({
+        id: s.id,
+        title: s.title,
+        description: s.description || null,
+        thumbnailUrl: s.imageUrl,
+        imageAlt: s.title,
+        accessLevel: 'FREE',
+        category: 'Featured',
+        contentType: 'CUSTOM',
+        createdAt: new Date(s.createdAtIso),
+        _count: { episodes: 0 },
+      }));
+
+    const featured = [
+      ...liveCustomSlides,
+      ...sortSliderCourses(
+        featuredRaw,
+        parseSliderOrder(orderSetting?.value)
+      ),
+    ].slice(0, MAX_FRONT_SLIDER_ITEMS); // createdAt + episode count feed the banner's year / episodes line
     
     // Import placeholder text ("Imported premium module.") is not a description
     const clean = <T extends { description: string | null }>(rows: T[]) =>

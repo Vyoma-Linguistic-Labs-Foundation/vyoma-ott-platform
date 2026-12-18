@@ -71,6 +71,7 @@ export async function saveCustomFrontSlides(slides: CustomFrontSliderItem[]) {
     create: { key: FRONT_SLIDER_CUSTOM_SLIDES_KEY, value: JSON.stringify(sanitized) },
   });
 
+  await invalidateCourseCatalogCaches();
   for (const path of ['/', '/admin/front-slider']) {
     try {
       revalidatePath(path);
