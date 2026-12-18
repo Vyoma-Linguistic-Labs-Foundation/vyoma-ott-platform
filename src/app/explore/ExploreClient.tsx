@@ -718,14 +718,16 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                        width: '100%',
                        minWidth: 0,
                        minHeight: '38px',
-                       padding: '8px 6px',
+                       gridColumn: type === 'PROGRAM' ? 'span 2' : undefined,
+                       padding: '8px 10px',
                        display: 'flex',
                        alignItems: 'center',
                        justifyContent: 'center',
                        textAlign: 'center',
                        borderRadius: '20px',
                        fontSize: '0.72rem',
-                       letterSpacing: '0.1px',
+                       letterSpacing: '0.2px',
+                       textTransform: 'uppercase',
                        whiteSpace: 'nowrap',
                        overflow: 'hidden',
                        textOverflow: 'ellipsis',
@@ -737,7 +739,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                     onMouseEnter={e => !isActive && (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
                     onMouseLeave={e => !isActive && (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
                   >
-                    {type === 'PROGRAM' ? 'Learning Program' : type}
+                    {type === 'PROGRAM' ? 'LEARNING PROGRAM' : type.toUpperCase()}
                   </button>
                 );
               })}
