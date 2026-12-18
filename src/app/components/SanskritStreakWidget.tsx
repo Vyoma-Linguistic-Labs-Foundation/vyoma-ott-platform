@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { Flame, Gift, CheckCircle2, X } from 'lucide-react';
+import { Flame, Gift, CheckCircle2, X, Medal } from 'lucide-react';
 import { getUserGamificationStats, redeemXpForGiftVoucher } from '@/app/actions/gamification';
 
 interface GamificationStats {
@@ -113,7 +113,7 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
         <span>{stats.streakDays}-Day Streak</span>
         <span style={{ color: 'rgba(255,255,255,0.3)' }}>|</span>
         <span style={{ color: '#fff' }}>{stats.xpPoints} XP</span>
-        <span style={{ fontSize: '0.9rem' }}>{stats.badgeIcon}</span>
+        <Medal size={15} color="#fbbf24" aria-hidden="true" />
         {stats.hasStudiedToday && (
           <span style={{
             fontSize: '0.68rem',
@@ -198,7 +198,9 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
                 <X size={18} />
               </button>
 
-              <div style={{ fontSize: 'clamp(1.6rem, 4vw, 2.1rem)', lineHeight: 1.1, marginBottom: '4px' }}>{stats.badgeIcon}</div>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '6px' }}>
+                <Medal size={28} color="#fbbf24" aria-hidden="true" />
+              </div>
               <h2 id="daily-streak-modal-title" style={{ margin: 0, fontSize: 'clamp(1.15rem, 3.5vw, 1.35rem)', fontWeight: 800, color: '#fff' }}>
                 Your Daily Streak
               </h2>
@@ -248,7 +250,7 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px 10px', marginBottom: '10px' }}>
                   <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#c9922a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Flame size={15} /> 🔥 {stats.streakDays}-Day Active Study Streak
+                    <Flame size={15} /> {stats.streakDays}-Day Active Study Streak
                   </span>
                   <span style={{ fontSize: '0.73rem', color: '#94a3b8' }}>Goal: 500 Days (500 XP)</span>
                 </div>
