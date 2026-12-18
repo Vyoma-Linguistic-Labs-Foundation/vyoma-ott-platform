@@ -55,22 +55,19 @@ export default function AboutUsPage() {
       name: 'Saṁskṛta',
       meaning: 'Knowledge',
       desc: 'The eternal fountainhead of linguistic precision, philosophical inquiry, and spiritual depth.',
-      color: '#f26422',
-      icon: '📖'
+      color: '#38bdf8',
     },
     {
       name: 'Saṁskṛti',
       meaning: 'Culture',
       desc: 'Living traditions, customs, rituals, and artistic expressions preserved unbroken across millennia.',
       color: '#38bdf8',
-      icon: '🏛️'
     },
     {
       name: 'Saṁskāra',
       meaning: 'Values',
       desc: 'Moral grounding and ethical principles that refine the intellect and shape meaningful character.',
-      color: '#46d369',
-      icon: '💎'
+      color: '#38bdf8',
     }
   ];
 
@@ -393,8 +390,7 @@ export default function AboutUsPage() {
                     }}
                     className="about-feature-card"
                   >
-                    <div style={{ fontSize: '2rem', marginBottom: '12px' }}>{pillar.icon}</div>
-                    <h3 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 6px 0', color: pillar.color }}>
+                    <h3 style={{ fontSize: '1.45rem', fontWeight: 700, margin: '0 0 6px 0', color: pillar.color, fontFamily: "'Shobhika', 'Shobhika-Full', serif" }}>
                       {pillar.name}
                     </h3>
                     <div style={{ fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', color: '#94a3b8', marginBottom: '10px' }}>
