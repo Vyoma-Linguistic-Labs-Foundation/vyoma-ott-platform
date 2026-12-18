@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
- * "Edit profile" inside the identity card. The button sits next to Logout and the panel opens
- * at the bottom of the same card; they talk through a window event so the card stays a server
- * component. Links to /profile#dossier open the panel too.
+ * "Edit profile": the button sits next to Logout and opens the profile form in a popup
+ * (a native modal <dialog>: above the header and chat button, Esc closes it, keyboard focus
+ * stays inside and returns to the button afterwards). On phones it rises as a bottom sheet.
+ * Button and popup talk through a window event so the identity card stays a server component.
+ * Links to /profile#dossier open the popup too.
  */
 const EVENT = 'vyoma:profile-edit';
 
@@ -34,29 +36,55 @@ export function ProfileEditButton() {
   return (
     <button
       type="button"
+      className="profile-edit-trigger"
+      aria-haspopup="dialog"
       aria-expanded={open}
-      aria-controls="dossier"
-      onClick={() => setProfileEditOpen(!open)}
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '40px', padding: '8px 18px',
-        borderRadius: '8px', border: '1px solid rgba(242, 100, 34, 0.6)', cursor: 'pointer', fontWeight: 600, fontSize: '0.95rem',
-        background: open ? 'rgba(242, 100, 34, 0.15)' : 'transparent', color: '#f26422', fontFamily: 'inherit',
-      }}
+      onClick={() => setProfileEditOpen(true)}
     >
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-      {open ? 'Close editing' : 'Edit profile'}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+      Edit profile
     </button>
   );
 }
 
 export function ProfileEditPanel({ children }: { children: React.ReactNode }) {
   const open = useProfileEditOpen();
+  const ref = useRef<HTMLDialogElement>(null);
+
   useEffect(() => {
-    if (open) document.getElementById('dossier')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector('.profile-edit-body')?.scrollTo(0, 0); // always start at the top
+      document.documentElement.style.overflow = 'hidden'; // no page scroll behind the popup
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
   }, [open]);
+
   return (
-    <div id="dossier" style={{ flexBasis: '100%', width: '100%', minWidth: 0, scrollMarginTop: '180px' }}>
-      {open && children}
-    </div>
+    <dialog
+      ref={ref}
+      id="dossier"
+      className="profile-edit-dialog"
+      aria-labelledby="profile-edit-title"
+      onClose={() => {
+        document.documentElement.style.overflow = '';
+        if (window.location.hash === '#dossier') history.replaceState(null, '', window.location.pathname + window.location.search);
+        setProfileEditOpen(false);
+      }}
+    >
+      <header className="profile-edit-head">
+        <div>
+          <h2 id="profile-edit-title">Edit profile</h2>
+          <p>Your name, photo, phone and billing details.</p>
+        </div>
+        <button type="button" className="profile-edit-close" aria-label="Close" onClick={() => setProfileEditOpen(false)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </header>
+      <div className="profile-edit-body">{open && children}</div>
+    </dialog>
   );
 }

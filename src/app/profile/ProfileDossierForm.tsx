@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from 'react';
+import { setProfileEditOpen } from './ProfileEditToggle';
 import { useRouter } from 'next/navigation';
 import AvatarUploader from '@/app/components/AvatarUploader';
 import { validatePhone } from '@/lib/phoneValidation';
@@ -88,9 +89,10 @@ export default function ProfileDossierForm({
           return;
         }
         router.refresh();
-        setStatusMsg({ type: 'success', text: '🎉 Profile modifications saved successfully!' });
+        setStatusMsg({ type: 'success', text: 'Profile saved.' });
         setJustSaved(true);
         setTimeout(() => setJustSaved(false), 4000);
+        if (embedded) setTimeout(() => setProfileEditOpen(false), 1200);
       } catch (err: any) {
         setStatusMsg({ type: 'error', text: err?.message || 'Failed to save modifications. Please try again.' });
       }
@@ -106,17 +108,19 @@ export default function ProfileDossierForm({
   };
 
   return (
-    <div id={embedded ? undefined : 'dossier'} style={{ background: '#0d0d0d', borderRadius: '20px', border: '1px solid #1a1a1a', overflow: 'hidden', marginTop: embedded ? '24px' : 0 }}>
+    <div id={embedded ? undefined : 'dossier'} style={embedded ? undefined : { background: '#0d0d0d', borderRadius: '20px', border: '1px solid #1a1a1a', overflow: 'hidden' }}>
+      {!embedded && (
       <div style={{ borderBottom: '1px solid #1a1a1a', padding: '20px 30px', background: '#111', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-        <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>{embedded ? 'Edit profile' : '⚙️ Personal Dossier Settings'}</h3>
+        <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>⚙️ Personal Dossier Settings</h3>
         {statusMsg && statusMsg.type === 'success' && (
           <span style={{ color: '#46d369', fontSize: '0.85rem', fontWeight: 800, background: 'rgba(70, 211, 105, 0.1)', padding: '4px 12px', borderRadius: '20px', border: '1px solid rgba(70, 211, 105, 0.3)' }}>
             ✅ Saved
           </span>
         )}
       </div>
+      )}
 
-      <form className="responsive-form-grid" onSubmit={handleSubmit} style={{ padding: '30px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      <form className={`responsive-form-grid${embedded ? ' profile-edit-form' : ''}`} onSubmit={handleSubmit} style={{ padding: embedded ? '0' : '30px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
         {statusMsg && (
           <div style={{
             gridColumn: 'span 2',
@@ -301,30 +305,44 @@ export default function ProfileDossierForm({
           </label>
         </div>
 
-        <div style={{ gridColumn: 'span 2', borderTop: '1px solid #1a1a1a', paddingTop: '20px', textAlign: 'right', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '15px' }}>
-          {justSaved && (
-            <span style={{ color: '#46d369', fontWeight: 800, fontSize: '0.85rem' }}>
-              ✅ Saved Successfully!
+        {embedded ? (
+          <div className="profile-edit-actions" style={{ gridColumn: 'span 2' }}>
+            <span role="status" aria-live="polite" style={{ color: '#46d369', fontWeight: 600, fontSize: '0.9rem', marginRight: 'auto' }}>
+              {justSaved ? 'Saved' : ''}
             </span>
-          )}
-          <button 
-            type="submit" 
-            disabled={isPending}
-            style={{ 
-              background: isPending ? '#333' : justSaved ? '#46d369' : '#fff', 
-              color: isPending || justSaved ? '#fff' : '#000', 
-              padding: '12px 30px', 
-              borderRadius: '8px', 
-              fontWeight: 900, 
-              border: 'none', 
-              cursor: isPending ? 'not-allowed' : 'pointer', 
-              transition: 'all 0.3s ease', 
-              boxShadow: justSaved ? '0 4px 15px rgba(70,211,105,0.4)' : '0 4px 15px rgba(255,255,255,0.1)'
-            }}
-          >
-            {isPending ? '⏳ SAVING MODIFICATIONS...' : justSaved ? '✅ SAVED SUCCESSFULLY!' : 'SAVE PROFILE MODIFICATIONS'}
-          </button>
-        </div>
+            <button type="button" className="profile-edit-btn secondary" onClick={() => setProfileEditOpen(false)} disabled={isPending}>
+              Cancel
+            </button>
+            <button type="submit" className="profile-edit-btn primary" disabled={isPending}>
+              {isPending ? 'Saving…' : justSaved ? '✓ Saved' : 'Save changes'}
+            </button>
+          </div>
+        ) : (
+          <div style={{ gridColumn: 'span 2', borderTop: '1px solid #1a1a1a', paddingTop: '20px', textAlign: 'right', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '15px' }}>
+            {justSaved && (
+              <span style={{ color: '#46d369', fontWeight: 800, fontSize: '0.85rem' }}>
+                ✅ Saved Successfully!
+              </span>
+            )}
+            <button 
+              type="submit" 
+              disabled={isPending}
+              style={{ 
+                background: isPending ? '#333' : justSaved ? '#46d369' : '#fff', 
+                color: isPending || justSaved ? '#fff' : '#000', 
+                padding: '12px 30px', 
+                borderRadius: '8px', 
+                fontWeight: 900, 
+                border: 'none', 
+                cursor: isPending ? 'not-allowed' : 'pointer', 
+                transition: 'all 0.3s ease', 
+                boxShadow: justSaved ? '0 4px 15px rgba(70,211,105,0.4)' : '0 4px 15px rgba(255,255,255,0.1)'
+              }}
+            >
+              {isPending ? '⏳ SAVING MODIFICATIONS...' : justSaved ? '✅ SAVED SUCCESSFULLY!' : 'SAVE PROFILE MODIFICATIONS'}
+            </button>
+          </div>
+        )}
       </form>
     </div>
   );
