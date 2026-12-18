@@ -744,32 +744,6 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
             </div>
           </div>
 
-          {/* LANGUAGE FILTER */}
-          <div>
-            <h4 style={{ fontSize: '0.9rem', color: '#888', marginBottom: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>Language</h4>
-            <select
-              aria-label="Filter by language"
-              value={selectedLanguage}
-              onChange={e => setSelectedLanguage(e.target.value)}
-              style={{
-                width: '100%',
-                background: 'rgba(0,0,0,0.35)',
-                color: '#fff',
-                border: '1px solid rgba(255,255,255,0.14)',
-                borderRadius: '10px',
-                padding: '10px 12px',
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-              }}
-            >
-              {SEARCH_LANGUAGES.map(lang => (
-                <option key={lang.code} value={lang.code} style={{ background: '#121214' }}>
-                  {lang.nativeLabel}
-                </option>
-              ))}
-            </select>
-          </div>
-
         </aside>
 
         {/* RESULTS GRID */}
