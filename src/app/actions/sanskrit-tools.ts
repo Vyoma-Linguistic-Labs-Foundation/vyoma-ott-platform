@@ -8,6 +8,7 @@ function geminiErrorMessage(status: number): string {
   if (status === 400 || status === 401 || status === 403) {
     return 'The grammar analyzer is not set up correctly right now (AI key rejected). Please let the admin team know.';
   }
+  if (status === 404) return 'The grammar analyzer needs an update (the AI model it uses is no longer available). Please let the admin team know.';
   if (status === 429) return 'The grammar analyzer is busy right now. Please try again in a minute.';
   if (status >= 500) return 'The AI service is having trouble right now. Please try again in a few minutes.';
   return 'Grammar analysis failed. Please try again.';
