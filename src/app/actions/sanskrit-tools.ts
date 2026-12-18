@@ -1,6 +1,7 @@
 'use server';
 
 import prisma from "@/lib/prisma";
+import { GEMINI_MODEL, GEMINI_FALLBACK_MODEL } from '@/lib/gemini-model';
 
 /** Plain message for a failed Gemini call (details go to the server log only). */
 function geminiErrorMessage(status: number): string {
@@ -71,7 +72,7 @@ Provide the response strictly as a JSON object with the following fields:
 Make sure the JSON is valid and only return the JSON, no markdown formatting.`;
 
     let response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: {
@@ -89,7 +90,7 @@ Make sure the JSON is valid and only return the JSON, no markdown formatting.`;
 
     if (!response.ok && (response.status === 404 || response.status === 400)) {
       response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_FALLBACK_MODEL}:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: {
