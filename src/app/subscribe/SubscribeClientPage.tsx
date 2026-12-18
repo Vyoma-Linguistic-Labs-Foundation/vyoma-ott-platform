@@ -1247,23 +1247,27 @@ export default function SubscribeClientPage({ initialPlans, currentUser, paidCou
         {/* ============================================ */}
         {isCalculating && targetPlan && (
           <div style={{ 
-            position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', 
+            position: 'fixed', inset: 0, 
             background: 'rgba(2, 7, 16, 0.85)', backdropFilter: 'blur(12px)', 
-            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 
+            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999,
+            padding: '12px'
           }}>
             <div style={{ 
               background: '#0a1220', 
-              width: '90%', 
+              width: '100%', 
               maxWidth: '560px', 
-              borderRadius: '24px', 
+              maxHeight: 'calc(100dvh - 24px)',
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
+              borderRadius: 'clamp(16px, 3vw, 24px)', 
               border: '1px solid rgba(255,255,255,0.08)', 
-              padding: '35px', 
+              padding: 'clamp(18px, 4vw, 32px)', 
               boxShadow: '0 30px 60px rgba(0,0,0,0.6)', 
               animation: 'slideUp 0.4s cubic-bezier(0.165, 0.84, 0.44, 1)' 
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
-                 <h2 style={{ fontSize: '1.6rem', fontWeight: 600, background: 'linear-gradient(135deg, #fff 0%, #a5b4fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Confirm Your Upgrade</h2>
-                 <button onClick={() => setIsCalculating(false)} style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: '#aaa', cursor: 'pointer', fontSize: '1.2rem', padding: '6px 12px', borderRadius: '50%' }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.05)'}>✕</button>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
+                 <h2 style={{ fontSize: 'clamp(1.2rem, 4vw, 1.6rem)', fontWeight: 600, margin: 0, background: 'linear-gradient(135deg, #fff 0%, #a5b4fc 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Confirm Your Upgrade</h2>
+                 <button type="button" aria-label="Close modal" onClick={() => setIsCalculating(false)} style={{ flexShrink: 0, width: '34px', height: '34px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', cursor: 'pointer', fontSize: '1rem', borderRadius: '50%' }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.2)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.12)'}>✕</button>
               </div>
 
               <div style={{ background: 'rgba(242,100,34,0.05)', padding: '18px', borderRadius: '16px', marginBottom: '25px', border: '1px solid rgba(242,100,34,0.15)' }}>
