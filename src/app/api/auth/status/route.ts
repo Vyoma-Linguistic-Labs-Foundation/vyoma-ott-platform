@@ -44,6 +44,8 @@ export async function GET() {
         state: user.state ?? null,
         stateCode: user.stateCode ?? null,
         city: user.city ?? null,
+        address: user.address ?? null,
+        zipCode: user.zipCode ?? null,
         coins: user.coins || 0,
         forcePasswordChange: Boolean(user.forcePasswordChange),
         pushOffers: user.pushOffers !== false

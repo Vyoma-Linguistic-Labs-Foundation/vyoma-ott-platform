@@ -71,6 +71,8 @@ export default async function FindMyPlanPage({
           state: user.state ?? null,
           stateCode: user.stateCode ?? null,
           city: user.city ?? null,
+          address: user.address ?? null,
+          zipCode: user.zipCode ?? null,
         },
       }
     : { isLoggedIn: false, user: null };

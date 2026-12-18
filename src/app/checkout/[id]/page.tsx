@@ -72,10 +72,9 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
 
       const { allocateNextInvoiceNumber } = await import('@/lib/invoice-sequence');
       const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
-      const { enrichUserLocationFromHeaders } = await import('@/lib/geo-enrichment');
       const { resolveTaxCountryLabel } = await import('@/lib/forex');
-      const freshUser = (await tx.user.findUnique({ where: { id: user!.id } })) || user!;
-      const enrichedUser = await enrichUserLocationFromHeaders(tx, freshUser, paid.currency);
+      // Place of Supply comes from the billing address the customer just confirmed (no IP guessing).
+      const enrichedUser = (await tx.user.findUnique({ where: { id: user!.id } })) || user!;
       const invoiceNumber = await allocateNextInvoiceNumber(tx);
       const enrichedCountry = normalizeCountryCode(enrichedUser.country);
       const effectiveCountry =
@@ -198,7 +197,7 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
              {orderResult.success ? (
                <BillingAddressGate
                  currency={currency}
-                 initialAddress={{ country: user.country, state: user.state, stateCode: user.stateCode, city: user.city }}
+                 initialAddress={{ country: user.country, state: user.state, stateCode: user.stateCode, city: user.city, address: user.address, zipCode: user.zipCode }}
                >
                  <RazorpayCheckoutButton 
                    amount={amount}

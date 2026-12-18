@@ -132,6 +132,8 @@ export const getSessionIdentity = cache(async () => {
         state: true,
         stateCode: true,
         city: true,
+        address: true,
+        zipCode: true,
         coins: true,
         forcePasswordChange: true,
         pushOffers: true,

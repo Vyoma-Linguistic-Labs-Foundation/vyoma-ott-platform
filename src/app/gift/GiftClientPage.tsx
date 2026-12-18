@@ -118,7 +118,7 @@ export default function GiftClientPage({
   defaultCurrency = 'INR',
 }: { 
   initialPlans: RealPlan[];
-  currentUser?: { id: string; name: string; email: string; country?: string; state?: string | null; stateCode?: string | null; city?: string | null };
+  currentUser?: { id: string; name: string; email: string; country?: string; state?: string | null; stateCode?: string | null; city?: string | null; address?: string | null; zipCode?: string | null };
   defaultCurrency?: string;
 }) {
   const [step, setStep] = useState<'compose' | 'checkout' | 'success'>('compose');
