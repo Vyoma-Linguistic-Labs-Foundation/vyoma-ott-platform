@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   ...(process.env.NEXT_DEPLOYMENT_ID ? { deploymentId: process.env.NEXT_DEPLOYMENT_ID } : {}),
   compress: true,
   poweredByHeader: false,
+  serverExternalPackages: ['geoip-lite'],
   allowedDevOrigins: [
     'localhost:3000',
     '*.loca.lt',
