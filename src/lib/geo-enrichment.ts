@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import geoip from 'geoip-lite';
 import { resolveDetailedGeoFromHeaders } from '@/lib/geo-region';
 import { buildGeoUserFields } from '@/lib/invoice';
 
@@ -22,6 +23,20 @@ export async function enrichUserLocationFromHeaders<T extends GeoEnrichableUser>
   try {
     const hdrs = await headers();
     const geo = resolveDetailedGeoFromHeaders(hdrs);
+
+    // Fallback to open-source geoip-lite when CDN geo headers are absent
+    if (!geo.countryCode || !geo.city) {
+      const forwarded = hdrs.get('x-forwarded-for')?.split(',')[0]?.trim();
+      const clientIp = forwarded || hdrs.get('x-real-ip')?.trim();
+      if (clientIp && clientIp !== '127.0.0.1' && clientIp !== '::1') {
+        const lookup = geoip.lookup(clientIp);
+        if (lookup) {
+          if (!geo.countryCode && lookup.country) geo.countryCode = lookup.country;
+          if (!geo.regionCode && lookup.region) geo.regionCode = lookup.region;
+          if (!geo.city && lookup.city) geo.city = lookup.city;
+        }
+      }
+    }
     const patch = buildGeoUserFields(geo, user, {
       allowAbroadCountryOverride: String(billedCurrency).toUpperCase() === 'USD',
     });
