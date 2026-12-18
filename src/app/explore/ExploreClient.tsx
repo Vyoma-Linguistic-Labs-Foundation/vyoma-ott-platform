@@ -275,9 +275,6 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
         <h1 style={{ fontSize: 'clamp(1.65rem, 4vw, 2.25rem)', fontWeight: 950, textShadow: '0 4px 20px rgba(242,100,34,0.3)', letterSpacing: '-0.8px', display: 'flex', alignItems: 'center', gap: '12px', color: '#fff', margin: 0 }}>
           <span style={{ display: 'inline-flex' }}><Compass size={32} color="var(--primary)" /></span> Explore Catalogue
         </h1>
-        <p style={{ color: '#aaa', fontSize: '1rem', marginTop: '6px', marginBottom: 0, maxWidth: '680px', lineHeight: '1.5' }}>
-          Stream Digital Sanskrit videos, bhajans, Ramayana &amp; Mahabharata series, e-books, and audiobooks — or learn step-by-step with Sanskrit From Home structured courses.
-        </p>
       </div>
 
       {/* EXPLORE MATRIX COUNTER BANNER - COMPACT RUNNING NUMBERS & AUTOMATIC SYNC */}
