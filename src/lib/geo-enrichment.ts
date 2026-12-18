@@ -24,7 +24,7 @@ export async function enrichUserLocationFromHeaders<T extends GeoEnrichableUser>
     const geo = resolveDetailedGeoFromHeaders(hdrs);
 
     // Fallback to IP geolocation API when CDN geo headers are absent
-    if (!geo.countryCode || !geo.city) {
+    if (!geo.country || !geo.city) {
       const forwarded = hdrs.get('x-forwarded-for')?.split(',')[0]?.trim();
       const clientIp = forwarded || hdrs.get('x-real-ip')?.trim();
       if (clientIp && clientIp !== '127.0.0.1' && clientIp !== '::1') {
@@ -39,7 +39,7 @@ export async function enrichUserLocationFromHeaders<T extends GeoEnrichableUser>
           if (res.ok) {
             const lookup = await res.json();
             if (lookup?.success !== false) {
-              if (!geo.countryCode && lookup.country_code) geo.countryCode = String(lookup.country_code);
+              if (!geo.country && lookup.country_code) geo.country = String(lookup.country_code);
               if (!geo.regionName && lookup.region) geo.regionName = String(lookup.region);
               if (!geo.regionCode && lookup.region_code) geo.regionCode = String(lookup.region_code);
               if (!geo.city && lookup.city) geo.city = String(lookup.city);
