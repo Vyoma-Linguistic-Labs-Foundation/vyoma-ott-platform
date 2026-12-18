@@ -184,6 +184,7 @@ export default async function CertificatePage(props: any) {
               Vyoma Linguistic Labs Foundation
             </div>
             <p style={{ fontSize: '0.78rem', fontWeight: 800, margin: 0, color: '#777', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Authorized Signature</p>
+            <p style={{ fontSize: '0.75rem', fontWeight: 600, margin: '3px 0 0 0', color: '#666' }}>www.digitalsanskrit.com</p>
           </div>
 
           <div style={{ textAlign: 'right', flex: 1 }}>
