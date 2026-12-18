@@ -21,7 +21,7 @@ export default async function CertificatePage(props: any) {
         },
         include: {
           user: { select: { name: true, email: true } },
-          course: { select: { title: true, contentType: true } }
+          course: { select: { title: true, contentType: true, category: true } }
         }
       });
     } catch (e) {}
@@ -157,11 +157,12 @@ export default async function CertificatePage(props: any) {
 
           <p style={{ fontFamily: 'Georgia, serif', fontSize: '1.1rem', fontStyle: 'italic', color: '#666', margin: '0 0 12px 0' }}>
             has successfully completed the {
-              cert.course?.contentType === 'GAME' ? 'game'
-              : cert.course?.contentType === 'EBOOK' ? 'e-book'
-              : cert.course?.contentType === 'AUDIOBOOK' ? 'audiobook'
-              : cert.course?.contentType === 'PODCAST' ? 'podcast'
-              : cert.course?.contentType === 'PROGRAM' ? 'learning program'
+              cert.course?.contentType === 'GAME' || /game/i.test(cert.course?.category || '') ? 'game'
+              : cert.course?.contentType === 'EBOOK' || /e-?book/i.test(cert.course?.category || '') ? 'e-book'
+              : cert.course?.contentType === 'AUDIOBOOK' || /audiobook/i.test(cert.course?.category || '') ? 'audiobook'
+              : cert.course?.contentType === 'PODCAST' || /podcast/i.test(cert.course?.category || '') ? 'podcast'
+              : cert.course?.contentType === 'PROGRAM' || /program/i.test(cert.course?.category || '') ? 'learning program'
+              : cert.course?.contentType === 'VIDEO' ? 'video'
               : 'course'
             }
           </p>
@@ -184,11 +185,12 @@ export default async function CertificatePage(props: any) {
               Vyoma Linguistic Labs Foundation
             </div>
             <p style={{ fontSize: '0.78rem', fontWeight: 800, margin: 0, color: '#777', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Digital Sanskrit</p>
+            <p style={{ fontSize: '0.75rem', fontWeight: 600, margin: '3px 0 0 0', color: '#666' }}>www.digitalsanskrit.com</p>
           </div>
 
           <div style={{ textAlign: 'right', flex: 1 }}>
-            <p style={{ fontSize: '0.8rem', fontWeight: 800, margin: 0, color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Verification Code</p>
-            <p style={{ fontSize: '0.78rem', color: '#f26422', fontWeight: 900, margin: '3px 0 0 0', fontFamily: 'monospace' }}>{cert.code}</p>
+            <p style={{ fontSize: '0.65rem', fontWeight: 800, margin: 0, color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Verification Code</p>
+            <p style={{ fontSize: '0.68rem', color: '#f26422', fontWeight: 800, margin: '2px 0 0 0', fontFamily: 'monospace' }}>{cert.code}</p>
           </div>
 
         </div>

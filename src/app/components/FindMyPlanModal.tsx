@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, CheckCircle2, AlertTriangle, X, CreditCard, RefreshCw, Globe, MapPin, ArrowLeft, Key, Share2, Check } from 'lucide-react';
-import { TIER_ICON } from '@/lib/tier-badge';
+import { ShieldCheck, CheckCircle2, AlertTriangle, X, CreditCard, RefreshCw, Globe, MapPin, ArrowLeft, Key, Share2, Check, Unlock, Crown, Gem } from 'lucide-react';
+import TierBadge from '@/app/components/TierBadge';
 import { createRazorpaySubscription } from '@/app/actions/razorpay';
 import { activateSubscription, getActivePlans } from '@/app/actions/plans';
 import { redeemVoucherCode } from '@/app/actions/gift';
@@ -11,6 +11,7 @@ import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
 import { computePlanProration, type ProrationResult, type UpgradePricingMode } from '@/lib/proration';
 import { showVyomaAlert } from '@/lib/app-dialog';
 import { detectClientGeo } from '@/lib/geo-client';
+import BillingAddressGate from '@/app/components/BillingAddressGate';
 
 export interface FindMyPlanUserData {
   isLoggedIn: boolean;
@@ -26,6 +27,11 @@ export interface FindMyPlanUserData {
     daysRemaining: number | null;
     coins: number;
     country?: string | null;
+    state?: string | null;
+    stateCode?: string | null;
+    city?: string | null;
+    address?: string | null;
+    zipCode?: string | null;
   } | null;
 }
 
@@ -43,35 +49,6 @@ interface FindMyPlanModalProps {
   isOpen: boolean;
   onClose: () => void;
   userPlanData: FindMyPlanUserData | null;
-}
-
-async function requestBrowserLocationForCheckout(): Promise<{ country?: string; state?: string; city?: string } | null> {
-  if (typeof window === 'undefined' || !('geolocation' in navigator)) return null;
-  try {
-    const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy: false,
-        timeout: 3500,
-        maximumAge: 300000,
-      });
-    });
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&zoom=10`,
-      { signal: controller.signal, headers: { Accept: 'application/json' } }
-    );
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const data = await res.json();
-    const addr = data?.address || {};
-    const country = addr.country_code ? String(addr.country_code).toUpperCase() : undefined;
-    const state = addr.state || addr.region || undefined;
-    const city = addr.city || addr.town || addr.village || addr.state_district || undefined;
-    return country || state || city ? { country, state, city } : null;
-  } catch {
-    return null;
-  }
 }
 
 export function FindMyPlanView({
@@ -239,7 +216,6 @@ export function FindMyPlanView({
     const selectedMode = modeOverride || pricingMode;
 
     setIsInitializing(true);
-    const browserGeo = await requestBrowserLocationForCheckout();
     const proration = getUpgradeProration(planName, interval, currency, selectedMode);
     const amount = proration.isUpgrade ? proration.effectiveDue : getPlanPrice(planName, interval);
     const totalCount = interval === 'MONTHLY' ? 120 : 10;
@@ -716,26 +692,29 @@ export function FindMyPlanView({
               </div>
             )}
 
-            <RazorpayCheckoutButton
-              amount={checkoutData.amount}
-              currency={checkoutData.currency}
-              name={`Vyoma ${checkoutData.planName} ${checkoutData.isUpgrade ? 'Upgrade Mandate' : 'Tier'}`}
-              description={checkoutData.isUpgrade
-                ? `Pay ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} today • Auto-renews ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.proration.newPrice}/${checkoutData.interval.toLowerCase()}`
-                : `Auto-renewing ${checkoutData.interval} mandate`}
-              subscriptionId={checkoutData.subData.subscriptionId}
-              publicKey={checkoutData.subData.publicKey}
-              analyticsItem={{ item_id: `${String(checkoutData.planName).toUpperCase()}_${String(checkoutData.interval).toUpperCase()}`, item_name: `${checkoutData.planName} ${checkoutData.interval}`, item_category: 'subscription', item_variant: checkoutData.isUpgrade ? 'upgrade' : 'new' }}
-              prefill={{
-                name: user?.name || '',
-                email: user?.email || ''
-              }}
-              onSuccess={handleSuccess}
-              onError={(err: any) => console.error("Payment failed", err)}
-              buttonText={checkoutData.isUpgrade
-                ? `💳 PAY ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} & ACTIVATE AUTO-MANDATE`
-                : `CONFIRM MANDATE & SUBSCRIBE (${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount})`}
-            />
+            {/* Billing address is mandatory: the invoice's Place of Supply comes from it */}
+            <BillingAddressGate currency={checkoutData.currency} initialAddress={user}>
+              <RazorpayCheckoutButton
+                amount={checkoutData.amount}
+                currency={checkoutData.currency}
+                name={`Vyoma ${checkoutData.planName} ${checkoutData.isUpgrade ? 'Upgrade Mandate' : 'Tier'}`}
+                description={checkoutData.isUpgrade
+                  ? `Pay ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} today • Auto-renews ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.proration.newPrice}/${checkoutData.interval.toLowerCase()}`
+                  : `Auto-renewing ${checkoutData.interval} mandate`}
+                subscriptionId={checkoutData.subData.subscriptionId}
+                publicKey={checkoutData.subData.publicKey}
+                analyticsItem={{ item_id: `${String(checkoutData.planName).toUpperCase()}_${String(checkoutData.interval).toUpperCase()}`, item_name: `${checkoutData.planName} ${checkoutData.interval}`, item_category: 'subscription', item_variant: checkoutData.isUpgrade ? 'upgrade' : 'new' }}
+                prefill={{
+                  name: user?.name || '',
+                  email: user?.email || ''
+                }}
+                onSuccess={handleSuccess}
+                onError={(err: any) => console.error("Payment failed", err)}
+                buttonText={checkoutData.isUpgrade
+                  ? `💳 PAY ${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount} & ACTIVATE AUTO-MANDATE`
+                  : `CONFIRM MANDATE & SUBSCRIBE (${checkoutData.currency === 'INR' ? '₹' : '$'}${checkoutData.amount})`}
+              />
+            </BillingAddressGate>
           </div>
         ) : (
           <>
@@ -806,7 +785,7 @@ export function FindMyPlanView({
                 gap: '20px'
               }}>
                 <div>
-                  <div style={{ fontSize: '0.75rem', color: '#888', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '5px' }}><span aria-hidden="true">{TIER_ICON.FREE}</span> Starter</div>
+                  <div style={{ fontSize: '0.75rem', color: '#888', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '8px' }}><TierBadge level="FREE" /> Starter</div>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginTop: '4px', margin: '4px 0 10px' }}>Free Tier</h3>
                   <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fff' }}>
                     {isAbroad ? '$0' : '₹0'} <span style={{ fontSize: '0.85rem', color: '#888' }}>/ forever</span>
@@ -856,7 +835,7 @@ export function FindMyPlanView({
                 )}
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#c9922a', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <span aria-hidden="true">{TIER_ICON.GOLD}</span> Popular Choice
+                    <TierBadge level="GOLD" /> Popular Choice
                   </div>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginTop: '4px', margin: '4px 0 10px' }}>Gold Membership</h3>
                   
@@ -1018,7 +997,7 @@ export function FindMyPlanView({
                 </span>
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#c084fc', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <span aria-hidden="true">{TIER_ICON.PLATINUM}</span> Ultimate Membership Access
+                    <TierBadge level="PLATINUM" /> Ultimate Membership Access
                   </div>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginTop: '4px', margin: '4px 0 10px' }}>Platinum Membership</h3>
                   

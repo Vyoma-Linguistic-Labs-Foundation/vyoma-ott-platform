@@ -3,7 +3,7 @@ import NavBar from '@/app/components/NavBar';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
-import { Zap, BookOpen, Target, Clock, Gem, Award, GraduationCap } from 'lucide-react';
+import { PlayCircle, BookOpen, Target, Clock, Gem, Award, GraduationCap } from 'lucide-react';
 import { formatWatchDuration } from '@/lib/timestamps';
 import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
 
@@ -293,7 +293,7 @@ export default async function ProgressTrackerPage() {
             {/* ACTIVE COURSES */}
             <div style={{ marginBottom: '45px' }}>
               <h2 style={{ fontSize: '1.6rem', fontWeight: 600, color: '#fff', marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ color: '#f26422' }}><Zap size={24} /></span> Continue Learning
+                <span style={{ color: '#f26422' }}><PlayCircle size={24} /></span> Continue Watching
               </h2>
 
               {activeTracks.length === 0 ? (
