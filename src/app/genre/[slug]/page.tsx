@@ -4,6 +4,7 @@ import { permanentRedirect } from 'next/navigation';
 import prisma from '@/lib/prisma';
 import { isProductionBuild } from '@/lib/build-phase';
 import NavBar from '@/app/components/NavBar';
+import TierBadge from '@/app/components/TierBadge';
 import Footer from '@/app/components/Footer';
 import CategoryCta from '@/app/components/CategoryCta';
 import BackToHomeButton from '@/app/components/BackToHomeButton';
@@ -263,23 +264,27 @@ export default async function GenrePage({ params }: { params: Promise<{ slug: st
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 310px"
                       style={{ objectFit: 'cover' }}
                     />
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: '10px',
-                        right: '10px',
-                        background: 'rgba(2, 6, 14, 0.85)',
-                        backdropFilter: 'blur(6px)',
-                        border: '1px solid rgba(255,255,255,0.15)',
-                        padding: '4px 10px',
-                        borderRadius: '8px',
-                        fontSize: '0.65rem',
-                        fontWeight: 600,
-                        color: course.contentType === 'GAME' ? 'var(--primary, #f26422)' : '#c9922a',
-                      }}
-                    >
-                      {course.contentType === 'GAME' ? '🎮 GAME' : `🛡️ ${course.accessLevel?.replace('_', ' ')}`}
-                    </div>
+                    {course.contentType === 'GAME' ? (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '10px',
+                          right: '10px',
+                          background: 'rgba(2, 6, 14, 0.85)',
+                          backdropFilter: 'blur(6px)',
+                          border: '1px solid rgba(255,255,255,0.15)',
+                          padding: '4px 10px',
+                          borderRadius: '8px',
+                          fontSize: '0.65rem',
+                          fontWeight: 600,
+                          color: 'var(--primary, #f26422)',
+                        }}
+                      >
+                        🎮 GAME
+                      </div>
+                    ) : course.accessLevel ? (
+                      <TierBadge level={course.accessLevel} style={{ position: 'absolute', top: '10px', right: '10px' }} />
+                    ) : null}
                   </div>
 
                   {/* BODY CONTENT */}
