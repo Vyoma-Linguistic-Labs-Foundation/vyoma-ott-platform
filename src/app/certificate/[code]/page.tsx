@@ -148,7 +148,7 @@ export default async function CertificatePage(props: any) {
           </h1>
 
           <p style={{ fontFamily: 'Georgia, serif', fontSize: '1.1rem', fontStyle: 'italic', color: '#666', margin: '0 0 15px 0' }}>
-            This certifies that
+            This is to certify that
           </p>
 
           <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '2.8rem', color: '#9c6f1a', fontWeight: 'bold', borderBottom: '2px solid rgba(201, 146, 42,0.4)', paddingBottom: '8px', display: 'inline-block', minWidth: '50%', maxWidth: '90%', margin: '0 0 15px 0' }}>
@@ -156,7 +156,14 @@ export default async function CertificatePage(props: any) {
           </h2>
 
           <p style={{ fontFamily: 'Georgia, serif', fontSize: '1.1rem', fontStyle: 'italic', color: '#666', margin: '0 0 12px 0' }}>
-            has successfully completed the course
+            has successfully completed the {
+              cert.course?.contentType === 'GAME' ? 'game'
+              : cert.course?.contentType === 'EBOOK' ? 'e-book'
+              : cert.course?.contentType === 'AUDIOBOOK' ? 'audiobook'
+              : cert.course?.contentType === 'PODCAST' ? 'podcast'
+              : cert.course?.contentType === 'PROGRAM' ? 'learning program'
+              : 'course'
+            }
           </p>
 
           <h3 style={{ fontFamily: 'system-ui, sans-serif', fontSize: '1.8rem', color: '#f26422', fontWeight: 900, textTransform: 'uppercase', margin: '0 0 25px 0', padding: '0 20px', lineHeight: 1.3 }}>
@@ -174,14 +181,14 @@ export default async function CertificatePage(props: any) {
 
           <div style={{ textAlign: 'center', flex: 1.5 }}>
             <div style={{ fontSize: '1rem', fontFamily: 'Georgia, serif', fontStyle: 'italic', color: '#333', marginBottom: '2px', fontWeight: 'bold' }}>
-              Vyoma Linguistic Labs
+              Vyoma Linguistic Labs Foundation
             </div>
             <p style={{ fontSize: '0.78rem', fontWeight: 800, margin: 0, color: '#777', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Authorized Signature</p>
           </div>
 
           <div style={{ textAlign: 'right', flex: 1 }}>
             <p style={{ fontSize: '0.8rem', fontWeight: 800, margin: 0, color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Verification Code</p>
-            <p style={{ fontSize: '1rem', color: '#f26422', fontWeight: 900, margin: '3px 0 0 0', fontFamily: 'monospace' }}>{cert.code}</p>
+            <p style={{ fontSize: '0.78rem', color: '#f26422', fontWeight: 900, margin: '3px 0 0 0', fontFamily: 'monospace' }}>{cert.code}</p>
           </div>
 
         </div>
