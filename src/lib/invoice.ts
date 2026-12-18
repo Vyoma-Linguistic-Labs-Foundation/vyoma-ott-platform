@@ -543,20 +543,11 @@ export function resolvePlaceOfSupply(params: {
   const fromUserCity = findGstState(params.userCity) || inferGstStateFromText(params.userCity);
   const fromAddress = inferGstStateFromText(params.billingAddress);
 
-  // If the order's stored Place of Supply was only auto-defaulted to Karnataka (29)
-  // while the customer's explicit profile state/city is in another Indian state, honor
-  // the customer's actual state so out-of-state IGST updates automatically.
-  const isDefaultedKarnatakaPos =
-    !params.posManuallyUpdated &&
-    (!fromPos || fromPos.code === VYOMA_COMPANY_INFO.stateCode);
-  const explicitOutOfStateCustomer = [fromExplicitCode, fromUserState].find(
-    (s) => s && s.code !== VYOMA_COMPANY_INFO.stateCode && s.code !== '96'
-  );
-
+  // Honor the order's geo-detected / stored Place of Supply (`fromPos`) first so
+  // later profile address edits do not retroactively alter an order's tax Place of Supply.
   const matched =
-    fromGstin ||
-    (isDefaultedKarnatakaPos && explicitOutOfStateCustomer ? explicitOutOfStateCustomer : null) ||
     fromPos ||
+    fromGstin ||
     fromExplicitCode ||
     fromUserState ||
     fromUserCity ||
