@@ -271,7 +271,8 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
                 fontWeight: 700,
                 cursor: isPending ? 'not-allowed' : 'pointer',
                 opacity: isPending ? 0.7 : 1,
-                border: 'none'
+                border: 'none',
+                background: 'linear-gradient(135deg, #0071be 0%, #0ea5e9 100%)'
               }}
             >
               {isPending ? 'Signing In...' : 'Sign In'}
