@@ -113,7 +113,6 @@ export default function SanskritStreakWidget({ isEnabled = true, initialStats }:
         <span>{stats.streakDays}-Day Streak</span>
         <span style={{ color: 'rgba(255,255,255,0.3)' }}>|</span>
         <span style={{ color: '#fff' }}>{stats.xpPoints} XP</span>
-        <Medal size={15} color="#fbbf24" aria-hidden="true" />
         {stats.hasStudiedToday && (
           <span style={{
             fontSize: '0.68rem',
