@@ -60,8 +60,9 @@ export default function GrammarAnalyzerPage() {
     setResult(null);
 
     try {
-      const data = await analyzeSanskritGrammar(inputText);
-      setResult(data);
+      const res = await analyzeSanskritGrammar(inputText);
+      if (res.success) setResult(res.data);
+      else setError(res.error);
     } catch (err: any) {
       console.error(err);
       setError(err.message || "An unexpected error occurred during grammar analysis.");

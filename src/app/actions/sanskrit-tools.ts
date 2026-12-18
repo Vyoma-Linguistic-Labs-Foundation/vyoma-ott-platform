@@ -2,10 +2,27 @@
 
 import prisma from "@/lib/prisma";
 
-export async function analyzeSanskritGrammar(text: string) {
+/** Plain message for a failed Gemini call (details go to the server log only). */
+function geminiErrorMessage(status: number): string {
+  if (status === 400 || status === 401 || status === 403) {
+    return 'The grammar analyzer is not set up correctly right now (AI key rejected). Please let the admin team know.';
+  }
+  if (status === 429) return 'The grammar analyzer is busy right now. Please try again in a minute.';
+  if (status >= 500) return 'The AI service is having trouble right now. Please try again in a few minutes.';
+  return 'Grammar analysis failed. Please try again.';
+}
+
+/**
+ * Returns { success, data } or { success: false, error } instead of throwing: errors thrown from a
+ * Server Action reach the browser in production only as a generic "Server Components render" message.
+ */
+export async function analyzeSanskritGrammar(text: string): Promise<{ success: true; data: any } | { success: false; error: string }> {
   try {
     if (!text || !text.trim()) {
-      throw new Error("Sanskrit text is required.");
+      return { success: false, error: 'Please enter a Sanskrit phrase.' };
+    }
+    if (text.length > 1000) {
+      return { success: false, error: 'Please enter a shorter phrase (up to 1000 characters).' };
     }
 
     let apiKey = '';
@@ -34,7 +51,8 @@ export async function analyzeSanskritGrammar(text: string) {
     }
 
     if (!apiKey) {
-      throw new Error("Grammar analysis is temporarily unavailable. Please try again later.");
+      console.error('Grammar Analyzer: no Gemini key (SANSKRIT_GEMINI_KEY / GEMINI_API_KEY setting or env)');
+      return { success: false, error: 'The grammar analyzer is not set up yet. Please let the admin team know.' };
     }
 
     const prompt = `Analyze the following Sanskrit text: "${text}".
@@ -89,20 +107,28 @@ Make sure the JSON is valid and only return the JSON, no markdown formatting.`;
     }
 
     if (!response.ok) {
-      throw new Error(`Gemini API error (Status: ${response.status})`);
+      const detail = await response.text().catch(() => '');
+      console.error(`Grammar Analyzer: Gemini HTTP ${response.status}: ${detail.slice(0, 500)}`);
+      return { success: false, error: geminiErrorMessage(response.status) };
     }
 
     const data = await response.json();
     const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    
+
     if (!replyText) {
-      throw new Error("Empty response received from Gemini.");
+      console.error('Grammar Analyzer: empty Gemini response', JSON.stringify(data).slice(0, 500));
+      return { success: false, error: 'No analysis came back for this phrase. Please try again or rephrase it.' };
     }
 
     const cleanedReply = replyText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-    return JSON.parse(cleanedReply);
+    try {
+      return { success: true, data: JSON.parse(cleanedReply) };
+    } catch {
+      console.error('Grammar Analyzer: could not parse Gemini JSON', cleanedReply.slice(0, 500));
+      return { success: false, error: 'The analysis came back incomplete. Please try again.' };
+    }
   } catch (error: any) {
-    console.error("Grammar Analyzer Error:", error);
-    throw new Error(error.message || "Failed to analyze grammar.");
+    console.error('Grammar Analyzer Error:', error);
+    return { success: false, error: 'Grammar analysis failed. Please check your connection and try again.' };
   }
 }
