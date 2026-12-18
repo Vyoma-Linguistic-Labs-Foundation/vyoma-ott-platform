@@ -283,16 +283,3 @@
 @media (prefers-reduced-motion: reduce) {
   .input, .select, .submit, .close, .strengthBar > span { transition: none; }
 }
-
-/* The blue Vyoma logo (with tagline) on a white tile above the heading */
-.cardLogo {
-  display: block;
-  width: 100%;
-  max-width: 230px;
-  height: auto;
-  margin: 0 auto 20px;
-  background: #fff;
-  border-radius: 12px;
-  padding: 10px 14px;
-  box-sizing: border-box;
-}

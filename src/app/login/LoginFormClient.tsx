@@ -179,8 +179,6 @@ export default function LoginFormClient({ allowPassword, allowGoogle, googleClie
           background: 'rgba(255,255,255,0.1)', cursor: 'pointer', transition: 'background 0.2s',
           fontWeight: 'bold'
         }} onMouseEnter={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.2)'} onMouseLeave={(e)=>e.currentTarget.style.background='rgba(255,255,255,0.1)'}>✕</Link>
-
-        <img src="/assets/vyoma-logo-blue.png" alt="Vyoma – Saṃskṛtam, Saṃskṛtiḥ, Saṃskāraḥ" width={800} height={389} style={{ display: 'block', width: '100%', maxWidth: '230px', height: 'auto', margin: '0 auto 22px', background: '#fff', borderRadius: '12px', padding: '10px 14px', boxSizing: 'border-box' }} />
         <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: hasExplicitRedirect ? '12px' : '30px' }}>Sign In</h1>
         {hasExplicitRedirect && (
           <div style={{
