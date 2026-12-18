@@ -41,6 +41,9 @@ export default async function GiftPage() {
         name: user.name || '',
         email: user.email,
         country: user.country,
+        state: user.state ?? null,
+        stateCode: user.stateCode ?? null,
+        city: user.city ?? null,
       }
     : undefined;
 

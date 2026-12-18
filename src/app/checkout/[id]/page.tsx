@@ -1,4 +1,5 @@
 import RazorpayCheckoutButton from '@/app/components/RazorpayCheckoutButton';
+import BillingAddressGate from '@/app/components/BillingAddressGate';
 import { createRazorpayOrder } from '@/app/actions/razorpay';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
@@ -73,7 +74,8 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
       const { buildInvoiceBillingSnapshot } = await import('@/lib/invoice');
       const { enrichUserLocationFromHeaders } = await import('@/lib/geo-enrichment');
       const { resolveTaxCountryLabel } = await import('@/lib/forex');
-      const enrichedUser = await enrichUserLocationFromHeaders(tx, user!, paid.currency);
+      const freshUser = (await tx.user.findUnique({ where: { id: user!.id } })) || user!;
+      const enrichedUser = await enrichUserLocationFromHeaders(tx, freshUser, paid.currency);
       const invoiceNumber = await allocateNextInvoiceNumber(tx);
       const enrichedCountry = normalizeCountryCode(enrichedUser.country);
       const effectiveCountry =
@@ -194,25 +196,30 @@ export default async function CheckoutPage(props: { params: Promise<{ id: string
              </div>
 
              {orderResult.success ? (
-               <RazorpayCheckoutButton 
-                 amount={amount}
+               <BillingAddressGate
                  currency={currency}
-                 name="Vyoma Ott"
-                 description={`Purchase: ${course.title}`}
-                 orderId={orderResult.orderId}
-                 publicKey={orderResult.publicKey as string}
-                 analyticsItem={{ item_id: course.id, item_name: course.title, item_category: 'course', price: amount }}
-                  prefill={{
-                    name: user.name || '',
-                    email: user.email,
-                    contact: user.phone || ''
-                  }}
-                 onSuccess={handleCompletePurchase}
-                 onError={async (err: any) => {
-                   "use server";
-                   console.error("Payment failed", err);
-                 }}
-               />
+                 initialAddress={{ country: user.country, state: user.state, stateCode: user.stateCode, city: user.city }}
+               >
+                 <RazorpayCheckoutButton 
+                   amount={amount}
+                   currency={currency}
+                   name="Vyoma Ott"
+                   description={`Purchase: ${course.title}`}
+                   orderId={orderResult.orderId}
+                   publicKey={orderResult.publicKey as string}
+                   analyticsItem={{ item_id: course.id, item_name: course.title, item_category: 'course', price: amount }}
+                    prefill={{
+                      name: user.name || '',
+                      email: user.email,
+                      contact: user.phone || ''
+                    }}
+                   onSuccess={handleCompletePurchase}
+                   onError={async (err: any) => {
+                     "use server";
+                     console.error("Payment failed", err);
+                   }}
+                 />
+               </BillingAddressGate>
              ) : (
                <div style={{ color: 'red', textAlign: 'center' }}>Failed to initialize payment gateway. Please try again.</div>
              )}
