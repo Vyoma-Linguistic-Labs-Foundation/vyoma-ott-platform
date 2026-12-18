@@ -17,6 +17,7 @@ import {
   type SearchSnapshotCourse,
   type SearchSnapshotEpisode,
 } from '@/lib/catalog-search-ranker';
+import { GEMINI_MODEL } from '@/lib/gemini-model';
 
 const SNAPSHOT_TTL_MS = 60 * 1000;
 const geminiTranslationCache = new Map<string, string[]>();
@@ -180,7 +181,7 @@ async function expandWithGeminiCached(cleanQuery: string): Promise<string[]> {
     try {
       const prompt = `Translate/transliterate this Vyoma Sanskrit OTT catalog search query ("${cleanQuery}") from Sanskrit, Kannada, Tamil, Telugu, Hindi, Malayalam, Marathi, Bengali, Gujarati, or another global language into up to 5 concise English & Romanized Sanskrit search keywords (comma-separated, no explanation).`;
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           signal: controller.signal,

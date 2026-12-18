@@ -3,6 +3,7 @@
 import prisma from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { GoogleGenAI } from '@google/genai';
+import { GEMINI_MODEL } from '@/lib/gemini-model';
 
 export async function generateAiBlog(courseId: string) {
   try {
@@ -42,7 +43,7 @@ export async function generateAiBlog(courseId: string) {
         Format the entire output strictly in Markdown format, with no extra conversational filler before or after. Ensure the first line is the Title.`;
 
         const response = await ai.models.generateContent({
-          model: 'gemini-2.0-flash',
+          model: GEMINI_MODEL,
           contents: prompt,
         });
 

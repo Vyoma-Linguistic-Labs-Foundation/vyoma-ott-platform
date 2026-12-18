@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, resolveSupportPhone } from '@/lib/contact';
 import { cleanCourseSummary, resolveBuiltInBotReply } from '@/lib/ai-knowledge';
 import { EXCLUDE_MICRO_LEARNING_WHERE } from '@/lib/micro-learning';
+import { GEMINI_MODEL, GEMINI_FALLBACK_MODEL } from '@/lib/gemini-model';
 
 export interface ChatMessage {
   role: 'user' | 'model';
@@ -270,7 +271,7 @@ CRITICAL RULES & GUARDRAILS:
 
     try {
       let response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: {
@@ -289,10 +290,10 @@ CRITICAL RULES & GUARDRAILS:
         }
       );
 
-      // Fallback to gemini-1.5-flash if 2.5 is not available on this API key or model tier
+      // Fallback model if the main one is not available on this API key or model tier
       if (!response.ok && (response.status === 404 || response.status === 400)) {
         response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_FALLBACK_MODEL}:generateContent?key=${apiKey}`,
           {
             method: 'POST',
             headers: {

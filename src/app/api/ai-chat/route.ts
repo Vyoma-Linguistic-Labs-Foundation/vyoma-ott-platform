@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { checkDistributedRateLimit } from '@/lib/rate-limit';
+import { GEMINI_MODEL } from '@/lib/gemini-model';
+import prisma from '@/lib/prisma';
 
 const RATE_WINDOW_MS = 60 * 1000; // 1 minute
 const MAX_REQUESTS_PER_WINDOW = 15;
@@ -34,7 +36,11 @@ export async function POST(req: Request) {
 
     const rawHistory = Array.isArray(body?.history) ? body.history.slice(-10) : [];
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    // Server env first, then the key saved in Admin → AI Settings (same as the chat widget)
+    const apiKey =
+      process.env.GEMINI_API_KEY ||
+      (await prisma.systemSetting.findUnique({ where: { key: 'GEMINI_API_KEY' } }).catch(() => null))?.value ||
+      '';
     if (!apiKey) {
       return NextResponse.json({ reply: 'AI Assistant is currently offline. Please contact support.' });
     }
@@ -52,7 +58,7 @@ export async function POST(req: Request) {
     const systemInstruction = `You are the Vyoma OTT AI Learning Assistant. You guide users across courses, curriculum, policies (/privacy-policy, /privacy-policy#section-14 for Children's Privacy, /terms-and-conditions, /shipping-and-cancellation-and-refund-policy for 30-day refunds), user guides (/faq), certificate verification (/certificate/verify), and subscription features (Free, Gold, Platinum with 15% annual savings). Keep answers concise, friendly, helpful, and format links cleanly in markdown.`;
 
     const chat = ai.chats.create({
-      model: 'gemini-2.5-flash',
+      model: GEMINI_MODEL,
       config: {
         systemInstruction,
         temperature: 0.7,
