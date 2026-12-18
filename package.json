@@ -17,7 +17,6 @@
     "country-flag-icons": "1.5.19",
     "dotenv": "^17.4.2",
     "fast-xml-parser": "^5.8.0",
-    "geoip-lite": "^1.4.10",
     "hls.js": "^1.6.16",
     "libphonenumber-js": "1.12.10",
     "lucide-react": "^1.24.0",

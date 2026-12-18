@@ -1,5 +1,4 @@
 import { headers } from 'next/headers';
-import geoip from 'geoip-lite';
 import { resolveDetailedGeoFromHeaders } from '@/lib/geo-region';
 import { buildGeoUserFields } from '@/lib/invoice';
 
@@ -24,16 +23,30 @@ export async function enrichUserLocationFromHeaders<T extends GeoEnrichableUser>
     const hdrs = await headers();
     const geo = resolveDetailedGeoFromHeaders(hdrs);
 
-    // Fallback to open-source geoip-lite when CDN geo headers are absent
+    // Fallback to IP geolocation API when CDN geo headers are absent
     if (!geo.countryCode || !geo.city) {
       const forwarded = hdrs.get('x-forwarded-for')?.split(',')[0]?.trim();
       const clientIp = forwarded || hdrs.get('x-real-ip')?.trim();
       if (clientIp && clientIp !== '127.0.0.1' && clientIp !== '::1') {
-        const lookup = geoip.lookup(clientIp);
-        if (lookup) {
-          if (!geo.countryCode && lookup.country) geo.countryCode = lookup.country;
-          if (!geo.regionCode && lookup.region) geo.regionCode = lookup.region;
-          if (!geo.city && lookup.city) geo.city = lookup.city;
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 2000);
+          const res = await fetch(`https://ipwho.is/${encodeURIComponent(clientIp)}`, {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+          });
+          clearTimeout(timer);
+          if (res.ok) {
+            const lookup = await res.json();
+            if (lookup?.success !== false) {
+              if (!geo.countryCode && lookup.country_code) geo.countryCode = String(lookup.country_code);
+              if (!geo.regionName && lookup.region) geo.regionName = String(lookup.region);
+              if (!geo.regionCode && lookup.region_code) geo.regionCode = String(lookup.region_code);
+              if (!geo.city && lookup.city) geo.city = String(lookup.city);
+            }
+          }
+        } catch {
+          // Ignore timeout / network errors so checkout never blocks
         }
       }
     }
