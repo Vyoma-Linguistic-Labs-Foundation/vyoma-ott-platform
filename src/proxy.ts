@@ -57,7 +57,10 @@ export function proxy(request: NextRequest) {
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  // 'same-origin-allow-popups' (not 'same-origin'): Razorpay opens bank / 3-D Secure / UPI pages in a
+  // popup and needs window.opener to report back and close it. Plain 'same-origin' cuts that
+  // link, leaving a blank popup open after the payment succeeds.
+  response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   response.headers.set('X-DNS-Prefetch-Control', 'on');
 
   // Sign-up source tracking: remember where a visitor first came from (first visit wins).
