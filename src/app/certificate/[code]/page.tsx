@@ -183,7 +183,7 @@ export default async function CertificatePage(props: any) {
             <div style={{ fontSize: '1rem', fontFamily: 'Georgia, serif', fontStyle: 'italic', color: '#333', marginBottom: '2px', fontWeight: 'bold' }}>
               Vyoma Linguistic Labs Foundation
             </div>
-            <p style={{ fontSize: '0.78rem', fontWeight: 800, margin: 0, color: '#777', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Authorized Signature</p>
+            <p style={{ fontSize: '0.78rem', fontWeight: 800, margin: 0, color: '#777', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Digital Sanskrit</p>
           </div>
 
           <div style={{ textAlign: 'right', flex: 1 }}>
