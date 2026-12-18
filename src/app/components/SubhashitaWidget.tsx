@@ -259,7 +259,7 @@ export default function SubhashitaWidget() {
           fontSize: '1.6rem',
           lineHeight: '1.7',
           fontWeight: 700,
-          color: '#c9922a',
+          color: '#fff',
           whiteSpace: 'pre-line',
           margin: '0 0 12px 0',
           textShadow: '0 4px 12px rgba(201, 146, 42, 0.15)'
