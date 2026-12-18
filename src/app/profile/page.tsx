@@ -681,7 +681,33 @@ export default async function ProfilePage() {
                         <div style={{ fontSize: '3rem', fontWeight: 900, margin: '5px 0' }}>{user.coins}</div>
                         <div style={{ fontSize: '0.7rem', background: 'rgba(0,0,0,0.2)', display: 'inline-block', padding: '3px 8px', borderRadius: '4px' }}>VYOMA COINS</div>
                      </div>
-                     <div style={{ fontSize: '2.5rem' }}>💎</div>
+                     <div
+                       aria-hidden="true"
+                       style={{
+                         width: '52px',
+                         height: '52px',
+                         borderRadius: '50%',
+                         background: 'radial-gradient(circle at 32% 30%, #fef08a 0%, #f59e0b 48%, #b45309 100%)',
+                         border: '2px solid #fde68a',
+                         boxShadow: 'inset 0 0 0 3px rgba(146, 64, 14, 0.45), 0 6px 16px rgba(0, 0, 0, 0.35)',
+                         display: 'flex',
+                         alignItems: 'center',
+                         justifyContent: 'center',
+                         flexShrink: 0,
+                         padding: '6px',
+                       }}
+                     >
+                       <img
+                         src="/assets/logo-200-x-70-px.png"
+                         alt="Vyoma Coin"
+                         style={{
+                           width: '100%',
+                           height: 'auto',
+                           objectFit: 'contain',
+                           filter: 'brightness(0.22) sepia(1) saturate(3) hue-rotate(8deg) drop-shadow(0 1px 0 rgba(254, 240, 138, 0.65))',
+                         }}
+                       />
+                     </div>
                   </div>
                   
                   <div style={{ marginTop: '20px', background: 'rgba(0,0,0,0.3)', padding: '15px', borderRadius: '12px' }}>
