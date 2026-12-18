@@ -11,8 +11,8 @@
   color: #fff;
   font-family: inherit;
   background:
-    linear-gradient(rgba(5, 7, 12, 0.72), rgba(5, 7, 12, 0.92)),
-    url('/assets/Balakanda-bg.webp') center / cover no-repeat;
+    linear-gradient(rgba(5, 7, 12, 0.35), rgba(5, 7, 12, 0.8)),
+    url('/assets/auth-bg.webp') center / cover no-repeat;
   position: relative;
 }
 
@@ -268,8 +268,8 @@
     align-items: flex-start;
     padding: 76px 12px 28px;
     background:
-      linear-gradient(rgba(5, 7, 12, 0.85), rgba(5, 7, 12, 0.96)),
-      url('/assets/Balakanda-bg.webp') center / cover no-repeat;
+      linear-gradient(rgba(5, 7, 12, 0.55), rgba(5, 7, 12, 0.9)),
+      url('/assets/auth-bg.webp') center / cover no-repeat;
   }
   .logo { top: 18px; left: 50%; transform: translateX(-50%); }
   .logo img { height: 34px; }
