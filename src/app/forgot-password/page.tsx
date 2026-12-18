@@ -38,7 +38,7 @@ export default function ForgotPasswordPage() {
         {success ? (
           <div style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)', color: '#4ade80', padding: '20px', borderRadius: '12px', marginBottom: '30px' }}>
             <strong>Email Sent!</strong>
-            <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>If an account exists with that email, a password reset link has been dispatched.</p>
+            <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>If an account exists with that email, a password reset link has been sent.</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px', textAlign: 'left' }}>
