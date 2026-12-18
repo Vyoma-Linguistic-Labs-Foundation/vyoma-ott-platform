@@ -133,7 +133,7 @@ export default function OfflineClearModal({
           <button
             onClick={(e) => { stop(e); onConfirm(); }}
             style={{
-              background: '#e50914',
+              background: '#f26422',
               border: 'none',
               color: '#fff',
               padding: '12px 20px',
@@ -142,7 +142,7 @@ export default function OfflineClearModal({
               fontSize: '0.85rem',
               cursor: 'pointer',
               flex: 1,
-              boxShadow: '0 4px 15px rgba(229,9,20,0.4)',
+              boxShadow: '0 4px 15px rgba(242,100,34,0.4)',
               transition: 'transform 0.1s'
             }}
           >

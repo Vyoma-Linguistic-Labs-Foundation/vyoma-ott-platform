@@ -216,7 +216,7 @@ export default function VyomaDialogHost() {
               flex: 1,
               minWidth: '120px',
               width: '100%',
-              background: palette.btnBg,
+              background: 'linear-gradient(135deg, #f26422, #ea580c)',
               color: '#fff',
               border: 'none',
               padding: isCompact ? '10px 16px' : '12px 18px',
@@ -224,7 +224,7 @@ export default function VyomaDialogHost() {
               fontWeight: 800,
               fontSize: isCompact ? '0.88rem' : '0.95rem',
               cursor: 'pointer',
-              boxShadow: palette.btnShadow,
+              boxShadow: '0 6px 18px rgba(242, 100, 34, 0.35)',
             }}
           >
             {current.confirmLabel}
