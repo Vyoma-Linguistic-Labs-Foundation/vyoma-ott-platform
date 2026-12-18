@@ -70,12 +70,14 @@ export default function FrontSliderClient({
     text: string;
   } | null>(null);
 
+  const [activeSubMenu, setActiveSubMenu] = useState<'CATALOG' | 'MANUAL'>('CATALOG');
   const [customSlides, setCustomSlides] = useState<CustomFrontSliderItem[]>(initialCustomSlides);
   const [customTitle, setCustomTitle] = useState('');
   const [customDescription, setCustomDescription] = useState('');
   const [customImageMode, setCustomImageMode] = useState<'UPLOAD' | 'URL'>('UPLOAD');
   const [customImageUrl, setCustomImageUrl] = useState('');
   const [customLinkUrl, setCustomLinkUrl] = useState('');
+  const [customIsLive, setCustomIsLive] = useState(false);
 
   const handleCustomImageFile = (file: File | undefined) => {
     if (!file) return;
@@ -109,6 +111,7 @@ export default function FrontSliderClient({
         description: customDescription.trim(),
         imageUrl: customImageUrl.trim(),
         linkUrl: customLinkUrl.trim(),
+        isLive: customIsLive,
         createdAtIso: new Date().toISOString(),
       },
     ];
@@ -117,12 +120,26 @@ export default function FrontSliderClient({
     setCustomDescription('');
     setCustomImageUrl('');
     setCustomLinkUrl('');
+    setCustomIsLive(false);
     startTransition(async () => {
       try {
         await saveCustomFrontSlides(nextSlides);
-        setFeedback({ type: 'success', text: 'Custom slide saved inside Front Slider Manager (does not affect homepage).' });
+        setFeedback({ type: 'success', text: 'Custom slide saved.' });
       } catch (err: any) {
         setFeedback({ type: 'error', text: err?.message || 'Failed to save custom slide.' });
+      }
+    });
+  };
+
+  const handleToggleCustomSlideLive = (id: string) => {
+    const nextSlides = customSlides.map((s) => (s.id === id ? { ...s, isLive: !s.isLive } : s));
+    setCustomSlides(nextSlides);
+    startTransition(async () => {
+      try {
+        await saveCustomFrontSlides(nextSlides);
+        setFeedback({ type: 'success', text: 'Custom slide visibility updated.' });
+      } catch (err: any) {
+        setFeedback({ type: 'error', text: err?.message || 'Failed to update custom slide.' });
       }
     });
   };
@@ -371,6 +388,44 @@ export default function FrontSliderClient({
         </div>
       </div>
 
+      {/* SUB-MENU TABS */}
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px' }}>
+        <button
+          type="button"
+          onClick={() => setActiveSubMenu('CATALOG')}
+          style={{
+            padding: '9px 18px',
+            borderRadius: '10px',
+            border: activeSubMenu === 'CATALOG' ? '1px solid #f26422' : '1px solid rgba(255,255,255,0.12)',
+            background: activeSubMenu === 'CATALOG' ? 'rgba(242,100,34,0.18)' : 'rgba(255,255,255,0.04)',
+            color: activeSubMenu === 'CATALOG' ? '#fff' : '#94a3b8',
+            fontWeight: 800,
+            fontSize: '0.85rem',
+            cursor: 'pointer',
+          }}
+        >
+          Course Catalog Slides ({selectedCourses.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubMenu('MANUAL')}
+          style={{
+            padding: '9px 18px',
+            borderRadius: '10px',
+            border: activeSubMenu === 'MANUAL' ? '1px solid #f26422' : '1px solid rgba(255,255,255,0.12)',
+            background: activeSubMenu === 'MANUAL' ? 'rgba(242,100,34,0.18)' : 'rgba(255,255,255,0.04)',
+            color: activeSubMenu === 'MANUAL' ? '#fff' : '#94a3b8',
+            fontWeight: 800,
+            fontSize: '0.85rem',
+            cursor: 'pointer',
+          }}
+        >
+          Manual Custom Slides ({customSlides.length})
+        </button>
+      </div>
+
+      {activeSubMenu === 'CATALOG' && (
+      <>
       {/* FEEDBACK BANNER */}
       {feedback && (
         <div
@@ -1000,8 +1055,11 @@ export default function FrontSliderClient({
           </table>
         </div>
       </section>
+      </>
+      )}
 
-      {/* INDEPENDENT CUSTOM SLIDES (FRONT SLIDER MANAGER ONLY) */}
+      {activeSubMenu === 'MANUAL' && (
+      /* INDEPENDENT CUSTOM SLIDES (FRONT SLIDER MANAGER SUB-MENU) */
       <section
         style={{
           marginTop: '28px',
@@ -1120,6 +1178,18 @@ export default function FrontSliderClient({
           )}
         </div>
 
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '16px' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: '#e2e8f0', fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={customIsLive}
+              onChange={(e) => setCustomIsLive(e.target.checked)}
+              style={{ width: '16px', height: '16px', accentColor: '#22c55e' }}
+            />
+            Make Live on Homepage Slider
+          </label>
+        </div>
+
         <button
           type="button"
           onClick={handleAddCustomSlide}
@@ -1173,12 +1243,34 @@ export default function FrontSliderClient({
                   }}
                 >
                   <div style={{ maxWidth: '580px' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginBottom: '8px', padding: '3px 10px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 800, background: slide.isLive ? 'rgba(34,197,94,0.2)' : 'rgba(148,163,184,0.2)', color: slide.isLive ? '#4ade80' : '#cbd5e1', border: `1px solid ${slide.isLive ? 'rgba(34,197,94,0.45)' : 'rgba(148,163,184,0.35)'}` }}>
+                      {slide.isLive ? 'LIVE ON HOMEPAGE' : 'MANAGER ONLY (HIDDEN)'}
+                    </div>
                     <h3 style={{ margin: '0 0 6px', fontSize: '1.35rem', fontWeight: 800, color: '#fff' }}>{slide.title}</h3>
                     {slide.description && (
                       <p style={{ margin: 0, fontSize: '0.9rem', color: '#cbd5e1', lineHeight: 1.5 }}>{slide.description}</p>
                     )}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleCustomSlideLive(slide.id)}
+                  style={{
+                    position: 'absolute',
+                    top: '14px',
+                    right: '56px',
+                    padding: '6px 12px',
+                    borderRadius: '20px',
+                    border: slide.isLive ? '1px solid rgba(34,197,94,0.5)' : '1px solid rgba(255,255,255,0.25)',
+                    background: slide.isLive ? 'rgba(34,197,94,0.22)' : 'rgba(2,6,14,0.8)',
+                    color: slide.isLive ? '#4ade80' : '#e2e8f0',
+                    fontSize: '0.75rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {slide.isLive ? 'Live ✓' : 'Make Live'}
+                </button>
                 <button
                   type="button"
                   onClick={() => handleRemoveCustomSlide(slide.id)}
@@ -1206,6 +1298,7 @@ export default function FrontSliderClient({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

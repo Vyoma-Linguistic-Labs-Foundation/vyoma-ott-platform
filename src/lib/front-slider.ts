@@ -8,6 +8,7 @@ export interface CustomFrontSliderItem {
   description: string;
   imageUrl: string;
   linkUrl?: string;
+  isLive?: boolean;
   createdAtIso: string;
 }
 
@@ -25,6 +26,7 @@ export function parseCustomSliderItems(raw: string | null | undefined): CustomFr
         description: String(item.description || '').trim(),
         imageUrl: String(item.imageUrl).trim(),
         linkUrl: item.linkUrl ? String(item.linkUrl).trim() : '',
+        isLive: Boolean(item.isLive),
         createdAtIso: item.createdAtIso ? String(item.createdAtIso) : new Date().toISOString(),
       }));
   } catch {

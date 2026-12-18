@@ -61,6 +61,7 @@ export async function saveCustomFrontSlides(slides: CustomFrontSliderItem[]) {
       description: String(s.description || '').trim(),
       imageUrl: String(s.imageUrl).trim(),
       linkUrl: s.linkUrl ? String(s.linkUrl).trim() : '',
+      isLive: Boolean(s.isLive),
       createdAtIso: s.createdAtIso || new Date().toISOString(),
     }));
 
@@ -70,9 +71,11 @@ export async function saveCustomFrontSlides(slides: CustomFrontSliderItem[]) {
     create: { key: FRONT_SLIDER_CUSTOM_SLIDES_KEY, value: JSON.stringify(sanitized) },
   });
 
-  try {
-    revalidatePath('/admin/front-slider');
-  } catch {}
+  for (const path of ['/', '/admin/front-slider']) {
+    try {
+      revalidatePath(path);
+    } catch {}
+  }
 
   return { success: true, count: sanitized.length };
 }
