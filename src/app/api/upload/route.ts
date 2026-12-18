@@ -39,7 +39,8 @@ export async function POST(request: Request) {
     const file = formData.get('file') as File | null;
     const rawSlugHint = (formData.get('slug') as string | null) || (formData.get('label') as string | null) || '';
     const rawFolder = (formData.get('folder') as string | null) || 'avatars';
-    const safeFolder = rawFolder === 'courses' ? 'courses' : 'avatars';
+    // 'slides' = Front Slider manual slides (admin only)
+    const safeFolder = rawFolder === 'courses' || rawFolder === 'slides' ? rawFolder : 'avatars';
 
     if (!file) {
       return NextResponse.json({ success: false, error: 'No file provided' }, { status: 400 });
@@ -115,8 +116,8 @@ export async function POST(request: Request) {
     if (s3Bucket && hasAwsRuntime) {
       try {
         const key =
-          safeFolder === 'courses'
-            ? `u/courses/${descriptiveSlug}-${Date.now()}.${safeExt}`
+          safeFolder === 'courses' || safeFolder === 'slides'
+            ? `u/${safeFolder}/${descriptiveSlug}-${Date.now()}.${safeExt}`
             : `u/avatars/${user.id}/${descriptiveSlug}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${safeExt}`;
         await getS3Client().send(
           new PutObjectCommand({
