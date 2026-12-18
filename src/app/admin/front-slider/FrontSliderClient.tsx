@@ -532,7 +532,7 @@ export default function FrontSliderClient({
           <div>
             <h2 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Layers size={18} color="#f26422" />
-              Active Front Slider Sequence ({selectedCourses.length}/{MAX_FRONT_SLIDER_ITEMS} max shown)
+              Active Front Slider Sequence ({selectedCourses.length + customSlides.filter((s) => s.isLive).length}/{MAX_FRONT_SLIDER_ITEMS} max shown)
             </h2>
             <p style={{ color: '#94a3b8', fontSize: '0.8rem', margin: '4px 0 0' }}>
               Slide #1 renders immediately on page load. Up to {MAX_FRONT_SLIDER_ITEMS} public items are displayed in this exact order.
@@ -579,7 +579,7 @@ export default function FrontSliderClient({
           </div>
         )}
 
-        {selectedCourses.length === 0 ? (
+        {selectedCourses.length === 0 && customSlides.filter((s) => s.isLive).length === 0 ? (
           <div
             style={{
               padding: '32px 20px',
@@ -595,6 +595,59 @@ export default function FrontSliderClient({
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {customSlides
+              .filter((s) => s.isLive)
+              .map((slide, idx) => (
+                <div
+                  key={slide.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '14px',
+                    flexWrap: 'wrap',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    background: 'rgba(34, 197, 94, 0.08)',
+                    border: '1px solid rgba(34, 197, 94, 0.28)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '1 1 280px', minWidth: 0 }}>
+                    <span style={{ fontWeight: 900, color: '#4ade80', fontSize: '0.88rem', minWidth: '28px' }}>
+                      #{idx + 1}
+                    </span>
+                    <img
+                      src={slide.imageUrl}
+                      alt={slide.title}
+                      style={{ width: '56px', height: '36px', objectFit: 'cover', borderRadius: '6px', flexShrink: 0 }}
+                    />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 800, color: '#fff', fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {slide.title}
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: '#4ade80', fontWeight: 700 }}>
+                        CUSTOM MANUAL SLIDE • LIVE ON HOMEPAGE
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleCustomSlideLive(slide.id)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(255,255,255,0.18)',
+                      background: 'rgba(2,6,14,0.6)',
+                      color: '#cbd5e1',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Remove from Live
+                  </button>
+                </div>
+              ))}
             {selectedCourses.map((course, idx) => {
               const overCap = idx >= MAX_FRONT_SLIDER_ITEMS;
               return (
