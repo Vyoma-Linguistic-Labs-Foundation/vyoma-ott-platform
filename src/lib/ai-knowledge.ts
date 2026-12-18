@@ -71,7 +71,7 @@ export function resolveBuiltInBotReply(
   ]);
   const meaningfulTokens = rawTokens.filter((w) => !stopWords.has(w));
   const supportEmail = extraData?.supportEmail || 'support@vyomalabs.in';
-  const supportPhone = extraData?.supportPhone || '+918023141354';
+  const supportPhone = extraData?.supportPhone || '+919480865623' /* same as SUPPORT_PHONE in contact.ts (no value imports here: loaded directly by tests) */;
 
   let intro = '';
   if (customDirective) {

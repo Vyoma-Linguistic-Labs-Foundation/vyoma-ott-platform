@@ -33,6 +33,10 @@ test('Help page never shows a sample number and formats the real one (UAT15)', (
   assert.equal(resolveSupportPhone('+91 98765 43210'), SUPPORT_PHONE);
   assert.equal(resolveSupportPhone(''), SUPPORT_PHONE);
   assert.equal(resolveSupportPhone('+91 98450 12345'), '+919845012345');
+  // the one support number; the old landline still saved in settings shows the current number
+  assert.equal(SUPPORT_PHONE, '+919480865623');
+  assert.equal(resolveSupportPhone('+91 80231 41354'), SUPPORT_PHONE);
+  assert.equal(formatPhoneForDisplay(SUPPORT_PHONE), '+91 94808 65623');
   assert.equal(formatPhoneForDisplay('+918023141354'), '+91 80231 41354');
   assert.equal(formatPhoneForDisplay('+919845012345'), '+91 98450 12345');
 });

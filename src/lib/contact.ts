@@ -3,7 +3,10 @@
  * CONTACT_PHONE_NUMBER) can override it at runtime; these are the defaults everywhere else.
  */
 export const SUPPORT_EMAIL = 'support@vyomalabs.in';
-export const SUPPORT_PHONE = '+918023141354';
+export const SUPPORT_PHONE = '+919480865623';
+
+/** Earlier support numbers: if one is still saved in Admin settings, show the current number instead. */
+const RETIRED_SUPPORT_PHONES = new Set(['+918023141354']);
 
 /** Sample numbers that sometimes get saved in settings (e.g. +91 98765 43210); never show them to learners. */
 export function isPlaceholderPhone(value: string | null | undefined): boolean {
@@ -15,7 +18,8 @@ export function isPlaceholderPhone(value: string | null | undefined): boolean {
 /** The configured support number, or the canonical one when the setting is empty or a sample number. */
 export function resolveSupportPhone(configured: string | null | undefined): string {
   const value = (configured || '').trim();
-  return value && !isPlaceholderPhone(value) ? value.replace(/[^+\d]/g, '') : SUPPORT_PHONE;
+  const clean = value.replace(/[^+\d]/g, '');
+  return clean && !isPlaceholderPhone(clean) && !RETIRED_SUPPORT_PHONES.has(clean) ? clean : SUPPORT_PHONE;
 }
 
 /** Indian numbers as "+91 98450 12345" (landline or mobile can't be told apart reliably). Others are left as-is. */

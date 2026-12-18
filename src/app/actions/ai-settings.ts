@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { resolveSupportPhone } from "@/lib/contact";
 
 /**
  * Get core AI configurations including status, key, and custom directive
@@ -227,9 +228,9 @@ export async function getContactSettings() {
   return {
     widgetEnabled: widgetEnabled ? widgetEnabled.value === 'true' : true,
     phoneEnabled: phoneEnabled ? phoneEnabled.value === 'true' : true,
-    phoneNumber: phoneNumber?.value || '+918023141354',
+    phoneNumber: resolveSupportPhone(phoneNumber?.value),
     whatsappEnabled: whatsappEnabled ? whatsappEnabled.value === 'true' : true,
-    whatsappNumber: whatsappNumber?.value || '+918023141354',
+    whatsappNumber: resolveSupportPhone(whatsappNumber?.value),
     whatsappMessage: whatsappMessage ? whatsappMessage.value : 'Namaste! I have a question about Vyoma Sanskrit OTT.',
     emailEnabled: emailEnabled ? emailEnabled.value === 'true' : true,
     emailAddress: emailAddress?.value || 'support@vyomalabs.in',
