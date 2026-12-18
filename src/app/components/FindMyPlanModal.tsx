@@ -45,6 +45,35 @@ interface FindMyPlanModalProps {
   userPlanData: FindMyPlanUserData | null;
 }
 
+async function requestBrowserLocationForCheckout(): Promise<{ country?: string; state?: string; city?: string } | null> {
+  if (typeof window === 'undefined' || !('geolocation' in navigator)) return null;
+  try {
+    const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: false,
+        timeout: 3500,
+        maximumAge: 300000,
+      });
+    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&zoom=10`,
+      { signal: controller.signal, headers: { Accept: 'application/json' } }
+    );
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const addr = data?.address || {};
+    const country = addr.country_code ? String(addr.country_code).toUpperCase() : undefined;
+    const state = addr.state || addr.region || undefined;
+    const city = addr.city || addr.town || addr.village || addr.state_district || undefined;
+    return country || state || city ? { country, state, city } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function FindMyPlanView({
   variant = 'page',
   onClose,
@@ -210,6 +239,7 @@ export function FindMyPlanView({
     const selectedMode = modeOverride || pricingMode;
 
     setIsInitializing(true);
+    const browserGeo = await requestBrowserLocationForCheckout();
     const proration = getUpgradeProration(planName, interval, currency, selectedMode);
     const amount = proration.isUpgrade ? proration.effectiveDue : getPlanPrice(planName, interval);
     const totalCount = interval === 'MONTHLY' ? 120 : 10;
