@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, CheckCircle2, AlertTriangle, X, CreditCard, RefreshCw, Globe, MapPin, ArrowLeft, Key, Share2, Check, Unlock, Crown, Gem } from 'lucide-react';
-import { TIER_ICON } from '@/lib/tier-badge';
+import TierBadge from '@/app/components/TierBadge';
 import { createRazorpaySubscription } from '@/app/actions/razorpay';
 import { activateSubscription, getActivePlans } from '@/app/actions/plans';
 import { redeemVoucherCode } from '@/app/actions/gift';
@@ -806,7 +806,7 @@ export function FindMyPlanView({
                 gap: '20px'
               }}>
                 <div>
-                  <div style={{ fontSize: '0.75rem', color: '#888', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '5px' }}><Unlock size={13} color="var(--primary)" aria-hidden="true" /> Starter</div>
+                  <div style={{ fontSize: '0.75rem', color: '#888', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '8px' }}><TierBadge level="FREE" /> Starter</div>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginTop: '4px', margin: '4px 0 10px' }}>Free Tier</h3>
                   <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fff' }}>
                     {isAbroad ? '$0' : '₹0'} <span style={{ fontSize: '0.85rem', color: '#888' }}>/ forever</span>
@@ -856,7 +856,7 @@ export function FindMyPlanView({
                 )}
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#c9922a', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Crown size={13} color="var(--primary)" aria-hidden="true" /> Popular Choice
+                    <TierBadge level="GOLD" /> Popular Choice
                   </div>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginTop: '4px', margin: '4px 0 10px' }}>Gold Membership</h3>
                   
@@ -1018,7 +1018,7 @@ export function FindMyPlanView({
                 </span>
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#c084fc', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Gem size={13} color="var(--primary)" aria-hidden="true" /> Ultimate Membership Access
+                    <TierBadge level="PLATINUM" /> Ultimate Membership Access
                   </div>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: 900, marginTop: '4px', margin: '4px 0 10px' }}>Platinum Membership</h3>
                   
