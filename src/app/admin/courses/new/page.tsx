@@ -4,6 +4,7 @@ import { createCourse } from '../actions';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { showVyomaAlert } from '@/lib/app-dialog';
+import { actionErrorText } from '@/lib/stale-build';
 
 export default function AddCoursePage() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function AddCoursePage() {
       router.push(res?.isPrivate && res?.courseId ? `/admin/courses/${res.courseId}` : '/admin/courses');
       router.refresh();
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to provision course. Please check your inputs and try again.');
+      setErrorMsg(actionErrorText(err) || 'Failed to provision course. Please check your inputs and try again.');
       setIsPending(false);
     }
   }

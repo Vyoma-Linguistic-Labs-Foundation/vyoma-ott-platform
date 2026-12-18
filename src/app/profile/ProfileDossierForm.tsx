@@ -8,6 +8,7 @@ import { validatePhone } from '@/lib/phoneValidation';
 import { composePhoneNumber, splitPhoneNumber, COUNTRY_DIAL_CODES } from '@/lib/country-codes';
 import CountryCodePicker from '@/app/components/CountryCodePicker';
 import { INDIAN_GST_STATES, findGstState, isValidIndianGstin, normalizeGstin } from '@/lib/invoice';
+import { actionErrorText } from '@/lib/stale-build';
 
 interface ProfileDossierFormProps {
   user: {
@@ -102,7 +103,7 @@ export default function ProfileDossierForm({
         setTimeout(() => setJustSaved(false), 4000);
         if (embedded) setTimeout(() => setProfileEditOpen(false), 1200);
       } catch (err: any) {
-        setStatusMsg({ type: 'error', text: err?.message || 'Failed to save modifications. Please try again.' });
+        setStatusMsg({ type: 'error', text: actionErrorText(err) || 'Failed to save modifications. Please try again.' });
       }
     });
   };

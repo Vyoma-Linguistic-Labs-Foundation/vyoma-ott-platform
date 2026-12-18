@@ -22,6 +22,7 @@ import {
   sortSliderCourses,
   type CustomFrontSliderItem,
 } from '@/lib/front-slider';
+import { actionErrorText, STALE_BUILD_MESSAGE } from '@/lib/stale-build';
 
 export interface FrontSliderCourseItem {
   id: string;
@@ -77,6 +78,7 @@ export default function FrontSliderClient({
   const [customDescription, setCustomDescription] = useState('');
   const [customImageMode, setCustomImageMode] = useState<'UPLOAD' | 'URL'>('UPLOAD');
   const [customImageUrl, setCustomImageUrl] = useState('');
+  const [imageUploading, setImageUploading] = useState(false);
   const [customLinkUrl, setCustomLinkUrl] = useState('');
   const [customIsLive, setCustomIsLive] = useState(false);
 
@@ -86,16 +88,36 @@ export default function FrontSliderClient({
       setFeedback({ type: 'error', text: 'Please select a valid image file.' });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setCustomImageUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedback({ type: 'error', text: 'Image is larger than 5 MB. Please choose a smaller image.' });
+      return;
+    }
+    // Upload the file to media storage and keep only its link. (Sending the image itself with the
+    // slide list went over the 1 MB Server Action limit and failed for normal photos.)
+    setImageUploading(true);
+    setFeedback(null);
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('folder', 'slides');
+    fd.append('label', customTitle || file.name.replace(/\.[^/.]+$/, ''));
+    fetch('/api/upload', { method: 'POST', body: fd })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.success || !data?.url) throw new Error(data?.error || 'Image upload failed. Please try again.');
+        setCustomImageUrl(data.url);
+      })
+      .catch((err) => {
+        setCustomImageUrl('');
+        setFeedback({ type: 'error', text: actionErrorText(err) || 'Image upload failed. Please try again.' });
+      })
+      .finally(() => setImageUploading(false));
   };
 
   const handleAddCustomSlide = () => {
+    if (imageUploading) {
+      setFeedback({ type: 'error', text: 'The image is still uploading. Please wait a moment.' });
+      return;
+    }
     if (!customImageUrl.trim()) {
       setFeedback({ type: 'error', text: 'Please upload an image or enter an image URL.' });
       return;
@@ -127,7 +149,7 @@ export default function FrontSliderClient({
         await saveCustomFrontSlides(nextSlides);
         setFeedback({ type: 'success', text: 'Custom slide saved.' });
       } catch (err: any) {
-        setFeedback({ type: 'error', text: err?.message || 'Failed to save custom slide.' });
+        setFeedback({ type: 'error', text: actionErrorText(err) || 'Failed to save custom slide.' });
       }
     });
   };
@@ -153,7 +175,7 @@ export default function FrontSliderClient({
         await saveCustomFrontSlides(nextSlides);
         setFeedback({ type: 'success', text: 'Custom slide removed.' });
       } catch (err: any) {
-        setFeedback({ type: 'error', text: err?.message || 'Failed to remove custom slide.' });
+        setFeedback({ type: 'error', text: actionErrorText(err) || 'Failed to remove custom slide.' });
       }
     });
   };
@@ -281,7 +303,7 @@ export default function FrontSliderClient({
       } catch (err: any) {
         setFeedback({
           type: 'error',
-          text: err?.message || 'Failed to save Front Slider selection.',
+          text: actionErrorText(err) || 'Failed to save Front Slider selection.',
         });
       }
     });
@@ -452,6 +474,15 @@ export default function FrontSliderClient({
           }}
         >
           <span>{feedback.text}</span>
+          {feedback.text === STALE_BUILD_MESSAGE && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              style={{ marginLeft: 'auto', padding: '8px 14px', minHeight: '36px', borderRadius: '8px', border: '1px solid rgba(248, 113, 113, 0.5)', background: 'transparent', color: '#fca5a5', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+            >
+              Reload page
+            </button>
+          )}
           <button aria-label="Close"
             type="button"
             onClick={() => setFeedback(null)}
@@ -651,12 +682,15 @@ export default function FrontSliderClient({
                 Image URL
               </button>
               {customImageMode === 'UPLOAD' ? (
+                <>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={(e) => handleCustomImageFile(e.target.files?.[0])}
                   style={{ color: '#cbd5e1', fontSize: '0.8rem' }}
                 />
+                  {imageUploading && <div role="status" style={{ color: '#fb923c', fontSize: '0.8rem', marginTop: '6px' }}>Uploading image…</div>}
+                </>
               ) : (
                 <input
                   type="url"
@@ -1353,12 +1387,15 @@ export default function FrontSliderClient({
           </div>
 
           {customImageMode === 'UPLOAD' ? (
+            <>
             <input
               type="file"
               accept="image/*"
               onChange={(e) => handleCustomImageFile(e.target.files?.[0])}
               style={{ color: '#cbd5e1', fontSize: '0.84rem' }}
             />
+              {imageUploading && <div role="status" style={{ color: '#fb923c', fontSize: '0.8rem', marginTop: '6px' }}>Uploading image…</div>}
+            </>
           ) : (
             <input
               type="url"

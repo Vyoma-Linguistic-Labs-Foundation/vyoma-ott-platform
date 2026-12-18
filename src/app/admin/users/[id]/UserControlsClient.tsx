@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminUpdateUserPlan } from '@/app/actions/plans';
 import { adminUpdateUserRole } from '@/app/actions/users';
+import { actionErrorText } from '@/lib/stale-build';
 
 export function UserPlanControls({ userId }: { userId: string }) {
   const router = useRouter();
@@ -22,7 +23,7 @@ export function UserPlanControls({ userId }: { userId: string }) {
         setNotice({ type: 'error', text: res?.error || 'Failed to update plan.' });
       }
     } catch (err: any) {
-      setNotice({ type: 'error', text: err?.message || 'Failed to update plan.' });
+      setNotice({ type: 'error', text: actionErrorText(err) || 'Failed to update plan.' });
     } finally {
       setLoadingPlan(null);
     }
@@ -96,7 +97,7 @@ export function UserAuthorityForm({
         setNotice({ type: 'error', text: res?.error || 'Failed to update role.' });
       }
     } catch (err: any) {
-      setNotice({ type: 'error', text: err?.message || 'Failed to update role.' });
+      setNotice({ type: 'error', text: actionErrorText(err) || 'Failed to update role.' });
     } finally {
       setSaving(false);
     }

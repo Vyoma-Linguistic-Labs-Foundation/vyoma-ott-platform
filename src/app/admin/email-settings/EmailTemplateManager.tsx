@@ -3,6 +3,7 @@
 import { useState, useTransition, useEffect } from 'react';
 import { saveEmailTemplateAction, sendTestEmailAction } from './actions';
 import { ui, pill, message } from '../components/adminUi';
+import { actionErrorText } from '@/lib/stale-build';
 
 interface UserItem {
   id: string;
@@ -80,7 +81,7 @@ export default function EmailTemplateManager({
         await saveEmailTemplateAction(selectedTemplate, subject, body);
         setSaveStatus({ ok: true, text: 'Saved. The next emails use this wording.' });
       } catch (err: any) {
-        setSaveStatus({ ok: false, text: 'Could not save: ' + (err?.message || 'unknown error') });
+        setSaveStatus({ ok: false, text: 'Could not save: ' + (actionErrorText(err) || 'unknown error') });
       }
     });
   };

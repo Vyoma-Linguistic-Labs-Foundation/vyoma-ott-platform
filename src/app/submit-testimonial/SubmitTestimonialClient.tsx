@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { submitTestimonial } from '@/app/actions/testimonials';
+import { actionErrorText } from '@/lib/stale-build';
 
 export default function SubmitTestimonialClient({ defaultName = '' }: { defaultName?: string }) {
   const [loading, setLoading] = useState(false);
@@ -22,7 +23,7 @@ export default function SubmitTestimonialClient({ defaultName = '' }: { defaultN
       }
     } catch (e: any) {
       console.error(e);
-      setErrorMsg(e?.message || 'Something went wrong. Please try again.');
+      setErrorMsg(actionErrorText(e) || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }

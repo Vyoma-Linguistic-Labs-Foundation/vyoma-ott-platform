@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBlogPost, updateBlogPost, deleteBlogPost, toggleBlogPublish } from '@/app/actions/blogs';
 import Link from 'next/link';
+import { actionErrorText } from '@/lib/stale-build';
 
 export default function BlogsClient({ blogs }: { blogs: any[] }) {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function BlogsClient({ blogs }: { blogs: any[] }) {
         setStatus({ type: 'error', text: res?.error || 'Failed to update publish status.' });
       }
     } catch (err: any) {
-      setStatus({ type: 'error', text: err?.message || 'Failed to update publish status.' });
+      setStatus({ type: 'error', text: actionErrorText(err) || 'Failed to update publish status.' });
     } finally {
       setLoading(false);
     }
@@ -43,7 +44,7 @@ export default function BlogsClient({ blogs }: { blogs: any[] }) {
         setStatus({ type: 'error', text: res?.error || 'Failed to delete blog post.' });
       }
     } catch (err: any) {
-      setStatus({ type: 'error', text: err?.message || 'Failed to delete blog post.' });
+      setStatus({ type: 'error', text: actionErrorText(err) || 'Failed to delete blog post.' });
     } finally {
       setLoading(false);
     }
@@ -67,7 +68,7 @@ export default function BlogsClient({ blogs }: { blogs: any[] }) {
         setStatus({ type: 'error', text: res?.error || 'Failed to save blog post.' });
       }
     } catch (err: any) {
-      setStatus({ type: 'error', text: err?.message || 'Failed to save blog post.' });
+      setStatus({ type: 'error', text: actionErrorText(err) || 'Failed to save blog post.' });
     } finally {
       setLoading(false);
     }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clampTestimonialRating, type AdminTestimonialDTO, type TestimonialStatus } from '@/lib/testimonials';
+import { actionErrorText } from '@/lib/stale-build';
 
 interface TestimonialsClientProps {
   testimonials: AdminTestimonialDTO[];
@@ -47,7 +48,7 @@ export default function TestimonialsClient({ testimonials, initialError = null }
         setNotice({ type: 'error', text: res?.error || 'Failed to update status.' });
       }
     } catch (err: any) {
-      setNotice({ type: 'error', text: err?.message || 'Failed to update status.' });
+      setNotice({ type: 'error', text: actionErrorText(err) || 'Failed to update status.' });
     } finally {
       setBusyId(null);
       setLoading(false);
@@ -72,7 +73,7 @@ export default function TestimonialsClient({ testimonials, initialError = null }
         setNotice({ type: 'error', text: res?.error || 'Failed to delete testimonial.' });
       }
     } catch (err: any) {
-      setNotice({ type: 'error', text: err?.message || 'Failed to delete testimonial.' });
+      setNotice({ type: 'error', text: actionErrorText(err) || 'Failed to delete testimonial.' });
     } finally {
       setBusyId(null);
       setLoading(false);
@@ -110,7 +111,7 @@ export default function TestimonialsClient({ testimonials, initialError = null }
         setNotice({ type: 'error', text: res?.error || 'Failed to save testimonial.' });
       }
     } catch (err: any) {
-      setNotice({ type: 'error', text: err?.message || 'Failed to save testimonial.' });
+      setNotice({ type: 'error', text: actionErrorText(err) || 'Failed to save testimonial.' });
     } finally {
       setLoading(false);
     }
