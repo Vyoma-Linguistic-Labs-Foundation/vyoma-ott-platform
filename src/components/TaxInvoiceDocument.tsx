@@ -117,7 +117,7 @@ export default function TaxInvoiceDocument({
   ].filter(Boolean);
 
   const invoiceClassification = pos.isExport
-    ? 'INTERNATIONAL INVOICE'
+    ? 'Export'
     : isB2B
       ? 'B2B TAX INVOICE'
       : 'B2C TAX INVOICE';
