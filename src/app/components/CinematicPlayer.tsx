@@ -590,7 +590,8 @@ export default function CinematicPlayer({
   }, [episodeId]);
 
   useEffect(() => {
-    if (episodeId && courseId) {
+    // Only video/audio go to the floating mini player; e-books, PDFs and games can't play there
+    if (episodeId && courseId && !isHtml && !isPdf) {
       playEpisode(episodeId, courseId, cleanUrl, resumePosition || 0, poster);
     }
     
@@ -1337,8 +1338,9 @@ export default function CinematicPlayer({
     setShowQualityMenu(false);
   };
 
-  // If minimized to PiP
-  if (isMinimized) {
+  // If this item is the one floating in the corner mini player (another item's mini player
+  // must not replace this page's own player)
+  if (isMinimized && globalEpisodeId === episodeId && !isHtml && !isPdf) {
     return (
       <div style={{ padding: '40px', background: 'rgba(255,255,255,0.02)', borderRadius: '16px', border: '1px dashed rgba(255,255,255,0.2)', textAlign: 'center' }}>
         <h3 style={{ color: '#aaa', margin: 0 }}>Playing in Picture-in-Picture mode</h3>

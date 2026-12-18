@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { canonicalCourseSlug } from '@/lib/course-redirects';
 
 interface GlobalPlayerContextType {
   activeEpisodeId: string | null;
@@ -87,7 +88,12 @@ export function GlobalPlayerProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     // If the user navigates away from the Watch page while a video is loaded, activate PiP / Mini player
     if (activeEpisodeId) {
-      if (pathname.includes(`/watch/${activeCourseId}`)) {
+      // The address can use the course's canonical slug rather than its id (e.g. ..._balakandah),
+      // so accept either; otherwise the player minimizes on its own page
+      const onCoursePage = [activeCourseId, canonicalCourseSlug(activeCourseId || '')]
+        .filter(Boolean)
+        .some((slug) => decodeURIComponent(pathname || '').startsWith(`/watch/${slug}`));
+      if (onCoursePage) {
         setIsMinimized(false);
       } else {
         if (!isMinimized) {
