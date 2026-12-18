@@ -267,7 +267,7 @@ export default function SubhashitaWidget() {
           {currentQuote.sanskrit}
         </h2>
         <p style={{
-          fontSize: '0.92rem',
+          fontSize: '1.08rem',
           fontStyle: 'italic',
           color: 'rgba(255,255,255,0.5)',
           whiteSpace: 'pre-line',
