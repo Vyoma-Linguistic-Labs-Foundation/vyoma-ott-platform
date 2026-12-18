@@ -352,6 +352,38 @@ function inferUsStateCodeFromAddress(billingAddress?: string | null): string | n
  * - Local (India): e.g. `Karnataka (Bengaluru)`, `Karnataka (Udupi)`, `Karnataka (Mysuru)`
  * - Abroad: e.g. `USA (MI)`, `USA (MI, Troy)`, `UK (London)`
  */
+const INDIAN_STATE_SHORT_CODES: Record<string, string> = {
+  karnataka: 'KAR',
+  maharashtra: 'MAH',
+  'tamil nadu': 'TN',
+  delhi: 'DL',
+  kerala: 'KER',
+  'andhra pradesh': 'AP',
+  telangana: 'TS',
+  gujarat: 'GUJ',
+  'uttar pradesh': 'UP',
+  'west bengal': 'WB',
+  rajasthan: 'RAJ',
+  punjab: 'PB',
+  haryana: 'HR',
+  'madhya pradesh': 'MP',
+  odisha: 'OD',
+  bihar: 'BR',
+  assam: 'AS',
+  jharkhand: 'JH',
+  chhattisgarh: 'CG',
+  uttarakhand: 'UK',
+  'himachal pradesh': 'HP',
+  goa: 'GA',
+  chandigarh: 'CH',
+  puducherry: 'PY',
+};
+
+function getIndianStateShortCode(stateName: string): string {
+  const key = stateName.trim().toLowerCase();
+  return INDIAN_STATE_SHORT_CODES[key] || stateName.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'IN';
+}
+
 export function formatCustomerLocationLabel(params: {
   isExport: boolean;
   country?: string | null;
@@ -362,13 +394,14 @@ export function formatCustomerLocationLabel(params: {
   placeOfSupply?: string | null;
 }): string {
   if (!params.isExport) {
+    const stateShort = getIndianStateShortCode(params.stateName);
     const city =
       normalizeIndianCityName(params.userCity, params.billingAddress) ||
       inferIndianCityFromText(params.placeOfSupply);
     if (city && city.toLowerCase() !== params.stateName.toLowerCase()) {
-      return `${params.stateName} (${city})`;
+      return `IND (${stateShort}) (${city})`;
     }
-    return params.stateName;
+    return `IND (${stateShort})`;
   }
 
   const countryLabel = formatAbroadCountryLabel(params.country);
@@ -510,20 +543,11 @@ export function resolvePlaceOfSupply(params: {
   const fromUserCity = findGstState(params.userCity) || inferGstStateFromText(params.userCity);
   const fromAddress = inferGstStateFromText(params.billingAddress);
 
-  // If the order's stored Place of Supply was only auto-defaulted to Karnataka (29)
-  // while the customer's explicit profile state/city is in another Indian state, honor
-  // the customer's actual state so out-of-state IGST updates automatically.
-  const isDefaultedKarnatakaPos =
-    !params.posManuallyUpdated &&
-    (!fromPos || fromPos.code === VYOMA_COMPANY_INFO.stateCode);
-  const explicitOutOfStateCustomer = [fromExplicitCode, fromUserState].find(
-    (s) => s && s.code !== VYOMA_COMPANY_INFO.stateCode && s.code !== '96'
-  );
-
+  // Honor the order's geo-detected / stored Place of Supply (`fromPos`) first so
+  // later profile address edits do not retroactively alter an order's tax Place of Supply.
   const matched =
-    fromGstin ||
-    (isDefaultedKarnatakaPos && explicitOutOfStateCustomer ? explicitOutOfStateCustomer : null) ||
     fromPos ||
+    fromGstin ||
     fromExplicitCode ||
     fromUserState ||
     fromUserCity ||
