@@ -325,7 +325,11 @@ export default function TaxInvoiceDocument({
               <div style={{ color: '#4b5563', whiteSpace: 'pre-wrap' }}>
                 {billingLines.join('\n')}
               </div>
-              <div><strong>State Code:</strong> {pos.stateCode} ({locationDisplay})</div>
+              {pos.isExport ? (
+                <div><strong>Country / State:</strong> {locationDisplay}</div>
+              ) : (
+                <div><strong>State Code:</strong> {pos.stateCode} ({locationDisplay})</div>
+              )}
               {!pos.isExport && (
                 <div>
                   <strong>Customer GSTIN:</strong>{' '}
