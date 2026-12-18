@@ -31,13 +31,16 @@ interface ProfileDossierFormProps {
   uiCoinsNameReward: number;
   uiCoinsProfileReward: number;
   updateProfile: (fd: FormData) => Promise<{ success: boolean; error?: string }>;
+  /** Shown inside the identity card's "Edit profile" panel */
+  embedded?: boolean;
 }
 
 export default function ProfileDossierForm({
   user,
   uiCoinsNameReward,
   uiCoinsProfileReward,
-  updateProfile
+  updateProfile,
+  embedded = false,
 }: ProfileDossierFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -103,9 +106,9 @@ export default function ProfileDossierForm({
   };
 
   return (
-    <div id="dossier" style={{ background: '#0d0d0d', borderRadius: '20px', border: '1px solid #1a1a1a', overflow: 'hidden' }}>
-      <div style={{ borderBottom: '1px solid #1a1a1a', padding: '20px 30px', background: '#111', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>⚙️ Personal Dossier Settings</h3>
+    <div id={embedded ? undefined : 'dossier'} style={{ background: '#0d0d0d', borderRadius: '20px', border: '1px solid #1a1a1a', overflow: 'hidden', marginTop: embedded ? '24px' : 0 }}>
+      <div style={{ borderBottom: '1px solid #1a1a1a', padding: '20px 30px', background: '#111', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>{embedded ? 'Edit profile' : '⚙️ Personal Dossier Settings'}</h3>
         {statusMsg && statusMsg.type === 'success' && (
           <span style={{ color: '#46d369', fontSize: '0.85rem', fontWeight: 800, background: 'rgba(70, 211, 105, 0.1)', padding: '4px 12px', borderRadius: '20px', border: '1px solid rgba(70, 211, 105, 0.3)' }}>
             ✅ Saved

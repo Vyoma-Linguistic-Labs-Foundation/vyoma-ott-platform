@@ -3765,3 +3765,11 @@ html body #onesignal-slidedown-container.onesignal-slidedown-container #onesigna
   color: #fff;
 }
 .action-pill.card-play svg { margin-left: 2px; }
+
+/* Profile: "Edit profile" opens inside the identity card. While it is open the plan card keeps
+   its own height instead of stretching to the long form, and phones get tighter form padding. */
+#overview:has(#dossier > *) { align-items: start; }
+@media (max-width: 600px) {
+  .profile-identity-card #dossier form { padding: 18px 14px !important; }
+  .profile-identity-card #dossier > div > div:first-child { padding: 16px 14px !important; }
+}

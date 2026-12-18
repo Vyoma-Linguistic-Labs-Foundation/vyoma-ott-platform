@@ -263,7 +263,7 @@ export function resolveBuiltInBotReply(
       `### 📥 In-App Offline Downloads\n\n` +
       `Signed-in learners can save eligible **Videos, Audio/Podcasts, and E-books** for offline access right inside the browser:\n\n` +
       `- Open any eligible course page and click **Download Offline** below the player (interactive online Games cannot be downloaded).\n` +
-      `- Access your saved library anytime at [Offline Library](/offline) or [Profile Offline Library](/profile#offline).`
+      `- Access your saved library anytime at [Offline Library](/offline).`
     );
   }
 
