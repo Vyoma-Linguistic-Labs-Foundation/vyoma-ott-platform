@@ -735,7 +735,7 @@ export default function ExploreClient({ initialCourses }: { initialCourses: any[
                     onMouseEnter={e => !isActive && (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
                     onMouseLeave={e => !isActive && (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
                   >
-                    {type}
+                    {type === 'PROGRAM' ? 'Learning Program' : type}
                   </button>
                 );
               })}
