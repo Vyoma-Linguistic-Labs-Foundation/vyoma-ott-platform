@@ -189,8 +189,8 @@ export default async function CertificatePage(props: any) {
           </div>
 
           <div style={{ textAlign: 'right', flex: 1 }}>
-            <p style={{ fontSize: '0.8rem', fontWeight: 800, margin: 0, color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Verification Code</p>
-            <p style={{ fontSize: '0.78rem', color: '#f26422', fontWeight: 900, margin: '3px 0 0 0', fontFamily: 'monospace' }}>{cert.code}</p>
+            <p style={{ fontSize: '0.65rem', fontWeight: 800, margin: 0, color: '#888', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Verification Code</p>
+            <p style={{ fontSize: '0.68rem', color: '#f26422', fontWeight: 800, margin: '2px 0 0 0', fontFamily: 'monospace' }}>{cert.code}</p>
           </div>
 
         </div>
