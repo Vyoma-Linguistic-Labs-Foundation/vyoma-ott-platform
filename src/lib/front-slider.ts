@@ -1,5 +1,36 @@
 export const FRONT_SLIDER_ORDER_KEY = 'FRONT_SLIDER_ORDER';
+export const FRONT_SLIDER_CUSTOM_SLIDES_KEY = 'FRONT_SLIDER_CUSTOM_SLIDES';
 export const MAX_FRONT_SLIDER_ITEMS = 12;
+
+export interface CustomFrontSliderItem {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  linkUrl?: string;
+  createdAtIso: string;
+}
+
+/** Parses custom manual slides stored in SystemSetting for Front Slider Manager only. */
+export function parseCustomSliderItems(raw: string | null | undefined): CustomFrontSliderItem[] {
+  if (!raw || typeof raw !== 'string') return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item) => item && typeof item.id === 'string' && typeof item.imageUrl === 'string')
+      .map((item) => ({
+        id: String(item.id),
+        title: String(item.title || '').trim(),
+        description: String(item.description || '').trim(),
+        imageUrl: String(item.imageUrl).trim(),
+        linkUrl: item.linkUrl ? String(item.linkUrl).trim() : '',
+        createdAtIso: item.createdAtIso ? String(item.createdAtIso) : new Date().toISOString(),
+      }));
+  } catch {
+    return [];
+  }
+}
 
 /** Deduplicates and trims an array of course IDs while preserving sequence. */
 export function normalizeSliderCourseIds(ids: readonly unknown[]): string[] {

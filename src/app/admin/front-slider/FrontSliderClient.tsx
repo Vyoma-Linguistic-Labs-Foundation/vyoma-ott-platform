@@ -16,8 +16,12 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { saveFrontSliderSelection } from './actions';
-import { MAX_FRONT_SLIDER_ITEMS, sortSliderCourses } from '@/lib/front-slider';
+import { saveCustomFrontSlides, saveFrontSliderSelection } from './actions';
+import {
+  MAX_FRONT_SLIDER_ITEMS,
+  sortSliderCourses,
+  type CustomFrontSliderItem,
+} from '@/lib/front-slider';
 
 export interface FrontSliderCourseItem {
   id: string;
@@ -36,9 +40,11 @@ export interface FrontSliderCourseItem {
 export default function FrontSliderClient({
   initialCourses,
   initialOrderIds,
+  initialCustomSlides = [],
 }: {
   initialCourses: FrontSliderCourseItem[];
   initialOrderIds: string[];
+  initialCustomSlides?: CustomFrontSliderItem[];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -63,6 +69,76 @@ export default function FrontSliderClient({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+
+  const [customSlides, setCustomSlides] = useState<CustomFrontSliderItem[]>(initialCustomSlides);
+  const [customTitle, setCustomTitle] = useState('');
+  const [customDescription, setCustomDescription] = useState('');
+  const [customImageMode, setCustomImageMode] = useState<'UPLOAD' | 'URL'>('UPLOAD');
+  const [customImageUrl, setCustomImageUrl] = useState('');
+  const [customLinkUrl, setCustomLinkUrl] = useState('');
+
+  const handleCustomImageFile = (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setFeedback({ type: 'error', text: 'Please select a valid image file.' });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setCustomImageUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddCustomSlide = () => {
+    if (!customImageUrl.trim()) {
+      setFeedback({ type: 'error', text: 'Please upload an image or enter an image URL.' });
+      return;
+    }
+    if (!customTitle.trim()) {
+      setFeedback({ type: 'error', text: 'Please enter a title for the custom slide.' });
+      return;
+    }
+    const nextSlides: CustomFrontSliderItem[] = [
+      ...customSlides,
+      {
+        id: `custom_${Date.now()}`,
+        title: customTitle.trim(),
+        description: customDescription.trim(),
+        imageUrl: customImageUrl.trim(),
+        linkUrl: customLinkUrl.trim(),
+        createdAtIso: new Date().toISOString(),
+      },
+    ];
+    setCustomSlides(nextSlides);
+    setCustomTitle('');
+    setCustomDescription('');
+    setCustomImageUrl('');
+    setCustomLinkUrl('');
+    startTransition(async () => {
+      try {
+        await saveCustomFrontSlides(nextSlides);
+        setFeedback({ type: 'success', text: 'Custom slide saved inside Front Slider Manager (does not affect homepage).' });
+      } catch (err: any) {
+        setFeedback({ type: 'error', text: err?.message || 'Failed to save custom slide.' });
+      }
+    });
+  };
+
+  const handleRemoveCustomSlide = (id: string) => {
+    const nextSlides = customSlides.filter((s) => s.id !== id);
+    setCustomSlides(nextSlides);
+    startTransition(async () => {
+      try {
+        await saveCustomFrontSlides(nextSlides);
+        setFeedback({ type: 'success', text: 'Custom slide removed.' });
+      } catch (err: any) {
+        setFeedback({ type: 'error', text: err?.message || 'Failed to remove custom slide.' });
+      }
+    });
+  };
 
   const courseById = useMemo(() => {
     const map = new Map<string, FrontSliderCourseItem>();
@@ -923,6 +999,212 @@ export default function FrontSliderClient({
             </tbody>
           </table>
         </div>
+      </section>
+
+      {/* INDEPENDENT CUSTOM SLIDES (FRONT SLIDER MANAGER ONLY) */}
+      <section
+        style={{
+          marginTop: '28px',
+          background: 'rgba(15, 23, 42, 0.55)',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+          borderRadius: '18px',
+          padding: '22px',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}>
+              Custom Banner Slides (Front Slider Manager Only)
+            </h2>
+            <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#94a3b8' }}>
+              Add custom slides via image upload or URL. Automatically sized to match the Front Slider hero dimensions and kept independent from the homepage.
+            </p>
+          </div>
+          <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '4px 10px', borderRadius: '20px', background: 'rgba(56, 189, 248, 0.14)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
+            {customSlides.length} Custom {customSlides.length === 1 ? 'Slide' : 'Slides'}
+          </span>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px', marginBottom: '14px' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+              Slide Title *
+            </label>
+            <input
+              type="text"
+              value={customTitle}
+              onChange={(e) => setCustomTitle(e.target.value)}
+              placeholder="Enter slide title..."
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(2, 6, 14, 0.6)', color: '#fff', fontSize: '0.88rem' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+              Optional Link URL
+            </label>
+            <input
+              type="url"
+              value={customLinkUrl}
+              onChange={(e) => setCustomLinkUrl(e.target.value)}
+              placeholder="https://..."
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(2, 6, 14, 0.6)', color: '#fff', fontSize: '0.88rem' }}
+            />
+          </div>
+        </div>
+
+        <div style={{ marginBottom: '14px' }}>
+          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+            Description
+          </label>
+          <textarea
+            rows={2}
+            value={customDescription}
+            onChange={(e) => setCustomDescription(e.target.value)}
+            placeholder="Enter slide description..."
+            style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(2, 6, 14, 0.6)', color: '#fff', fontSize: '0.88rem', resize: 'vertical' }}
+          />
+        </div>
+
+        <div style={{ marginBottom: '16px' }}>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+            <button
+              type="button"
+              onClick={() => setCustomImageMode('UPLOAD')}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '8px',
+                border: customImageMode === 'UPLOAD' ? '1px solid #f26422' : '1px solid rgba(255,255,255,0.15)',
+                background: customImageMode === 'UPLOAD' ? 'rgba(242,100,34,0.18)' : 'transparent',
+                color: customImageMode === 'UPLOAD' ? '#fb923c' : '#cbd5e1',
+                fontWeight: 700,
+                fontSize: '0.78rem',
+                cursor: 'pointer',
+              }}
+            >
+              Upload Image
+            </button>
+            <button
+              type="button"
+              onClick={() => setCustomImageMode('URL')}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '8px',
+                border: customImageMode === 'URL' ? '1px solid #f26422' : '1px solid rgba(255,255,255,0.15)',
+                background: customImageMode === 'URL' ? 'rgba(242,100,34,0.18)' : 'transparent',
+                color: customImageMode === 'URL' ? '#fb923c' : '#cbd5e1',
+                fontWeight: 700,
+                fontSize: '0.78rem',
+                cursor: 'pointer',
+              }}
+            >
+              Image URL Link
+            </button>
+          </div>
+
+          {customImageMode === 'UPLOAD' ? (
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleCustomImageFile(e.target.files?.[0])}
+              style={{ color: '#cbd5e1', fontSize: '0.84rem' }}
+            />
+          ) : (
+            <input
+              type="url"
+              value={customImageUrl}
+              onChange={(e) => setCustomImageUrl(e.target.value)}
+              placeholder="Paste image URL (https://...)"
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(2, 6, 14, 0.6)', color: '#fff', fontSize: '0.88rem' }}
+            />
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleAddCustomSlide}
+          disabled={isPending}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '10px 18px',
+            borderRadius: '10px',
+            border: 'none',
+            background: 'linear-gradient(135deg, #f26422, #ea580c)',
+            color: '#fff',
+            fontWeight: 800,
+            fontSize: '0.85rem',
+            cursor: isPending ? 'wait' : 'pointer',
+          }}
+        >
+          <Plus size={16} /> Add Custom Slide
+        </button>
+
+        {customSlides.length > 0 && (
+          <div style={{ display: 'grid', gap: '16px', marginTop: '20px' }}>
+            {customSlides.map((slide) => (
+              <div
+                key={slide.id}
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  height: 'clamp(220px, 32vw, 340px)',
+                  borderRadius: '16px',
+                  overflow: 'hidden',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  background: '#050811',
+                }}
+              >
+                <img
+                  src={slide.imageUrl}
+                  alt={slide.title}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'linear-gradient(90deg, rgba(2,6,14,0.88) 0%, rgba(2,6,14,0.45) 55%, rgba(2,6,14,0.15) 100%)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'flex-end',
+                    padding: '24px',
+                  }}
+                >
+                  <div style={{ maxWidth: '580px' }}>
+                    <h3 style={{ margin: '0 0 6px', fontSize: '1.35rem', fontWeight: 800, color: '#fff' }}>{slide.title}</h3>
+                    {slide.description && (
+                      <p style={{ margin: 0, fontSize: '0.9rem', color: '#cbd5e1', lineHeight: 1.5 }}>{slide.description}</p>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveCustomSlide(slide.id)}
+                  title="Remove custom slide"
+                  style={{
+                    position: 'absolute',
+                    top: '14px',
+                    right: '14px',
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '50%',
+                    border: '1px solid rgba(239,68,68,0.45)',
+                    background: 'rgba(2,6,14,0.8)',
+                    color: '#f87171',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
